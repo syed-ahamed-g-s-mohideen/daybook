@@ -22,9 +22,9 @@ export function Checklists() {
         const focused = document.activeElement as HTMLElement;
         setSaving(true);
         const saved = await run(() => api(`/checklists/${list.id}`, 'PATCH', { items }));
-        // Disabling the controls drops the focus, so it goes back once they work again.
+        // Disabling the controls drops the focus. It goes back unless the person has moved elsewhere.
         flushSync(() => setSaving(false));
-        focused.focus();
+        if (document.activeElement === document.body) focused.focus();
         return saved;
     };
 

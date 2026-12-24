@@ -6,10 +6,7 @@ export interface Store {
     write(workspace: string, data: Data): void;
 }
 
-/**
- * @param text - Saved data, if any.
- * @returns The data, filling in anything an older save lacks.
- */
+// An older save may lack some lists.
 export function parseData(text: string | null | undefined): Data {
     return { ...emptyData(), ...(text ? (JSON.parse(text) as Partial<Data>) : {}) };
 }

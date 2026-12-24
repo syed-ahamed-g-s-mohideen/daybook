@@ -3,7 +3,7 @@
 [![CI](https://github.com/syed-ahamed-g-s-mohideen/daybook/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-ahamed-g-s-mohideen/daybook/actions/workflows/ci.yml)
 
 A small planner for the day: schedule, to-do list, checklists, notes and money across several accounts, with
-payments that repeat weekly, monthly or yearly. It is also a place to practise testing one application at every level.
+payments that repeat weekly, monthly or yearly. It is also an app for practising tests at every level.
 
 [Live demo](https://syed-ahamed-g-s-mohideen.github.io/daybook/). The demo has no server: it runs the same API inside
 the browser and keeps your data in that browser only.
@@ -34,21 +34,21 @@ dates as `YYYY-MM-DD`. A `workspace` cookie separates data, so tests can run in 
 | Level                    | Tool              | What it checks                                              | Command                                               |
 | ------------------------ | ----------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
 | Unit                     | Vitest            | rules and API, 100% coverage of `shared` and `server`       | `npm run test:unit`                                   |
-| API and contract         | Playwright        | every response against `openapi.json`                       | `npm run test:api`                                    |
+| API and contract         | Playwright        | API responses against `openapi.json`                        | `npm run test:api`                                    |
 | End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size | `npm run test:e2e`                                    |
 | Accessibility            | axe in Playwright | WCAG 2 A and AA on every page, light and dark               | `npm run test:e2e`                                    |
 | End to end with coverage | Cypress           | the same app, 100% coverage of `web/src`                    | `npm run test:cypress`, then `npm run coverage:check` |
 | Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes         | `npm run test:selenium`                               |
 | Load                     | k6                | latency and error rate limits on the API                    | `npm run test:load`                                   |
 
-Playwright needs its browsers once: `npx playwright install`.
+Playwright needs its browsers once: `npx playwright install`. The load test needs k6 installed.
 
 The same journeys appear in Playwright, Cypress and Selenium on purpose, to compare how each tool handles them.
 
 ## CI
 
-Every push runs lint, types, unit tests, the three browser suites and the load test. When all pass on `main`, the demo
-is published to GitHub Pages and the demo tests run against the live page.
+Pushes to `main` and pull requests run lint, types, unit tests, the three browser suites and the load test. When all
+pass on `main`, the demo is published to GitHub Pages and tested on the live page.
 
 ## Limits
 

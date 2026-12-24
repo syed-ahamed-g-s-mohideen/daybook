@@ -29,9 +29,6 @@ export class TodayPage {
         await expect(this.selectors.income).toContainText(income);
     }
 
-    /**
-     * @param name - Menu link that should be marked as the current page.
-     */
     async verifyCurrentLink(name: string) {
         await expect(this.selectors.navLink(name)).toHaveAttribute('aria-current', 'page');
     }

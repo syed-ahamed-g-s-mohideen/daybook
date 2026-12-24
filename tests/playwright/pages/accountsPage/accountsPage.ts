@@ -25,10 +25,6 @@ export class AccountsPage {
 
     deleteAccount = (name: string) => this.selectors.deleteButton(name).click();
 
-    /**
-     * @param name - Account to read.
-     * @param balance - Text of its balance.
-     */
     async verifyBalance(name: string, balance: string) {
         await expect(this.selectors.balance(name)).toHaveText(balance);
     }

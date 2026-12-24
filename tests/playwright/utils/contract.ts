@@ -13,25 +13,6 @@ const spec = JSON.parse(readFileSync(new URL('../../../openapi.json', import.met
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 
-const failure = {
-    type: 'object',
-    properties: { error: { type: 'string', minLength: 1 } },
-    required: ['error'],
-    additionalProperties: false,
-};
-
-// Answers missing from openapi.json. Delete a line once the document covers it; null is an empty body.
-const UNDOCUMENTED: Record<string, Record<number, object | null>> = {
-    'POST /api/data/sample': { 204: null, 400: failure },
-    'DELETE /api/data': { 204: null },
-    'GET /api/openapi.json': { 200: { type: 'object', required: ['openapi', 'info', 'paths'] } },
-    'GET /api/nothing': { 404: failure },
-    // The workspace cookie is checked on every operation.
-    'GET /api/notes': { 400: failure },
-    'GET /api/settings': { 400: failure },
-    'DELETE /api/notes/{id}': { 400: failure },
-};
-
 /**
  * @param path - Request path without the query.
  * @returns The path as openapi.json writes it.
@@ -53,11 +34,8 @@ function schemaFor(operation: string, status: number) {
     const [method, path] = operation.split(' ');
     const documented = spec.paths[path]?.[method.toLowerCase()]?.responses[status];
 
-    if (documented) return documented.content?.['application/json'].schema ?? null;
-
-    const gap = UNDOCUMENTED[operation]?.[status];
-    if (gap === undefined) throw new Error(`openapi.json has no ${status} answer for ${operation}`);
-    return gap;
+    if (!documented) throw new Error(`openapi.json has no ${status} answer for ${operation}`);
+    return documented.content?.['application/json'].schema ?? null;
 }
 
 /**

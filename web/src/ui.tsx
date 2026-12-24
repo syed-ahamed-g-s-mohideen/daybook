@@ -52,10 +52,6 @@ export const BUTTON =
 export const QUIET =
     'rounded-lg border border-stone-500 px-3 py-1.5 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer';
 
-/**
- * @param props - Amount in hundredths.
- * @returns The amount in the chosen currency.
- */
 export function Money({ value }: { value: number }) {
     return <>{formatMoney(value, useContext(CurrencyContext).currency)}</>;
 }

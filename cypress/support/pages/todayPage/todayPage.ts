@@ -8,31 +8,18 @@ class TodayPage {
         cy.get(selectors.title).should('have.text', 'Today');
     }
 
-    /** Fills the empty workspace with sample data. */
     loadSample() {
         cy.get(selectors.loadSample).click();
     }
 
-    /**
-     * Ticks a due task.
-     * @param title - Task title.
-     */
     completeTask(title: string) {
         cy.contains(selectors.taskRow, title).find(selectors.checkbox).click();
     }
 
-    /**
-     * Marks a coming payment as paid.
-     * @param name - Payment name.
-     */
     markPaid(name: string) {
-        cy.contains(selectors.paymentRow, name).contains(selectors.button, 'Mark paid').click();
+        cy.contains(selectors.paymentRow, name).find(selectors.markPaid).click();
     }
 
-    /**
-     * Verifies whether the welcome box is shown.
-     * @param isShown - Whether it must be there.
-     */
     verifyWelcome(isShown: boolean) {
         cy.get(selectors.welcome).should(isShown ? 'be.visible' : 'not.exist');
     }
@@ -87,10 +74,6 @@ class TodayPage {
         cy.get(selectors.payments).should('contain.text', 'No payment is due.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

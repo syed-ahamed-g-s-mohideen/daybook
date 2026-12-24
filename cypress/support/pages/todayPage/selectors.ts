@@ -12,7 +12,7 @@ const selectors = {
     paymentRow: '[data-test=payments] li', // One payment
     taskRow: '[data-test=due-tasks] label', // One due task
     checkbox: 'input[type=checkbox]', // Tick of a task
-    button: 'button', // "Mark paid" inside a payment
+    markPaid: 'button:contains("Mark paid")', // Inside a payment
 };
 
 export default selectors;

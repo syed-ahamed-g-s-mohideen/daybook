@@ -10,7 +10,7 @@ import tasks from '@pw/pages/tasksPage/selectors';
 import today from '@pw/pages/todayPage/selectors';
 import transactions from '@pw/pages/transactionsPage/selectors';
 
-/** Every page, with something that only shows once its sample data has arrived. */
+// Each page, with something that shows only once its sample data has arrived.
 export const ROUTES = [
     { name: 'Today', path: './#/', ready: (page: Page) => today(page).dueTask('Renew the bike insurance') },
     { name: 'Schedule', path: './#/schedule', ready: (page: Page) => schedule(page).entry('Dentist') },

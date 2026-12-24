@@ -5,7 +5,6 @@ import selectors from './selectors';
 
 /** Payments that come round again. */
 export class RecurringPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the recurring tab. */
@@ -44,7 +43,6 @@ export class RecurringPage {
         await row.findElement(By.css(selectors.remove)).click();
     }
 
-    /** @param rows - Every payment as shown. */
     async verifyPayments(rows: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.payment), rows);
     }

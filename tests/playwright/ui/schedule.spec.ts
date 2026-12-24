@@ -46,6 +46,20 @@ test('deleting an entry removes the event', { tag: '@regression' }, async ({ pag
 
     await expect(schedule.selectors.entries).toHaveCount(0);
     await expect(schedule.selectors.agenda).toContainText('Nothing is planned.');
+    expect(await api.list('events')).toEqual([]);
+});
+
+// Test Description: the delete button of a repeating event warns that every date goes; a one-off's does not.
+test('the delete button says when every repeat goes', { tag: '@regression' }, async ({ page, api }) => {
+    await api.add('events', { title: 'Walk', start: TODAY, repeat: 'weekly' });
+    await api.add('events', { title: 'Check-up', start: TODAY, repeat: 'none' });
+    const schedule = new SchedulePage(page);
+    await schedule.open();
+
+    await expect(schedule.selectors.deleteEntry('Walk', TODAY)).toHaveAccessibleName(
+        `Delete Walk on ${TODAY} and every repeat`,
+    );
+    await expect(schedule.selectors.deleteEntry('Check-up', TODAY)).toHaveAccessibleName(`Delete Check-up on ${TODAY}`);
 });
 
 // Test Description: moving the start of the list shows a different 30 days.

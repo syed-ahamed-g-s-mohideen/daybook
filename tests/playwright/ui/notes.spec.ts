@@ -42,8 +42,10 @@ test('a pinned note comes first', { tag: '@regression' }, async ({ page, api }) 
 
     await notes.pin('Movies');
     await notes.verifyTitles(['Movies', 'Recipes']);
+    expect(await api.list('notes')).toMatchObject([{ pinned: false }, { title: 'Movies', pinned: true }]);
     await notes.unpin('Movies');
     await notes.verifyTitles(['Recipes', 'Movies']);
+    expect(await api.list('notes')).toMatchObject([{ pinned: false }, { pinned: false }]);
 });
 
 // Test Description: editing loads the note into the form and saves over it.
@@ -93,7 +95,7 @@ test('a refused edit keeps what was typed', { tag: '@regression' }, async ({ pag
     await expect(notes.selectors.note('Recipes')).toContainText('Lentil soup');
 });
 
-// Test Description: a deleted note leaves the list.
+// Test Description: a deleted note leaves the page and the saved list, and the other note stays.
 test('a note can be deleted', { tag: '@regression' }, async ({ page, api }) => {
     await seedNotes(api);
     const notes = new NotesPage(page);
@@ -102,6 +104,7 @@ test('a note can be deleted', { tag: '@regression' }, async ({ page, api }) => {
     await notes.deleteNote('Recipes');
 
     await notes.verifyTitles(['Movies']);
+    expect(await api.list('notes')).toMatchObject([{ title: 'Movies', body: 'Two to watch' }]);
 });
 
 // Test Description: deleting the note that is open in the editor should empty the editor.

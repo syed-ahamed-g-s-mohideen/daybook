@@ -2,7 +2,7 @@ import { expect, type APIRequestContext } from '@playwright/test';
 import { verifyContract } from './contract';
 import { TODAY } from './testData';
 
-export type Saved = { id: string } & Record<string, unknown>;
+type Saved = { id: string } & Record<string, unknown>;
 
 /** One workspace's API. Every answer is checked against openapi.json. */
 export class Api {

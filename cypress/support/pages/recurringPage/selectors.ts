@@ -14,7 +14,7 @@ const selectors = {
     empty: '[data-test=empty]', // Message of an empty list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by payment name
     accountOption: '[data-test=recurring-form] select[name=accountId] option', // Loaded accounts
-    button: 'button', // "Stop" inside a payment
+    stop: 'button:contains("Stop")', // Inside a payment
 };
 
 export default selectors;

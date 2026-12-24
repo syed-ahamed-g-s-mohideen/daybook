@@ -30,9 +30,6 @@ export class TasksPage {
 
     deleteTask = (title: string) => this.selectors.deleteButton(title).click();
 
-    /**
-     * @param titles - The tasks that must be listed, in order.
-     */
     async verifyTitles(titles: string[]) {
         await expect(this.selectors.rows).toHaveText(titles.map((title) => new RegExp(title)));
     }

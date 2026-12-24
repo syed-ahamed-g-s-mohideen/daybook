@@ -90,6 +90,23 @@ describe('Checklists', () => {
     });
 
     /**
+     * Test Description: Moves to another field while a tick is saving and verifies that the focus stays there.
+     */
+    it('Leaves the focus where it moved during a save', TEST_TAG_REGRESSION, () => {
+        seed('checklists', { name: LIST, items: [{ id: 'a', text: FIRST_ITEM, done: false }] });
+        const release = holdRequest('PATCH', '/api/checklists/*');
+
+        checklistsPage.open();
+        checklistsPage.toggleItem(LIST, FIRST_ITEM);
+        checklistsPage.verifyLocked(LIST, true);
+        checklistsPage.focusNewListName();
+        release();
+
+        checklistsPage.verifyLocked(LIST, false);
+        checklistsPage.verifyNewListNameFocused();
+    });
+
+    /**
      * Test Description: Fails the save of a new item and verifies the message and that the text is kept.
      */
     it('Keeps what was typed when an item cannot be saved', TEST_TAG_REGRESSION, () => {

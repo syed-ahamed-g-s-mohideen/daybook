@@ -35,11 +35,6 @@ export class ChecklistsPage {
 
     remove = (list: string, name: string) => this.selectors.deleteButton(list, name).click();
 
-    /**
-     * @param list - List to read.
-     * @param done - Ticked items.
-     * @param total - All items.
-     */
     async verifyProgress(list: string, done: number, total: number) {
         await expect(this.selectors.progress(list)).toHaveText(`${done} of ${total} done`);
     }

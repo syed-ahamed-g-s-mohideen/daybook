@@ -3,16 +3,14 @@ import { BASE_URL } from '../../utils/browser';
 import { textsOf, verifyShows, withText } from '../../utils/element';
 import selectors from './selectors';
 
-export type Totals = { received: string; spent: string; leftOver: string; toPay: string };
+type Totals = { received: string; spent: string; leftOver: string; toPay: string };
 
 /** This month's money at a glance. */
 export class OverviewPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the money overview. The totals appear once the month has loaded. */
     async open() {
-        await this.driver.get(`${BASE_URL}/#/money`);
+        await this.driver.get(`${BASE_URL}/#/money`); // the totals appear once the month has loaded
     }
 
     /** @param expected - The four totals as shown. */
@@ -30,12 +28,10 @@ export class OverviewPage {
         await verifyShows(this.driver, read, expected);
     }
 
-    /** @param rows - Spending by category, largest first. */
     async verifyCategories(rows: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.category), rows);
     }
 
-    /** @param rows - What falls due this month. */
     async verifyDue(rows: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.due), rows);
     }
@@ -47,7 +43,6 @@ export class OverviewPage {
         await row.findElement(By.xpath(selectors.markPaid)).click();
     }
 
-    /** @param sentence - The cost of recurring payments. */
     async verifyRecurringCost(sentence: string) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.recurringCost), [sentence]);
     }

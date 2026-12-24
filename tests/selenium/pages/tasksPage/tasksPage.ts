@@ -5,7 +5,6 @@ import selectors from './selectors';
 
 /** The to-do list. */
 export class TasksPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the to-do page. */
@@ -32,7 +31,6 @@ export class TasksPage {
         await task.findElement(By.css(selectors.checkbox)).click();
     }
 
-    /** @param name - All, Open or Done. */
     async filter(name: string) {
         await clickWithText(this.driver, selectors.filter, name);
     }
@@ -44,7 +42,6 @@ export class TasksPage {
         await task.findElement(By.css(selectors.remove)).click();
     }
 
-    /** @param rows - Every task shown, as title and priority. */
     async verifyTasks(rows: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.task), rows);
     }

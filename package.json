@@ -2,6 +2,8 @@
   "name": "daybook",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "author": "Syed Ahamed G S Mohideen",
   "description": "Schedule, to-dos, checklists, notes and budget in one app, tested with Vitest, Playwright, Cypress, Selenium and k6",
   "type": "module",
   "engines": {

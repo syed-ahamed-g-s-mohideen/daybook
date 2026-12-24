@@ -3,7 +3,7 @@ import { BASE_URL } from '../../utils/browser';
 import { click, clickWithText, fill, textsOf, verifyShows, visible, withText } from '../../utils/element';
 import selectors from './selectors';
 
-export type NewTransaction = {
+type NewTransaction = {
     kind: 'expense' | 'income' | 'transfer';
     amount: string;
     account: string;
@@ -14,7 +14,6 @@ export type NewTransaction = {
 
 /** Purchases, income and transfers of this month. */
 export class TransactionsPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the transactions tab. */
@@ -45,8 +44,7 @@ export class TransactionsPage {
         await row.findElement(By.css(selectors.remove)).click();
     }
 
-    /** @param rows - Every row as shown, oldest entry first. */
     async verifyTransactions(rows: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.transaction), rows);
+        await verifyShows(this.driver, () => textsOf(this.driver, selectors.transaction), rows); // oldest entry first
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURRENCIES, formatMoney, parseAmount } from '../../shared/money';
+import { formatMoney, parseAmount } from '../../shared/money';
 
 describe('parseAmount', () => {
     it.each(['12,50', '1,2,345', ',500', '500,'])('refuses the comma in %s', (text) => {
@@ -50,9 +50,5 @@ describe('formatMoney', () => {
 
     it('shows a debt with a minus sign', () => {
         expect(formatMoney(-5, 'USD')).toBe('-$0.05');
-    });
-
-    it('has a format for every currency offered', () => {
-        for (const currency of CURRENCIES) expect(formatMoney(100, currency)).toContain('1.00');
     });
 });

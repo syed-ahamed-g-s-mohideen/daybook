@@ -29,10 +29,6 @@ export class SchedulePage {
 
     deleteEvent = (title: string, date: string) => this.selectors.deleteEntry(title, date).click();
 
-    /**
-     * @param title - Event title.
-     * @param dates - Every date it must be listed on, in order.
-     */
     async verifyDates(title: string, dates: string[]) {
         await expect(this.selectors.entry(title)).toHaveText(dates.map((date) => new RegExp(date)));
     }

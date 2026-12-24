@@ -3,10 +3,6 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 
-/**
- * @param path - Path from the project root.
- * @returns The full path.
- */
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // Modes: "production" talks to the server, "coverage" is the same with the code instrumented, and

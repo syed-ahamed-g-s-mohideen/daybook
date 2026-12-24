@@ -66,7 +66,7 @@ test('empty cards explain themselves', { tag: '@regression' }, async ({ page, ap
     const today = new TodayPage(page);
     await today.open();
 
-    await expect(today.selectors.welcome).toBeHidden();
     await expect(today.selectors.events).toContainText('Nothing is planned.');
     await expect(today.selectors.payments).toContainText('No payment is due.');
+    await expect(today.selectors.welcome).toBeHidden();
 });

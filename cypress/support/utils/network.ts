@@ -10,8 +10,7 @@ export function failRequest(method: string, pathname: string, message: string) {
 }
 
 /**
- * Holds one API address back until the returned function is called, so a test can look at the page
- * while the request is under way.
+ * Holds requests to an address until the returned step runs.
  * @param method - HTTP method.
  * @param pathname - Path, such as "/api/todos". A "*" stands for one part of it.
  * @returns A step that lets the held requests through.

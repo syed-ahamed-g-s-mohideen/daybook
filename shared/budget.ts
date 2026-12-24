@@ -53,10 +53,6 @@ export function dueBetween({ recurring, transactions }: Data, from: string, to: 
         .sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
 }
 
-/**
- * @param items - Anything with an amount.
- * @returns Their sum.
- */
 function sum(items: { amount: number }[]) {
     return items.reduce((total, item) => total + item.amount, 0);
 }

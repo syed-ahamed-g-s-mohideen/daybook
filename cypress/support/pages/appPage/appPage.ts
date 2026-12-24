@@ -8,18 +8,10 @@ class AppPage {
         cy.get(selectors.title).should('have.text', 'Today');
     }
 
-    /**
-     * Follows a main menu link.
-     * @param name - Link name in lower case, such as "to-do".
-     */
     goTo(name: string) {
-        cy.get(selectors.menuLink(name)).click();
+        cy.get(selectors.menuLink(name)).click(); // lower case, such as "to-do"
     }
 
-    /**
-     * Follows a tab of the money section.
-     * @param name - Tab name in lower case.
-     */
     openMoneyTab(name: string) {
         cy.get(selectors.moneyTab(name)).click();
     }

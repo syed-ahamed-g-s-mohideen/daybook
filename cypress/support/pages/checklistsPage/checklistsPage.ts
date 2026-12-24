@@ -8,11 +8,6 @@ class ChecklistsPage {
         cy.get(selectors.title).should('have.text', 'Checklists');
     }
 
-    /**
-     * Returns the box of one checklist.
-     * @param name - List name.
-     * @returns The box.
-     */
     getList(name: string) {
         return cy.contains(selectors.list, name);
     }
@@ -55,29 +50,16 @@ class ChecklistsPage {
         this.getList(list).find(selectors.newItem).should('have.value', '');
     }
 
-    /**
-     * Ticks or unticks an item.
-     * @param list - List name.
-     * @param text - Item text.
-     */
     toggleItem(list: string, text: string) {
         this.getList(list).contains(selectors.item, text).find(selectors.checkbox).click();
     }
 
-    /**
-     * Deletes an item or a whole list.
-     * @param name - Item text or list name.
-     */
     delete(name: string) {
         cy.get(selectors.delete(name)).click();
     }
 
-    /**
-     * Unticks every item of a list.
-     * @param list - List name.
-     */
     untickAll(list: string) {
-        this.getList(list).contains(selectors.button, 'Untick all').click();
+        this.getList(list).find(selectors.untickAll).click();
     }
 
     /**
@@ -107,11 +89,6 @@ class ChecklistsPage {
             .should(isDone ? 'be.checked' : 'not.be.checked');
     }
 
-    /**
-     * Verifies that an item is no longer in a list.
-     * @param list - List name.
-     * @param text - Item text.
-     */
     verifyNoItem(list: string, text: string) {
         this.getList(list).should('not.contain.text', text);
     }
@@ -129,25 +106,24 @@ class ChecklistsPage {
             });
     }
 
+    focusNewListName() {
+        cy.get(selectors.name).focus();
+    }
+
+    verifyNewListNameFocused() {
+        cy.get(selectors.name).should('be.focused');
+    }
+
     /** Verifies the message shown when there is no checklist. */
     verifyNoLists() {
         cy.get(selectors.list).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No checklists yet.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }
 
-    /**
-     * Verifies that the item form still holds what was typed.
-     * @param list - List name.
-     * @param text - Expected text.
-     */
     verifyItemKept(list: string, text: string) {
         this.getList(list).find(selectors.newItem).should('have.value', text);
     }

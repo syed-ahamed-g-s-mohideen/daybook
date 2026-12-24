@@ -17,7 +17,12 @@ export default defineConfig(
         rules: {
             'jsdoc/require-jsdoc': [
                 'error',
-                { require: { MethodDefinition: true, ClassDeclaration: true }, checkConstructors: false },
+                {
+                    require: { MethodDefinition: true, ClassDeclaration: true },
+                    checkConstructors: false,
+                    // One-line functions and methods explain themselves.
+                    minLineCount: 4,
+                },
             ],
             'jsdoc/require-param': ['error', { checkDestructured: false }],
             'jsdoc/check-param-names': ['error', { checkDestructured: false }],

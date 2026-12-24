@@ -68,18 +68,48 @@ describe('Settings', () => {
     });
 
     /**
-     * Test Description: Replaces the data with the sample and keeps it when the deletion is cancelled.
+     * Test Description: Cancels the deletion and verifies that the accounts and balances are still there.
      */
     it('Keeps everything when deleting is cancelled', TEST_TAG_REGRESSION, () => {
+        cy.request('POST', `/api/data/sample?date=${TODAY}`);
+
         settingsPage.open();
-        settingsPage.loadSample();
-        settingsPage.verifyStatus('Sample data loaded');
         settingsPage.deleteEverything(false);
-        settingsPage.verifyStatus('Sample data loaded');
+        settingsPage.verifyStatus('');
 
         accountsPage.open();
         accountsPage.verifyAccount('Bank', 'bank', '₹1,07,700.00');
         accountsPage.verifyAccount('Cash', 'cash', '₹1,550.00');
+    });
+
+    /**
+     * Test Description: Confirms the replacement and verifies that only the sample accounts are left.
+     */
+    it('Replaces the data with the sample when confirmed', TEST_TAG_REGRESSION, () => {
+        seedAccount('Mine');
+
+        settingsPage.open();
+        settingsPage.loadSample(true);
+        settingsPage.verifyStatus('Sample data loaded');
+
+        accountsPage.open();
+        accountsPage.verifyCount(2);
+        accountsPage.verifyAccount('Bank', 'bank', '₹1,07,700.00');
+    });
+
+    /**
+     * Test Description: Cancels the replacement and verifies that the account is still the only one.
+     */
+    it('Keeps the data when the sample is declined', TEST_TAG_REGRESSION, () => {
+        seedAccount('Mine');
+
+        settingsPage.open();
+        settingsPage.loadSample(false);
+        settingsPage.verifyStatus('');
+
+        accountsPage.open();
+        accountsPage.verifyCount(1);
+        accountsPage.verifyAccount('Mine', 'bank', '₹0.00');
     });
 
     /**

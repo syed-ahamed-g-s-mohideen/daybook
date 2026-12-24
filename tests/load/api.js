@@ -17,11 +17,8 @@ export const options = {
     },
 };
 
-/**
- * @returns A value that keeps this run's workspaces apart from those of earlier runs.
- */
 export function setup() {
-    return { runId: Date.now().toString(36) };
+    return { runId: Date.now().toString(36) }; // keeps this run's workspaces apart from earlier runs
 }
 
 /**

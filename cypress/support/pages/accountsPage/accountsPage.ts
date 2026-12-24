@@ -23,7 +23,6 @@ class AccountsPage {
         }
     }
 
-    /** Presses "Add account". */
     submit() {
         cy.get(selectors.save).click();
     }
@@ -38,18 +37,10 @@ class AccountsPage {
         cy.get(selectors.name).should('have.value', '');
     }
 
-    /**
-     * Deletes an account.
-     * @param name - Account name.
-     */
     delete(name: string) {
         cy.get(selectors.delete(name)).click();
     }
 
-    /**
-     * Verifies how many accounts are listed.
-     * @param count - Expected number.
-     */
     verifyCount(count: number) {
         cy.get(selectors.row).should('have.length', count);
     }
@@ -71,10 +62,6 @@ class AccountsPage {
         cy.get(selectors.empty).should('have.text', 'Add an account to start recording money.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

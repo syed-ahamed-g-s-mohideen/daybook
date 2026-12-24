@@ -5,7 +5,6 @@ import selectors from './selectors';
 
 /** Where the money is kept, with each balance. */
 export class AccountsPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the accounts tab. */
@@ -34,12 +33,10 @@ export class AccountsPage {
         await account.findElement(By.css(selectors.remove)).click();
     }
 
-    /** @param rows - Every account as shown, such as "Wallet ₹500.00". */
     async verifyAccounts(rows: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.account), rows);
     }
 
-    /** @param message - Why the last change was refused. */
     async verifyError(message: string) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.error), [message]);
     }

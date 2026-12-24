@@ -238,6 +238,21 @@ describe('transactions', () => {
         expect(await balances(setup)).toEqual({ Bank: 7_500, Cash: 2_000 });
     });
 
+    it('pays each due date once, and still lets that payment be edited', async () => {
+        const setup = await withAccounts();
+        const recurringId = await setup.add('recurring', setup.rent);
+        const payment = { ...setup.purchase, recurringId, due: '2026-03-01' };
+        const id = await setup.add('transactions', payment);
+
+        expect(await setup.send('POST', '/transactions', payment)).toEqual({
+            status: 400,
+            body: { error: 'due: is already paid' },
+        });
+        expect((await setup.send('PATCH', `/transactions/${id}`, { amount: 600 })).status).toBe(200);
+        await setup.add('transactions', { ...payment, due: '2026-04-01' });
+        expect((await setup.send<unknown[]>('GET', '/transactions')).body).toHaveLength(2);
+    });
+
     it('needs the second account removed when a transfer becomes an expense', async () => {
         const setup = await withAccounts();
         const id = await setup.add('transactions', { ...setup.purchase, kind: 'transfer', toAccountId: setup.cash });
@@ -426,6 +441,15 @@ describe('/api/data', () => {
             }
         },
     );
+
+    it('keeps the chosen currency when sample data is loaded', async () => {
+        const { send } = client();
+        await send('PUT', '/settings', { currency: 'USD' });
+
+        await send('POST', '/data/sample?date=2026-03-15');
+
+        expect((await send('GET', '/settings')).body).toEqual({ currency: 'USD' });
+    });
 
     it('refuses sample data without a date', async () => {
         expect((await client().send('POST', '/data/sample')).status).toBe(400);

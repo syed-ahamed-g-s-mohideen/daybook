@@ -77,7 +77,7 @@ export function Schedule() {
                             <span className="mr-auto">{event.title}</span>
                             <span className="text-xs">{event.repeat === 'none' ? '' : event.repeat}</span>
                             <Remove
-                                label={`${event.title} on ${event.on}`}
+                                label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
                                 onClick={() => void run(() => api(`/events/${event.id}`, 'DELETE'))}
                             />
                         </li>

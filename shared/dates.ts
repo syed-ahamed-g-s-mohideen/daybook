@@ -14,32 +14,16 @@ export function parts(date: string) {
     return { year, month, day };
 }
 
-/**
- * Not Date.UTC, which reads the years 0 to 99 as 1900 to 1999.
- * @param year - Full year.
- * @param month - Month from 1.
- * @param day - Day of the month.
- * @returns Midnight UTC on that day.
- */
+// Not Date.UTC, which reads the years 0 to 99 as 1900 to 1999.
 function utc(year: number, month: number, day: number) {
     return new Date(new Date(0).setUTCFullYear(year, month - 1, day));
 }
 
-/**
- * @param year - Full year.
- * @param month - Month from 1. A value past 12 rolls into later years.
- * @param day - Day of the month. A value past the end rolls into later months.
- * @returns The date as YYYY-MM-DD.
- */
+// A month or day past the end rolls into the next one.
 export function toDate(year: number, month: number, day: number) {
     return utc(year, month, day).toISOString().slice(0, 10);
 }
 
-/**
- * @param year - Full year.
- * @param month - Month from 1.
- * @returns How many days the month has.
- */
 export function daysInMonth(year: number, month: number) {
     return utc(year, month + 1, 0).getUTCDate();
 }
@@ -68,11 +52,6 @@ export function addMonths(date: string, months: number) {
     return toDate(target.year, target.month, Math.min(day, daysInMonth(target.year, target.month)));
 }
 
-/**
- * @param from - Earlier date.
- * @param to - Later date.
- * @returns Whole days between them.
- */
 export function daysBetween(from: string, to: string) {
     return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 }
@@ -87,10 +66,6 @@ export function monthRange(month: string) {
     return { from: `${month}-01`, to: toDate(year, number, daysInMonth(year, number)) };
 }
 
-/**
- * @param now - Moment to read.
- * @returns The date where this computer is.
- */
 export function localDate(now: Date) {
     return toDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }

@@ -13,7 +13,7 @@ const selectors = {
     dueRow: '[data-test=due] li', // One due date
     recurringCost: '[data-test=recurring-cost]', // What recurring payments cost
     yearRow: '[data-test=year] tbody tr', // One month of the year
-    button: 'button', // "Mark paid" inside a due date
+    markPaid: 'button:contains("Mark paid")', // Inside a due date
     yearHeading: '[data-test=year] h2', // "Year" and its number
 };
 

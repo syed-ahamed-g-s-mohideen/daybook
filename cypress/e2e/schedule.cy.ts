@@ -22,8 +22,12 @@ describe('Schedule', () => {
             '2026-01-2907:00Swimmingweekly',
         ]);
 
-        // --- Step 2: Delete from one date, which removes the whole series ---
-        schedulePage.delete('Swimming', '2026-01-22');
+        // --- Step 2: The delete buttons say which one removes a whole series ---
+        schedulePage.verifyDeleteLabel('Swimming on 2026-01-22 and every repeat');
+        schedulePage.verifyDeleteLabel('Holiday on 2026-01-20');
+
+        // --- Step 3: Delete from one date, which removes the whole series ---
+        schedulePage.delete('Swimming on 2026-01-22 and every repeat');
         schedulePage.verifyEntries(['2026-01-20All dayHoliday']);
     });
 

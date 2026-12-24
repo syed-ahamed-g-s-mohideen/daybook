@@ -19,6 +19,8 @@ test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) =
     const transactions = new TransactionsPage(page);
     const recurring = new RecurringPage(page);
     const money = new MoneyPage(page);
+
+    // --- Step 1: Open two accounts ---
     await accounts.open();
     await expect(accounts.selectors.empty).toHaveText('Add an account to start recording money.');
     await accounts.add('Bank', 'bank', '10,000');
@@ -26,6 +28,7 @@ test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) =
     await accounts.add('Cash', 'cash', '0');
     await accounts.verifyBalance('Cash', '₹0.00');
 
+    // --- Step 2: Record income, a transfer and a purchase ---
     await money.openTab('Transactions');
     await transactions.add({ kind: 'income', amount: '50,000', account: 'Bank', category: 'salary', note: 'Pay' });
     await transactions.verifyAmount('Pay', '+₹50,000.00');
@@ -34,6 +37,7 @@ test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) =
     await transactions.add({ amount: '1200', account: 'Cash', category: 'food', note: 'Lunch' });
     await transactions.verifyAmount('Lunch', '-₹1,200.00');
 
+    // --- Step 3: Add the rent, pay it and check the totals ---
     await money.openTab('Recurring');
     await recurring.add({ name: 'Rent', amount: '15000', account: 'Bank' });
     await recurring.verifySchedule('Rent', `monthly from ${TODAY}`);
@@ -47,6 +51,7 @@ test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) =
         stillToPay: '₹0.00',
     });
 
+    // --- Step 4: Both balances follow ---
     await money.openTab('Accounts');
     await accounts.verifyBalance('Bank', '₹40,000.00');
     await accounts.verifyBalance('Cash', '₹3,800.00');
@@ -307,6 +312,6 @@ test('offers no Stop for a payment that has not started', { tag: '@regression' }
     const recurring = new RecurringPage(page);
     await recurring.open();
 
-    await expect(recurring.selectors.stopButton('Music')).toBeHidden();
     await expect(recurring.selectors.stopButton('Rent')).toBeVisible();
+    await expect(recurring.selectors.stopButton('Music')).toBeHidden();
 });

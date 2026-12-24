@@ -5,7 +5,6 @@ import selectors from './selectors';
 
 /** Lists that can be ticked off and used again. */
 export class ChecklistsPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the checklists page. */
@@ -95,10 +94,6 @@ export class ChecklistsPage {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.empty), ['No checklists yet.']);
     }
 
-    /**
-     * @param name - Checklist name.
-     * @returns The checklist's card.
-     */
     private card(name: string) {
         return withText(this.driver, selectors.checklist, name);
     }

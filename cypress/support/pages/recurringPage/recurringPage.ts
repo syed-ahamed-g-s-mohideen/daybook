@@ -35,7 +35,6 @@ class RecurringPage {
         if (values.end) cy.get(selectors.end).type(values.end);
     }
 
-    /** Presses "Add payment". */
     submit() {
         cy.get(selectors.save).click();
     }
@@ -50,30 +49,16 @@ class RecurringPage {
         cy.get(selectors.name).should('have.value', '');
     }
 
-    /**
-     * Ends a payment today.
-     * @param name - Payment name.
-     */
     stop(name: string) {
-        cy.contains(selectors.row, name).contains(selectors.button, 'Stop').click();
+        cy.contains(selectors.row, name).find(selectors.stop).click();
     }
 
-    /**
-     * Deletes a payment.
-     * @param name - Payment name.
-     */
     delete(name: string) {
         cy.get(selectors.delete(name)).click();
     }
 
-    /**
-     * Verifies how often a payment comes round, its dates and its amount.
-     * @param name - Payment name.
-     * @param schedule - Such as "monthly from 2026-01-05".
-     * @param amount - Amount as shown.
-     */
     verifyPayment(name: string, schedule: string, amount: string) {
-        cy.contains(selectors.row, name).should('contain.text', `${name}${schedule}${amount}`);
+        cy.contains(selectors.row, name).should('contain.text', `${name}${schedule}${amount}`); // schedule such as "monthly from 2026-01-05"
     }
 
     /**
@@ -83,14 +68,10 @@ class RecurringPage {
      */
     verifyStoppable(name: string, canStop: boolean) {
         cy.contains(selectors.row, name)
-            .contains(selectors.button, 'Stop')
+            .find(selectors.stop)
             .should(canStop ? 'be.visible' : 'not.exist');
     }
 
-    /**
-     * Verifies that a payment is no longer listed.
-     * @param name - Payment name.
-     */
     verifyNoPayment(name: string) {
         cy.get(selectors.row).should('not.contain.text', name);
     }
@@ -101,10 +82,6 @@ class RecurringPage {
         cy.get(selectors.empty).should('have.text', 'No recurring payments yet.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

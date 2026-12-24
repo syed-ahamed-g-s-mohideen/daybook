@@ -20,7 +20,6 @@ class TasksPage {
         if (task.priority) cy.get(selectors.priority).select(task.priority);
     }
 
-    /** Presses "Add task". */
     submit() {
         cy.get(selectors.save).click();
     }
@@ -35,18 +34,10 @@ class TasksPage {
         cy.get(selectors.taskTitle).should('have.value', '');
     }
 
-    /**
-     * Ticks or unticks a task.
-     * @param title - Task title.
-     */
     toggle(title: string) {
         cy.contains(selectors.row, title).find(selectors.checkbox).click();
     }
 
-    /**
-     * Deletes a task.
-     * @param title - Task title.
-     */
     delete(title: string) {
         cy.get(selectors.delete(title)).click();
     }
@@ -69,13 +60,8 @@ class TasksPage {
         titles.forEach((title, index) => cy.get(selectors.row).eq(index).should('contain.text', title));
     }
 
-    /**
-     * Verifies the due date and priority shown for a task.
-     * @param title - Task title.
-     * @param details - Expected due date (if any) followed by the priority.
-     */
     verifyDetails(title: string, details: string) {
-        cy.contains(selectors.row, title).should('have.text', `${title}${details}`);
+        cy.contains(selectors.row, title).should('have.text', `${title}${details}`); // the due date, if any, then the priority
     }
 
     /**
@@ -98,23 +84,14 @@ class TasksPage {
         cy.get(selectors.empty).should('have.text', 'No tasks to show.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }
 
-    /** Verifies that no failure is shown. */
     verifyNoError() {
         cy.get(selectors.error).should('not.exist');
     }
 
-    /**
-     * Verifies that the form still holds the title that was typed.
-     * @param title - Expected title.
-     */
     verifyTitleKept(title: string) {
         cy.get(selectors.taskTitle).should('have.value', title);
     }

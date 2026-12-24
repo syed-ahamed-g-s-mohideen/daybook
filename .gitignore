@@ -8,9 +8,7 @@ playwright-report
 blob-report
 cypress/screenshots
 cypress/videos
-.auth
 .env*
 dist-demo
 dist-coverage
 dist-selenium
-all-blob-reports

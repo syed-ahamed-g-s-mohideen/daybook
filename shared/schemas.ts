@@ -41,7 +41,7 @@ export const todoInput = z.strictObject({
     done: z.boolean(),
 });
 
-export const checklistItem = z.strictObject({ id, text: title, done: z.boolean() });
+const checklistItem = z.strictObject({ id, text: title, done: z.boolean() });
 
 export const checklistInput = z.strictObject({ name: title, items: z.array(checklistItem).max(200) });
 
@@ -67,7 +67,7 @@ export const transactionInput = z.strictObject({
     toAccountId: id.optional(),
     category: z.enum(CATEGORIES),
     note: z.string().max(200),
-    /** Set when the purchase pays one occurrence of a recurring payment. */
+    // Set when the purchase pays one occurrence of a recurring payment.
     recurringId: id.optional(),
     due: date.optional(),
 });

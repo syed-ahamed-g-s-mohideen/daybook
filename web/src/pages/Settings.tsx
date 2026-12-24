@@ -57,12 +57,13 @@ export function SettingsPage() {
                     <button
                         type="button"
                         className={QUIET}
-                        onClick={() =>
-                            void run(
-                                () => api(`/data/sample?date=${localDate(new Date())}`, 'POST'),
-                                'Sample data loaded',
-                            )
-                        }
+                        onClick={() => {
+                            if (window.confirm('Replace everything you have added with sample data?'))
+                                void run(
+                                    () => api(`/data/sample?date=${localDate(new Date())}`, 'POST'),
+                                    'Sample data loaded',
+                                );
+                        }}
                     >
                         Replace with sample data
                     </button>

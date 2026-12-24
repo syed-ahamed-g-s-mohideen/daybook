@@ -39,10 +39,6 @@ export class TransactionsPage {
 
     deleteTransaction = (note: string) => this.selectors.deleteButton(note).click();
 
-    /**
-     * @param note - Transaction to read.
-     * @param amount - Text of its amount, with sign.
-     */
     async verifyAmount(note: string, amount: string) {
         await expect(this.selectors.amount(note)).toHaveText(amount);
     }

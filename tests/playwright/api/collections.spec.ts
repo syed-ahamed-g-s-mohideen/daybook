@@ -61,7 +61,8 @@ const newAccount = async (api: Api) => (await api.add('accounts', { name: 'Bank'
 
 for (const { collection, item, change, wrong } of CASES) {
     test.describe(collection, () => {
-        // Test Description: add, list, change and remove.
+        // Test Description: an item is saved as sent and listed last, one field is changed, and removing it
+        // leaves the list as it was.
         test(`${collection}: add, list, change and remove`, { tag: '@smoke' }, async ({ api }) => {
             const sent = item(await newAccount(api));
             const before = await api.list(collection);
@@ -95,7 +96,7 @@ for (const { collection, item, change, wrong } of CASES) {
             expect(await api.list(collection)).toEqual(before);
         });
 
-        // Test Description: changing or removing a missing item is a 404.
+        // Test Description: an id that does not exist is a 404, whether it is changed or removed.
         test(`${collection}: answers 404 for an unknown id`, { tag: '@regression' }, async ({ api }) => {
             await api.verifyCall('PATCH', `/api/${collection}/nothing`, 404, change);
             await api.verifyCall('DELETE', `/api/${collection}/nothing`, 404);

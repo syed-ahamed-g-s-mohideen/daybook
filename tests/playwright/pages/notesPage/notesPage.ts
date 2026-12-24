@@ -32,9 +32,6 @@ export class NotesPage {
 
     deleteNote = (title: string) => this.selectors.deleteButton(title).click();
 
-    /**
-     * @param titles - Titles that must be listed, in order.
-     */
     async verifyTitles(titles: string[]) {
         await expect(this.selectors.titles).toHaveText(titles);
     }

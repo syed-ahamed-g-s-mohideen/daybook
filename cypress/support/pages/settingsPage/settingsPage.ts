@@ -8,51 +8,40 @@ class SettingsPage {
         cy.get(selectors.title).should('have.text', 'Settings');
     }
 
-    /**
-     * Picks the currency amounts are shown in.
-     * @param currency - Currency code.
-     */
     chooseCurrency(currency: string) {
         cy.get(selectors.currency).select(currency);
     }
 
-    /** Replaces everything with the sample data. */
-    loadSample() {
-        cy.contains(selectors.dataButton, 'Replace with sample data').click();
+    loadSample(isConfirmed: boolean) {
+        this.answer(selectors.sampleData, 'Replace everything you have added with sample data?', isConfirmed);
+    }
+
+    deleteEverything(isConfirmed: boolean) {
+        this.answer(selectors.deleteAll, 'Delete everything you have added?', isConfirmed);
     }
 
     /**
-     * Presses "Delete everything" and answers the browser's question. Call once per test.
+     * Presses a button and answers the browser's question. Call once per test: the first answer stays.
+     * @param button - Selector of the button.
+     * @param question - What the browser must ask.
      * @param isConfirmed - Whether to say yes.
      */
-    deleteEverything(isConfirmed: boolean) {
+    private answer(button: string, question: string, isConfirmed: boolean) {
         const answer = cy.stub().returns(isConfirmed);
 
         cy.on('window:confirm', answer);
-        cy.contains(selectors.dataButton, 'Delete everything').click();
-        cy.wrap(answer).should('have.been.calledOnceWith', 'Delete everything you have added?');
+        cy.get(button).click();
+        cy.wrap(answer).should('have.been.calledOnceWith', question);
     }
 
-    /**
-     * Verifies the chosen currency.
-     * @param currency - Currency code.
-     */
     verifyCurrency(currency: string) {
         cy.get(selectors.currency).should('have.value', currency);
     }
 
-    /**
-     * Verifies the message about what was just done. An empty one means nothing to say.
-     * @param message - Expected message.
-     */
     verifyStatus(message: string) {
-        cy.get(selectors.status).should('have.text', message);
+        cy.get(selectors.status).should('have.text', message); // empty when there is nothing to say
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

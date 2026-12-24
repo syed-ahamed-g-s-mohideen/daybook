@@ -24,7 +24,6 @@ class SchedulePage {
         if (event.until) cy.get(selectors.until).type(event.until);
     }
 
-    /** Presses "Add event". */
     submit() {
         cy.get(selectors.save).click();
     }
@@ -39,32 +38,22 @@ class SchedulePage {
         cy.get(selectors.eventTitle).should('have.value', '');
     }
 
-    /**
-     * Moves the start of the list.
-     * @param date - First date to show.
-     */
     showFrom(date: string) {
         cy.get(selectors.from).type(date);
     }
 
-    /** Empties the start date of the list. */
     clearFrom() {
         cy.get(selectors.from).clear();
     }
 
-    /**
-     * Deletes an event from one of its dates.
-     * @param title - Event title.
-     * @param date - Date of the row used.
-     */
-    delete(title: string, date: string) {
-        cy.get(selectors.delete(`${title} on ${date}`)).click();
+    delete(label: string) {
+        cy.get(selectors.delete(label)).click();
     }
 
-    /**
-     * Verifies the start date of the list.
-     * @param date - Expected date.
-     */
+    verifyDeleteLabel(label: string) {
+        cy.get(selectors.delete(label)).should('be.visible');
+    }
+
     verifyFrom(date: string) {
         cy.get(selectors.from).should('have.value', date);
     }
@@ -84,18 +73,10 @@ class SchedulePage {
         cy.get(selectors.empty).should('have.text', 'Nothing is planned.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }
 
-    /**
-     * Verifies that the form still holds the title that was typed.
-     * @param title - Expected title.
-     */
     verifyTitleKept(title: string) {
         cy.get(selectors.eventTitle).should('have.value', title);
     }

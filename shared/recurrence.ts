@@ -2,14 +2,12 @@ import { addDays, addMonths, daysBetween, parts } from './dates';
 
 export const REPEATS = ['none', 'daily', 'weekly', 'monthly', 'yearly'] as const;
 
-export type Repeat = (typeof REPEATS)[number];
+type Repeat = (typeof REPEATS)[number];
 
-/** Something that happens on a start date and then, perhaps, again. */
 export type Schedule = { start: string; repeat: Repeat; end?: string };
 
 /**
- * The date of one occurrence. Every occurrence is counted from the start date, so a payment on the
- * 31st returns to the 31st after a shorter month.
+ * Counted from the start date, so a payment on the 31st returns to the 31st after a shorter month.
  * @param schedule - What repeats.
  * @param index - 0 for the start date.
  * @returns The date.

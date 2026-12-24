@@ -51,6 +51,12 @@ const today = z.strictObject({
     income: amount,
 });
 
+const description = z.looseObject({
+    openapi: z.string(),
+    info: z.looseObject({}),
+    paths: z.looseObject({}),
+});
+
 const COLLECTIONS = {
     notes: [schemas.noteInput, schemas.note],
     todos: [schemas.todoInput, schemas.todo],
@@ -61,29 +67,14 @@ const COLLECTIONS = {
     recurring: [schemas.recurringInput, schemas.recurring],
 };
 
-/**
- * @param schema - Shape of the value.
- * @returns The body description of a request or response.
- */
 function json(schema: z.ZodType) {
     return { content: { 'application/json': { schema: z.toJSONSchema(schema, { io: 'input' }) } } };
 }
 
-/**
- * @param status - Status to describe.
- * @param description - When it is answered.
- * @param schema - Shape of the body, if it has one.
- * @returns One entry of the responses of an operation.
- */
 function answer(status: number, description: string, schema?: z.ZodType) {
     return { [status]: { description, ...(schema && json(schema)) } };
 }
 
-/**
- * @param name - Query parameter name.
- * @param schema - Its shape.
- * @returns A required query parameter.
- */
 function query(name: string, schema: z.ZodType) {
     return { name, in: 'query', required: true, schema: z.toJSONSchema(schema) };
 }
@@ -102,7 +93,7 @@ export function openApi() {
             [
                 `/api/${name}`,
                 {
-                    get: { responses: answer(200, 'Every item', z.array(listed)) },
+                    get: { responses: { ...answer(200, 'Every item', z.array(listed)), ...bad } },
                     post: { requestBody: json(input), responses: { ...answer(201, 'Added', item), ...bad } },
                 },
             ],
@@ -114,6 +105,7 @@ export function openApi() {
                     delete: {
                         responses: {
                             ...answer(204, 'Removed'),
+                            ...bad,
                             ...missing,
                             ...(name === 'accounts' && answer(409, 'The account is in use', failure)),
                         },
@@ -123,11 +115,6 @@ export function openApi() {
         ];
     });
 
-    /**
-     * @param parameters - Query parameters.
-     * @param schema - Shape of the answer.
-     * @returns A read-only operation.
-     */
     const read = (parameters: object[], schema: z.ZodType) => ({
         get: { parameters, responses: { ...answer(200, 'The result', schema), ...bad } },
     });
@@ -138,7 +125,7 @@ export function openApi() {
         paths: {
             ...(Object.fromEntries(collections) as Record<string, object>),
             '/api/settings': {
-                get: { responses: answer(200, 'Settings', schemas.settingsInput) },
+                get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
                 put: {
                     requestBody: json(schemas.settingsInput),
                     responses: { ...answer(200, 'Saved', schemas.settingsInput), ...bad },
@@ -151,6 +138,14 @@ export function openApi() {
             '/api/summary/month': read([query('month', schemas.month)], monthSummary),
             '/api/summary/year': read([query('year', schemas.year)], yearSummary),
             '/api/today': read([query('date', schemas.date)], today),
+            '/api/data': { delete: { responses: { ...answer(204, 'Everything was removed'), ...bad } } },
+            '/api/data/sample': {
+                post: {
+                    parameters: [query('date', schemas.date)],
+                    responses: { ...answer(204, 'Sample data loaded'), ...bad },
+                },
+            },
+            '/api/openapi.json': read([], description),
         },
     };
 }

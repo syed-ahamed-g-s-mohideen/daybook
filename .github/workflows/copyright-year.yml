@@ -1,0 +1,28 @@
+name: Copyright year
+
+on:
+  schedule:
+    - cron: '0 6 1 1 *'
+  # GitHub switches schedules off after 60 quiet days, so a later push catches up.
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Extend the range in LICENSE.md to this year
+        run: |
+          year=$(date -u +%Y)
+          sed -i -E "s/^(Copyright \(c\) [0-9]{4})(-[0-9]{4})? /\1-$year /; s/^(Copyright \(c\) )$year-$year /\1$year /" LICENSE.md
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "Update the copyright year to $year"
+          git push

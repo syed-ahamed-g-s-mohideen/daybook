@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { request } from 'node:http';
 import { verifyContract } from '@pw/utils/contract';
 import { TODAY } from '@pw/utils/testData';
@@ -69,6 +70,23 @@ test('balances follow every change to the payments', { tag: '@smoke' }, async ({
     expect(await balances()).toEqual([100_000, -30_000]);
 });
 
+// Test Description: one due date is paid once. A second payment of it is refused and takes no money,
+// while the same payment can still be edited and the next date paid.
+test('a due date cannot be paid twice', { tag: '@regression' }, async ({ api }) => {
+    const { id: accountId } = await api.add('accounts', bank);
+    const { id: recurringId } = await api.add('recurring', { ...rent, accountId });
+    const payment = { ...spend, accountId, recurringId, due: TODAY };
+    const { id } = await api.add('transactions', payment);
+
+    const answer = await api.verifyCall('POST', '/api/transactions', 400, payment);
+    expect(answer).toEqual({ error: 'due: is already paid' });
+    expect((await api.list('accounts'))[0].balance).toBe(95_000);
+
+    await api.verifyCall('PATCH', `/api/transactions/${id}`, 200, { amount: 6_000 });
+    await api.add('transactions', { ...payment, due: '2026-07-10' });
+    expect(await api.list('transactions')).toHaveLength(2);
+});
+
 // Test Description: turning a transfer into spending has to drop its second account.
 test('a transfer can be changed into an expense', { tag: '@regression' }, async ({ api }) => {
     const { id: from } = await api.add('accounts', bank);
@@ -116,6 +134,8 @@ test('a slow upload does not lose another write', { tag: '@regression' }, async 
         cookie: `workspace=${workspace}`,
         'content-type': 'application/json',
         'content-length': Buffer.byteLength(body),
+        // The server answers "continue" as it starts on the request, before the body is sent.
+        expect: '100-continue',
     };
     const slow = request(`${baseURL}/api/notes`, { method: 'POST', headers });
     const answered = new Promise<{ status: number; type?: string; text: string }>((resolve, reject) => {
@@ -128,9 +148,8 @@ test('a slow upload does not lose another write', { tag: '@regression' }, async 
             );
         });
     });
+    await once(slow, 'continue');
     slow.write(body.slice(0, 1));
-    // The server has to start on the half-sent request first; nothing reports when it has.
-    await new Promise((resolve) => setTimeout(resolve, 500));
 
     await api.add('notes', { title: 'Fast', body: '', pinned: false });
     slow.end(body.slice(1));

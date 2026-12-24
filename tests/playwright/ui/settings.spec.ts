@@ -38,14 +38,16 @@ for (const { currency, shown } of FORMATS) {
     });
 }
 
-// Test Description: sample data loaded from Settings replaces what was there.
-test('sample data can replace what is there', { tag: '@regression' }, async ({ page, api }) => {
+// Test Description: replacing with sample data asks first; saying no keeps the data, yes replaces it.
+test('sample data replaces what is there only after confirming', { tag: '@regression' }, async ({ page, api }) => {
     await api.add('notes', { title: 'Mine', body: '', pinned: false });
     const settings = new SettingsPage(page);
     await settings.open();
 
-    await settings.loadSample();
+    expect(await settings.loadSample(false)).toBe('Replace everything you have added with sample data?');
+    expect((await api.list('notes')).map((note) => note.title)).toEqual(['Mine']);
 
+    await settings.loadSample(true);
     await settings.verifyStatus('Sample data loaded');
     expect((await api.list('notes')).map((note) => note.title)).toEqual(['Ideas for the weekend', 'Book list']);
 });
@@ -68,26 +70,28 @@ const RESETS = [
     {
         action: 'replacing with sample data',
         done: 'Sample data loaded',
-        reset: (settings: SettingsPage) => settings.loadSample(),
+        currency: 'USD', // a preference, so sample data keeps it
+        reset: (settings: SettingsPage) => settings.loadSample(true),
     },
     {
         action: 'deleting everything',
         done: 'Everything was deleted',
+        currency: 'INR',
         reset: (settings: SettingsPage) => settings.deleteEverything(true),
     },
 ];
 
-for (const { action, done, reset } of RESETS) {
-    // Test Description: after the data is reset, the currency on screen matches the saved one.
-    test(`shows the saved currency after ${action}`, { tag: '@regression' }, async ({ page, api }) => {
+for (const { action, done, currency, reset } of RESETS) {
+    // Test Description: after a reset the currency on screen and the saved one are the expected one.
+    test(`has the right currency after ${action}`, { tag: '@regression' }, async ({ page, api }) => {
         const settings = new SettingsPage(page);
         await settings.open();
         await settings.chooseCurrency('USD');
 
         await reset(settings);
         await settings.verifyStatus(done);
-        const saved = await api.verifyCall<{ currency: string }>('GET', '/api/settings', 200);
 
-        await expect(settings.selectors.currency).toHaveValue(saved.currency);
+        await expect(settings.selectors.currency).toHaveValue(currency);
+        expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency });
     });
 }

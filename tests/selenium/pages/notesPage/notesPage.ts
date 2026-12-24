@@ -5,7 +5,6 @@ import selectors from './selectors';
 
 /** Notes that can be searched, pinned and edited. */
 export class NotesPage {
-    /** @param driver - The browser. */
     constructor(private readonly driver: WebDriver) {}
 
     /** Goes to the notes page. */
@@ -52,12 +51,10 @@ export class NotesPage {
         await card.findElement(By.css(selectors.remove)).click();
     }
 
-    /** @param text - What to search for. Empty shows everything. */
     async search(text: string) {
         await fill(this.driver, selectors.search, text);
     }
 
-    /** @param titles - Titles of the notes shown, in order. */
     async verifyShown(titles: string[]) {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.noteTitle), titles);
     }

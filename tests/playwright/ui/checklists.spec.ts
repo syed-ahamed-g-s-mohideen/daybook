@@ -34,6 +34,8 @@ test('every tick can be cleared', { tag: '@regression' }, async ({ page, api }) 
     await checklists.untickAll('Camping');
 
     await checklists.verifyProgress('Camping', 0, 3);
+    const [saved] = await api.list('checklists');
+    expect(saved.items).toMatchObject([{ done: false }, { done: false }, { done: false }]);
 });
 
 // Test Description: an item and then the whole list can be removed.
@@ -101,4 +103,28 @@ test('keeps the focus on an item ticked with the keyboard', { tag: '@regression'
     await expect(tent).toBeEnabled();
 
     await expect(tent).toBeFocused();
+});
+
+// Test Description: someone who has moved on to another field while a tick is saving is left there.
+test('leaves the focus where it moved during a save', { tag: '@regression' }, async ({ page, api }) => {
+    await seedList(api);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/checklists/*', async (route) => {
+        await released;
+        await route.continue();
+    });
+    const checklists = new ChecklistsPage(page);
+    await checklists.open();
+    const tent = checklists.selectors.item('Camping', 'Tent');
+
+    await tent.focus();
+    await page.keyboard.press('Space');
+    await expect(tent).toBeDisabled();
+    await checklists.selectors.nameInput.focus();
+    release();
+    await checklists.verifyProgress('Camping', 1, 3);
+    await expect(tent).toBeEnabled();
+
+    await expect(checklists.selectors.nameInput).toBeFocused();
 });

@@ -41,10 +41,6 @@ export class RecurringPage {
 
     deletePayment = (name: string) => this.selectors.deleteButton(name).click();
 
-    /**
-     * @param name - Payment to read.
-     * @param schedule - How often and between which dates.
-     */
     async verifySchedule(name: string, schedule: string) {
         await expect(this.selectors.row(name)).toContainText(schedule);
     }

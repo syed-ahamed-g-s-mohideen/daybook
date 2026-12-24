@@ -20,36 +20,22 @@ class OverviewPage {
         cy.get(selectors.month).type(month);
     }
 
-    /**
-     * Picks a month without waiting for the current one.
-     * @param month - Month as YYYY-MM.
-     */
     pickMonth(month: string) {
-        cy.get(selectors.month).type(month);
+        cy.get(selectors.month).type(month); // does not wait for the current month to load
     }
 
-    /** Verifies that no failure is shown. */
     verifyNoError() {
         cy.get(selectors.error).should('not.exist');
     }
 
-    /** Empties the month picker. */
     clearMonth() {
         cy.get(selectors.month).clear();
     }
 
-    /**
-     * Marks a due date of the month as paid.
-     * @param text - Payment name, or its due date when the name repeats.
-     */
     markPaid(text: string) {
-        cy.contains(selectors.dueRow, text).contains(selectors.button, 'Mark paid').click();
+        cy.contains(selectors.dueRow, text).find(selectors.markPaid).click(); // a payment name, or a due date when the name repeats
     }
 
-    /**
-     * Verifies the chosen month.
-     * @param month - Month as YYYY-MM.
-     */
     verifyMonth(month: string) {
         cy.get(selectors.month).should('have.value', month);
     }
@@ -101,11 +87,6 @@ class OverviewPage {
         cy.get(selectors.due).should('contain.text', 'No recurring payment in this month.');
     }
 
-    /**
-     * Verifies one row of the year table.
-     * @param month - Month as YYYY-MM.
-     * @param amounts - Received, spent and left over, as shown.
-     */
     verifyYearRow(month: string, amounts: [string, string, string]) {
         cy.contains(selectors.yearRow, month).should('have.text', `${month}${amounts.join('')}`);
     }
@@ -132,10 +113,6 @@ class OverviewPage {
         );
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

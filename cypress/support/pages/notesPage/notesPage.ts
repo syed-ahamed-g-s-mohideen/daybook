@@ -20,7 +20,6 @@ class NotesPage {
         cy.get(selectors.body).type(body);
     }
 
-    /** Presses the save button of the editor. */
     submit() {
         cy.get(selectors.save).click();
     }
@@ -36,19 +35,10 @@ class NotesPage {
         cy.get(selectors.noteTitle).should('have.value', '');
     }
 
-    /**
-     * Presses a button of one note.
-     * @param title - Note title.
-     * @param button - "Pin", "Unpin" or "Edit".
-     */
     press(title: string, button: string) {
         cy.contains(selectors.note, title).contains(selectors.button, button).click();
     }
 
-    /**
-     * Deletes a note.
-     * @param title - Note title.
-     */
     delete(title: string) {
         cy.get(selectors.delete(title)).click();
     }
@@ -73,11 +63,6 @@ class NotesPage {
         );
     }
 
-    /**
-     * Verifies the text of one note.
-     * @param title - Note title.
-     * @param body - Expected text.
-     */
     verifyBody(title: string, body: string) {
         cy.contains(selectors.note, title).find(selectors.noteBody).should('have.text', body);
     }
@@ -101,10 +86,6 @@ class NotesPage {
         cy.get(selectors.empty).should('have.text', 'No notes to show.');
     }
 
-    /**
-     * Verifies the failure shown under the heading.
-     * @param message - Expected message.
-     */
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

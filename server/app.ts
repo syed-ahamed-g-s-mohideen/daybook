@@ -11,10 +11,8 @@ import { openApi } from './openapi';
 import { sampleData } from './sample';
 import type { Store } from './store';
 
-/** Lists a person can add to, change and remove from. */
-export type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'transactions' | 'recurring';
+type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'transactions' | 'recurring';
 
-/** The longest range the agenda works out in one go. */
 const MAX_AGENDA_DAYS = 366;
 
 /** A request that cannot be met, with the status to answer. */
@@ -56,15 +54,11 @@ function sentJson(c: Context) {
     });
 }
 
-/**
- * @param data - Everything the person has.
- * @param id - Account id that must exist.
- */
 function mustHaveAccount(data: Data, id: string) {
     if (!data.accounts.some((item) => item.id === id)) throw new Refusal(400, 'accountId: no such account');
 }
 
-/** Rules that need more than one field or more than one list. */
+// Rules that need more than one field or list.
 const RULES: Partial<Record<Collection, (data: Data, item: never) => void>> = {
     events: (_data, item: schemas.Event) => {
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
@@ -73,8 +67,12 @@ const RULES: Partial<Record<Collection, (data: Data, item: never) => void>> = {
         mustHaveAccount(data, item.accountId);
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
-    transactions: (data, item: schemas.Transaction) => {
+    transactions: (data, item: schemas.Transaction & { id: string }) => {
         mustHaveAccount(data, item.accountId);
+        const paidAlready = data.transactions.some(
+            (other) => other.id !== item.id && other.recurringId === item.recurringId && other.due === item.due,
+        );
+        if (item.recurringId && item.due && paidAlready) throw new Refusal(400, 'due: is already paid');
         if (item.kind !== 'transfer') {
             if (item.toAccountId) throw new Refusal(400, 'toAccountId: only a transfer has one');
             return;
@@ -118,16 +116,8 @@ export function createApp(store: Store) {
         await next();
     });
 
-    /**
-     * @param c - The request.
-     * @returns The caller's data.
-     */
     const read = (c: Context) => store.read(c.get('workspace') as string);
 
-    /**
-     * @param c - The request.
-     * @param data - Data to keep.
-     */
     const write = (c: Context, data: Data) => {
         store.write(c.get('workspace') as string, data);
     };
@@ -241,7 +231,7 @@ export function createApp(store: Store) {
 
     app.post('/data/sample', (c) => {
         const { date } = check(z.object({ date: schemas.date }), c.req.query());
-        write(c, sampleData(date));
+        write(c, { ...sampleData(date), settings: read(c).settings });
         return c.body(null, 204);
     });
 

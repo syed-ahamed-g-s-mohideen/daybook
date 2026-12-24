@@ -26,11 +26,6 @@ export function parseAmount(text: string) {
     return sign && minor ? -minor : minor;
 }
 
-/**
- * @param minor - Amount in hundredths.
- * @param currency - Currency to show it in.
- * @returns The amount with its symbol.
- */
 export function formatMoney(minor: number, currency: Currency) {
     return new Intl.NumberFormat(LOCALES[currency], { style: 'currency', currency }).format(minor / 100);
 }

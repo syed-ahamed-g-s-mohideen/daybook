@@ -12,7 +12,7 @@ const selectors = {
     empty: '[data-test=empty]', // Message when there is no list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by item text or list name
     checkbox: 'input[type=checkbox]', // Tick of an item
-    button: 'button', // "Untick all" inside a list
+    untickAll: 'button:contains("Untick all")', // Inside a list
     control: 'input, button', // Everything that can change a list
     disabled: ':disabled', // A control that cannot be used
 };
