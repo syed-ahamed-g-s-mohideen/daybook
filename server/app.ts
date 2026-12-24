@@ -120,7 +120,9 @@ export function createApp(store: Store) {
      * @param c - The request.
      * @param data - Data to keep.
      */
-    const write = (c: Context, data: Data) => store.write(c.get('workspace') as string, data);
+    const write = (c: Context, data: Data) => {
+        store.write(c.get('workspace') as string, data);
+    };
 
     app.get('/openapi.json', (c) => c.json(openApi()));
 

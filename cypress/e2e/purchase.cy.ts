@@ -5,7 +5,7 @@ describe('Money: a purchase', () => {
     it('Takes the price from the account', { tags: ['@smoke'] } as object, () => {
         cy.visit('/#/money/accounts');
         cy.get('[data-test=account-form] input[name=name]').type('Wallet');
-        cy.get('[data-test=account-form] input[name=opening]').clear().type('1000');
+        cy.get('[data-test=account-form] input[name=opening]').type('{selectall}1000');
         cy.get('[data-test=account-form] [data-test=save]').click();
         cy.get('[data-test=account]').should('have.length', 1);
         cy.visit('/#/money/transactions');

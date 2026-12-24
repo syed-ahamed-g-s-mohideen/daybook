@@ -190,7 +190,7 @@ export function CategoryOptions() {
 /**
  * @param text - What was typed.
  * @returns The amount in hundredths.
- * @throws When it is not an amount.
+ * @throws {Error} When it is not an amount.
  */
 export function readAmount(text: string) {
     const amount = parseAmount(text);
