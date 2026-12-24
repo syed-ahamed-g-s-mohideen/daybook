@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+:root {
+    color-scheme: light dark;
+}
+
+body {
+    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+}
+
+input,
+select,
+textarea {
+    @apply w-full rounded-lg border border-stone-500 bg-white px-3 py-2 text-sm dark:bg-stone-900;
+}
+
+input[type='checkbox'] {
+    @apply size-5 shrink-0 accent-teal-700;
+}
+
+:focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal-600;
+}
+
+/* New cards and rows ease in, so it is clear what was just added. */
+main section,
+main li {
+    transition:
+        opacity 0.25s ease-out,
+        translate 0.25s ease-out;
+
+    @starting-style {
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+}
+
+/* Bars grow to their share. */
+.bar {
+    transition: width 0.5s ease-out;
+
+    @starting-style {
+        width: 0 !important;
+    }
+}
+
+button,
+nav a {
+    transition:
+        background-color 0.15s,
+        color 0.15s,
+        scale 0.1s;
+
+    &:active {
+        scale: 0.97;
+    }
+}
+
+input[type='checkbox'] + span {
+    transition: opacity 0.2s;
+}
+
+input[type='checkbox']:checked + span {
+    opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

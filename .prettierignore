@@ -1,0 +1,12 @@
+node_modules
+dist*
+coverage
+.nyc_output
+data
+test-results
+playwright-report
+blob-report
+all-blob-reports
+package-lock.json
+cypress/screenshots
+cypress/videos

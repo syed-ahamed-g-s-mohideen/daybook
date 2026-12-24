@@ -1,0 +1,131 @@
+import { z } from 'zod';
+import { CURRENCIES } from './money';
+import { REPEATS } from './recurrence';
+
+export const PRIORITIES = ['low', 'normal', 'high'] as const;
+export const ACCOUNT_TYPES = ['cash', 'bank', 'card', 'savings'] as const;
+export const KINDS = ['expense', 'income', 'transfer'] as const;
+export const EVERY = ['weekly', 'monthly', 'yearly'] as const;
+export const CATEGORIES = [
+    'food',
+    'groceries',
+    'transport',
+    'rent',
+    'utilities',
+    'shopping',
+    'health',
+    'entertainment',
+    'travel',
+    'education',
+    'salary',
+    'other',
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+
+export const date = z.iso.date();
+export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+export const year = z.string().regex(/^\d{4}$/);
+
+const id = z.string().min(1).max(64);
+const title = z.string().trim().min(1).max(120);
+const amount = z.number().int().positive().max(1_000_000_000_000);
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const noteInput = z.strictObject({ title, body: z.string().max(10_000), pinned: z.boolean() });
+
+export const todoInput = z.strictObject({
+    title,
+    due: date.optional(),
+    priority: z.enum(PRIORITIES),
+    done: z.boolean(),
+});
+
+export const checklistItem = z.strictObject({ id, text: title, done: z.boolean() });
+
+export const checklistInput = z.strictObject({ name: title, items: z.array(checklistItem).max(200) });
+
+export const eventInput = z.strictObject({
+    title,
+    start: date,
+    time: time.optional(),
+    repeat: z.enum(REPEATS),
+    end: date.optional(),
+});
+
+export const accountInput = z.strictObject({
+    name: title,
+    type: z.enum(ACCOUNT_TYPES),
+    opening: z.number().int().min(-1_000_000_000_000).max(1_000_000_000_000),
+});
+
+export const transactionInput = z.strictObject({
+    date,
+    kind: z.enum(KINDS),
+    amount,
+    accountId: id,
+    toAccountId: id.optional(),
+    category: z.enum(CATEGORIES),
+    note: z.string().max(200),
+    /** Set when the purchase pays one occurrence of a recurring payment. */
+    recurringId: id.optional(),
+    due: date.optional(),
+});
+
+export const recurringInput = z.strictObject({
+    name: title,
+    kind: z.enum(['expense', 'income']),
+    amount,
+    accountId: id,
+    category: z.enum(CATEGORIES),
+    every: z.enum(EVERY),
+    start: date,
+    end: date.optional(),
+});
+
+export const settingsInput = z.strictObject({ currency: z.enum(CURRENCIES) });
+
+export const note = noteInput.extend({ id });
+export const todo = todoInput.extend({ id });
+export const checklist = checklistInput.extend({ id });
+export const event = eventInput.extend({ id });
+export const account = accountInput.extend({ id });
+export const transaction = transactionInput.extend({ id });
+export const recurring = recurringInput.extend({ id });
+
+export type Note = z.infer<typeof note>;
+export type Todo = z.infer<typeof todo>;
+export type Checklist = z.infer<typeof checklist>;
+export type Event = z.infer<typeof event>;
+export type Account = z.infer<typeof account>;
+export type Transaction = z.infer<typeof transaction>;
+export type Recurring = z.infer<typeof recurring>;
+export type Settings = z.infer<typeof settingsInput>;
+
+/** Everything one person has. */
+export type Data = {
+    settings: Settings;
+    notes: Note[];
+    todos: Todo[];
+    checklists: Checklist[];
+    events: Event[];
+    accounts: Account[];
+    transactions: Transaction[];
+    recurring: Recurring[];
+};
+
+/**
+ * @returns A person's data before anything is added.
+ */
+export function emptyData(): Data {
+    return {
+        settings: { currency: 'INR' },
+        notes: [],
+        todos: [],
+        checklists: [],
+        events: [],
+        accounts: [],
+        transactions: [],
+        recurring: [],
+    };
+}
