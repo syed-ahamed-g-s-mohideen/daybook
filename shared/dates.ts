@@ -15,13 +15,24 @@ export function parts(date: string) {
 }
 
 /**
+ * Not Date.UTC, which reads the years 0 to 99 as 1900 to 1999.
+ * @param year - Full year.
+ * @param month - Month from 1.
+ * @param day - Day of the month.
+ * @returns Midnight UTC on that day.
+ */
+function utc(year: number, month: number, day: number) {
+    return new Date(new Date(0).setUTCFullYear(year, month - 1, day));
+}
+
+/**
  * @param year - Full year.
  * @param month - Month from 1. A value past 12 rolls into later years.
  * @param day - Day of the month. A value past the end rolls into later months.
  * @returns The date as YYYY-MM-DD.
  */
 export function toDate(year: number, month: number, day: number) {
-    return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+    return utc(year, month, day).toISOString().slice(0, 10);
 }
 
 /**
@@ -30,7 +41,7 @@ export function toDate(year: number, month: number, day: number) {
  * @returns How many days the month has.
  */
 export function daysInMonth(year: number, month: number) {
-    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return utc(year, month + 1, 0).getUTCDate();
 }
 
 /**

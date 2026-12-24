@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 
 /**
@@ -10,13 +10,21 @@ export function useData<T>(path: string) {
     const [data, setData] = useState<T>();
     const [error, setError] = useState('');
 
-    const load = useCallback(
-        () =>
-            api<T>(path)
-                .then((answer) => setData(() => answer))
-                .catch((failure: Error) => setError(failure.message)),
-        [path],
-    );
+    const latest = useRef(0);
+
+    const load = useCallback(() => {
+        // Answers can arrive out of order, so only the newest request may change the page.
+        const request = ++latest.current;
+        return api<T>(path)
+            .then((answer) => {
+                if (request !== latest.current) return;
+                setData(() => answer);
+                setError('');
+            })
+            .catch((failure: Error) => {
+                if (request === latest.current) setError(failure.message);
+            });
+    }, [path]);
 
     useEffect(() => void load(), [load]);
 
@@ -37,5 +45,5 @@ export function useData<T>(path: string) {
         return true;
     };
 
-    return { data, error, run };
+    return { data, error, run, load };
 }

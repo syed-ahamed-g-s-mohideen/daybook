@@ -12,4 +12,5 @@ cypress/videos
 .env*
 dist-demo
 dist-coverage
+dist-selenium
 all-blob-reports

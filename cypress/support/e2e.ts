@@ -1,5 +1,8 @@
 import '@cypress/code-coverage/support';
 
-beforeEach('Use a workspace of its own', () => {
+import { NOW } from './utils/dates';
+
+beforeEach('Use a workspace of its own, on a fixed date', () => {
     cy.setCookie('workspace', `cy-${Date.now()}-${Cypress._.random(1_000_000)}`);
+    cy.clock(NOW, ['Date']);
 });

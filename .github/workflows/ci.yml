@@ -1,0 +1,163 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: openapi.json matches the code
+        run: npm run openapi && git diff --exit-code openapi.json
+      - run: npm run test:unit
+
+  playwright:
+    name: Playwright
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  cypress:
+    name: Cypress with front end coverage
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:cypress
+      - run: npm run coverage:check
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: cypress-coverage
+          path: |
+            coverage/web
+            cypress/screenshots
+          retention-days: 7
+
+  selenium:
+    name: Selenium on ${{ matrix.browser }}
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run test:selenium
+        env:
+          BROWSER: ${{ matrix.browser }}
+          DATA_DIR: data/selenium
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: selenium-${{ matrix.browser }}
+          path: test-results/selenium
+          retention-days: 7
+
+  load:
+    name: k6 load test
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - uses: grafana/setup-k6-action@v1
+      - run: npx vite build --outDir ../dist-selenium
+      - run: npx start-server-and-test serve:selenium http://localhost:4340 test:load
+        env:
+          DATA_DIR: data/load
+
+  deploy:
+    name: Publish the demo
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [playwright, cypress, selenium, load]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run build:demo
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-demo
+      - id: pages
+        uses: actions/deploy-pages@v5
+      - name: Check the live page
+        run: npx playwright install --with-deps chromium && npx playwright test --project=demo
+        env:
+          DEMO_URL: ${{ steps.pages.outputs.page_url }}

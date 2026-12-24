@@ -1,0 +1,53 @@
+import { once } from 'node:events';
+import { writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startServer } from '../../server/node';
+import { memoryStore } from '../../server/store';
+import { tempFolder } from './helpers';
+
+const folder = tempFolder();
+
+// Starts a server on a free port and gives its address and the way to stop it.
+const start = async (webRoot: string) => {
+    const server = startServer(memoryStore(), webRoot, 0);
+    await once(server, 'listening');
+
+    return {
+        url: `http://localhost:${(server.address() as AddressInfo).port}`,
+        stop: () => new Promise((resolve) => server.close(resolve)),
+    };
+};
+
+afterAll(() => folder.remove());
+
+describe.each([
+    ['with the web app built', () => folder.path, 200],
+    ['before the web app is built', () => join(folder.path, 'missing'), 404],
+])('the server %s', (_, webRoot, pageStatus) => {
+    let server: Awaited<ReturnType<typeof start>>;
+
+    beforeAll(async () => {
+        writeFileSync(join(folder.path, 'index.html'), '<title>Planner</title>');
+        server = await start(webRoot());
+    });
+    afterAll(() => server.stop());
+
+    it('serves the API', async () => {
+        const response = await fetch(`${server.url}/api/settings`);
+
+        expect(await response.json()).toEqual({ currency: 'INR' });
+    });
+
+    it('says in JSON that an API address does not exist', async () => {
+        const response = await fetch(`${server.url}/api/nothing`);
+
+        expect(response.status).toBe(404);
+        expect(await response.text()).toBe('{"error":"No such address"}');
+    });
+
+    it(`answers ${pageStatus} for the page`, async () => {
+        expect((await fetch(`${server.url}/`)).status).toBe(pageStatus);
+    });
+});

@@ -1,0 +1,7 @@
+{
+  "node-option": ["import=tsx"],
+  "extension": ["ts"],
+  "spec": ["tests/selenium/specs/**/*.test.ts"],
+  "timeout": 180000,
+  "fail-zero": true
+}

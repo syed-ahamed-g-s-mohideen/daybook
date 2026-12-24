@@ -46,6 +46,17 @@ function check<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 /**
+ * Await this before reading the data. A write made while the body was still arriving would be lost.
+ * @param c - The request.
+ * @returns What was sent.
+ */
+function sentJson(c: Context) {
+    return c.req.json<unknown>().catch(() => {
+        throw new Refusal(400, 'body: is not JSON');
+    });
+}
+
+/**
  * @param data - Everything the person has.
  * @param id - Account id that must exist.
  */
@@ -95,12 +106,9 @@ export function createApp(store: Store) {
 
     app.onError((error, c) => {
         if (error instanceof Refusal) return c.json({ error: error.message }, error.status);
-        if (error instanceof SyntaxError) return c.json({ error: 'body: is not JSON' }, 400);
         console.error(error);
         return c.json({ error: 'Something went wrong' }, 500);
     });
-
-    app.notFound((c) => c.json({ error: 'No such address' }, 404));
 
     app.use(async (c, next) => {
         const workspace = getCookie(c, 'workspace') ?? 'default';
@@ -128,8 +136,9 @@ export function createApp(store: Store) {
 
     app.get('/settings', (c) => c.json(read(c).settings));
     app.put('/settings', async (c) => {
+        const settings = check(schemas.settingsInput, await sentJson(c));
         const data = read(c);
-        data.settings = check(schemas.settingsInput, await c.req.json());
+        data.settings = settings;
         write(c, data);
         return c.json(data.settings);
     });
@@ -145,8 +154,8 @@ export function createApp(store: Store) {
         });
 
         app.post(`/${name}`, async (c) => {
+            const item = { ...check(input, await sentJson(c)), id: randomUUID() };
             const data = read(c);
-            const item = { ...check(input, await c.req.json()), id: randomUUID() };
 
             RULES[name]?.(data, item as never);
             (data[name] as object[]).push(item);
@@ -155,13 +164,14 @@ export function createApp(store: Store) {
         });
 
         app.patch(`/${name}/:id`, async (c) => {
+            const body = await sentJson(c);
             const data = read(c);
             const list = data[name] as { id: string }[];
             const index = list.findIndex((item) => item.id === c.req.param('id'));
             if (index < 0) throw new Refusal(404, 'No such item');
 
             const { id, ...current } = list[index];
-            const sent = check(z.record(z.string(), z.unknown()), await c.req.json());
+            const sent = check(z.record(z.string(), z.unknown()), body);
             // A null removes an optional field.
             const merged = Object.fromEntries(Object.entries({ ...current, ...sent }).filter(([, v]) => v !== null));
             const item = { ...check(input, merged), id };
@@ -217,6 +227,8 @@ export function createApp(store: Store) {
 
         return c.json({
             date,
+            // Loading sample data replaces everything, so it is offered only when there is nothing to lose.
+            empty: Object.values(data).every((value) => !Array.isArray(value) || !value.length),
             tasks: data.todos.filter((item) => !item.done && item.due && item.due <= date),
             events: data.events
                 .filter((item) => occurrences(item, date, date).length > 0)
@@ -237,6 +249,9 @@ export function createApp(store: Store) {
         write(c, schemas.emptyData());
         return c.body(null, 204);
     });
+
+    // A route, because a notFound handler is lost when this app is mounted inside another server.
+    app.all('*', (c) => c.json({ error: 'No such address' }, 404));
 
     return app;
 }

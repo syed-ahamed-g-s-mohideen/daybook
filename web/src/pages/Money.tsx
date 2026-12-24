@@ -144,7 +144,7 @@ function Overview() {
                                 <button
                                     type="button"
                                     className={QUIET}
-                                    onClick={() => void summary.run(() => payDue(item))}
+                                    onClick={() => void summary.run(() => payDue(item)).then(year.load)}
                                 >
                                     Mark paid
                                 </button>
@@ -381,7 +381,7 @@ function RecurringPayments() {
                                     </span>
                                 </span>
                                 <Money value={item.amount} />
-                                {!item.end && (
+                                {!item.end && item.start <= today && (
                                     <button
                                         type="button"
                                         className={QUIET}

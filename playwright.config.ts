@@ -1,0 +1,50 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const SERVER = 'http://localhost:4330';
+// DEMO_URL points the demo tests at the published page instead of a local build.
+const LIVE = process.env.DEMO_URL;
+const DEMO = LIVE ?? 'http://localhost:4311';
+const CI = !!process.env.CI;
+
+export default defineConfig({
+    testDir: 'tests/playwright',
+    fullyParallel: true,
+    forbidOnly: CI,
+    retries: CI ? 1 : 0,
+    workers: CI ? 2 : 3,
+    reporter: process.env.SHARDED ? 'blob' : [['list'], ['html', { open: 'never' }]],
+    use: {
+        baseURL: SERVER,
+        // With the fixed clock in the fixtures, "today" is the same date on every machine.
+        timezoneId: 'UTC',
+        contextOptions: { reducedMotion: 'reduce' },
+        trace: 'retain-on-failure',
+        screenshot: 'only-on-failure',
+    },
+    projects: [
+        { name: 'api', testDir: 'tests/playwright/api' },
+        { name: 'chromium', testDir: 'tests/playwright/ui', use: devices['Desktop Chrome'] },
+        { name: 'firefox', testDir: 'tests/playwright/ui', use: devices['Desktop Firefox'] },
+        { name: 'webkit', testDir: 'tests/playwright/ui', use: devices['Desktop Safari'] },
+        { name: 'phone', testDir: 'tests/playwright/ui', use: devices['Pixel 7'] },
+        { name: 'accessibility', testDir: 'tests/playwright/a11y', use: devices['Desktop Chrome'] },
+        { name: 'demo', testDir: 'tests/playwright/demo', use: { ...devices['Desktop Chrome'], baseURL: DEMO } },
+    ],
+    webServer: LIVE
+        ? []
+        : [
+              {
+                  command: 'npm run build && npx tsx server/main.ts 4330 dist',
+                  url: SERVER,
+                  env: { DATA_DIR: 'data/playwright' },
+                  reuseExistingServer: !CI,
+                  timeout: 180_000,
+              },
+              {
+                  command: 'npm run build:demo && npx vite preview --mode demo --outDir ../dist-demo --port 4311',
+                  url: DEMO,
+                  reuseExistingServer: !CI,
+                  timeout: 180_000,
+              },
+          ],
+});

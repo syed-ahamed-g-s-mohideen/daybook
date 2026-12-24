@@ -1,0 +1,104 @@
+import type { Api } from '@pw/utils/api';
+import { TODAY } from '@pw/utils/testData';
+import { expect, test } from '@pw/fixtures/test';
+
+type Case = { collection: string; item: (accountId: string) => Record<string, unknown>; change: object; wrong: object };
+
+const CASES: Case[] = [
+    {
+        collection: 'notes',
+        item: () => ({ title: 'Gift ideas', body: 'A scarf', pinned: false }),
+        change: { pinned: true },
+        wrong: { title: '   ' },
+    },
+    {
+        collection: 'todos',
+        item: () => ({ title: 'File the return', priority: 'normal', done: false }),
+        change: { done: true },
+        wrong: { priority: 'urgent' },
+    },
+    {
+        collection: 'checklists',
+        item: () => ({ name: 'Trip', items: [] }),
+        change: { items: [{ id: 'i1', text: 'Tickets', done: false }] },
+        wrong: { items: [{ id: 'i1', text: '', done: false }] },
+    },
+    {
+        collection: 'events',
+        item: () => ({ title: 'Review', start: TODAY, repeat: 'none' }),
+        change: { time: '14:00' },
+        wrong: { time: '24:00' },
+    },
+    {
+        collection: 'accounts',
+        item: () => ({ name: 'Wallet', type: 'cash', opening: 0 }),
+        change: { name: 'Purse' },
+        wrong: { opening: 10.5 },
+    },
+    {
+        collection: 'transactions',
+        item: (accountId) => ({ date: TODAY, kind: 'expense', amount: 100, accountId, category: 'food', note: '' }),
+        change: { amount: 250 },
+        wrong: { amount: 0 },
+    },
+    {
+        collection: 'recurring',
+        item: (accountId) => ({
+            name: 'Gym',
+            kind: 'expense',
+            amount: 100,
+            accountId,
+            category: 'health',
+            every: 'monthly',
+            start: TODAY,
+        }),
+        change: { amount: 200 },
+        wrong: { start: '2026-02-30' },
+    },
+];
+
+const newAccount = async (api: Api) => (await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 })).id;
+
+for (const { collection, item, change, wrong } of CASES) {
+    test.describe(collection, () => {
+        // Test Description: add, list, change and remove.
+        test(`${collection}: add, list, change and remove`, { tag: '@smoke' }, async ({ api }) => {
+            const sent = item(await newAccount(api));
+            const before = await api.list(collection);
+            const saved = await api.add(collection, sent);
+            expect(saved).toMatchObject(sent);
+
+            const listed = await api.list(collection);
+            expect(listed).toHaveLength(before.length + 1);
+            expect(listed.at(-1)).toMatchObject(saved);
+
+            const changed = await api.verifyCall('PATCH', `/api/${collection}/${saved.id}`, 200, change);
+            expect(changed).toEqual({ ...saved, ...change });
+
+            await api.verifyCall('DELETE', `/api/${collection}/${saved.id}`, 204);
+            expect(await api.list(collection)).toEqual(before);
+        });
+
+        // Test Description: a refused change, a client id or an unknown field leaves the data as it was.
+        test(`${collection}: a refused write changes nothing`, { tag: '@regression' }, async ({ api }) => {
+            const sent = item(await newAccount(api));
+            const url = `/api/${collection}`;
+            const saved = await api.add(collection, sent);
+            const before = await api.list(collection);
+
+            await api.verifyCall('POST', url, 400, {});
+            await api.verifyCall('POST', url, 400, { ...sent, extra: true });
+            await api.verifyCall('POST', url, 400, { ...sent, id: 'mine' });
+            await api.verifyCall('PATCH', `${url}/${saved.id}`, 400, wrong);
+            await api.verifyCall('PATCH', `${url}/${saved.id}`, 400, { id: 'other' });
+
+            expect(await api.list(collection)).toEqual(before);
+        });
+
+        // Test Description: changing or removing a missing item is a 404.
+        test(`${collection}: answers 404 for an unknown id`, { tag: '@regression' }, async ({ api }) => {
+            await api.verifyCall('PATCH', `/api/${collection}/nothing`, 404, change);
+            await api.verifyCall('DELETE', `/api/${collection}/nothing`, 404);
+        });
+    });
+}

@@ -15,7 +15,10 @@ export default defineConfig(
     {
         languageOptions: { globals: { ...globals.node, ...globals.browser } },
         rules: {
-            'jsdoc/require-jsdoc': ['error', { require: { MethodDefinition: true, ClassDeclaration: true } }],
+            'jsdoc/require-jsdoc': [
+                'error',
+                { require: { MethodDefinition: true, ClassDeclaration: true }, checkConstructors: false },
+            ],
             'jsdoc/require-param': ['error', { checkDestructured: false }],
             'jsdoc/check-param-names': ['error', { checkDestructured: false }],
             'jsdoc/require-returns-type': 'off',

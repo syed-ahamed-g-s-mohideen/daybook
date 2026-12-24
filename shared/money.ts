@@ -13,8 +13,10 @@ const LOCALES: Record<Currency, string> = { INR: 'en-IN', USD: 'en-US', EUR: 'en
  * @returns The amount in hundredths, or undefined when it is not an amount.
  */
 export function parseAmount(text: string) {
-    const clean = text.trim().replaceAll(',', '');
-    const match = /^(-?)(\d{1,10})(?:\.(\d{1,2}))?$/.exec(clean);
+    const typed = text.trim();
+    // A comma only groups thousands (or lakhs), so "12,50" is refused rather than read as 1250.
+    const grouped = /^-?\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/.test(typed);
+    const match = /^(-?)(\d{1,10})(?:\.(\d{1,2}))?$/.exec(grouped ? typed.replaceAll(',', '') : typed);
 
     if (!match) return undefined;
 

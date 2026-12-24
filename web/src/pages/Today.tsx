@@ -6,7 +6,7 @@ import { BUTTON, Card, Empty, Money, Page, QUIET } from '../ui';
 import { useData } from '../useData';
 import { payDue } from './pay';
 
-type Overview = { tasks: Todo[]; events: Event[]; payments: Due[]; spent: number; income: number };
+type Overview = { empty: boolean; tasks: Todo[]; events: Event[]; payments: Due[]; spent: number; income: number };
 
 /**
  * @returns What needs attention today.
@@ -22,12 +22,11 @@ export function Today() {
             </Page>
         );
 
-    const { tasks, events, payments, spent, income } = data;
-    const untouched = !tasks.length && !events.length && !payments.length && !spent && !income;
+    const { empty, tasks, events, payments, spent, income } = data;
 
     return (
         <Page title="Today" error={error}>
-            {untouched && (
+            {empty && (
                 <Card title="Nothing here yet" test="welcome">
                     <p className="mb-3 text-sm">Add your own entries, or look around with made-up ones.</p>
                     <button

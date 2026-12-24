@@ -10,7 +10,9 @@ import { useData } from '../useData';
 export function Notes() {
     const { data = [], error, run } = useData<Note[]>('/notes');
     const [search, setSearch] = useState('');
-    const [editing, setEditing] = useState<Note>();
+    const [editingId, setEditingId] = useState<string>();
+    // Looked up each time, so deleting the note also closes its editor.
+    const editing = data.find((note) => note.id === editingId);
     const wanted = search.toLowerCase();
     const shown = data
         .filter((note) => `${note.title} ${note.body}`.toLowerCase().includes(wanted))
@@ -29,7 +31,7 @@ export function Notes() {
                                 ? api(`/notes/${editing.id}`, 'PATCH', { title, body })
                                 : api('/notes', 'POST', { title, body, pinned: false }),
                         );
-                        if (saved) setEditing(undefined);
+                        if (saved) setEditingId(undefined);
                         return saved;
                     }}
                 >
@@ -59,7 +61,7 @@ export function Notes() {
                             >
                                 {note.pinned ? 'Unpin' : 'Pin'}
                             </button>
-                            <button type="button" className={QUIET} onClick={() => setEditing(note)}>
+                            <button type="button" className={QUIET} onClick={() => setEditingId(note.id)}>
                                 Edit
                             </button>
                             <Remove

@@ -1,0 +1,100 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fileStore } from '../../server/fileStore';
+import { browserStore, memoryStore, parseData, type Store } from '../../server/store';
+import { emptyData, type Data } from '../../shared/schemas';
+import { tempFolder } from './helpers';
+
+const fakeStorage = () => {
+    const saved = new Map<string, string>();
+
+    return {
+        getItem: (key: string) => saved.get(key) ?? null,
+        setItem: (key: string, value: string) => void saved.set(key, value),
+    };
+};
+
+const note = { id: 'n1', title: 'Kept', body: '', pinned: false };
+
+let folder: ReturnType<typeof tempFolder>;
+
+beforeEach(() => {
+    folder = tempFolder();
+});
+afterEach(() => folder.remove());
+
+describe.each<[string, () => Store]>([
+    ['memory store', () => memoryStore()],
+    ['browser store', () => browserStore(fakeStorage())],
+    ['file store', () => fileStore(folder.path)],
+])('%s', (_, create) => {
+    it('starts a new workspace with empty data', () => {
+        expect(create().read('new')).toEqual(emptyData());
+    });
+
+    it('returns what was written', () => {
+        const store = create();
+        const data: Data = { ...emptyData(), settings: { currency: 'EUR' }, notes: [note] };
+
+        store.write('one', data);
+
+        expect(store.read('one')).toEqual(data);
+    });
+
+    it('keeps workspaces apart', () => {
+        const store = create();
+
+        store.write('one', { ...emptyData(), notes: [note] });
+
+        expect(store.read('two')).toEqual(emptyData());
+    });
+
+    it('does not keep a change that was never written', () => {
+        const store = create();
+
+        store.read('one').notes.push(note);
+
+        expect(store.read('one').notes).toEqual([]);
+    });
+
+    it('fills in the lists an older save does not have', () => {
+        const store = create();
+
+        store.write('old', { notes: [note] } as unknown as Data);
+
+        expect(store.read('old')).toEqual({ ...emptyData(), notes: [note] });
+    });
+});
+
+describe('file store', () => {
+    it('creates its folder and keeps one file for each workspace', () => {
+        const nested = join(folder.path, 'a', 'b');
+
+        fileStore(nested).write('one', emptyData());
+
+        expect(readdirSync(nested)).toEqual(['one.json']);
+    });
+
+    it('still has the data after a restart', () => {
+        fileStore(folder.path).write('one', { ...emptyData(), notes: [note] });
+
+        expect(fileStore(folder.path).read('one').notes).toEqual([note]);
+    });
+});
+
+describe('browser store', () => {
+    it('names its entries after the app and the workspace', () => {
+        const storage = fakeStorage();
+
+        browserStore(storage).write('one', emptyData());
+
+        expect(JSON.parse(storage.getItem('daybook:one')!)).toEqual(emptyData());
+    });
+});
+
+describe('parseData', () => {
+    it.each([undefined, null, ''])('treats %j as nothing saved', (text) => {
+        expect(parseData(text)).toEqual(emptyData());
+    });
+});

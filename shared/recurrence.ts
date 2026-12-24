@@ -51,7 +51,8 @@ export function occurrences(schedule: Schedule, from: string, to: string) {
     const dates: string[] = [];
     for (let index = firstIndex(schedule, from); ; index += 1) {
         const date = occurrence(schedule, index);
-        if (date > last) return dates;
+        // Past year 9999 a date starts with "+", which sorts before every other date.
+        if (date.startsWith('+') || date > last) return dates;
         if (date >= from) dates.push(date);
     }
 }

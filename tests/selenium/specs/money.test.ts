@@ -1,0 +1,108 @@
+import { localDate } from '../../../shared/dates';
+import { AccountsPage } from '../pages/accountsPage/accountsPage';
+import { OverviewPage } from '../pages/overviewPage/overviewPage';
+import { RecurringPage } from '../pages/recurringPage/recurringPage';
+import { TransactionsPage } from '../pages/transactionsPage/transactionsPage';
+import { useBrowser } from '../utils/hooks';
+
+describe('Money', () => {
+    const browser = useBrowser();
+    const today = localDate(new Date());
+
+    // Test Description: income, a purchase and a transfer move the balances and totals by the right amounts,
+    // an account with payments cannot be deleted, and deleting the purchase gives the money back.
+    it('keeps balances and totals right as money moves', async () => {
+        const accounts = new AccountsPage(browser());
+        const transactions = new TransactionsPage(browser());
+        const overview = new OverviewPage(browser());
+        const salary = `Salary ${today} - Bank +₹2,000.00`;
+        const lunch = `Lunch ${today} - Wallet -₹250.00`;
+        const withdrawal = `Cash withdrawal ${today} - Bank to Wallet ₹1,000.00`;
+
+        await accounts.open();
+        await accounts.addAccount('Bank', 'bank', '10000');
+        await accounts.addAccount('Wallet', 'cash', '500');
+        await accounts.verifyAccounts(['Bank ₹10,000.00', 'Wallet ₹500.00']);
+
+        await transactions.open();
+        await transactions.add({
+            kind: 'income',
+            amount: '2000',
+            account: 'Bank',
+            category: 'salary',
+            note: 'Salary',
+        });
+        await transactions.add({ kind: 'expense', amount: '250', account: 'Wallet', category: 'food', note: 'Lunch' });
+        await transactions.add({
+            kind: 'transfer',
+            amount: '1000',
+            account: 'Bank',
+            toAccount: 'Wallet',
+            category: 'other',
+            note: 'Cash withdrawal',
+        });
+        await transactions.verifyTransactions([salary, lunch, withdrawal]);
+
+        await accounts.open();
+        await accounts.verifyAccounts(['Bank ₹11,000.00', 'Wallet ₹1,250.00']);
+
+        await overview.open();
+        await overview.verifyTotals({
+            received: '₹2,000.00',
+            spent: '₹250.00',
+            leftOver: '₹1,750.00',
+            toPay: '₹0.00',
+        });
+        await overview.verifyCategories(['food ₹250.00']);
+
+        await accounts.open();
+        await accounts.deleteAccount('Wallet');
+        await accounts.verifyError('This account has payments. Remove them first.');
+        await accounts.verifyAccounts(['Bank ₹11,000.00', 'Wallet ₹1,250.00']);
+
+        await transactions.open();
+        await transactions.delete('Lunch');
+        await transactions.verifyTransactions([salary, withdrawal]);
+
+        await accounts.open();
+        await accounts.verifyAccounts(['Bank ₹11,000.00', 'Wallet ₹1,500.00']);
+    });
+
+    // Test Description: a recurring payment is due, is paid once, is counted in the totals, and stays in
+    // the history after the payment is stopped and deleted.
+    it('pays, stops and deletes a recurring payment', async () => {
+        const accounts = new AccountsPage(browser());
+        const transactions = new TransactionsPage(browser());
+        const recurring = new RecurringPage(browser());
+        const overview = new OverviewPage(browser());
+
+        await accounts.open();
+        await accounts.addAccount('Bank', 'bank', '10000');
+        await recurring.open();
+        await recurring.addMonthly('Rent', '1200', 'Bank', 'rent');
+        await recurring.verifyPayments([`Rent monthly from ${today} ₹1,200.00 Stop`]);
+
+        await overview.open();
+        await overview.verifyTotals({ received: '₹0.00', spent: '₹0.00', leftOver: '₹0.00', toPay: '₹1,200.00' });
+        await overview.verifyDue([`Rent ${today} ₹1,200.00 Mark paid`]);
+        await overview.verifyRecurringCost('Recurring payments cost ₹1,200.00 a month on average, ₹14,400.00 a year.');
+
+        await overview.markPaid('Rent');
+        await overview.verifyDue([`Rent ${today} ₹1,200.00 Paid`]);
+        await overview.verifyTotals({ received: '₹0.00', spent: '₹1,200.00', leftOver: '-₹1,200.00', toPay: '₹0.00' });
+
+        await transactions.open();
+        await transactions.verifyTransactions([`Rent ${today} - Bank -₹1,200.00`]);
+        await accounts.open();
+        await accounts.verifyAccounts(['Bank ₹8,800.00']);
+
+        await recurring.open();
+        await recurring.stop('Rent');
+        await recurring.verifyPayments([`Rent monthly from ${today} until ${today} ₹1,200.00`]);
+        await recurring.delete('Rent');
+        await recurring.verifyNoPayments();
+
+        await accounts.open();
+        await accounts.verifyAccounts(['Bank ₹8,800.00']);
+    });
+});

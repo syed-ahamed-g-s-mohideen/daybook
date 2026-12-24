@@ -1,0 +1,101 @@
+import accountsPage from '@support/pages/accountsPage/accountsPage';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
+import { seed, seedAccount } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
+import { failRequest } from '@support/utils/network';
+import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+
+describe('Transactions', () => {
+    const MONTH = TODAY.slice(0, 7);
+
+    /**
+     * Test Description: Records a purchase, verifies the balance, then deletes it and verifies the balance again.
+     */
+    it('Takes a purchase from the account and gives it back when deleted', TEST_TAG_SMOKE, () => {
+        seedAccount('Wallet', 100_000);
+
+        transactionsPage.open();
+        transactionsPage.verifyNoTransactions();
+        transactionsPage.verifyToAccount(false);
+        transactionsPage.add({ account: 'Wallet', amount: '250.50' });
+        transactionsPage.verifyRows([{ name: 'food', detail: `${TODAY} - Wallet`, amount: '-₹250.50' }]);
+        accountsPage.open();
+        accountsPage.verifyAccount('Wallet', 'bank', '₹749.50');
+
+        transactionsPage.open();
+        transactionsPage.delete('food');
+        transactionsPage.verifyNoTransactions();
+        accountsPage.open();
+        accountsPage.verifyAccount('Wallet', 'bank', '₹1,000.00');
+    });
+
+    /**
+     * Test Description: Lists another month and returns to this one by emptying the month.
+     */
+    it('Lists the transactions of one month', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const purchase = { kind: 'expense', amount: 1_000, accountId, category: 'food' };
+
+            seed('transactions', { ...purchase, date: '2025-12-31', note: 'Cake' });
+            seed('transactions', { ...purchase, date: '2026-01-01', note: 'Lunch' });
+        });
+
+        transactionsPage.open();
+        transactionsPage.verifyRows([{ name: 'Lunch', detail: '2026-01-01 - Bank', amount: '-₹10.00' }]);
+        transactionsPage.showMonth('2025-12');
+        transactionsPage.verifyRows([{ name: 'Cake', detail: '2025-12-31 - Bank', amount: '-₹10.00' }]);
+        transactionsPage.clearMonth();
+        transactionsPage.verifyMonth(MONTH);
+        transactionsPage.verifyRows([{ name: 'Lunch', detail: '2026-01-01 - Bank', amount: '-₹10.00' }]);
+    });
+
+    const refusedCases = [
+        {
+            description: 'the amount is a word',
+            values: { amount: 'ten' },
+            error: 'Enter an amount such as 250 or 250.50',
+        },
+        {
+            description: 'the amount has three decimals',
+            values: { amount: '1.234' },
+            error: 'Enter an amount such as 250 or 250.50',
+        },
+        {
+            description: 'the amount is negative',
+            values: { amount: '-5' },
+            error: 'amount: Too small: expected number to be >0',
+        },
+        {
+            description: 'a transfer stays in the same account',
+            values: { amount: '10', kind: 'transfer' as const, toAccount: 'Bank' },
+            error: 'toAccountId: choose a different account',
+        },
+    ];
+
+    refusedCases.forEach(({ description, values, error }) => {
+        /**
+         * Test Description: Sends a wrong transaction and verifies the reason and that nothing was recorded.
+         */
+        it(`Refuses a transaction when ${description}`, TEST_TAG_REGRESSION, () => {
+            seedAccount('Bank');
+
+            transactionsPage.open();
+            transactionsPage.fillForm({ account: 'Bank', ...values });
+            transactionsPage.submit();
+            transactionsPage.verifyError(error);
+            transactionsPage.verifyAmountKept(values.amount);
+            transactionsPage.verifyNoTransactions();
+            cy.request('/api/transactions').its('body').should('have.length', 0);
+        });
+    });
+
+    /**
+     * Test Description: Fails the load of the list and verifies the message.
+     */
+    it('Says why the transactions cannot be loaded', TEST_TAG_REGRESSION, () => {
+        failRequest('GET', '/api/transactions', 'Could not load the transactions');
+
+        transactionsPage.open();
+        transactionsPage.verifyError('Could not load the transactions');
+    });
+});

@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { localDate } from '../../../shared/dates';
 import { CURRENCIES, type Currency } from '../../../shared/money';
+import type { Settings } from '../../../shared/schemas';
 import { api } from '../api';
 import { Card, CurrencyContext, Field, Page, QUIET } from '../ui';
 
@@ -21,6 +22,7 @@ export function SettingsPage() {
         setMessage('');
         try {
             await change();
+            setCurrency((await api<Settings>('/settings')).currency);
             setMessage(done);
         } catch (failure) {
             setError((failure as Error).message);
@@ -40,10 +42,7 @@ export function SettingsPage() {
                             value={currency}
                             onChange={(event) => {
                                 const value = event.target.value as Currency;
-                                void run(async () => {
-                                    await api('/settings', 'PUT', { currency: value });
-                                    setCurrency(value);
-                                }, 'Currency saved');
+                                void run(() => api('/settings', 'PUT', { currency: value }), 'Currency saved');
                             }}
                         >
                             {CURRENCIES.map((value) => (

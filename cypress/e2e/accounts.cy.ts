@@ -1,0 +1,92 @@
+import accountsPage from '@support/pages/accountsPage/accountsPage';
+import { seed, seedAccount } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
+import { failRequest } from '@support/utils/network';
+import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+
+describe('Accounts', () => {
+    /**
+     * Test Description: Adds one account of each kind, including an overdrawn one, then deletes an unused one.
+     */
+    it('Adds and deletes accounts', TEST_TAG_SMOKE, () => {
+        accountsPage.open();
+        accountsPage.verifyNoAccounts();
+
+        // --- Step 1: Add an account of each type ---
+        accountsPage.add({ name: 'Purse' });
+        accountsPage.add({ name: 'Salary account', type: 'bank', opening: '1250.50' });
+        accountsPage.add({ name: 'Credit card', type: 'card', opening: '-300' });
+        accountsPage.add({ name: 'Rainy day', type: 'savings', opening: '5,000' });
+        accountsPage.verifyCount(4);
+        accountsPage.verifyAccount('Purse', 'cash', '₹0.00');
+        accountsPage.verifyAccount('Salary account', 'bank', '₹1,250.50');
+        accountsPage.verifyAccount('Credit card', 'card', '-₹300.00');
+        accountsPage.verifyAccount('Rainy day', 'savings', '₹5,000.00');
+
+        // --- Step 2: Delete an account nothing uses ---
+        accountsPage.delete('Purse');
+        accountsPage.verifyCount(3);
+    });
+
+    const usedBy = [
+        {
+            use: 'a purchase',
+            list: 'transactions',
+            fields: { date: TODAY, kind: 'expense', note: '' },
+            isTarget: false,
+        },
+        {
+            use: 'a transfer into it',
+            list: 'transactions',
+            fields: { date: TODAY, kind: 'transfer', note: '' },
+            isTarget: true,
+        },
+        {
+            use: 'a recurring payment',
+            list: 'recurring',
+            fields: { name: 'Fee', kind: 'expense', every: 'monthly', start: TODAY },
+            isTarget: false,
+        },
+    ];
+
+    usedBy.forEach(({ use, list, fields, isTarget }) => {
+        /**
+         * Test Description: Tries to delete an account that something still uses and verifies that it stays.
+         */
+        it(`Keeps an account used by ${use}`, TEST_TAG_REGRESSION, () => {
+            seedAccount('Kept').then(({ id: kept }) => {
+                seedAccount('Other').then(({ id: other }) => {
+                    const accounts = isTarget ? { accountId: other, toAccountId: kept } : { accountId: kept };
+
+                    seed(list, { ...fields, ...accounts, amount: 1_000, category: 'other' });
+                });
+            });
+
+            accountsPage.open();
+            accountsPage.delete('Kept');
+            accountsPage.verifyError('This account has payments. Remove them first.');
+            accountsPage.verifyCount(2);
+        });
+    });
+
+    /**
+     * Test Description: Enters an opening balance that is not an amount and verifies the reason.
+     */
+    it('Refuses an opening balance that is not an amount', TEST_TAG_REGRESSION, () => {
+        accountsPage.open();
+        accountsPage.fillForm({ name: 'Purse', opening: 'none' });
+        accountsPage.submit();
+        accountsPage.verifyError('Enter an amount such as 250 or 250.50');
+        accountsPage.verifyNoAccounts();
+    });
+
+    /**
+     * Test Description: Fails the load of the page and verifies the message.
+     */
+    it('Says why the accounts cannot be loaded', TEST_TAG_REGRESSION, () => {
+        failRequest('GET', '/api/accounts', 'Could not load the accounts');
+
+        accountsPage.open();
+        accountsPage.verifyError('Could not load the accounts');
+    });
+});

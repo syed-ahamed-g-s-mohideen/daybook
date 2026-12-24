@@ -22,10 +22,8 @@ import { createContext, useContext, type FormEvent, type ReactNode } from 'react
 import { formatMoney, parseAmount, type Currency } from '../../shared/money';
 import { CATEGORIES, type Account, type Category } from '../../shared/schemas';
 
-export const CurrencyContext = createContext<{ currency: Currency; setCurrency: (value: Currency) => void }>({
-    currency: 'INR',
-    setCurrency: () => {},
-});
+// App always provides the value, so there is no working default.
+export const CurrencyContext = createContext<{ currency: Currency; setCurrency: (value: Currency) => void }>(null!);
 
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
     food: Utensils,

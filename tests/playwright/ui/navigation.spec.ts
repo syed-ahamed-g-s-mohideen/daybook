@@ -1,0 +1,44 @@
+import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
+import { TodayPage } from '@pw/pages/todayPage/todayPage';
+import { verifyNoSidewaysScroll } from '@pw/utils/layout';
+import { ROUTES } from '@pw/utils/routes';
+import { expect, test } from '@pw/fixtures/test';
+
+// Test Description: every page is reachable from the menu and the menu marks where you are.
+test('the menu reaches every page', { tag: '@smoke' }, async ({ page }) => {
+    const today = new TodayPage(page);
+    await today.open();
+
+    for (const name of ['Schedule', 'To-do', 'Checklists', 'Notes', 'Money', 'Settings', 'Today']) {
+        await today.goTo(name);
+        await expect(today.selectors.heading).toHaveText(name);
+        await today.verifyCurrentLink(name);
+    }
+});
+
+// Test Description: the four money tabs each open their own page.
+test('the money tabs open their pages', { tag: '@regression' }, async ({ page }) => {
+    const money = new MoneyPage(page);
+    await money.open();
+
+    for (const [tab, heading] of [
+        ['Transactions', 'Transactions'],
+        ['Recurring', 'Recurring'],
+        ['Accounts', 'Accounts'],
+        ['Overview', 'Money'],
+    ]) {
+        await money.openTab(tab);
+        await expect(money.selectors.heading).toHaveText(heading);
+    }
+});
+
+for (const route of ROUTES) {
+    // Test Description: with data loaded, the page never needs sideways scrolling.
+    test(`${route.name} fits the screen`, { tag: '@regression' }, async ({ page, api }) => {
+        await api.loadSample();
+        await page.goto(route.path);
+        await expect(route.ready(page).first()).toBeVisible();
+
+        await verifyNoSidewaysScroll(page);
+    });
+}

@@ -43,6 +43,7 @@ const yearSummary = z.strictObject({
 
 const today = z.strictObject({
     date: schemas.date,
+    empty: z.boolean(),
     tasks: z.array(schemas.todo),
     events: z.array(schemas.event),
     payments: z.array(due),

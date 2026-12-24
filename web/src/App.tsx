@@ -29,7 +29,11 @@ const LINKS = [
 export function App() {
     const [currency, setCurrency] = useState<Currency>('INR');
 
-    useEffect(() => void api<Settings>('/settings').then((settings) => setCurrency(settings.currency)), []);
+    useEffect(() => {
+        api<Settings>('/settings')
+            .then((settings) => setCurrency(settings.currency))
+            .catch(console.error);
+    }, []);
 
     return (
         <CurrencyContext.Provider value={{ currency, setCurrency }}>

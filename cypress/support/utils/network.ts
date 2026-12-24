@@ -1,0 +1,60 @@
+/**
+ * Makes one API address answer with a server failure.
+ * @param method - HTTP method.
+ * @param pathname - Path, such as "/api/todos". A "*" stands for one part of it.
+ * @param message - Reason the pages are expected to show.
+ * @returns The chain.
+ */
+export function failRequest(method: string, pathname: string, message: string) {
+    return cy.intercept({ method, pathname }, { statusCode: 500, body: { error: message } });
+}
+
+/**
+ * Holds one API address back until the returned function is called, so a test can look at the page
+ * while the request is under way.
+ * @param method - HTTP method.
+ * @param pathname - Path, such as "/api/todos". A "*" stands for one part of it.
+ * @returns A step that lets the held requests through.
+ */
+export function holdRequest(method: string, pathname: string) {
+    let release = () => {};
+    const released = new Cypress.Promise<void>((resolve) => {
+        release = () => resolve();
+    });
+
+    cy.intercept({ method, pathname }, (request) => released.then(() => request.continue()));
+    return () => cy.then(release);
+}
+
+/**
+ * Holds only the first request to an address, so that its answer arrives after a later one.
+ * @param method - HTTP method.
+ * @param pathname - Path of the address.
+ * @param reply - Answer to give in place of the server's.
+ * @returns A step that lets it through and waits until the page has had it.
+ */
+export function holdFirst(method: string, pathname: string, reply?: { statusCode: number; body: object }) {
+    let release = () => {};
+    const released = new Cypress.Promise<void>((resolve) => {
+        release = () => resolve();
+    });
+
+    cy.intercept({ method, pathname, times: 1 }, (request) =>
+        released.then(() => (reply ? request.reply(reply) : request.continue())),
+    ).as('late');
+
+    return () => {
+        cy.then(release);
+        // The browser records a request only once the whole answer is in the page.
+        cy.wait('@late').then(({ request }) => {
+            cy.window().should((page) => expect(page.performance.getEntriesByName(request.url)).to.not.be.empty);
+        });
+        // Then two frames give the page time to act on it.
+        cy.window().then(
+            (page) =>
+                new Cypress.Promise((resolve) => {
+                    page.requestAnimationFrame(() => page.requestAnimationFrame(resolve));
+                }),
+        );
+    };
+}

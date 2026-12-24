@@ -1,0 +1,118 @@
+import { NotesPage } from '@pw/pages/notesPage/notesPage';
+import type { Api } from '@pw/utils/api';
+import { expect, test } from '@pw/fixtures/test';
+
+const seedNotes = async (api: Api) => {
+    await api.add('notes', { title: 'Recipes', body: 'Lentil soup', pinned: false });
+    await api.add('notes', { title: 'Movies', body: 'Two to watch', pinned: false });
+};
+
+// Test Description: a note is added and is still there after a reload.
+test('a note can be added', { tag: '@smoke' }, async ({ page }) => {
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.save('Door code', 'Ask at the desk');
+    await expect(notes.selectors.note('Door code')).toContainText('Ask at the desk');
+    await expect(notes.selectors.titleInput).toHaveValue('');
+
+    await page.reload();
+    await notes.verifyTitles(['Door code']);
+});
+
+// Test Description: search looks in titles and text, ignoring case.
+test('notes can be searched', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.search('LENTIL');
+    await notes.verifyTitles(['Recipes']);
+    await notes.search('movies');
+    await notes.verifyTitles(['Movies']);
+    await notes.search('nothing like this');
+    await expect(notes.selectors.empty).toHaveText('No notes to show.');
+});
+
+// Test Description: a pinned note moves to the top and goes back when unpinned.
+test('a pinned note comes first', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.pin('Movies');
+    await notes.verifyTitles(['Movies', 'Recipes']);
+    await notes.unpin('Movies');
+    await notes.verifyTitles(['Recipes', 'Movies']);
+});
+
+// Test Description: editing loads the note into the form and saves over it.
+test('a note can be edited', { tag: '@smoke' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.edit('Recipes');
+    await expect(notes.selectors.editorHeading).toHaveText('Edit note');
+    await expect(notes.selectors.bodyInput).toHaveValue('Lentil soup');
+    await notes.save('Recipes', 'Tomato soup');
+
+    await expect(notes.selectors.note('Recipes')).toContainText('Tomato soup');
+    await expect(notes.selectors.editorHeading).toHaveText('New note');
+    expect(await api.list('notes')).toHaveLength(2);
+});
+
+// Test Description: editing a pinned note keeps it pinned and keeps its line breaks.
+test('an edit keeps the pin', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+    await notes.pin('Movies');
+    await expect(notes.selectors.unpin('Movies')).toBeVisible();
+
+    await notes.edit('Movies');
+    await notes.save('Films', 'First\nSecond');
+
+    await notes.verifyTitles(['Films', 'Recipes']);
+    await expect(notes.selectors.unpin('Films')).toBeVisible();
+    expect((await api.list('notes'))[1]).toMatchObject({ title: 'Films', body: 'First\nSecond', pinned: true });
+});
+
+// Test Description: a refused edit stays open with the typed text and the note unchanged.
+test('a refused edit keeps what was typed', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+    await notes.edit('Recipes');
+
+    await notes.save('   ', 'Half written');
+
+    await expect(notes.selectors.error).toContainText('title:');
+    await expect(notes.selectors.editorHeading).toHaveText('Edit note');
+    await expect(notes.selectors.bodyInput).toHaveValue('Half written');
+    await expect(notes.selectors.note('Recipes')).toContainText('Lentil soup');
+});
+
+// Test Description: a deleted note leaves the list.
+test('a note can be deleted', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.deleteNote('Recipes');
+
+    await notes.verifyTitles(['Movies']);
+});
+
+// Test Description: deleting the note that is open in the editor should empty the editor.
+test('closes the editor when its note is deleted', { tag: '@regression' }, async ({ page, api }) => {
+    await seedNotes(api);
+    const notes = new NotesPage(page);
+    await notes.open();
+    await notes.edit('Recipes');
+
+    await notes.deleteNote('Recipes');
+    await notes.verifyTitles(['Movies']);
+
+    await expect(notes.selectors.editorHeading).toHaveText('New note');
+});
