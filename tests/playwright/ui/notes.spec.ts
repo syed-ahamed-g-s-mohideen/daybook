@@ -20,6 +20,17 @@ test('a note can be added', { tag: '@smoke' }, async ({ page }) => {
     await notes.verifyTitles(['Door code']);
 });
 
+// Test Description: a note needs no text.
+test('a note can be only a title', { tag: '@regression' }, async ({ page }) => {
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.save('Buy stamps', '');
+
+    await notes.verifyTitles(['Buy stamps']);
+    await expect(notes.selectors.error).toBeHidden();
+});
+
 // Test Description: search looks in titles and text, ignoring case.
 test('notes can be searched', { tag: '@regression' }, async ({ page, api }) => {
     await seedNotes(api);
@@ -118,4 +129,18 @@ test('closes the editor when its note is deleted', { tag: '@regression' }, async
     await notes.verifyTitles(['Movies']);
 
     await expect(notes.selectors.editorHeading).toHaveText('New note');
+});
+
+// Test Description: editing a note far down the page takes the person to the editor.
+test('editing a note brings the editor into view', { tag: '@regression' }, async ({ page, api }) => {
+    for (const title of ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']) {
+        await api.add('notes', { title, body: 'Text', pinned: false });
+    }
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.edit('Eight');
+
+    await expect(notes.selectors.titleInput).toBeFocused();
+    await expect(notes.selectors.titleInput).toBeInViewport();
 });

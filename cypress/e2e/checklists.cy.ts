@@ -121,6 +121,42 @@ describe('Checklists', () => {
     });
 
     /**
+     * Test Description: Adds an item in another window, then ticks here and verifies that both are kept.
+     */
+    it('Keeps items added in another window', TEST_TAG_REGRESSION, () => {
+        const first = { id: 'a', text: FIRST_ITEM, done: false };
+
+        seed('checklists', { name: LIST, items: [first] }).then(({ id }) => {
+            checklistsPage.open();
+            checklistsPage.verifyProgress(LIST, 0, 1);
+            cy.request('PATCH', `/api/checklists/${id}`, {
+                items: [first, { id: 'b', text: SECOND_ITEM, done: true }],
+            });
+        });
+
+        checklistsPage.toggleItem(LIST, FIRST_ITEM);
+
+        checklistsPage.verifyProgress(LIST, 2, 2);
+        checklistsPage.verifyItem(LIST, SECOND_ITEM, true);
+    });
+
+    /**
+     * Test Description: Ticks an item of a list that another window deleted.
+     */
+    it('Drops a list that was deleted elsewhere', TEST_TAG_REGRESSION, () => {
+        seed('checklists', { name: LIST, items: [{ id: 'a', text: FIRST_ITEM, done: false }] }).then(({ id }) => {
+            checklistsPage.open();
+            checklistsPage.verifyProgress(LIST, 0, 1);
+            cy.request('DELETE', `/api/checklists/${id}`);
+        });
+
+        checklistsPage.toggleItem(LIST, FIRST_ITEM);
+
+        checklistsPage.verifyError('No such item');
+        checklistsPage.verifyNoLists();
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the checklists cannot be loaded', TEST_TAG_REGRESSION, () => {

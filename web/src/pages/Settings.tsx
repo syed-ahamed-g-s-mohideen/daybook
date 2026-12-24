@@ -1,7 +1,6 @@
 import { useContext, useState } from 'react';
 import { localDate } from '../../../shared/dates';
 import { CURRENCIES, type Currency } from '../../../shared/money';
-import type { Settings } from '../../../shared/schemas';
 import { api } from '../api';
 import { Card, CurrencyContext, Field, Page, QUIET } from '../ui';
 
@@ -9,7 +8,7 @@ import { Card, CurrencyContext, Field, Page, QUIET } from '../ui';
  * @returns Currency, sample data and starting over.
  */
 export function SettingsPage() {
-    const { currency, setCurrency } = useContext(CurrencyContext);
+    const { currency, reload } = useContext(CurrencyContext);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
 
@@ -22,7 +21,7 @@ export function SettingsPage() {
         setMessage('');
         try {
             await change();
-            setCurrency((await api<Settings>('/settings')).currency);
+            await reload();
             setMessage(done);
         } catch (failure) {
             setError((failure as Error).message);

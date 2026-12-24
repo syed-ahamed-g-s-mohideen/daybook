@@ -32,6 +32,17 @@ test('keeps a task after a reload', { tag: '@smoke' }, async ({ page }) => {
     await tasks.verifyTitles(['Try the demo']);
 });
 
+// Test Description: once the demo is open it needs no network.
+test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
+    const tasks = new TasksPage(page);
+    await tasks.open();
+    await context.setOffline(true);
+
+    await tasks.addTask({ title: 'Added offline' });
+
+    await tasks.verifyTitles(['Added offline']);
+});
+
 // Test Description: sample data and the currency work without a server and are kept.
 test('works with sample data and settings', { tag: '@regression' }, async ({ page }) => {
     const today = new TodayPage(page);

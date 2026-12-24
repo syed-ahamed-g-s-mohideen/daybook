@@ -14,9 +14,9 @@ const FILTERS = {
  * @returns The to-do list.
  */
 export function Tasks() {
-    const { data = [], error, run } = useData<Todo[]>('/todos');
+    const { data, error, run } = useData<Todo[]>('/todos');
     const [filter, setFilter] = useState<keyof typeof FILTERS>('All');
-    const shown = data.filter(FILTERS[filter]);
+    const shown = data?.filter(FILTERS[filter]);
 
     return (
         <Page title="To-do" error={error}>
@@ -57,9 +57,9 @@ export function Tasks() {
                         </button>
                     ))}
                 </div>
-                {!shown.length && <Empty>No tasks to show.</Empty>}
+                {shown && !shown.length && <Empty>No tasks to show.</Empty>}
                 <ul>
-                    {shown.map((todo) => (
+                    {shown?.map((todo) => (
                         <li key={todo.id} data-test="task" className="flex items-center gap-2 py-1">
                             <label className="mr-auto flex items-center gap-2">
                                 <input
@@ -71,12 +71,9 @@ export function Tasks() {
                                 />
                                 <span className={todo.done ? 'line-through' : ''}>{todo.title}</span>
                             </label>
-                            <span className="text-xs">{todo.due}</span>
-                            <span className="text-xs">{todo.priority}</span>
-                            <Remove
-                                label={todo.title}
-                                onClick={() => void run(() => api(`/todos/${todo.id}`, 'DELETE'))}
-                            />
+                            <span className="text-xs whitespace-nowrap">{todo.due}</span>
+                            <span className="shrink-0 text-xs">{todo.priority}</span>
+                            <Remove label={todo.title} onClick={() => run(() => api(`/todos/${todo.id}`, 'DELETE'))} />
                         </li>
                     ))}
                 </ul>

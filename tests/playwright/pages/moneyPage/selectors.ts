@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 const selectors = (page: Page) => ({
     tab: (name: string) => page.locator(`[data-test="tab-${name.toLowerCase()}"]`), // money section tab
     heading: page.locator('[data-test="title"]'), // page heading
+    error: page.locator('[data-test="error"]'), // failure banner
     monthInput: page.locator('[data-test="month"]'), // chosen month
     received: page.locator('[data-test="income"]'), // received in the month
     spent: page.locator('[data-test="expense"]'), // spent in the month

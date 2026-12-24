@@ -2,8 +2,8 @@ import accountsPage from '@support/pages/accountsPage/accountsPage';
 import todayPage from '@support/pages/todayPage/todayPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
-import { TODAY } from '@support/utils/dates';
-import { failRequest } from '@support/utils/network';
+import { NEXT_DAY, TODAY } from '@support/utils/dates';
+import { failRequest, holdRequest, returnToWindow, verifyOneRequestHeld } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Today', () => {
@@ -128,6 +128,81 @@ describe('Today', () => {
         transactionsPage.verifyRows([{ name: 'Rent', detail: `${TODAY} - Bank`, amount: '-₹1,000.00' }]);
         accountsPage.open();
         accountsPage.verifyAccount('Bank', 'bank', '₹4,000.00');
+    });
+
+    /**
+     * Test Description: Presses Mark paid twice while the first save is slow and verifies one payment.
+     */
+    it('Records one payment when Mark paid is pressed twice', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const rent = { name: 'Rent', kind: 'expense', amount: 100_000, category: 'rent', every: 'monthly' };
+
+            seed('recurring', { ...rent, accountId, start: TODAY });
+        });
+        const release = holdRequest('POST', '/api/transactions');
+
+        todayPage.open();
+        todayPage.markPaidTwice('Rent');
+        release();
+
+        todayPage.verifyNoPayments();
+        todayPage.verifyTotals('₹1,000.00', '₹0.00');
+        todayPage.verifyNoError();
+        verifyOneRequestHeld();
+    });
+
+    /**
+     * Test Description: Presses "Load sample data" twice and verifies that it is loaded once.
+     */
+    it('Loads the sample data once when pressed twice', TEST_TAG_REGRESSION, () => {
+        const release = holdRequest('POST', '/api/data/sample');
+
+        todayPage.open();
+        todayPage.loadSampleTwice();
+        release();
+
+        todayPage.verifyWelcome(false);
+        verifyOneRequestHeld();
+    });
+
+    /**
+     * Test Description: Pays a bill in another window, then presses Mark paid here and verifies the reason
+     * and that the bill leaves the list.
+     */
+    it('Drops a payment that was already made elsewhere', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const rent = { name: 'Rent', kind: 'expense', amount: 100_000, accountId, category: 'rent' };
+
+            seed('recurring', { ...rent, every: 'monthly', start: TODAY }).then(({ id }) => {
+                todayPage.open();
+                todayPage.verifyPayments([`Rent ${TODAY}₹1,000.00Mark paid`]);
+                seed('transactions', {
+                    ...{ date: TODAY, kind: 'expense', amount: 100_000, accountId, category: 'rent', note: 'Rent' },
+                    recurringId: id,
+                    due: TODAY,
+                });
+            });
+        });
+
+        todayPage.markPaid('Rent');
+
+        todayPage.verifyError('due: is already paid');
+        todayPage.verifyNoPayments();
+    });
+
+    /**
+     * Test Description: Leaves the page open past midnight and verifies that returning shows the new day.
+     */
+    it('Shows the new day when a page left open is returned to', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Tomorrow', due: '2026-01-16', priority: 'normal', done: false });
+        todayPage.open();
+        todayPage.verifyTotals('₹0.00', '₹0.00'); // the day has loaded before the date changes
+        todayPage.verifyTasks([]);
+
+        cy.clock().invoke('setSystemTime', NEXT_DAY);
+        returnToWindow();
+
+        todayPage.verifyTasks(['Tomorrow 2026-01-16']);
     });
 
     /**

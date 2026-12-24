@@ -2,7 +2,7 @@ import accountsPage from '@support/pages/accountsPage/accountsPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
-import { failRequest } from '@support/utils/network';
+import { failRequest, holdRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Transactions', () => {
@@ -47,6 +47,44 @@ describe('Transactions', () => {
         transactionsPage.clearMonth();
         transactionsPage.verifyMonth(MONTH);
         transactionsPage.verifyRows([{ name: 'Lunch', detail: '2026-01-01 - Bank', amount: '-₹10.00' }]);
+    });
+
+    /**
+     * Test Description: Holds the accounts back and verifies that no account is named "undefined".
+     */
+    it('Names the accounts only once they are known', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            seedAccount('Cash').then(({ id: toAccountId }) => {
+                const move = { date: TODAY, kind: 'transfer', amount: 1_000, category: 'other', note: '' };
+
+                seed('transactions', { ...move, accountId, toAccountId });
+            });
+        });
+        const release = holdRequest('GET', '/api/accounts');
+
+        transactionsPage.open();
+        transactionsPage.verifyNoMissingName();
+        release();
+
+        transactionsPage.verifyRows([{ name: 'other', detail: `${TODAY} - Bank to Cash`, amount: '₹10.00' }]);
+    });
+
+    /**
+     * Test Description: Opens the form before any account exists.
+     */
+    it('Asks for an account before a transaction can be added', TEST_TAG_REGRESSION, () => {
+        transactionsPage.open();
+        transactionsPage.verifyAccountChoices(['Add an account first']);
+    });
+
+    /**
+     * Test Description: Fails the load of the accounts and verifies the message.
+     */
+    it('Says why the accounts to choose from cannot be loaded', TEST_TAG_REGRESSION, () => {
+        failRequest('GET', '/api/accounts', 'Could not load the accounts');
+
+        transactionsPage.open();
+        transactionsPage.verifyError('Could not load the accounts');
     });
 
     const refusedCases = [

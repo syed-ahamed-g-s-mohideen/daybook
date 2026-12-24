@@ -128,3 +128,20 @@ test('leaves the focus where it moved during a save', { tag: '@regression' }, as
 
     await expect(checklists.selectors.nameInput).toBeFocused();
 });
+
+// Test Description: a tick in a window that has not reloaded keeps what another window added.
+test('a second window does not lose items', { tag: '@regression' }, async ({ page, context, api }) => {
+    await seedList(api);
+    const first = new ChecklistsPage(page);
+    await first.open();
+    await first.verifyProgress('Camping', 0, 3);
+    const second = new ChecklistsPage(await context.newPage());
+    await second.open();
+
+    await second.addItem('Camping', 'Stove');
+    await second.verifyProgress('Camping', 0, 4);
+    await first.toggle('Camping', 'Tent');
+
+    await first.verifyProgress('Camping', 1, 4);
+    await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();
+});

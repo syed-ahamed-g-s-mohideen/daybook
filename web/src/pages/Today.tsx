@@ -2,7 +2,7 @@ import { localDate } from '../../../shared/dates';
 import type { Due } from '../../../shared/budget';
 import type { Event, Todo } from '../../../shared/schemas';
 import { api } from '../api';
-import { BUTTON, Card, Empty, Money, Page, QUIET } from '../ui';
+import { Action, BUTTON, Card, Empty, Money, Page, QUIET, ROW, ROW_NAME } from '../ui';
 import { useData } from '../useData';
 import { payDue } from './pay';
 
@@ -29,14 +29,13 @@ export function Today() {
             {empty && (
                 <Card title="Nothing here yet" test="welcome">
                     <p className="mb-3 text-sm">Add your own entries, or look around with made-up ones.</p>
-                    <button
-                        type="button"
+                    <Action
                         className={BUTTON}
                         data-test="load-sample"
-                        onClick={() => void run(() => api(`/data/sample?date=${date}`, 'POST'))}
+                        onClick={() => run(() => api(`/data/sample?date=${date}`, 'POST'))}
                     >
                         Load sample data
-                    </button>
+                    </Action>
                 </Card>
             )}
             <div className="grid gap-x-4 sm:grid-cols-2">
@@ -60,7 +59,8 @@ export function Today() {
                             checked={false}
                             onChange={() => void run(() => api(`/todos/${task.id}`, 'PATCH', { done: true }))}
                         />
-                        {task.title} <span className="text-sm text-stone-600 dark:text-stone-400">{task.due}</span>
+                        {task.title}{' '}
+                        <span className="text-sm whitespace-nowrap text-stone-600 dark:text-stone-400">{task.due}</span>
                     </label>
                 ))}
             </Card>
@@ -69,7 +69,7 @@ export function Today() {
                 <ul>
                     {events.map((event) => (
                         <li key={event.id} className="py-1">
-                            <span className="mr-2 font-mono text-sm">{event.time ?? 'All day'}</span>
+                            <span className="mr-2 font-mono text-sm whitespace-nowrap">{event.time ?? 'All day'}</span>
                             {event.title}
                         </li>
                     ))}
@@ -79,14 +79,14 @@ export function Today() {
                 {!payments.length && <Empty>No payment is due.</Empty>}
                 <ul>
                     {payments.map((payment) => (
-                        <li key={`${payment.recurringId} ${payment.due}`} className="flex items-center gap-2 py-1">
-                            <span className="mr-auto">
-                                {payment.name} <span className="text-sm">{payment.due}</span>
+                        <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
+                            <span className={ROW_NAME}>
+                                {payment.name} <span className="text-sm whitespace-nowrap">{payment.due}</span>
                             </span>
                             <Money value={payment.amount} />
-                            <button type="button" className={QUIET} onClick={() => void run(() => payDue(payment))}>
+                            <Action className={`${QUIET} shrink-0`} onClick={() => run(() => payDue(payment))}>
                                 Mark paid
-                            </button>
+                            </Action>
                         </li>
                     ))}
                 </ul>

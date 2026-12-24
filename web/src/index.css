@@ -22,6 +22,11 @@ input[type='checkbox'] {
     @apply outline-2 outline-offset-2 outline-teal-600;
 }
 
+/* A long title or web address wraps instead of pushing the page sideways. */
+main {
+    overflow-wrap: anywhere;
+}
+
 /* New cards and rows ease in, so it is clear what was just added. */
 main section,
 main li {

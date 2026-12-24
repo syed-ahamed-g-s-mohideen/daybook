@@ -125,6 +125,7 @@ describe('Money overview', () => {
         overviewPage.open();
         overviewPage.verifyError('Could not load the month');
         overviewPage.verifyNoTotals();
+        overviewPage.verifyNoQuietMessages();
         overviewPage.verifyYear('2026');
     });
 
@@ -138,6 +139,59 @@ describe('Money overview', () => {
         overviewPage.verifyError('Could not load the year');
         overviewPage.verifyTotals(NOTHING);
         overviewPage.verifyYear('2026', 0);
-        overviewPage.verifyRecurringCost('₹0.00', '₹0.00');
+        overviewPage.verifyNoRecurringCost();
+    });
+
+    /**
+     * Test Description: Fails the next month and verifies that the old month's figures are not left under it.
+     */
+    it('Shows no figures of the old month when the new one cannot be loaded', TEST_TAG_REGRESSION, () => {
+        seedRecurring([{ name: 'Rent', amount: 100_000, every: 'monthly', start: '2026-01-05' }]);
+
+        overviewPage.open();
+        overviewPage.verifyTotals({ ...NOTHING, toPay: '₹1,000.00' });
+        failRequest('GET', '/api/summary/month', 'Could not load the month');
+        overviewPage.showMonth('2025-12');
+
+        overviewPage.verifyError('Could not load the month');
+        overviewPage.verifyNoTotals();
+    });
+
+    /**
+     * Test Description: Types a month into a picker that is only a text box and verifies that nothing is
+     * asked for or refused until the month is whole.
+     */
+    it('Waits for a whole month where the picker is a text box', TEST_TAG_REGRESSION, () => {
+        seedRecurring([{ name: 'Rent', amount: 100_000, every: 'monthly', start: '2026-01-05' }]);
+
+        overviewPage.open();
+        overviewPage.useTextBoxForMonth();
+        overviewPage.typeMonth('2025-1');
+        overviewPage.verifyMonth('2025-1');
+        overviewPage.verifyNoError();
+        overviewPage.verifyYear('2026');
+
+        overviewPage.typeMonth('2025-12');
+        overviewPage.verifyYear('2025');
+        overviewPage.verifyTotals(NOTHING);
+    });
+
+    /**
+     * Test Description: Empties a picker that is only a text box, types another month, and leaves one half
+     * typed, which then goes back to the month shown.
+     */
+    it('Lets a month text box be emptied and typed again', TEST_TAG_REGRESSION, () => {
+        overviewPage.open();
+        overviewPage.useTextBoxForMonth();
+        overviewPage.emptyTextBox();
+        overviewPage.verifyMonth('');
+
+        overviewPage.typeMonth('2025-12');
+        overviewPage.verifyMonth('2025-12');
+        overviewPage.verifyYear('2025');
+
+        overviewPage.typeMonth('2024-1');
+        overviewPage.leaveMonthBox();
+        overviewPage.verifyMonth('2025-12');
     });
 });

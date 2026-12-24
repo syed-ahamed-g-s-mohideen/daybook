@@ -12,6 +12,7 @@ const selectors = {
     noteHeading: 'h2', // Title of a saved note
     noteBody: 'p', // Text of a saved note
     button: 'button', // "Pin", "Unpin" and "Edit" inside a note
+    cancel: '[data-test=cancel]', // Leaves the editor without saving
 };
 
 export default selectors;

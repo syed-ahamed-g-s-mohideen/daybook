@@ -80,6 +80,15 @@ class RecurringPage {
         cy.get(selectors.empty).should('have.text', 'No recurring payments yet.');
     }
 
+    /**
+     * @param choices - Text of every choice in the account list, in order.
+     */
+    verifyAccountChoices(choices: string[]) {
+        cy.get(selectors.accountOption).should(($options) => {
+            expect([...$options].map((option) => option.textContent)).to.deep.equal(choices);
+        });
+    }
+
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }

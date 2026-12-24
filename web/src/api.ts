@@ -12,11 +12,14 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+    }).catch(() => {
+        throw new Error('Cannot reach the server. Check your connection and try again.');
     });
 
     if (response.status === 204) return undefined as T;
 
-    const answer = (await response.json()) as T & { error?: string };
-    if (!response.ok) throw new Error(answer.error);
+    // A proxy or a server that is starting may answer with a page instead of JSON.
+    const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
+    if (!response.ok || !answer) throw new Error(answer?.error ?? `The server could not answer (${response.status})`);
     return answer;
 }

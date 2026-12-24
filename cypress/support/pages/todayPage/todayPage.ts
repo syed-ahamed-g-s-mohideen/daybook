@@ -11,6 +11,14 @@ class TodayPage {
         cy.get(selectors.loadSample).click();
     }
 
+    loadSampleTwice() {
+        cy.get(selectors.loadSample).dblclick();
+    }
+
+    markPaidTwice(name: string) {
+        cy.contains(selectors.paymentRow, name).find(selectors.markPaid).dblclick();
+    }
+
     completeTask(title: string) {
         cy.contains(selectors.taskRow, title).find(selectors.checkbox).click();
     }
@@ -69,6 +77,10 @@ class TodayPage {
 
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
+    }
+
+    verifyNoError() {
+        cy.get(selectors.error).should('not.exist');
     }
 
     verifyNoSections() {

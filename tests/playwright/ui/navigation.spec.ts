@@ -1,3 +1,4 @@
+import { tabTo } from '@pw/utils/keyboard';
 import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { verifyNoSidewaysScroll } from '@pw/utils/layout';
@@ -42,3 +43,17 @@ for (const route of ROUTES) {
         await verifyNoSidewaysScroll(page);
     });
 }
+
+// Test Description: the menu works from the keyboard alone, and Enter opens the focused page.
+test('the menu works from the keyboard', { tag: '@regression' }, async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- this browser cannot do what the test is about
+    test.skip(browserName === 'webkit', 'Safari leaves links out of the Tab order unless a setting is on');
+    const today = new TodayPage(page);
+    await today.open();
+
+    await tabTo(page, today.selectors.navLink('Notes'));
+    await page.keyboard.press('Enter');
+
+    await expect(today.selectors.heading).toHaveText('Notes');
+    await today.verifyCurrentLink('Notes');
+});

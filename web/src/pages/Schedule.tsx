@@ -14,11 +14,7 @@ const DAYS = 30;
 export function Schedule() {
     const today = localDate(new Date());
     const [from, setFrom] = useState(today);
-    const {
-        data = [],
-        error,
-        run,
-    } = useData<(Event & { on: string })[]>(`/agenda?from=${from}&to=${addDays(from, DAYS)}`);
+    const { data, error, run } = useData<(Event & { on: string })[]>(`/agenda?from=${from}&to=${addDays(from, DAYS)}`);
 
     return (
         <Page title="Schedule" error={error}>
@@ -68,17 +64,17 @@ export function Schedule() {
                         onChange={(event) => setFrom(event.target.value || today)}
                     />
                 </Field>
-                {!data.length && <Empty>Nothing is planned.</Empty>}
+                {data && !data.length && <Empty>Nothing is planned.</Empty>}
                 <ul>
-                    {data.map((event) => (
+                    {data?.map((event) => (
                         <li key={`${event.id} ${event.on}`} data-test="entry" className="flex items-center gap-2 py-1">
-                            <span className="font-mono text-sm">{event.on}</span>
-                            <span className="font-mono text-sm">{event.time ?? 'All day'}</span>
+                            <span className="font-mono text-sm whitespace-nowrap">{event.on}</span>
+                            <span className="font-mono text-sm whitespace-nowrap">{event.time ?? 'All day'}</span>
                             <span className="mr-auto">{event.title}</span>
-                            <span className="text-xs">{event.repeat === 'none' ? '' : event.repeat}</span>
+                            <span className="shrink-0 text-xs">{event.repeat === 'none' ? '' : event.repeat}</span>
                             <Remove
                                 label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
-                                onClick={() => void run(() => api(`/events/${event.id}`, 'DELETE'))}
+                                onClick={() => run(() => api(`/events/${event.id}`, 'DELETE'))}
                             />
                         </li>
                     ))}

@@ -54,8 +54,10 @@ class TransactionsPage {
         cy.get(selectors.month).type(month);
     }
 
+    // The box shows the month in use once it is left.
     clearMonth() {
         cy.get(selectors.month).clear();
+        cy.get(selectors.month).blur();
     }
 
     delete(name: string) {
@@ -89,6 +91,19 @@ class TransactionsPage {
 
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
+    }
+
+    /**
+     * @param choices - Text of every choice in the account list, in order.
+     */
+    verifyAccountChoices(choices: string[]) {
+        cy.get(selectors.accountOption).should(($options) => {
+            expect([...$options].map((option) => option.textContent)).to.deep.equal(choices);
+        });
+    }
+
+    verifyNoMissingName() {
+        cy.get(selectors.row).should('have.length.above', 0).and('not.contain.text', 'undefined');
     }
 
     verifyAmountKept(amount: string) {

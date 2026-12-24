@@ -1,5 +1,5 @@
 import appPage from '@support/pages/appPage/appPage';
-import { TEST_TAG_SMOKE } from '@support/utils/tags';
+import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Navigation', () => {
     const PAGES = [
@@ -36,6 +36,41 @@ describe('Navigation', () => {
         TABS.forEach(({ tab, title }) => {
             appPage.openMoneyTab(tab);
             appPage.verifyMoneyTab(tab, title);
+        });
+    });
+
+    /**
+     * Test Description: Reloads a page and goes back and forward with the browser.
+     */
+    it('Keeps the page over a reload and the back button', TEST_TAG_REGRESSION, () => {
+        appPage.open();
+        appPage.goTo('notes');
+        appPage.goTo('money');
+        appPage.openMoneyTab('accounts');
+
+        cy.reload();
+        appPage.verifyMoneyTab('accounts', 'Accounts');
+        cy.go('back');
+        appPage.verifyTitle('Money');
+        cy.go('back');
+        appPage.verifyPage('notes', 'Notes');
+        cy.go('forward');
+        appPage.verifyTitle('Money');
+    });
+
+    const unknown = [
+        { address: '/nothing', title: 'Today' },
+        { address: '/money/nothing', title: 'Money' },
+    ];
+
+    unknown.forEach(({ address, title }) => {
+        /**
+         * Test Description: Opens an address the app does not have and verifies that a page is still shown.
+         */
+        it(`Shows ${title} for the address ${address}`, TEST_TAG_REGRESSION, () => {
+            appPage.visit(address);
+
+            appPage.verifyTitle(title);
         });
     });
 });

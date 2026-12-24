@@ -19,6 +19,28 @@ class OverviewPage {
         cy.get(selectors.month).type(month);
     }
 
+    /** Makes the picker a plain text box, which is what Firefox and Safari show on a computer. */
+    useTextBoxForMonth() {
+        cy.get(selectors.income).should('exist');
+        cy.get(selectors.month).then(([input]) => {
+            input.setAttribute('type', 'text');
+            // There, asking for a month box again leaves a text box, and React asks on every change.
+            Object.defineProperty(input, 'type', { get: () => 'text', set: () => {} });
+        });
+    }
+
+    typeMonth(text: string) {
+        cy.get(selectors.month).type(`{selectall}${text}`);
+    }
+
+    emptyTextBox() {
+        cy.get(selectors.month).type('{selectall}{backspace}');
+    }
+
+    leaveMonthBox() {
+        cy.get(selectors.month).blur();
+    }
+
     pickMonth(month: string) {
         cy.get(selectors.month).type(month); // does not wait for the current month to load
     }
@@ -27,8 +49,10 @@ class OverviewPage {
         cy.get(selectors.error).should('not.exist');
     }
 
+    // The box shows the month in use once it is left.
     clearMonth() {
         cy.get(selectors.month).clear();
+        cy.get(selectors.month).blur();
     }
 
     markPaid(text: string) {
@@ -108,6 +132,20 @@ class OverviewPage {
             'have.text',
             `Recurring payments cost ${perMonth} a month on average, ${perYear} a year.`,
         );
+    }
+
+    verifyNoRecurringCost() {
+        cy.get(selectors.recurringCost).should('not.exist');
+    }
+
+    verifyNoQuietMessages() {
+        cy.get(selectors.categories).should('not.contain.text', 'Nothing spent');
+        cy.get(selectors.due).should('not.contain.text', 'No recurring payment');
+    }
+
+    verifyNothingClaimed() {
+        this.verifyNoQuietMessages();
+        this.verifyNoRecurringCost();
     }
 
     verifyError(message: string) {

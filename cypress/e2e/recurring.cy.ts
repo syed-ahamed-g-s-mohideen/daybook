@@ -28,7 +28,7 @@ describe('Recurring payments', () => {
         recurringPage.verifyPayment('Rent', 'monthly from 2026-01-05', '₹15,000.00');
         recurringPage.verifyStoppable('Rent', true);
         recurringPage.verifyPayment('Bonus', `yearly from ${TODAY} until 2028-01-15`, '₹500.25');
-        recurringPage.verifyStoppable('Bonus', false);
+        recurringPage.verifyStoppable('Bonus', true);
     });
 
     /**
@@ -54,6 +54,45 @@ describe('Recurring payments', () => {
         overviewPage.verifyQuietMonth();
         overviewPage.showMonth('2025-12');
         overviewPage.verifyDueList(['Gym 2025-12-20₹500.00Mark paid']);
+    });
+
+    /**
+     * Test Description: Stops a payment that has a later last date, and verifies that one already ended
+     * cannot be stopped.
+     */
+    it('Stops a payment early even when it has a last date', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const monthly = { kind: 'expense', amount: 50_000, accountId, category: 'health', every: 'monthly' };
+
+            seed('recurring', { ...monthly, name: 'Gym', start: '2025-12-20', end: '2027-12-20' });
+            seed('recurring', { ...monthly, name: 'Old loan', start: '2025-01-05', end: '2025-12-05' });
+        });
+
+        recurringPage.open();
+        recurringPage.verifyStoppable('Old loan', false);
+        recurringPage.stop('Gym');
+
+        recurringPage.verifyPayment('Gym', `monthly from 2025-12-20 until ${TODAY}`, '₹500.00');
+        recurringPage.verifyStoppable('Gym', false);
+    });
+
+    /**
+     * Test Description: Opens the form before any account exists.
+     */
+    it('Asks for an account before a payment can be added', TEST_TAG_REGRESSION, () => {
+        recurringPage.open();
+        recurringPage.verifyAccountChoices(['Add an account first']);
+    });
+
+    /**
+     * Test Description: Fails the load of the accounts and verifies the message.
+     */
+    it('Says why the accounts to pay from cannot be loaded', TEST_TAG_REGRESSION, () => {
+        failRequest('GET', '/api/accounts', 'Could not load the accounts');
+
+        recurringPage.open();
+        recurringPage.verifyError('Could not load the accounts');
+        recurringPage.verifyAccountChoices([]);
     });
 
     const monthEnds = [

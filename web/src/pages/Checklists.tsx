@@ -10,18 +10,24 @@ import { useData } from '../useData';
  * @returns Lists that can be ticked off, reset and used again.
  */
 export function Checklists() {
-    const { data = [], error, run } = useData<Checklist[]>('/checklists');
+    const { data, error, run } = useData<Checklist[]>('/checklists');
     const [saving, setSaving] = useState(false);
 
     /**
+     * A save sends every item, so the change is made to the list as it is saved now. Another window may
+     * have added to it since this one loaded.
      * @param list - List to change.
-     * @param items - Its new items.
+     * @param change - Turns the saved items into the new ones.
      * @returns Whether it worked.
      */
-    const save = async (list: Checklist, items: Checklist['items']) => {
+    const save = async (list: Checklist, change: (items: Checklist['items']) => Checklist['items']) => {
         const focused = document.activeElement as HTMLElement;
         setSaving(true);
-        const saved = await run(() => api(`/checklists/${list.id}`, 'PATCH', { items }));
+        const saved = await run(async () => {
+            const current = (await api<Checklist[]>('/checklists')).find((other) => other.id === list.id) ?? list;
+
+            await api(`/checklists/${list.id}`, 'PATCH', { items: change(current.items) });
+        });
         // Disabling the controls drops the focus. It goes back unless the person has moved elsewhere.
         flushSync(() => setSaving(false));
         if (document.activeElement === document.body) focused.focus();
@@ -41,8 +47,8 @@ export function Checklists() {
                     </Field>
                 </Form>
             </Card>
-            {!data.length && <Empty>No checklists yet.</Empty>}
-            {data.map((list) => (
+            {data && !data.length && <Empty>No checklists yet.</Empty>}
+            {data?.map((list) => (
                 <Card key={list.id} title={list.name} test="checklist">
                     {/* A save sends every item, so the next change waits for the last one. */}
                     <fieldset disabled={saving} className="contents">
@@ -65,10 +71,9 @@ export function Checklists() {
                                             type="checkbox"
                                             checked={item.done}
                                             onChange={() =>
-                                                void save(
-                                                    list,
-                                                    list.items.map((other) =>
-                                                        other === item ? { ...item, done: !item.done } : other,
+                                                void save(list, (items) =>
+                                                    items.map((other) =>
+                                                        other.id === item.id ? { ...other, done: !item.done } : other,
                                                     ),
                                                 )
                                             }
@@ -78,10 +83,7 @@ export function Checklists() {
                                     <Remove
                                         label={item.text}
                                         onClick={() =>
-                                            void save(
-                                                list,
-                                                list.items.filter((other) => other !== item),
-                                            )
+                                            save(list, (items) => items.filter((other) => other.id !== item.id))
                                         }
                                     />
                                 </li>
@@ -90,7 +92,9 @@ export function Checklists() {
                         <Form
                             test="item-form"
                             action="Add item"
-                            onSave={({ text }) => save(list, [...list.items, { id: randomUUID(), text, done: false }])}
+                            onSave={({ text }) =>
+                                save(list, (items) => [...items, { id: randomUUID(), text, done: false }])
+                            }
                         >
                             <Field label="New item">
                                 <input name="text" required />
@@ -101,17 +105,14 @@ export function Checklists() {
                                 type="button"
                                 className={QUIET}
                                 onClick={() =>
-                                    void save(
-                                        list,
-                                        list.items.map((item) => ({ ...item, done: false })),
-                                    )
+                                    void save(list, (items) => items.map((item) => ({ ...item, done: false })))
                                 }
                             >
                                 Untick all
                             </button>
                             <Remove
                                 label={list.name}
-                                onClick={() => void run(() => api(`/checklists/${list.id}`, 'DELETE'))}
+                                onClick={() => run(() => api(`/checklists/${list.id}`, 'DELETE'))}
                             />
                         </div>
                     </fieldset>

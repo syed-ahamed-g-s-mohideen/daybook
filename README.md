@@ -45,6 +45,8 @@ Playwright needs its browsers once: `npx playwright install`. The load test need
 
 The same journeys appear in Playwright, Cypress and Selenium on purpose, to compare how each tool handles them.
 
+[Use cases](USE_CASES.md): what a person does on each page, and the test that checks it.
+
 ## CI
 
 Pushes to `main` and pull requests run lint, types, unit tests, the three browser suites and the load test. When all

@@ -315,3 +315,25 @@ test('offers no Stop for a payment that has not started', { tag: '@regression' }
     await expect(recurring.selectors.stopButton('Rent')).toBeVisible();
     await expect(recurring.selectors.stopButton('Music')).toBeHidden();
 });
+
+// Test Description: a second press while the first is saving records nothing more and shows no failure.
+test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let sent = 0;
+    await page.route('**/api/transactions', async (route) => {
+        if (route.request().method() === 'POST') sent += 1;
+        await released;
+        await route.continue();
+    });
+    const money = new MoneyPage(page);
+    await money.open();
+
+    await money.selectors.markPaid('Rent').dblclick();
+    release();
+
+    await expect(money.selectors.due('Rent')).toContainText('Paid');
+    await expect(money.selectors.error).toBeHidden();
+    expect(sent).toBe(1);
+});

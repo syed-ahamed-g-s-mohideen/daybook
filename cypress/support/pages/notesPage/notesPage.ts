@@ -42,6 +42,22 @@ class NotesPage {
         cy.get(selectors.delete(title)).click();
     }
 
+    pinTwice(title: string) {
+        cy.contains(selectors.note, title).contains(selectors.button, 'Pin').dblclick();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    verifyTitleFocused() {
+        cy.get(selectors.noteTitle).should('be.focused');
+    }
+
+    verifyNoCancel() {
+        cy.get(selectors.cancel).should('not.exist');
+    }
+
     /**
      * Searches titles and texts.
      * @param text - What to look for.

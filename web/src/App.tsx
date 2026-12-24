@@ -1,9 +1,6 @@
 import { CalendarDays, CheckSquare, ListChecks, NotebookPen, Settings as Cog, Sun, Wallet } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
-import type { Currency } from '../../shared/money';
+import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import type { Settings } from '../../shared/schemas';
-import { api } from './api';
 import { Checklists } from './pages/Checklists';
 import { MoneyPages } from './pages/Money';
 import { Notes } from './pages/Notes';
@@ -12,6 +9,7 @@ import { SettingsPage } from './pages/Settings';
 import { Tasks } from './pages/Tasks';
 import { Today } from './pages/Today';
 import { CurrencyContext } from './ui';
+import { useData } from './useData';
 
 const LINKS = [
     { to: '/', label: 'Today', icon: Sun },
@@ -27,16 +25,13 @@ const LINKS = [
  * @returns The app: a menu and the chosen page.
  */
 export function App() {
-    const [currency, setCurrency] = useState<Currency>('INR');
-
-    useEffect(() => {
-        api<Settings>('/settings')
-            .then((settings) => setCurrency(settings.currency))
-            .catch(console.error);
-    }, []);
+    const { data: settings, error, load } = useData<Settings>('/settings');
+    const currency = settings?.currency ?? 'INR';
+    // Pages wait for the saved currency, so no amount is shown in the wrong one first.
+    const ready = settings || error;
 
     return (
-        <CurrencyContext.Provider value={{ currency, setCurrency }}>
+        <CurrencyContext.Provider value={{ currency, reload: load }}>
             <HashRouter>
                 <div className="mx-auto max-w-4xl px-4 py-4">
                     <nav aria-label="Main" className="mb-6 flex flex-wrap items-center gap-1">
@@ -55,15 +50,27 @@ export function App() {
                         ))}
                     </nav>
                     <main>
-                        <Routes>
-                            <Route path="/" element={<Today />} />
-                            <Route path="/schedule" element={<Schedule />} />
-                            <Route path="/tasks" element={<Tasks />} />
-                            <Route path="/checklists" element={<Checklists />} />
-                            <Route path="/notes" element={<Notes />} />
-                            <Route path="/money/*" element={<MoneyPages />} />
-                            <Route path="/settings" element={<SettingsPage />} />
-                        </Routes>
+                        {!settings && error && (
+                            <p
+                                role="alert"
+                                data-test="currency-error"
+                                className="mb-4 rounded-lg bg-red-100 px-3 py-2 text-red-900"
+                            >
+                                Your currency could not be read, so amounts are shown in rupees.
+                            </p>
+                        )}
+                        {ready && (
+                            <Routes>
+                                <Route path="/" element={<Today />} />
+                                <Route path="/schedule" element={<Schedule />} />
+                                <Route path="/tasks" element={<Tasks />} />
+                                <Route path="/checklists" element={<Checklists />} />
+                                <Route path="/notes" element={<Notes />} />
+                                <Route path="/money/*" element={<MoneyPages />} />
+                                <Route path="/settings" element={<SettingsPage />} />
+                                <Route path="*" element={<Navigate to="/" replace />} />
+                            </Routes>
+                        )}
                     </main>
                 </div>
             </HashRouter>

@@ -33,6 +33,19 @@ class TasksPage {
         cy.get(selectors.taskTitle).should('have.value', '');
     }
 
+    submitTwice() {
+        cy.get(selectors.save).dblclick();
+    }
+
+    typeTitle(title: string) {
+        cy.get(selectors.taskTitle).clear();
+        cy.get(selectors.taskTitle).type(title);
+    }
+
+    deleteTwice(title: string) {
+        cy.get(selectors.delete(title)).dblclick();
+    }
+
     toggle(title: string) {
         cy.contains(selectors.row, title).find(selectors.checkbox).click();
     }

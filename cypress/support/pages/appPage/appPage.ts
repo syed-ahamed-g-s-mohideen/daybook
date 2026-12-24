@@ -7,6 +7,10 @@ class AppPage {
         cy.get(selectors.title).should('have.text', 'Today');
     }
 
+    visit(path: string) {
+        cy.visit(`/#${path}`);
+    }
+
     goTo(name: string) {
         cy.get(selectors.menuLink(name)).click(); // lower case, such as "to-do"
     }
@@ -24,6 +28,32 @@ class AppPage {
         cy.get(selectors.title).should('have.text', title);
         cy.get(selectors.menuLink(name)).should('have.attr', 'aria-current', 'page');
         cy.get(selectors.currentMenuLink).should('have.length', 1);
+    }
+
+    verifyTitle(title: string) {
+        cy.get(selectors.title).should('have.text', title);
+    }
+
+    verifyNoEmptyMessage() {
+        cy.get(selectors.title).should('be.visible');
+        cy.get(selectors.empty).should('not.exist');
+    }
+
+    verifyEmptyMessage(message: string) {
+        cy.get(selectors.empty).should('contain.text', message);
+    }
+
+    verifyPageNotDrawn() {
+        cy.get(selectors.nav).should('be.visible');
+        cy.get(selectors.title).should('not.exist');
+    }
+
+    verifyAmountShown(amount: string) {
+        cy.get(selectors.main).should('contain.text', amount);
+    }
+
+    verifyCurrencyWarning(message: string) {
+        cy.get(selectors.currencyWarning).should('have.text', message);
     }
 
     /**

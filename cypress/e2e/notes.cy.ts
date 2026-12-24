@@ -1,6 +1,6 @@
 import notesPage from '@support/pages/notesPage/notesPage';
 import { seed } from '@support/utils/api';
-import { failRequest } from '@support/utils/network';
+import { failRequest, holdRequest, verifyOneRequestHeld } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Notes', () => {
@@ -95,6 +95,58 @@ describe('Notes', () => {
         notesPage.verifyError('Could not save the note');
         notesPage.verifyEditor('Edit note', FIRST_NOTE, 'New text.');
         notesPage.verifyBody(FIRST_NOTE, 'Borrow two from the library.');
+    });
+
+    /**
+     * Test Description: Opens a note for editing, then leaves without saving.
+     */
+    it('Cancels an edit and leaves the note as it was', TEST_TAG_REGRESSION, () => {
+        seedNotes();
+
+        notesPage.open();
+        notesPage.verifyNoCancel();
+        notesPage.press(SECOND_NOTE, 'Edit');
+        notesPage.verifyTitleFocused();
+        notesPage.fillForm('Something else', 'Not to be kept.');
+        notesPage.cancel();
+
+        notesPage.verifyEditor('New note', '', '');
+        notesPage.verifyNotes([FIRST_NOTE, SECOND_NOTE]);
+        notesPage.verifyBody(SECOND_NOTE, 'Cycle to the lake.');
+        notesPage.verifyNoCancel();
+    });
+
+    /**
+     * Test Description: Opens another note while a change is saving and verifies that it stays open.
+     */
+    it('Keeps the note opened while another was saving', TEST_TAG_REGRESSION, () => {
+        seedNotes();
+        const release = holdRequest('PATCH', '/api/notes/*');
+
+        notesPage.open();
+        notesPage.press(FIRST_NOTE, 'Edit');
+        notesPage.fillForm(FIRST_NOTE, 'New text.');
+        notesPage.submit();
+        notesPage.press(SECOND_NOTE, 'Edit');
+        release();
+
+        notesPage.verifyBody(FIRST_NOTE, 'New text.');
+        notesPage.verifyEditor('Edit note', SECOND_NOTE, 'Cycle to the lake.');
+    });
+
+    /**
+     * Test Description: Presses Pin twice while the save is slow and verifies that it is sent once.
+     */
+    it('Pins once when Pin is pressed twice', TEST_TAG_REGRESSION, () => {
+        seedNotes();
+        const release = holdRequest('PATCH', '/api/notes/*');
+
+        notesPage.open();
+        notesPage.pinTwice(SECOND_NOTE);
+        release();
+
+        notesPage.verifyNotes([SECOND_NOTE, FIRST_NOTE]);
+        verifyOneRequestHeld();
     });
 
     /**

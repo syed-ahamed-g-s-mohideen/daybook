@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import type { MonthSummary, YearSummary } from '../../../shared/budget';
 import { localDate } from '../../../shared/dates';
 import { ACCOUNT_TYPES, EVERY, KINDS, type Account, type Recurring, type Transaction } from '../../../shared/schemas';
 import { api } from '../api';
 import {
     ACCOUNT_ICONS,
+    Action,
     CATEGORY_ICONS,
     CategoryOptions,
     Card,
@@ -15,6 +16,8 @@ import {
     Money,
     Page,
     QUIET,
+    ROW,
+    ROW_NAME,
     readAmount,
     Remove,
 } from '../ui';
@@ -54,6 +57,7 @@ export function MoneyPages() {
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="recurring" element={<RecurringPayments />} />
                 <Route path="accounts" element={<Accounts />} />
+                <Route path="*" element={<Navigate to="/money" replace />} />
             </Routes>
         </>
     );
@@ -64,14 +68,24 @@ export function MoneyPages() {
  * @returns A month picker.
  */
 function MonthPicker({ month, onChange }: { month: string; onChange: (value: string) => void }) {
+    // Firefox and Safari on a computer show a text box, so what is typed is kept until it is a whole month.
+    const [typed, setTyped] = useState(month);
+
     return (
         <div className="mb-4 max-w-48">
             <Field label="Month">
                 <input
                     type="month"
                     data-test="month"
-                    value={month}
-                    onChange={(event) => onChange(event.target.value || localDate(new Date()).slice(0, 7))}
+                    value={typed}
+                    onChange={(event) => {
+                        // An emptied box means this month. It is left empty, so another can be typed.
+                        const value = event.target.value || localDate(new Date()).slice(0, 7);
+
+                        setTyped(event.target.value);
+                        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) onChange(value);
+                    }}
+                    onBlur={() => setTyped(month)}
                 />
             </Field>
         </div>
@@ -108,14 +122,14 @@ function Overview() {
                 ))}
             </div>
             <Card title="Spending by category" test="categories">
-                {!data?.byCategory.length && <Empty>Nothing spent in this month.</Empty>}
+                {data && !data.byCategory.length && <Empty>Nothing spent in this month.</Empty>}
                 <ul>
                     {data?.byCategory.map(({ category, amount }) => {
                         const Icon = CATEGORY_ICONS[category];
                         return (
                             <li key={category} className="py-1">
                                 <span className="flex items-center gap-2">
-                                    <Icon aria-hidden className="size-4" />
+                                    <Icon aria-hidden className="size-4 shrink-0" />
                                     <span className="mr-auto">{category}</span>
                                     <Money value={amount} />
                                 </span>
@@ -130,74 +144,79 @@ function Overview() {
                 </ul>
             </Card>
             <Card title="Due this month" test="due">
-                {!data?.due.length && <Empty>No recurring payment in this month.</Empty>}
+                {data && !data.due.length && <Empty>No recurring payment in this month.</Empty>}
                 <ul>
                     {data?.due.map((item) => (
-                        <li key={`${item.recurringId} ${item.due}`} className="flex items-center gap-2 py-1">
-                            <span className="mr-auto">
-                                {item.name} <span className="text-sm">{item.due}</span>
+                        <li key={`${item.recurringId} ${item.due}`} className={ROW}>
+                            <span className={ROW_NAME}>
+                                {item.name} <span className="text-sm whitespace-nowrap">{item.due}</span>
                             </span>
                             <Money value={item.amount} />
                             {item.paid ? (
-                                <span className="text-sm text-teal-800 dark:text-teal-300">Paid</span>
+                                <span className="shrink-0 text-sm text-teal-800 dark:text-teal-300">Paid</span>
                             ) : (
-                                <button
-                                    type="button"
-                                    className={QUIET}
-                                    onClick={() => void summary.run(() => payDue(item)).then(year.load)}
+                                <Action
+                                    className={`${QUIET} shrink-0`}
+                                    onClick={() => summary.run(() => payDue(item)).then(year.load)}
                                 >
                                     Mark paid
-                                </button>
+                                </Action>
                             )}
                         </li>
                     ))}
                 </ul>
             </Card>
             <Card title={`Year ${month.slice(0, 4)}`} test="year">
-                <p className="mb-2 text-sm" data-test="recurring-cost">
-                    Recurring payments cost <Money value={year.data?.recurringPerMonth ?? 0} /> a month on average,{' '}
-                    <Money value={year.data?.recurringPerYear ?? 0} /> a year.
-                </p>
-                <table className="w-full text-right text-sm">
-                    <thead>
-                        <tr>
-                            <th className="text-left">Month</th>
-                            <th>Received</th>
-                            <th>Spent</th>
-                            <th>Left over</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {year.data?.months.map((row) => (
-                            <tr key={row.month}>
-                                <td className="text-left">{row.month}</td>
-                                <td>
-                                    <Money value={row.income} />
-                                </td>
-                                <td>
-                                    <Money value={row.expense} />
-                                </td>
-                                <td>
-                                    <Money value={row.net} />
-                                </td>
+                {year.data && (
+                    <p className="mb-2 text-sm" data-test="recurring-cost">
+                        Recurring payments cost <Money value={year.data.recurringPerMonth} /> a month on average,{' '}
+                        <Money value={year.data.recurringPerYear} /> a year.
+                    </p>
+                )}
+                {/* Large amounts scroll inside the card instead of being broken in the middle. */}
+                <div className="overflow-x-auto">
+                    <table className="w-full text-right text-sm whitespace-nowrap [&_td+td]:pl-3 [&_th+th]:pl-3">
+                        <thead>
+                            <tr>
+                                <th className="text-left">Month</th>
+                                <th>Received</th>
+                                <th>Spent</th>
+                                <th>Left over</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {year.data?.months.map((row) => (
+                                <tr key={row.month}>
+                                    <td className="text-left">{row.month}</td>
+                                    <td>
+                                        <Money value={row.income} />
+                                    </td>
+                                    <td>
+                                        <Money value={row.expense} />
+                                    </td>
+                                    <td>
+                                        <Money value={row.net} />
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </Card>
         </Page>
     );
 }
 
 /**
- * @param props - Accounts to choose from, field name and label.
+ * @param props - Accounts to choose from once loaded, field name and label.
  * @returns An account list.
  */
-function AccountSelect({ accounts, name, label }: { accounts: WithBalance[]; name: string; label: string }) {
+function AccountSelect({ accounts, name, label }: { accounts?: WithBalance[]; name: string; label: string }) {
     return (
         <Field label={label}>
             <select name={name} required>
-                {accounts.map((account) => (
+                {accounts?.length === 0 && <option value="">Add an account first</option>}
+                {accounts?.map((account) => (
                     <option key={account.id} value={account.id}>
                         {account.name}
                     </option>
@@ -214,13 +233,13 @@ function Transactions() {
     const today = localDate(new Date());
     const [month, setMonth] = useState(today.slice(0, 7));
     const [kind, setKind] = useState<Transaction['kind']>('expense');
-    const { data = [], error, run } = useData<Transaction[]>('/transactions');
-    const { data: accounts = [] } = useData<WithBalance[]>('/accounts');
-    const shown = data.filter((item) => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
-    const names = new Map(accounts.map((account) => [account.id, account.name]));
+    const { data, error, run } = useData<Transaction[]>('/transactions');
+    const accounts = useData<WithBalance[]>('/accounts');
+    const shown = data?.filter((item) => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+    const names = new Map(accounts.data?.map((account) => [account.id, account.name]));
 
     return (
-        <Page title="Transactions" error={error}>
+        <Page title="Transactions" error={error || accounts.error}>
             <Card title="New transaction" test="new-transaction">
                 <div className="mb-3 max-w-48">
                     <Field label="Type">
@@ -258,8 +277,10 @@ function Transactions() {
                     <Field label="Date">
                         <input name="date" type="date" required defaultValue={today} />
                     </Field>
-                    <AccountSelect accounts={accounts} name="accountId" label="Account" />
-                    {kind === 'transfer' && <AccountSelect accounts={accounts} name="toAccountId" label="To account" />}
+                    <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
+                    {kind === 'transfer' && (
+                        <AccountSelect accounts={accounts.data} name="toAccountId" label="To account" />
+                    )}
                     <Field label="Category">
                         <select name="category">
                             <CategoryOptions />
@@ -272,27 +293,31 @@ function Transactions() {
             </Card>
             <MonthPicker month={month} onChange={setMonth} />
             <Card title="Transactions" test="transactions">
-                {!shown.length && <Empty>No transactions in this month.</Empty>}
+                {shown && !shown.length && <Empty>No transactions in this month.</Empty>}
                 <ul>
-                    {shown.map((item) => {
+                    {shown?.map((item) => {
                         const Icon = CATEGORY_ICONS[item.category];
                         return (
-                            <li key={item.id} data-test="transaction" className="flex items-center gap-2 py-1">
+                            <li key={item.id} data-test="transaction" className={ROW}>
                                 <Icon aria-label={item.category} className="size-4 shrink-0" />
-                                <span className="mr-auto">
+                                <span className={ROW_NAME}>
                                     {item.note || item.category}
                                     <span className="block text-xs">
-                                        {item.date} - {names.get(item.accountId)}
-                                        {item.toAccountId && ` to ${names.get(item.toAccountId)}`}
+                                        <span className="whitespace-nowrap">{item.date}</span>
+                                        {accounts.data && ` - ${names.get(item.accountId)}`}
+                                        {accounts.data && item.toAccountId && ` to ${names.get(item.toAccountId)}`}
                                     </span>
                                 </span>
-                                <span data-test="amount" className={item.kind === 'income' ? 'font-semibold' : ''}>
+                                <span
+                                    data-test="amount"
+                                    className={`shrink-0 ${item.kind === 'income' ? 'font-semibold' : ''}`}
+                                >
                                     {{ income: '+', expense: '-', transfer: '' }[item.kind]}
                                     <Money value={item.amount} />
                                 </span>
                                 <Remove
                                     label={item.note || item.category}
-                                    onClick={() => void run(() => api(`/transactions/${item.id}`, 'DELETE'))}
+                                    onClick={() => run(() => api(`/transactions/${item.id}`, 'DELETE'))}
                                 />
                             </li>
                         );
@@ -308,11 +333,11 @@ function Transactions() {
  */
 function RecurringPayments() {
     const today = localDate(new Date());
-    const { data = [], error, run } = useData<Recurring[]>('/recurring');
-    const { data: accounts = [] } = useData<WithBalance[]>('/accounts');
+    const { data, error, run } = useData<Recurring[]>('/recurring');
+    const accounts = useData<WithBalance[]>('/accounts');
 
     return (
-        <Page title="Recurring" error={error}>
+        <Page title="Recurring" error={error || accounts.error}>
             <Card title="New recurring payment" test="new-recurring">
                 <Form
                     test="recurring-form"
@@ -344,7 +369,7 @@ function RecurringPayments() {
                     <Field label="Amount">
                         <input name="amount" inputMode="decimal" required />
                     </Field>
-                    <AccountSelect accounts={accounts} name="accountId" label="Account" />
+                    <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
                     <Field label="Category">
                         <select name="category">
                             <CategoryOptions />
@@ -366,35 +391,33 @@ function RecurringPayments() {
                 </Form>
             </Card>
             <Card title="Payments" test="recurring">
-                {!data.length && <Empty>No recurring payments yet.</Empty>}
+                {data && !data.length && <Empty>No recurring payments yet.</Empty>}
                 <ul>
-                    {data.map((item) => {
+                    {data?.map((item) => {
                         const Icon = CATEGORY_ICONS[item.category];
                         return (
-                            <li key={item.id} data-test="payment" className="flex items-center gap-2 py-1">
+                            <li key={item.id} data-test="payment" className={ROW}>
                                 <Icon aria-label={item.category} className="size-4 shrink-0" />
-                                <span className="mr-auto">
+                                <span className={ROW_NAME}>
                                     {item.name}
                                     <span className="block text-xs">
-                                        {item.every} from {item.start}
-                                        {item.end && ` until ${item.end}`}
+                                        {item.every} from <span className="whitespace-nowrap">{item.start}</span>
+                                        {item.end && ' until '}
+                                        <span className="whitespace-nowrap">{item.end}</span>
                                     </span>
                                 </span>
                                 <Money value={item.amount} />
-                                {!item.end && item.start <= today && (
-                                    <button
-                                        type="button"
-                                        className={QUIET}
-                                        onClick={() =>
-                                            void run(() => api(`/recurring/${item.id}`, 'PATCH', { end: today }))
-                                        }
+                                {item.start <= today && (!item.end || item.end > today) && (
+                                    <Action
+                                        className={`${QUIET} shrink-0`}
+                                        onClick={() => run(() => api(`/recurring/${item.id}`, 'PATCH', { end: today }))}
                                     >
                                         Stop
-                                    </button>
+                                    </Action>
                                 )}
                                 <Remove
                                     label={item.name}
-                                    onClick={() => void run(() => api(`/recurring/${item.id}`, 'DELETE'))}
+                                    onClick={() => run(() => api(`/recurring/${item.id}`, 'DELETE'))}
                                 />
                             </li>
                         );
@@ -409,7 +432,7 @@ function RecurringPayments() {
  * @returns Where the money is kept, with each balance.
  */
 function Accounts() {
-    const { data = [], error, run } = useData<WithBalance[]>('/accounts');
+    const { data, error, run } = useData<WithBalance[]>('/accounts');
 
     return (
         <Page title="Accounts" error={error}>
@@ -437,20 +460,20 @@ function Accounts() {
                 </Form>
             </Card>
             <Card title="Your accounts" test="accounts">
-                {!data.length && <Empty>Add an account to start recording money.</Empty>}
+                {data && !data.length && <Empty>Add an account to start recording money.</Empty>}
                 <ul>
-                    {data.map((account) => {
+                    {data?.map((account) => {
                         const Icon = ACCOUNT_ICONS[account.type];
                         return (
-                            <li key={account.id} data-test="account" className="flex items-center gap-2 py-1">
+                            <li key={account.id} data-test="account" className={ROW}>
                                 <Icon aria-label={account.type} className="size-4 shrink-0" />
-                                <span className="mr-auto">{account.name}</span>
-                                <span data-test="balance" className="font-semibold">
+                                <span className={ROW_NAME}>{account.name}</span>
+                                <span data-test="balance" className="shrink-0 font-semibold">
                                     <Money value={account.balance} />
                                 </span>
                                 <Remove
                                     label={account.name}
-                                    onClick={() => void run(() => api(`/accounts/${account.id}`, 'DELETE'))}
+                                    onClick={() => run(() => api(`/accounts/${account.id}`, 'DELETE'))}
                                 />
                             </li>
                         );

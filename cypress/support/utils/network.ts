@@ -21,8 +21,17 @@ export function holdRequest(method: string, pathname: string) {
         release = () => resolve();
     });
 
-    cy.intercept({ method, pathname }, (request) => released.then(() => request.continue()));
+    cy.intercept({ method, pathname }, (request) => released.then(() => request.continue())).as('held');
     return () => cy.then(release);
+}
+
+export function verifyOneRequestHeld() {
+    cy.get('@held.all').should('have.length', 1); // call once the page has shown the result
+}
+
+// What the pages do when the person comes back to the window from another one.
+export function returnToWindow() {
+    cy.window().trigger('focus');
 }
 
 /**

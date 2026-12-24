@@ -18,12 +18,20 @@ import {
     Trash2,
     Utensils,
 } from 'lucide-react';
-import { createContext, useContext, type FormEvent, type ReactNode } from 'react';
+import {
+    createContext,
+    useContext,
+    useRef,
+    useState,
+    type ButtonHTMLAttributes,
+    type FormEvent,
+    type ReactNode,
+} from 'react';
 import { formatMoney, parseAmount, type Currency } from '../../shared/money';
 import { CATEGORIES, type Account, type Category } from '../../shared/schemas';
 
 // App always provides the value, so there is no working default.
-export const CurrencyContext = createContext<{ currency: Currency; setCurrency: (value: Currency) => void }>(null!);
+export const CurrencyContext = createContext<{ currency: Currency; reload: () => Promise<void> }>(null!);
 
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
     food: Utensils,
@@ -48,12 +56,50 @@ export const ACCOUNT_ICONS: Record<Account['type'], LucideIcon> = {
 };
 
 export const BUTTON =
-    'rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 cursor-pointer';
+    'rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 cursor-pointer aria-disabled:opacity-60';
 export const QUIET =
-    'rounded-lg border border-stone-500 px-3 py-1.5 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer';
+    'rounded-lg border border-stone-500 px-3 py-1.5 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer aria-disabled:opacity-60';
+
+// A row with an amount: the name takes the room that is left, and on a narrow screen the amount and buttons
+// move to the next line instead of being squeezed.
+export const ROW = 'flex flex-wrap items-center justify-end gap-2 py-1';
+export const ROW_NAME = 'min-w-20 flex-1';
+
+/**
+ * Runs one task at a time, so pressing a button twice sends its request once. The button is only marked
+ * as disabled, because a really disabled one would drop the keyboard focus.
+ * @returns Whether a task is running, and a way to start one.
+ */
+function useOneAtATime() {
+    const running = useRef(false);
+    const [busy, setBusy] = useState(false);
+    const start = async (task: () => Promise<unknown>) => {
+        if (running.current) return;
+        running.current = true;
+        setBusy(true);
+        await task();
+        running.current = false;
+        setBusy(false);
+    };
+
+    return [busy, start] as const;
+}
+
+/**
+ * @param props - What to do, and the rest of the button.
+ * @returns A button that waits for what it started.
+ */
+export function Action({
+    onClick,
+    ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick: () => Promise<unknown> }) {
+    const [busy, start] = useOneAtATime();
+
+    return <button type="button" {...rest} aria-disabled={busy} onClick={() => void start(onClick)} />;
+}
 
 export function Money({ value }: { value: number }) {
-    return <>{formatMoney(value, useContext(CurrencyContext).currency)}</>;
+    return <span className="shrink-0">{formatMoney(value, useContext(CurrencyContext).currency)}</span>;
 }
 
 /**
@@ -121,21 +167,36 @@ export function Form({
     test: string;
     children: ReactNode;
 }) {
+    const [busy, start] = useOneAtATime();
+
     /**
      * @param event - The submit.
      */
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
         const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
 
-        if (await onSave(values)) form.reset();
+        void start(async () => {
+            if (!(await onSave(values))) return;
+
+            // What was typed while this was saving belongs to the next entry, so it is put back.
+            const typed = [...new FormData(form)].filter(([name, value]) => value !== values[name]);
+
+            form.reset();
+            for (const [name, value] of typed) (form.elements.namedItem(name) as HTMLInputElement).value = `${value}`;
+        });
     };
 
     return (
-        <form data-test={test} onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-2">
+        <form data-test={test} onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             {children}
-            <button type="submit" className={`${BUTTON} self-end justify-self-start`} data-test="save">
+            <button
+                type="submit"
+                className={`${BUTTON} self-end justify-self-start`}
+                data-test="save"
+                aria-disabled={busy}
+            >
                 {action}
             </button>
         </form>
@@ -146,11 +207,11 @@ export function Form({
  * @param props - What to delete and what to call it.
  * @returns A delete button.
  */
-export function Remove({ label, onClick }: { label: string; onClick: () => void }) {
+export function Remove({ label, onClick }: { label: string; onClick: () => Promise<unknown> }) {
     return (
-        <button type="button" className={QUIET} aria-label={`Delete ${label}`} data-test="delete" onClick={onClick}>
+        <Action className={`${QUIET} shrink-0`} aria-label={`Delete ${label}`} data-test="delete" onClick={onClick}>
             <Trash2 aria-hidden className="size-4" />
-        </button>
+        </Action>
     );
 }
 

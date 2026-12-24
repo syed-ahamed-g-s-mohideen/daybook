@@ -5,7 +5,7 @@ import todayPage from '@support/pages/todayPage/todayPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
-import { failRequest } from '@support/utils/network';
+import { failRequest, returnToWindow } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Settings', () => {
@@ -127,6 +127,20 @@ describe('Settings', () => {
         });
         todayPage.open();
         todayPage.verifyWelcome(true);
+    });
+
+    /**
+     * Test Description: Changes the currency in another window and verifies that coming back shows it.
+     */
+    it('Shows a currency chosen in another window when returned to', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 200_000);
+        accountsPage.open();
+        accountsPage.verifyAccount('Bank', 'bank', '₹2,000.00');
+        cy.request('PUT', '/api/settings', { currency: 'USD' });
+
+        returnToWindow();
+
+        accountsPage.verifyAccount('Bank', 'bank', '$2,000.00');
     });
 
     /**
