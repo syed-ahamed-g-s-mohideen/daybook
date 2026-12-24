@@ -221,11 +221,14 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Demo without a server
 
-| Case                                      | Test                                                        |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| Data is kept in the browser over a reload | `demo/demo.spec.ts`: keeps a task after a reload            |
-| Works with no network once open           | `demo/demo.spec.ts`: keeps working without a network        |
-| Bad input is refused as the server does   | `demo/demo.spec.ts`: refuses bad input like the server does |
+| Case                                                | Test                                                        |
+| --------------------------------------------------- | ----------------------------------------------------------- |
+| A first visit shows sample data                     | `demo/demo.spec.ts`: a first visit shows the sample data    |
+| What a visitor already has is not replaced          | `demo/demo.spec.ts`: leaves saved data alone                |
+| After Delete everything it stays empty over reloads | `demo/demo.spec.ts`: delete everything stays deleted        |
+| Data is kept in the browser over a reload           | `demo/demo.spec.ts`: keeps a task after a reload            |
+| Works with no network once open                     | `demo/demo.spec.ts`: keeps working without a network        |
+| Bad input is refused as the server does             | `demo/demo.spec.ts`: refuses bad input like the server does |
 
 ## Not tested
 

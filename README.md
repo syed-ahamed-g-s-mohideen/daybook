@@ -6,7 +6,7 @@ A small planner for the day: schedule, to-do list, checklists, notes and money a
 payments that repeat weekly, monthly or yearly. It is also an app for practising tests at every level.
 
 [Live demo](https://syed-ahamed-g-s-mohideen.github.io/daybook/). The demo has no server: it runs the same API inside
-the browser and keeps your data in that browser only.
+the browser and keeps your data in that browser only. A first visit starts with sample data.
 
 ## Run it
 

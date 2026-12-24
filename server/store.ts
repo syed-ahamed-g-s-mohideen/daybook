@@ -25,11 +25,19 @@ export function memoryStore(): Store {
 
 /**
  * @param storage - The browser's storage.
+ * @param firstVisit - What a workspace starts with if nothing was ever saved. An emptied one was saved.
  * @returns A store that stays on this device.
  */
-export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem'>): Store {
+export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem'>, firstVisit?: () => Data): Store {
+    const key = (workspace: string) => `daybook:${workspace}`;
+    const write = (workspace: string, data: Data) => storage.setItem(key(workspace), JSON.stringify(data));
+
     return {
-        read: (workspace) => parseData(storage.getItem(`daybook:${workspace}`)),
-        write: (workspace, data) => storage.setItem(`daybook:${workspace}`, JSON.stringify(data)),
+        read: (workspace) => {
+            if (firstVisit && storage.getItem(key(workspace)) === null) write(workspace, firstVisit());
+
+            return parseData(storage.getItem(key(workspace)));
+        },
+        write,
     };
 }

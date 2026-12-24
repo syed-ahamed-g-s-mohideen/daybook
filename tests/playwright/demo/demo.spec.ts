@@ -1,11 +1,12 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
+import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { SettingsPage } from '@pw/pages/settingsPage/settingsPage';
 import { TasksPage } from '@pw/pages/tasksPage/tasksPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import { expect, test } from '@pw/fixtures/test';
 
-// The demo build has no server: every test starts with an empty browser and adds data on screen.
+// The demo build has no server: every test starts as a first visit, which shows sample data.
 
 let apiRequests: string[];
 
@@ -20,35 +21,59 @@ test.afterEach(() => {
     expect(apiRequests, 'requests sent to a server').toEqual([]);
 });
 
+// Test Description: someone who has never opened the demo sees it filled in.
+test('a first visit shows the sample data', { tag: '@smoke' }, async ({ page }) => {
+    const today = new TodayPage(page);
+
+    await today.open();
+
+    await expect(today.selectors.dueTasks).toContainText('Renew the bike insurance');
+    await today.verifyMonth('₹2,750.00', '₹60,000.00');
+    await expect(today.selectors.welcome).toBeHidden();
+});
+
+// Test Description: what a visitor saved before is shown as it was, with no sample mixed in.
+test('leaves saved data alone', { tag: '@regression' }, async ({ page }) => {
+    await page.addInitScript(() => {
+        const notes = [{ id: 'mine', title: 'My own note', body: '', pinned: false }];
+        localStorage.setItem('daybook:default', JSON.stringify({ notes }));
+    });
+    const notes = new NotesPage(page);
+
+    await notes.open();
+
+    await notes.verifyTitles(['My own note']);
+});
+
 // Test Description: a task added in the demo is still there after a reload.
 test('keeps a task after a reload', { tag: '@smoke' }, async ({ page }) => {
     const tasks = new TasksPage(page);
     await tasks.open();
 
     await tasks.addTask({ title: 'Try the demo' });
-    await tasks.verifyTitles(['Try the demo']);
+    await expect(tasks.selectors.row('Try the demo')).toBeVisible();
     await page.reload();
 
-    await tasks.verifyTitles(['Try the demo']);
+    await expect(tasks.selectors.row('Try the demo')).toBeVisible();
 });
 
 // Test Description: once the demo is open it needs no network.
 test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
     const tasks = new TasksPage(page);
     await tasks.open();
+    await expect(tasks.selectors.row('Call the plumber')).toBeVisible();
     await context.setOffline(true);
 
     await tasks.addTask({ title: 'Added offline' });
 
-    await tasks.verifyTitles(['Added offline']);
+    await expect(tasks.selectors.row('Added offline')).toBeVisible();
 });
 
-// Test Description: sample data and the currency work without a server and are kept.
-test('works with sample data and settings', { tag: '@regression' }, async ({ page }) => {
+// Test Description: the currency works without a server and is kept.
+test('keeps the chosen currency', { tag: '@regression' }, async ({ page }) => {
     const today = new TodayPage(page);
     const settings = new SettingsPage(page);
     await today.open();
-    await today.loadSample();
     await today.verifyMonth('₹2,750.00', '₹60,000.00');
 
     await today.goTo('Settings');
@@ -76,12 +101,11 @@ test('keeps money records', { tag: '@regression' }, async ({ page }) => {
     await accounts.verifyBalance('Wallet', '₹380.00');
 });
 
-// Test Description: deleting everything empties the device's copy.
+// Test Description: deleting everything empties the device's copy, and the sample does not come back.
 test('delete everything stays deleted', { tag: '@regression' }, async ({ page }) => {
     const today = new TodayPage(page);
     const settings = new SettingsPage(page);
     await today.open();
-    await today.loadSample();
     await expect(today.selectors.dueTasks).toContainText('Renew the bike insurance');
 
     await today.goTo('Settings');
@@ -89,6 +113,8 @@ test('delete everything stays deleted', { tag: '@regression' }, async ({ page })
     await settings.verifyStatus('Everything was deleted');
     await page.reload();
     await today.goTo('Today');
+    await expect(today.selectors.welcome).toBeVisible();
+    await page.reload();
 
     await expect(today.selectors.welcome).toBeVisible();
 });
