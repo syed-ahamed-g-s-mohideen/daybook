@@ -9,7 +9,7 @@ export class SettingsPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/settings');
+    open = () => this.page.goto('./#/settings');
 
     /**
      * @param currency - INR, USD, EUR or GBP.

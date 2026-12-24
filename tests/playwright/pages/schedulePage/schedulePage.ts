@@ -11,7 +11,7 @@ export class SchedulePage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/schedule');
+    open = () => this.page.goto('./#/schedule');
 
     /**
      * @param event - What to add.

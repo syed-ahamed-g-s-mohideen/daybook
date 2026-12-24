@@ -9,7 +9,7 @@ export class AccountsPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/money/accounts');
+    open = () => this.page.goto('./#/money/accounts');
 
     /**
      * @param name - Account name.

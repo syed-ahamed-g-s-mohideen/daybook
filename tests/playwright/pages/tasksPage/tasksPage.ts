@@ -11,7 +11,7 @@ export class TasksPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/tasks');
+    open = () => this.page.goto('./#/tasks');
 
     /**
      * @param task - What to add.

@@ -9,7 +9,7 @@ export class ChecklistsPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/checklists');
+    open = () => this.page.goto('./#/checklists');
 
     /**
      * @param name - Name of the new list.

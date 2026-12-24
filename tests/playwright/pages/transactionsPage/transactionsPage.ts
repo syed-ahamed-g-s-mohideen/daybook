@@ -19,7 +19,7 @@ export class TransactionsPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/money/transactions');
+    open = () => this.page.goto('./#/money/transactions');
 
     /**
      * @param item - What to record, with accounts given by name.

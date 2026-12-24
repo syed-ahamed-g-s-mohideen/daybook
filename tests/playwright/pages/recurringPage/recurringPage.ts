@@ -20,7 +20,7 @@ export class RecurringPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/money/recurring');
+    open = () => this.page.goto('./#/money/recurring');
 
     /**
      * @param payment - What to add, with the account given by name.

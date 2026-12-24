@@ -9,7 +9,7 @@ export class MoneyPage {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('/#/money');
+    open = () => this.page.goto('./#/money');
 
     openTab = (name: string) => this.selectors.tab(name).click();
 
