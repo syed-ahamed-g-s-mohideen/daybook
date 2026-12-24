@@ -7,7 +7,6 @@ import selectors from './selectors';
 export class NotesPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the notes page. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/notes`);
         await visible(this.driver, selectors.title);
@@ -69,7 +68,6 @@ export class NotesPage {
         await verifyShows(this.driver, read, [body]);
     }
 
-    /** Checks that the page says there is nothing to show. */
     async verifyNothingShown() {
         await this.verifyShown([]);
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.empty), ['No notes to show.']);

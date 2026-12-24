@@ -11,9 +11,6 @@ export class SettingsPage {
 
     open = () => this.page.goto('./#/settings');
 
-    /**
-     * @param currency - INR, USD, EUR or GBP.
-     */
     async chooseCurrency(currency: string) {
         await this.selectors.currency.selectOption(currency);
         await this.verifyStatus('Currency saved');

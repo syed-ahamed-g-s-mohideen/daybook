@@ -7,7 +7,6 @@ import selectors from './selectors';
 export class RecurringPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the recurring tab. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/money/recurring`);
         await visible(this.driver, selectors.name);
@@ -47,7 +46,6 @@ export class RecurringPage {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.payment), rows);
     }
 
-    /** Checks that the list says it is empty. */
     async verifyNoPayments() {
         await this.verifyPayments([]);
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.empty), ['No recurring payments yet.']);

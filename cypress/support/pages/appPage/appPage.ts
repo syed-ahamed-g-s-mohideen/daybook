@@ -2,7 +2,6 @@ import selectors from './selectors';
 
 /** The frame around every page: the main menu and the tabs of the money section. */
 class AppPage {
-    /** Opens the app on its first page. */
     open() {
         cy.visit('/');
         cy.get(selectors.title).should('have.text', 'Today');

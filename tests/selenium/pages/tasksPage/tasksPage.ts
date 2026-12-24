@@ -7,7 +7,6 @@ import selectors from './selectors';
 export class TasksPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the to-do page. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/tasks`);
         await visible(this.driver, selectors.title);

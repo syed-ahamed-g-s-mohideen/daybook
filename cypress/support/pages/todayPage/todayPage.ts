@@ -2,7 +2,6 @@ import selectors from './selectors';
 
 /** The Today page: what needs attention now. */
 class TodayPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/');
         cy.get(selectors.title).should('have.text', 'Today');
@@ -24,11 +23,6 @@ class TodayPage {
         cy.get(selectors.welcome).should(isShown ? 'be.visible' : 'not.exist');
     }
 
-    /**
-     * Verifies the two totals of the month.
-     * @param spent - Expected amount spent, as shown.
-     * @param income - Expected amount received, as shown.
-     */
     verifyTotals(spent: string, income: string) {
         cy.get(selectors.spent).should('have.text', spent);
         cy.get(selectors.income).should('have.text', income);
@@ -61,7 +55,6 @@ class TodayPage {
         rows.forEach((row, index) => cy.get(selectors.paymentRow).eq(index).should('have.text', row));
     }
 
-    /** Verifies that no payment is waiting. */
     verifyNoPayments() {
         cy.get(selectors.paymentRow).should('not.exist');
         cy.get(selectors.payments).should('contain.text', 'No payment is due.');
@@ -78,7 +71,6 @@ class TodayPage {
         cy.get(selectors.error).should('have.text', message);
     }
 
-    /** Verifies that no section of the day is shown. */
     verifyNoSections() {
         cy.get(selectors.tasks).should('not.exist');
         cy.get(selectors.spent).should('not.exist');

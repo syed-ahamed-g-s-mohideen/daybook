@@ -20,10 +20,6 @@ export class TodayPage {
 
     pay = (name: string) => this.selectors.markPaid(name).click();
 
-    /**
-     * @param spent - Text of the amount spent.
-     * @param income - Text of the amount received.
-     */
     async verifyMonth(spent: string, income: string) {
         await expect(this.selectors.spent).toContainText(spent);
         await expect(this.selectors.income).toContainText(income);

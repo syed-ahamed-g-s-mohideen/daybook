@@ -20,8 +20,8 @@ export default defineConfig(
                 {
                     require: { MethodDefinition: true, ClassDeclaration: true },
                     checkConstructors: false,
-                    // One-line functions and methods explain themselves.
-                    minLineCount: 4,
+                    // Functions and methods of one or two statements explain themselves.
+                    minLineCount: 5,
                 },
             ],
             'jsdoc/require-param': ['error', { checkDestructured: false }],

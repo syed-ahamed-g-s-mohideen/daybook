@@ -7,7 +7,6 @@ import selectors from './selectors';
 export class ChecklistsPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the checklists page. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/checklists`);
         await visible(this.driver, selectors.name);
@@ -88,7 +87,6 @@ export class ChecklistsPage {
         await verifyShows(this.driver, read, { progress: [progress], items });
     }
 
-    /** Checks that no checklist is left. */
     async verifyNoChecklists() {
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.checklist), []);
         await verifyShows(this.driver, () => textsOf(this.driver, selectors.empty), ['No checklists yet.']);

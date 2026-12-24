@@ -2,7 +2,6 @@ import selectors from './selectors';
 
 /** The Checklists page. Every action takes the name of the list it belongs to. */
 class ChecklistsPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/checklists');
         cy.get(selectors.title).should('have.text', 'Checklists');
@@ -114,7 +113,6 @@ class ChecklistsPage {
         cy.get(selectors.name).should('be.focused');
     }
 
-    /** Verifies the message shown when there is no checklist. */
     verifyNoLists() {
         cy.get(selectors.list).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No checklists yet.');

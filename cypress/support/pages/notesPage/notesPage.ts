@@ -2,7 +2,6 @@ import selectors from './selectors';
 
 /** The Notes page. */
 class NotesPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/notes');
         cy.get(selectors.title).should('have.text', 'Notes');
@@ -80,7 +79,6 @@ class NotesPage {
         cy.get(selectors.body).should('have.value', body);
     }
 
-    /** Verifies the message shown when no note matches. */
     verifyNoNotes() {
         cy.get(selectors.note).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No notes to show.');

@@ -12,7 +12,6 @@ type NewTransaction = {
 
 /** The Transactions page: a form and the list of one month. */
 class TransactionsPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/money/transactions');
         cy.get(selectors.title).should('have.text', 'Transactions');
@@ -83,7 +82,6 @@ class TransactionsPage {
         });
     }
 
-    /** Verifies the message of a month with nothing in it. */
     verifyNoTransactions() {
         cy.get(selectors.row).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No transactions in this month.');

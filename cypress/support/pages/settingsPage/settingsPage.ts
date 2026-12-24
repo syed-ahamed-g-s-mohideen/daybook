@@ -2,7 +2,6 @@ import selectors from './selectors';
 
 /** The Settings page. */
 class SettingsPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/settings');
         cy.get(selectors.title).should('have.text', 'Settings');

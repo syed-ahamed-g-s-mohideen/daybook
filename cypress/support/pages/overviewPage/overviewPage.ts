@@ -4,7 +4,6 @@ type Totals = { income: string; expense: string; net: string; toPay: string };
 
 /** The money overview: one month and its year. */
 class OverviewPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/money');
         cy.get(selectors.title).should('have.text', 'Money');
@@ -51,7 +50,6 @@ class OverviewPage {
         cy.get(selectors.toPay).should('have.text', totals.toPay);
     }
 
-    /** Verifies that the totals are not shown. */
     verifyNoTotals() {
         cy.get(selectors.income).should('not.exist');
         cy.get(selectors.toPay).should('not.exist');
@@ -81,7 +79,6 @@ class OverviewPage {
         rows.forEach((row, index) => cy.get(selectors.dueRow).eq(index).should('have.text', row));
     }
 
-    /** Verifies the messages of a month with no spending and no recurring payment. */
     verifyQuietMonth() {
         cy.get(selectors.categories).should('contain.text', 'Nothing spent in this month.');
         cy.get(selectors.due).should('contain.text', 'No recurring payment in this month.');

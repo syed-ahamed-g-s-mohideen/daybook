@@ -67,7 +67,6 @@ class SchedulePage {
         rows.forEach((row, index) => cy.get(selectors.entry).eq(index).should('have.text', row));
     }
 
-    /** Verifies the message of an empty list. */
     verifyNothingPlanned() {
         cy.get(selectors.entry).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'Nothing is planned.');

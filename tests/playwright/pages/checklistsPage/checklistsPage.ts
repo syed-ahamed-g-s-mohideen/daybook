@@ -11,18 +11,11 @@ export class ChecklistsPage {
 
     open = () => this.page.goto('./#/checklists');
 
-    /**
-     * @param name - Name of the new list.
-     */
     async addList(name: string) {
         await this.selectors.nameInput.fill(name);
         await this.selectors.addListButton.click();
     }
 
-    /**
-     * @param list - List to add to.
-     * @param text - The item.
-     */
     async addItem(list: string, text: string) {
         await this.selectors.itemInput(list).fill(text);
         await this.selectors.addItemButton(list).click();

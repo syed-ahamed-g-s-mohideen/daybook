@@ -7,7 +7,6 @@ import selectors from './selectors';
 export class AccountsPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the accounts tab. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/money/accounts`);
         await visible(this.driver, selectors.name);

@@ -13,7 +13,6 @@ type NewPayment = {
 
 /** The Recurring page: payments that come round again. */
 class RecurringPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/money/recurring');
         cy.get(selectors.title).should('have.text', 'Recurring');
@@ -76,7 +75,6 @@ class RecurringPage {
         cy.get(selectors.row).should('not.contain.text', name);
     }
 
-    /** Verifies the message of an empty list. */
     verifyNoPayments() {
         cy.get(selectors.row).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No recurring payments yet.');

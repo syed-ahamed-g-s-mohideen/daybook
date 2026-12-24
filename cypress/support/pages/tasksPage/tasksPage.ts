@@ -4,7 +4,6 @@ type NewTask = { title: string; due?: string; priority?: string };
 
 /** The To-do page. */
 class TasksPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/tasks');
         cy.get(selectors.title).should('have.text', 'To-do');
@@ -78,7 +77,6 @@ class TasksPage {
             .should(isDone ? 'have.class' : 'not.have.class', 'line-through');
     }
 
-    /** Verifies the message of an empty list. */
     verifyNoTasks() {
         cy.get(selectors.row).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'No tasks to show.');

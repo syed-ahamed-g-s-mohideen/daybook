@@ -4,7 +4,6 @@ type NewAccount = { name: string; type?: 'cash' | 'bank' | 'card' | 'savings'; o
 
 /** The Accounts page: where the money is kept. */
 class AccountsPage {
-    /** Opens the page. */
     open() {
         cy.visit('/#/money/accounts');
         cy.get(selectors.title).should('have.text', 'Accounts');
@@ -56,7 +55,6 @@ class AccountsPage {
         cy.contains(selectors.row, name).find(selectors.balance).should('have.text', balance);
     }
 
-    /** Verifies the message shown when there is no account. */
     verifyNoAccounts() {
         cy.get(selectors.row).should('not.exist');
         cy.get(selectors.empty).should('have.text', 'Add an account to start recording money.');

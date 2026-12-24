@@ -16,7 +16,6 @@ type NewTransaction = {
 export class TransactionsPage {
     constructor(private readonly driver: WebDriver) {}
 
-    /** Goes to the transactions tab. */
     async open() {
         await this.driver.get(`${BASE_URL}/#/money/transactions`);
         await visible(this.driver, selectors.amount);
