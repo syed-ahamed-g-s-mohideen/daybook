@@ -232,7 +232,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Data is kept in the browser over a reload                           | `demo/demo.spec.ts`: keeps a task after a reload                                             |
 | Two windows saving at once lose nothing                             | `demo/demo.spec.ts`: keeps what two windows add at once                                      |
 | Data saved by an earlier visit moves to the new place on the device | `browser.test.ts`: moves what an earlier visit left in localStorage, and keeps no copy there |
-| A device that cannot save says so                                   | `browser.test.ts`: says so when the database refuses to %s                                   |
+| A device that cannot save says so                                   | `browser.test.ts`: says so when the database refuses to open, and to write                   |
 | Works with no network once open                                     | `demo/demo.spec.ts`: keeps working without a network                                         |
 | Bad input is refused as the server does                             | `demo/demo.spec.ts`: refuses bad input like the server does                                  |
 
