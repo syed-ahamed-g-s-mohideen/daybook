@@ -74,7 +74,7 @@ describe('Checklists', () => {
                 { id: 'b', text: SECOND_ITEM, done: false },
             ],
         });
-        const release = holdRequest('PATCH', '/api/checklists/*');
+        const release = holdRequest('PATCH', '/api/checklists/**');
 
         checklistsPage.open();
         checklistsPage.verifyLocked(LIST, false);
@@ -94,7 +94,7 @@ describe('Checklists', () => {
      */
     it('Leaves the focus where it moved during a save', TEST_TAG_REGRESSION, () => {
         seed('checklists', { name: LIST, items: [{ id: 'a', text: FIRST_ITEM, done: false }] });
-        const release = holdRequest('PATCH', '/api/checklists/*');
+        const release = holdRequest('PATCH', '/api/checklists/**');
 
         checklistsPage.open();
         checklistsPage.toggleItem(LIST, FIRST_ITEM);
@@ -111,7 +111,7 @@ describe('Checklists', () => {
      */
     it('Keeps what was typed when an item cannot be saved', TEST_TAG_REGRESSION, () => {
         seed('checklists', { name: LIST, items: [] });
-        failRequest('PATCH', '/api/checklists/*', 'Could not save the list');
+        failRequest('POST', '/api/checklists/*/items', 'Could not save the list');
 
         checklistsPage.open();
         checklistsPage.submitItem(LIST, FIRST_ITEM);

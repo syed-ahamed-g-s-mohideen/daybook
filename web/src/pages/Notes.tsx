@@ -11,10 +11,12 @@ import { useData } from '../useData';
 export function Notes() {
     const { data, error, run } = useData<Note[]>('/notes');
     const [search, setSearch] = useState('');
-    const [editingId, setEditingId] = useState<string>();
+    // The note as it was when the editor opened. Only what differs from it is saved, so what another window
+    // changed meanwhile in the other field is not put back.
+    const [opened, setOpened] = useState<Note>();
     const titleInput = useRef<HTMLInputElement>(null);
     // Looked up each time, so deleting the note also closes its editor.
-    const editing = data?.find((note) => note.id === editingId);
+    const editing = data?.some((note) => note.id === opened?.id) ? opened : undefined;
     const wanted = search.toLowerCase();
     const shown = data
         ?.filter((note) => `${note.title} ${note.body}`.toLowerCase().includes(wanted))
@@ -22,10 +24,10 @@ export function Notes() {
 
     /**
      * Opens a note in the editor and takes the person there, which may be far up the page.
-     * @param id - The note.
+     * @param note - The note.
      */
-    const edit = (id: string) => {
-        flushSync(() => setEditingId(id));
+    const edit = (note: Note) => {
+        flushSync(() => setOpened((open) => (open?.id === note.id ? open : note)));
         // Safari's engine does not always scroll to what takes the focus, so the page is scrolled too.
         titleInput.current!.scrollIntoView({ block: 'center' });
         titleInput.current!.focus();
@@ -39,13 +41,17 @@ export function Notes() {
                     test="note-form"
                     action={editing ? 'Save changes' : 'Add note'}
                     onSave={async ({ title, body }) => {
-                        const saved = await run(() =>
-                            editing
-                                ? api(`/notes/${editing.id}`, 'PATCH', { title, body })
-                                : api('/notes', 'POST', { title, body, pinned: false }),
-                        );
+                        const saved = await run(() => {
+                            if (!editing) return api('/notes', 'POST', { title, body, pinned: false });
+
+                            const changed = [
+                                ...(title === editing.title ? [] : [['title', title]]),
+                                ...(body === editing.body ? [] : [['body', body]]),
+                            ];
+                            return api(`/notes/${editing.id}`, 'PATCH', Object.fromEntries(changed));
+                        });
                         // Another note may have been opened while this one was saving. It stays open.
-                        if (saved) setEditingId((open) => (open === editing?.id ? undefined : open));
+                        if (saved) setOpened((open) => (open?.id === editing?.id ? undefined : open));
                         return saved;
                     }}
                 >
@@ -61,7 +67,7 @@ export function Notes() {
                         type="button"
                         className={`${QUIET} mt-3`}
                         data-test="cancel"
-                        onClick={() => setEditingId(undefined)}
+                        onClick={() => setOpened(undefined)}
                     >
                         Cancel
                     </button>
@@ -82,7 +88,7 @@ export function Notes() {
                             >
                                 {note.pinned ? 'Unpin' : 'Pin'}
                             </Action>
-                            <button type="button" className={QUIET} onClick={() => edit(note.id)}>
+                            <button type="button" className={QUIET} onClick={() => edit(note)}>
                                 Edit
                             </button>
                             <Remove label={note.title} onClick={() => run(() => api(`/notes/${note.id}`, 'DELETE'))} />

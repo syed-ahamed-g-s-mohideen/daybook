@@ -98,8 +98,14 @@ export function Action({
     return <button type="button" {...rest} aria-disabled={busy} onClick={() => void start(onClick)} />;
 }
 
+/**
+ * @param props - The amount in hundredths.
+ * @returns It as money, which moves to another line as a whole.
+ */
 export function Money({ value }: { value: number }) {
-    return <span className="shrink-0">{formatMoney(value, useContext(CurrencyContext).currency)}</span>;
+    return (
+        <span className="shrink-0 whitespace-nowrap">{formatMoney(value, useContext(CurrencyContext).currency)}</span>
+    );
 }
 
 /**

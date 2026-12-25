@@ -34,3 +34,71 @@ export const client = (app = createApp(memoryStore()), workspace?: string) => {
 
     return { send, add };
 };
+
+/**
+ * Stands in for the parts of IndexedDB and Web Locks that the demo uses. As with the real ones, every answer
+ * comes a moment later, so two tabs can get in each other's way.
+ * @returns The two stand-ins, what the database holds, and switches that make it fail.
+ */
+export const fakeDevice = () => {
+    const saved = new Map<string, string>();
+    const fails = { open: false, write: false };
+    let queue: Promise<unknown> = Promise.resolve();
+
+    const database = {
+        createObjectStore: () => {},
+        transaction: () => {
+            const transaction = {
+                error: new Error('aborted'),
+                oncomplete: () => {},
+                onabort: () => {},
+                objectStore: () => ({
+                    get: (key: string) => ask(() => saved.get(key)),
+                    put: (value: string, key: string) => ask(() => void saved.set(key, value), fails.write),
+                }),
+            };
+            const ask = (run: () => unknown, refused = false) => {
+                const request = { result: undefined as unknown };
+
+                setTimeout(() => {
+                    if (refused) return transaction.onabort();
+                    request.result = run();
+                    transaction.oncomplete();
+                });
+                return request;
+            };
+
+            return transaction;
+        },
+    };
+
+    const indexedDB = {
+        open: () => {
+            const opening = {
+                result: database,
+                error: new Error('refused'),
+                onupgradeneeded: () => {},
+                onsuccess: () => {},
+                onerror: () => {},
+            };
+
+            setTimeout(() => {
+                if (fails.open) return opening.onerror();
+                opening.onupgradeneeded();
+                opening.onsuccess();
+            });
+            return opening;
+        },
+    };
+
+    const locks = {
+        request: (_name: string, run: () => Promise<unknown>) => {
+            const turn = queue.then(run);
+
+            queue = turn.catch(() => {});
+            return turn;
+        },
+    };
+
+    return { indexedDB, navigator: { locks }, saved, fails };
+};

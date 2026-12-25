@@ -23,19 +23,21 @@ export const verifyNothingOutsideCards = async (page: Page) => {
     expect(outside, 'elements wider than their card').toEqual([]);
 };
 
-// An amount in a list moves to the next line as a whole; it is not broken in the middle.
-export const verifyListAmountsUnbroken = async (page: Page) => {
+// An amount moves to the next line as a whole, wherever it is shown; it is not broken in the middle.
+export const verifyAmountsUnbroken = async (page: Page) => {
     const broken = await page.evaluate(() => {
         const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
         const found: string[] = [];
 
         while (texts.nextNode()) {
             const text = texts.currentNode;
-            if (!text.textContent!.startsWith('₹') || !text.parentElement!.closest('li')) continue;
 
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            if (range.getClientRects().length > 1) found.push(text.textContent!);
+            for (const match of text.textContent!.matchAll(/-?₹[\d,]+(\.\d+)?/g)) {
+                const range = document.createRange();
+                range.setStart(text, match.index);
+                range.setEnd(text, match.index + match[0].length);
+                if (range.getClientRects().length > 1) found.push(match[0]);
+            }
         }
         return found;
     });

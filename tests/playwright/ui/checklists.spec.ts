@@ -72,7 +72,7 @@ test('two quick ticks are both kept', { tag: '@regression' }, async ({ page, api
     await seedList(api);
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/checklists/*', async (route) => {
+    await page.route('**/api/checklists/**', async (route) => {
         await released;
         await route.continue();
     });
@@ -110,7 +110,7 @@ test('leaves the focus where it moved during a save', { tag: '@regression' }, as
     await seedList(api);
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/checklists/*', async (route) => {
+    await page.route('**/api/checklists/**', async (route) => {
         await released;
         await route.continue();
     });
@@ -141,6 +141,30 @@ test('a second window does not lose items', { tag: '@regression' }, async ({ pag
     await second.addItem('Camping', 'Stove');
     await second.verifyProgress('Camping', 0, 4);
     await first.toggle('Camping', 'Tent');
+
+    await first.verifyProgress('Camping', 1, 4);
+    await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();
+});
+
+// Test Description: an item another window adds while a tick is still being saved is kept, and so is the tick.
+test('keeps a change made elsewhere during a save', { tag: '@regression' }, async ({ page, context, api }) => {
+    await seedList(api);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/checklists/**', async (route) => {
+        await released;
+        await route.continue();
+    });
+    const first = new ChecklistsPage(page);
+    await first.open();
+    const second = new ChecklistsPage(await context.newPage());
+    await second.open();
+
+    await first.toggle('Camping', 'Tent');
+    await expect(first.selectors.item('Camping', 'Torch')).toBeDisabled();
+    await second.addItem('Camping', 'Stove');
+    await second.verifyProgress('Camping', 0, 4);
+    release();
 
     await first.verifyProgress('Camping', 1, 4);
     await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();

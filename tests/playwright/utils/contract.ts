@@ -19,7 +19,7 @@ addFormats(ajv);
  */
 function template(path: string) {
     const known = Object.keys(spec.paths).find((candidate) =>
-        new RegExp(`^${candidate.replace('{id}', '[^/]+')}$`).test(path),
+        new RegExp(`^${candidate.replace(/\{\w+\}/g, '[^/]+')}$`).test(path),
     );
 
     return known ?? path;

@@ -112,13 +112,16 @@ function Overview() {
     return (
         <Page title="Money" error={summary.error || year.error}>
             <MonthPicker month={month} onChange={setMonth} />
-            <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
+            <div className="flex flex-wrap gap-x-4">
                 {totals.map(([test, label, value]) => (
-                    <Card key={test} title={label as string} test={test as string}>
-                        <p className="text-lg font-semibold">
-                            <Money value={value as number} />
-                        </p>
-                    </Card>
+                    // Two to a row, four when wide. An amount longer than its share takes more of the row.
+                    <div key={test} className="grid grow basis-2/5 sm:basis-1/5">
+                        <Card title={label as string} test={test as string}>
+                            <p className="text-lg font-semibold">
+                                <Money value={value as number} />
+                            </p>
+                        </Card>
+                    </div>
                 ))}
             </div>
             <Card title="Spending by category" test="categories">

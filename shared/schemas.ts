@@ -43,6 +43,10 @@ export const todoInput = z.strictObject({
 
 const checklistItem = z.strictObject({ id, text: title, done: z.boolean() });
 
+// What is sent to add one item, and to tick or untick.
+export const itemInput = checklistItem.pick({ text: true });
+export const tickInput = checklistItem.pick({ done: true });
+
 export const checklistInput = z.strictObject({ name: title, items: z.array(checklistItem).max(200) });
 
 export const eventInput = z.strictObject({

@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDevice } from './helpers';
 
-const saved = new Map<string, string>();
+const KEY = 'daybook:default';
+const local = new Map<string, string>();
+let device: ReturnType<typeof fakeDevice>;
 
 beforeEach(() => {
-    saved.clear();
+    local.clear();
+    device = fakeDevice();
     vi.resetModules();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 0, 15, 12));
+    vi.stubGlobal('indexedDB', device.indexedDB);
+    vi.stubGlobal('navigator', device.navigator);
     vi.stubGlobal('localStorage', {
-        getItem: (key: string) => saved.get(key) ?? null,
-        setItem: (key: string, value: string) => void saved.set(key, value),
+        getItem: (key: string) => local.get(key) ?? null,
+        removeItem: (key: string) => void local.delete(key),
     });
 });
 afterEach(() => {
@@ -38,7 +44,7 @@ describe('the demo transport', () => {
         });
 
         expect(added.status).toBe(201);
-        expect(JSON.parse(saved.get('daybook:default')!).notes).toContainEqual(added.body);
+        expect(JSON.parse(device.saved.get(KEY)!).notes).toContainEqual(added.body);
         expect((await send('/api/notes')).body).toContainEqual(added.body);
     });
 
@@ -53,13 +59,49 @@ describe('the demo transport', () => {
         expect((await later('/api/todos')).body).toEqual(body);
     });
 
-    it('leaves what a visitor already has', async () => {
+    it('moves what an earlier visit left in localStorage, and keeps no copy there', async () => {
         const note = { id: 'mine', title: 'Mine', body: '', pinned: false };
-        saved.set('daybook:default', JSON.stringify({ notes: [note] }));
+        local.set(KEY, JSON.stringify({ notes: [note] }));
         const send = await openPage();
 
         expect((await send('/api/notes')).body).toEqual([note]);
         expect((await send('/api/todos')).body).toEqual([]);
+        expect(local.size).toBe(0);
+        expect(JSON.parse(device.saved.get(KEY)!).notes).toEqual([note]);
+    });
+
+    it('keeps what two tabs add at the same moment', async () => {
+        const tabs = [await openPage(), await openPage()];
+        const titles = ['One', 'Two', 'Three', 'Four'];
+
+        await Promise.all(
+            titles.map((title, index) =>
+                tabs[index % 2]('/api/notes', {
+                    method: 'POST',
+                    body: JSON.stringify({ title, body: '', pinned: false }),
+                }),
+            ),
+        );
+
+        const { body } = await tabs[0]('/api/notes');
+        expect((body as { title: string }[]).map((note) => note.title)).toEqual(expect.arrayContaining(titles));
+    });
+
+    it('saves nothing for a request that does not touch the data', async () => {
+        const send = await openPage();
+
+        expect((await send('/api/openapi.json')).status).toBe(200);
+        expect(device.saved.size).toBe(0);
+    });
+
+    it.each(['open', 'write'] as const)('says so when the database refuses to %s', async (step) => {
+        device.fails[step] = true;
+        const send = await openPage();
+
+        expect(await send('/api/todos')).toEqual({
+            status: 500,
+            body: { error: 'The data on this device cannot be used' },
+        });
     });
 
     it('stays empty once everything is deleted', async () => {

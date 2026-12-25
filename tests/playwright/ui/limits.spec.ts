@@ -1,7 +1,7 @@
 import type { Api } from '@pw/utils/api';
 import {
     verifyColumnsApart,
-    verifyListAmountsUnbroken,
+    verifyAmountsUnbroken,
     verifyNoSidewaysScroll,
     verifyNothingOutsideCards,
     verifyRowButtonsBesideText,
@@ -24,6 +24,7 @@ const seedLongest = async (api: Api) => {
     await api.add('notes', { title: LONG, body: `https://example.com/${LONG}`, pinned: false });
     await api.add('checklists', { name: LONG, items: [{ id: 'a', text: LONG, done: false }] });
     await api.add('transactions', { ...money, date: TODAY, kind: 'expense', note: LONG });
+    await api.add('transactions', { ...money, date: TODAY, kind: 'income', note: LONG });
     await api.add('recurring', {
         ...money,
         name: LONG,
@@ -32,6 +33,8 @@ const seedLongest = async (api: Api) => {
         start: TODAY,
         end: '2030-12-31',
     });
+    // Due this month and not yet received, so every total card has its largest figure.
+    await api.add('recurring', { ...money, name: LONG, kind: 'income', every: 'weekly', start: TODAY });
 };
 
 for (const route of ROUTES) {
@@ -44,7 +47,7 @@ for (const route of ROUTES) {
 
         await verifyNoSidewaysScroll(page);
         await verifyNothingOutsideCards(page);
-        await verifyListAmountsUnbroken(page);
+        await verifyAmountsUnbroken(page);
     });
 
     // Test Description: the same holds on the narrowest phone the app is made for.
@@ -57,7 +60,7 @@ for (const route of ROUTES) {
 
         await verifyNoSidewaysScroll(page);
         await verifyNothingOutsideCards(page);
-        await verifyListAmountsUnbroken(page);
+        await verifyAmountsUnbroken(page);
         await verifyShortWordsUnbroken(page);
         await verifyColumnsApart(page);
     });

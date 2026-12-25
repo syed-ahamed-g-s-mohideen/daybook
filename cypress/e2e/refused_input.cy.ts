@@ -95,7 +95,7 @@ describe('Blank names', () => {
 
         checklistsPage.open();
         checklistsPage.submitItem('Packing', BLANK);
-        checklistsPage.verifyError(`items.0.text: ${TOO_SMALL}`);
+        checklistsPage.verifyError(`text: ${TOO_SMALL}`);
         checklistsPage.verifyProgress('Packing', 0, 0);
     });
 });

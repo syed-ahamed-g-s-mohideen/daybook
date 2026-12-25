@@ -24,9 +24,9 @@ export function memoryStore(): Store {
 }
 
 /**
- * @param storage - The browser's storage.
+ * @param storage - Holds each workspace's data as text.
  * @param firstVisit - What a workspace starts with if nothing was ever saved. An emptied one was saved.
- * @returns A store that stays on this device.
+ * @returns A store over that text.
  */
 export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem'>, firstVisit?: () => Data): Store {
     const key = (workspace: string) => `daybook:${workspace}`;

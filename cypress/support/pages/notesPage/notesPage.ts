@@ -19,6 +19,15 @@ class NotesPage {
         cy.get(selectors.body).type(body);
     }
 
+    /**
+     * Replaces the title and leaves the text as the editor has it.
+     * @param title - Note title.
+     */
+    retitle(title: string) {
+        cy.get(selectors.noteTitle).clear();
+        cy.get(selectors.noteTitle).type(title);
+    }
+
     submit() {
         cy.get(selectors.save).click();
     }

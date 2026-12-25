@@ -23,6 +23,21 @@ export class TasksPage {
         await this.selectors.addButton.click();
     }
 
+    /**
+     * Adds tasks one after another from inside the page, each as soon as the last is saved. Clicks from the
+     * test would be too far apart for two windows to be saving at the same moment.
+     * @param titles - What to add.
+     */
+    async addAtOnce(titles: string[]) {
+        await this.selectors.titleInput.evaluate(async (input: HTMLInputElement, all) => {
+            for (const title of all) {
+                input.value = title;
+                input.form!.requestSubmit();
+                while (input.value) await new Promise((resolve) => setTimeout(resolve, 1));
+            }
+        }, titles);
+    }
+
     // click(), not check(): the box is redrawn from saved data.
     toggle = (title: string) => this.selectors.checkbox(title).click();
 

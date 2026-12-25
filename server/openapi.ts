@@ -115,6 +115,30 @@ export function openApi() {
         ];
     });
 
+    // One item of a checklist at a time, or every tick at once.
+    const full = { ...bad, ...missing };
+    const items = {
+        '/api/checklists/{id}/items': {
+            parameters: [id],
+            post: {
+                requestBody: json(schemas.itemInput),
+                responses: { ...answer(201, 'Added', schemas.checklist), ...full },
+            },
+            patch: {
+                requestBody: json(schemas.tickInput),
+                responses: { ...answer(200, 'Changed', schemas.checklist), ...full },
+            },
+        },
+        '/api/checklists/{id}/items/{itemId}': {
+            parameters: [id, { ...id, name: 'itemId' }],
+            patch: {
+                requestBody: json(schemas.tickInput),
+                responses: { ...answer(200, 'Changed', schemas.checklist), ...full },
+            },
+            delete: { responses: { ...answer(204, 'Removed'), ...full } },
+        },
+    };
+
     const read = (parameters: object[], schema: z.ZodType) => ({
         get: { parameters, responses: { ...answer(200, 'The result', schema), ...bad } },
     });
@@ -124,6 +148,7 @@ export function openApi() {
         info: { title: 'Daybook API', version: '1.0.0' },
         paths: {
             ...(Object.fromEntries(collections) as Record<string, object>),
+            ...items,
             '/api/settings': {
                 get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
                 put: {

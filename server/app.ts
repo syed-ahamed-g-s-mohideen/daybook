@@ -189,6 +189,51 @@ export function createApp(store: Store) {
         });
     }
 
+    // A checklist's items are changed one at a time, in the list as it is saved now. Sending the whole list back
+    // would undo what another window changed since it was read.
+    const changeItems = (c: Context, change: (items: schemas.Checklist['items']) => schemas.Checklist['items']) => {
+        const data = read(c);
+        const list = data.checklists.find((item) => item.id === c.req.param('id'));
+        if (!list) throw new Refusal(404, 'No such item');
+
+        list.items = change(list.items);
+        check(schemas.checklistInput, { name: list.name, items: list.items });
+        write(c, data);
+        return list;
+    };
+
+    const mustHold = (c: Context, items: schemas.Checklist['items']) => {
+        if (!items.some((item) => item.id === c.req.param('itemId'))) throw new Refusal(404, 'No such item');
+    };
+
+    app.post('/checklists/:id/items', async (c) => {
+        const item = { ...check(schemas.itemInput, await sentJson(c)), id: randomUUID(), done: false };
+        const list = changeItems(c, (items) => [...items, item]);
+        return c.json(list, 201);
+    });
+
+    app.patch('/checklists/:id/items', async (c) => {
+        const { done } = check(schemas.tickInput, await sentJson(c));
+        return c.json(changeItems(c, (items) => items.map((item) => ({ ...item, done }))));
+    });
+
+    app.patch('/checklists/:id/items/:itemId', async (c) => {
+        const { done } = check(schemas.tickInput, await sentJson(c));
+        const list = changeItems(c, (items) => {
+            mustHold(c, items);
+            return items.map((item) => (item.id === c.req.param('itemId') ? { ...item, done } : item));
+        });
+        return c.json(list);
+    });
+
+    app.delete('/checklists/:id/items/:itemId', (c) => {
+        changeItems(c, (items) => {
+            mustHold(c, items);
+            return items.filter((item) => item.id !== c.req.param('itemId'));
+        });
+        return c.body(null, 204);
+    });
+
     app.get('/agenda', (c) => {
         const { from, to } = check(z.object({ from: schemas.date, to: schemas.date }), c.req.query());
         const days = daysBetween(from, to);

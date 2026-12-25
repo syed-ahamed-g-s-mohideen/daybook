@@ -1,6 +1,6 @@
 import notesPage from '@support/pages/notesPage/notesPage';
 import { seed } from '@support/utils/api';
-import { failRequest, holdRequest, verifyOneRequestHeld } from '@support/utils/network';
+import { failRequest, holdRequest, returnToWindow, verifyOneRequestHeld } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Notes', () => {
@@ -114,6 +114,27 @@ describe('Notes', () => {
         notesPage.verifyNotes([FIRST_NOTE, SECOND_NOTE]);
         notesPage.verifyBody(SECOND_NOTE, 'Cycle to the lake.');
         notesPage.verifyNoCancel();
+    });
+
+    /**
+     * Test Description: Changes the text of a note in another window while it is open here, presses Edit again,
+     * then saves a new title and verifies that both changes are kept.
+     */
+    it('Keeps what another window changed in a field left alone', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: FIRST_NOTE, body: 'Borrow two.', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.press(FIRST_NOTE, 'Edit');
+            cy.request('PATCH', `/api/notes/${id}`, { body: 'Borrow three.' });
+        });
+        returnToWindow();
+        notesPage.verifyBody(FIRST_NOTE, 'Borrow three.');
+        notesPage.press(FIRST_NOTE, 'Edit');
+
+        notesPage.retitle(SECOND_NOTE);
+        notesPage.submit();
+
+        notesPage.verifyNotes([SECOND_NOTE]);
+        notesPage.verifyBody(SECOND_NOTE, 'Borrow three.');
     });
 
     /**

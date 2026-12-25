@@ -571,3 +571,110 @@ describe('when something breaks', () => {
         expect(await client(app).send('GET', '/notes')).toEqual({ status: 500, body: broken });
     });
 });
+
+describe('checklist items', () => {
+    type List = { items: { id: string; text: string; done: boolean }[] };
+
+    // A list with two items, and a way to see them as they are saved.
+    const withList = async () => {
+        const api = client();
+        const items = [
+            { id: 'a', text: 'Tent', done: false },
+            { id: 'b', text: 'Torch', done: true },
+        ];
+        const path = `/checklists/${await api.add('checklists', { name: 'Camping', items })}/items`;
+        const saved = async () => (await api.send<List[]>('GET', '/checklists')).body[0].items;
+
+        return { ...api, items, path, saved };
+    };
+
+    it('adds an item with a new id, unticked, after the others', async () => {
+        const { send, items, path, saved } = await withList();
+
+        const added = await send<List>('POST', path, { text: ' Map ' });
+
+        const map = { id: expect.stringMatching(/^[0-9a-f]{24}$/), text: 'Map', done: false };
+        expect(added.status).toBe(201);
+        expect(added.body.items).toEqual([...items, map]);
+        expect(await saved()).toEqual(added.body.items);
+    });
+
+    it('ticks one item and leaves the others', async () => {
+        const { send, path, saved } = await withList();
+
+        const { status } = await send('PATCH', `${path}/a`, { done: true });
+
+        expect(status).toBe(200);
+        expect(await saved()).toMatchObject([{ done: true }, { done: true }]);
+    });
+
+    it('unticks every item at once', async () => {
+        const { send, path, saved } = await withList();
+
+        const { status } = await send('PATCH', path, { done: false });
+
+        expect(status).toBe(200);
+        expect(await saved()).toMatchObject([{ done: false }, { done: false }]);
+    });
+
+    it('removes one item', async () => {
+        const { send, items, path, saved } = await withList();
+
+        const { status } = await send('DELETE', `${path}/a`);
+
+        expect(status).toBe(204);
+        expect(await saved()).toEqual([items[1]]);
+    });
+
+    it.each<[string, string, object | undefined]>([
+        ['POST', 'no-such-list/items', { text: 'Map' }],
+        ['PATCH', 'no-such-list/items', { done: false }],
+        ['PATCH', 'no-such-list/items/a', { done: true }],
+        ['DELETE', 'no-such-list/items/a', undefined],
+    ])('answers %s /checklists/%s with 404', async (method, rest, body) => {
+        const { send } = await withList();
+
+        expect(await send(method, `/checklists/${rest}`, body)).toEqual({
+            status: 404,
+            body: { error: 'No such item' },
+        });
+    });
+
+    it.each<[string, object | undefined]>([
+        ['PATCH', { done: true }],
+        ['DELETE', undefined],
+    ])('answers %s for an item the list does not have with 404', async (method, body) => {
+        const { send, items, path, saved } = await withList();
+
+        expect((await send(method, `${path}/z`, body)).status).toBe(404);
+        expect(await saved()).toEqual(items);
+    });
+
+    it.each<[string, string, object, string]>([
+        ['POST', '', { text: '   ' }, 'text: '],
+        ['POST', '', { text: 'Map', done: true }, 'body: '],
+        ['PATCH', '', { done: 'no' }, 'done: '],
+        ['PATCH', '/a', {}, 'done: '],
+        ['PATCH', '/a', { done: true, text: 'Other' }, 'body: '],
+    ])('refuses %s items%s with %j', async (method, item, body, field) => {
+        const { send, items, path, saved } = await withList();
+
+        const answer = await send<{ error: string }>(method, `${path}${item}`, body);
+
+        expect(answer.status).toBe(400);
+        expect(answer.body.error.startsWith(field), answer.body.error).toBe(true);
+        expect(await saved()).toEqual(items);
+    });
+
+    it('takes no more than 200 items', async () => {
+        const { send, add } = client();
+        const items = Array.from({ length: 200 }, (_, index) => ({ id: `${index}`, text: 'Item', done: false }));
+        const id = await add('checklists', { name: 'Full', items });
+
+        const answer = await send<{ error: string }>('POST', `/checklists/${id}/items`, { text: 'One more' });
+
+        expect(answer.status).toBe(400);
+        expect(answer.body.error).toMatch(/^items: /);
+        expect((await send<List[]>('GET', '/checklists')).body[0].items).toHaveLength(200);
+    });
+});

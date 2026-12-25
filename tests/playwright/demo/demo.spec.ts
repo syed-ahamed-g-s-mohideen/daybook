@@ -57,6 +57,22 @@ test('keeps a task after a reload', { tag: '@smoke' }, async ({ page }) => {
     await expect(tasks.selectors.row('Try the demo')).toBeVisible();
 });
 
+// Test Description: two windows saving at the same moment do not undo each other.
+test('keeps what two windows add at once', { tag: '@regression' }, async ({ page, context }) => {
+    const first = new TasksPage(page);
+    const second = new TasksPage(await context.newPage());
+    await first.open();
+    await second.open();
+    await expect(second.selectors.row('Call the plumber')).toBeVisible();
+    const titles = (window: string) => Array.from({ length: 40 }, (_, index) => `${window} ${index}`);
+
+    await Promise.all([first.addAtOnce(titles('Left')), second.addAtOnce(titles('Right'))]);
+    await page.reload();
+
+    await expect(first.selectors.row('Left ')).toHaveCount(40);
+    await expect(first.selectors.row('Right ')).toHaveCount(40);
+});
+
 // Test Description: once the demo is open it needs no network.
 test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
     const tasks = new TasksPage(page);

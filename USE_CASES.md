@@ -64,6 +64,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Two quick ticks are both kept                                | `ui/checklists.spec.ts`: two quick ticks are both kept                |
 | Nothing else changes while a change is saving                | `checklists.cy.ts`: Waits for a save before taking the next change    |
 | A tick keeps items another window added                      | `ui/checklists.spec.ts`: a second window does not lose items          |
+| A change made elsewhere while a tick is saving is kept       | `ui/checklists.spec.ts`: keeps a change made elsewhere during a save  |
 | A list deleted elsewhere says so and goes                    | `checklists.cy.ts`: Drops a list that was deleted elsewhere           |
 | A name of spaces is refused                                  | `refused_input.cy.ts`: Refuses a checklist named with spaces          |
 | An item of spaces is refused                                 | `refused_input.cy.ts`: Refuses a checklist item of spaces             |
@@ -176,12 +177,14 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Two windows
 
-| Case                                                          | Test                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| A window returned to shows changes made elsewhere             | `tasks.cy.ts`: Catches up with another window when returned to       |
-| Ticking in an old window does not undo items added in another | `checklists.cy.ts`: Keeps items added in another window              |
-| Each browser workspace has its own data                       | `api/workspaces.spec.ts`: workspaces do not share data               |
-| Changes arriving together are all kept                        | `api.test.ts`: keeps every change when two items are changed at once |
+| Case                                                               | Test                                                                   |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| A window returned to shows changes made elsewhere                  | `tasks.cy.ts`: Catches up with another window when returned to         |
+| Ticking in an old window does not undo items added in another      | `checklists.cy.ts`: Keeps items added in another window                |
+| An item added while another window is saving is kept               | `ui/checklists.spec.ts`: keeps a change made elsewhere during a save   |
+| Saving a note keeps what another window changed in the other field | `notes.cy.ts`: Keeps what another window changed in a field left alone |
+| Each browser workspace has its own data                            | `api/workspaces.spec.ts`: workspaces do not share data                 |
+| Changes arriving together are all kept                             | `api.test.ts`: keeps every change when two items are changed at once   |
 
 ## Loading, offline and server errors
 
@@ -215,20 +218,23 @@ What a person does on each page, and the test that checks it. Test files are in 
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | No page scrolls sideways (run at phone size too)                                     | `ui/navigation.spec.ts`: <page> fits the screen                    |
 | Longest names and amounts stay inside the page and cards                             | `ui/limits.spec.ts`: <page> holds the longest names and amounts    |
-| On a narrow phone an amount stays whole and buttons stay in the card                 | `ui/limits.spec.ts`: <page> holds them at 375 pixels               |
+| On a narrow phone every amount stays whole and buttons stay in the card              | `ui/limits.spec.ts`: <page> holds them at 375 pixels               |
 | With everyday data a narrow phone breaks no short word and keeps row buttons in line | `ui/limits.spec.ts`: <page> keeps everyday rows tidy at 375 pixels |
 | Every page passes the accessibility check, light and dark                            | `a11y/accessibility.spec.ts`: <page> is accessible                 |
 
 ## Demo without a server
 
-| Case                                                | Test                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------- |
-| A first visit shows sample data                     | `demo/demo.spec.ts`: a first visit shows the sample data    |
-| What a visitor already has is not replaced          | `demo/demo.spec.ts`: leaves saved data alone                |
-| After Delete everything it stays empty over reloads | `demo/demo.spec.ts`: delete everything stays deleted        |
-| Data is kept in the browser over a reload           | `demo/demo.spec.ts`: keeps a task after a reload            |
-| Works with no network once open                     | `demo/demo.spec.ts`: keeps working without a network        |
-| Bad input is refused as the server does             | `demo/demo.spec.ts`: refuses bad input like the server does |
+| Case                                                                | Test                                                                                         |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A first visit shows sample data                                     | `demo/demo.spec.ts`: a first visit shows the sample data                                     |
+| What a visitor already has is not replaced                          | `demo/demo.spec.ts`: leaves saved data alone                                                 |
+| After Delete everything it stays empty over reloads                 | `demo/demo.spec.ts`: delete everything stays deleted                                         |
+| Data is kept in the browser over a reload                           | `demo/demo.spec.ts`: keeps a task after a reload                                             |
+| Two windows saving at once lose nothing                             | `demo/demo.spec.ts`: keeps what two windows add at once                                      |
+| Data saved by an earlier visit moves to the new place on the device | `browser.test.ts`: moves what an earlier visit left in localStorage, and keeps no copy there |
+| A device that cannot save says so                                   | `browser.test.ts`: says so when the database refuses to %s                                   |
+| Works with no network once open                                     | `demo/demo.spec.ts`: keeps working without a network                                         |
+| Bad input is refused as the server does                             | `demo/demo.spec.ts`: refuses bad input like the server does                                  |
 
 ## Not tested
 
@@ -238,6 +244,6 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Tab order on every page                             | Only the menu and the task page are walked with the Tab key.                    |
 | The menu with the Tab key in Safari                 | Safari leaves links out of the Tab order unless a setting is on.                |
 | Two windows open side by side                       | A window reloads when it is returned to, not while it stays in view.            |
-| The same note edited in two windows                 | Not handled: the last save wins.                                                |
+| The same field of one note edited in two windows    | Not handled: the last save wins.                                                |
 | Real phones and real Safari                         | Only emulated sizes and the Playwright WebKit build.                            |
 | Thousands of rows on one page                       | No paging; the load test covers the API, not the page.                          |
