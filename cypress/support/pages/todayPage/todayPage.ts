@@ -27,6 +27,10 @@ class TodayPage {
         cy.contains(selectors.paymentRow, name).find(selectors.markPaid).click();
     }
 
+    markOverduePaid(name: string) {
+        cy.contains(selectors.overdueRow, name).find(selectors.markPaid).click();
+    }
+
     verifyWelcome(isShown: boolean) {
         cy.get(selectors.welcome).should(isShown ? 'be.visible' : 'not.exist');
     }
@@ -66,6 +70,19 @@ class TodayPage {
     verifyNoPayments() {
         cy.get(selectors.paymentRow).should('not.exist');
         cy.get(selectors.payments).should('contain.text', 'No payment is due.');
+    }
+
+    /**
+     * Verifies the overdue payments, in order, and that no other is listed.
+     * @param rows - Name, due date, amount and button text of each, as shown together.
+     */
+    verifyOverduePayments(rows: string[]) {
+        cy.get(selectors.overdueRow).should('have.length', rows.length);
+        rows.forEach((row, index) => cy.get(selectors.overdueRow).eq(index).should('have.text', row));
+    }
+
+    verifyNoOverduePayments() {
+        cy.get(selectors.overduePayments).should('not.exist');
     }
 
     /** Verifies the messages of all three lists when they hold nothing. */

@@ -411,6 +411,30 @@ describe('/api/today', () => {
         expect(body.payments.map((item) => item.name)).toEqual(['In a week']);
     });
 
+    it('lists unpaid overdue expenses from the last 90 days and drops them once paid', async () => {
+        const setup = await withAccounts();
+        const rent = await setup.add('recurring', { ...setup.rent, start: '2026-12-05' });
+        await setup.add('recurring', { ...setup.rent, name: 'Bonus', kind: 'income', start: '2026-12-05' });
+        await setup.add('recurring', {
+            ...setup.rent,
+            name: 'Ancient',
+            start: '2026-08-01',
+            end: '2026-08-01',
+        });
+
+        const before = await setup.send<{ overdue: { name: string; due: string }[] }>('GET', '/today?date=2026-12-10');
+        expect(before.body.overdue).toMatchObject([{ name: 'Rent', due: '2026-12-05' }]);
+
+        await setup.add('transactions', {
+            ...setup.purchase,
+            date: '2026-12-10',
+            recurringId: rent,
+            due: '2026-12-05',
+        });
+        const after = await setup.send<{ overdue: { name: string; due: string }[] }>('GET', '/today?date=2026-12-10');
+        expect(after.body.overdue).toEqual([]);
+    });
+
     it('needs a date', async () => {
         expect((await client().send('GET', '/today')).status).toBe(400);
     });

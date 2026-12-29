@@ -66,6 +66,28 @@ export function sampleData(today: string): Data {
                 category: 'groceries',
                 note: 'Weekly shop',
             },
+            {
+                id: 'x4',
+                date: addMonths(`${month}05`, -2),
+                kind: 'expense',
+                amount: 1_500_000,
+                accountId: 'a1',
+                category: 'rent',
+                note: 'Rent',
+                recurringId: 'r1',
+                due: addMonths(`${month}05`, -2),
+            },
+            {
+                id: 'x5',
+                date: addMonths(`${month}05`, -1),
+                kind: 'expense',
+                amount: 1_500_000,
+                accountId: 'a1',
+                category: 'rent',
+                note: 'Rent',
+                recurringId: 'r1',
+                due: addMonths(`${month}05`, -1),
+            },
         ],
         recurring: [
             {

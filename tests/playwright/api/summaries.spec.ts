@@ -1,7 +1,12 @@
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
 
-type Today = { tasks: { title: string }[]; events: { title: string }[]; payments: { name: string }[] };
+type Today = {
+    tasks: { title: string }[];
+    events: { title: string }[];
+    payments: { name: string }[];
+    overdue: { name: string }[];
+};
 
 // Test Description: the currency starts as INR, changes and rejects unknown codes.
 test('settings keep the currency', { tag: '@smoke' }, async ({ api }) => {
@@ -69,6 +74,7 @@ test('coming payments stop after seven days', { tag: '@regression' }, async ({ a
     const today = await api.verifyCall<Today>('GET', `/api/today?date=${TODAY}`, 200);
 
     expect(today.payments.map((item) => item.name)).toEqual(['Today', 'Day seven']);
+    expect(today.overdue.map((item) => item.name)).toEqual(['Yesterday']);
 });
 
 // Test Description: money on today's card is this month's only.

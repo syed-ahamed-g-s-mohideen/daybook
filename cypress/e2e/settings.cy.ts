@@ -78,7 +78,7 @@ describe('Settings', () => {
         settingsPage.verifyStatus('');
 
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '₹1,07,700.00');
+        accountsPage.verifyAccount('Bank', 'bank', '₹77,700.00');
         accountsPage.verifyAccount('Cash', 'cash', '₹1,550.00');
     });
 
@@ -94,7 +94,7 @@ describe('Settings', () => {
 
         accountsPage.open();
         accountsPage.verifyCount(2);
-        accountsPage.verifyAccount('Bank', 'bank', '₹1,07,700.00');
+        accountsPage.verifyAccount('Bank', 'bank', '₹77,700.00');
     });
 
     /**

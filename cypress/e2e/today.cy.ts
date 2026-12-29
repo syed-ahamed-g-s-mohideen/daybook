@@ -104,6 +104,30 @@ describe('Today', () => {
     });
 
     /**
+     * Test Description: Lists an unpaid bill past its due date and removes it when marked paid.
+     */
+    it('Lists overdue payments and lets them be marked paid', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            seed('recurring', {
+                name: 'Rent',
+                kind: 'expense',
+                amount: 100_000,
+                accountId,
+                category: 'rent',
+                every: 'monthly',
+                start: '2026-01-05',
+                end: '2026-01-31',
+            });
+        });
+
+        todayPage.open();
+        todayPage.verifyOverduePayments(['Rent 2026-01-05₹1,000.00Mark paid']);
+        todayPage.markOverduePaid('Rent');
+        todayPage.verifyNoOverduePayments();
+        todayPage.verifyTotals('₹1,000.00', '₹0.00');
+    });
+
+    /**
      * Test Description: Marks a future payment paid and verifies the transaction and balance it creates.
      */
     it('Records a payment marked paid as a purchase made today', TEST_TAG_REGRESSION, () => {
