@@ -22,6 +22,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | A page left open overnight shows the new day on return       | `today.cy.ts`: Shows the new day when a page left open is returned to |
 | A tick that fails leaves the task and says why               | `today.cy.ts`: Keeps a task when completing it fails                  |
 | A page that cannot load says why                             | `today.cy.ts`: Says why the day cannot be loaded                      |
+| Today and saved payments use the local time zone date        | `ui/timezone.spec.ts`: uses the local date for today and payments     |
 
 ## Schedule
 
