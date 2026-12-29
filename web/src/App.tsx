@@ -25,13 +25,13 @@ const LINKS = [
  * @returns The app: a menu and the chosen page.
  */
 export function App() {
-    const { data: settings, error, load } = useData<Settings>('/settings');
+    const { data: settings, error, reload } = useData<Settings>('/settings');
     const currency = settings?.currency ?? 'INR';
     // Pages wait for the saved currency, so no amount is shown in the wrong one first.
     const ready = settings || error;
 
     return (
-        <CurrencyContext.Provider value={{ currency, reload: load }}>
+        <CurrencyContext.Provider value={{ currency, reload }}>
             <HashRouter>
                 <div className="mx-auto max-w-4xl px-4 py-4">
                     <nav aria-label="Main" className="mb-6 flex flex-wrap items-center gap-1">

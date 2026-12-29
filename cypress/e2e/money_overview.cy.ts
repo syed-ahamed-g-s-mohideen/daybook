@@ -2,7 +2,7 @@ import overviewPage from '@support/pages/overviewPage/overviewPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
-import { failRequest, holdFirst } from '@support/utils/network';
+import { failRequest, holdFirst, watchRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
 describe('Money overview', () => {
@@ -42,6 +42,82 @@ describe('Money overview', () => {
             });
         },
     );
+
+    /**
+     * Test Description: Holds Mark paid while changing month and verifies the new month stays on screen after saving.
+     */
+    it('Keeps the new month when a payment from the old one finishes saving', TEST_TAG_REGRESSION, () => {
+        seedRecurring([
+            { name: 'Rent', amount: 100_000, every: 'monthly', start: '2026-01-05', end: '2026-01-31' },
+            { name: 'Gym', amount: 50_000, every: 'monthly', start: '2026-04-05', end: '2026-04-30' },
+        ]);
+
+        overviewPage.open();
+        overviewPage.verifyTotals({ ...NOTHING, toPay: '₹1,000.00' });
+        const release = holdFirst('POST', '/api/transactions');
+        overviewPage.markPaid('Rent');
+
+        overviewPage.showMonth('2026-04');
+        overviewPage.verifyTotals({ ...NOTHING, toPay: '₹500.00' });
+        const waitMonth = watchRequest('GET', '/api/summary/month', 'monthReload');
+        const waitYear = watchRequest('GET', '/api/summary/year', 'yearReload');
+
+        release();
+        waitMonth();
+        waitYear();
+
+        overviewPage.verifyTotals({ ...NOTHING, toPay: '₹500.00' });
+        overviewPage.verifyDueList(['Gym 2026-04-05₹500.00Mark paid']);
+        overviewPage.verifyNoError();
+    });
+
+    /**
+     * Test Description: Holds Mark paid while changing year and verifies the new year table stays on screen after saving.
+     */
+    it('Keeps the new year table when a payment from the old year finishes saving', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            seed('recurring', {
+                name: 'Rent',
+                kind: 'expense',
+                category: 'other',
+                amount: 100_000,
+                every: 'monthly',
+                start: '2026-01-05',
+                end: '2026-01-31',
+                accountId,
+            });
+            seed('transactions', {
+                date: '2025-12-10',
+                kind: 'expense',
+                category: 'other',
+                amount: 200_000,
+                note: 'Laptop',
+                accountId,
+            });
+        });
+
+        overviewPage.open();
+        overviewPage.verifyTotals({ ...NOTHING, toPay: '₹1,000.00' });
+        overviewPage.verifyYear('2026');
+        const release = holdFirst('POST', '/api/transactions');
+        overviewPage.markPaid('Rent');
+
+        overviewPage.showMonth('2025-12');
+        overviewPage.verifyTotals({ income: '₹0.00', expense: '₹2,000.00', net: '-₹2,000.00', toPay: '₹0.00' });
+        overviewPage.verifyYear('2025');
+        overviewPage.verifyYearRow('2025-12', ['₹0.00', '₹2,000.00', '-₹2,000.00']);
+        const waitMonth = watchRequest('GET', '/api/summary/month', 'monthReload');
+        const waitYear = watchRequest('GET', '/api/summary/year', 'yearReload');
+
+        release();
+        waitMonth();
+        waitYear();
+
+        overviewPage.verifyTotals({ income: '₹0.00', expense: '₹2,000.00', net: '-₹2,000.00', toPay: '₹0.00' });
+        overviewPage.verifyYear('2025');
+        overviewPage.verifyYearRow('2025-12', ['₹0.00', '₹2,000.00', '-₹2,000.00']);
+        overviewPage.verifyNoError();
+    });
 
     /**
      * Test Description: Verifies the yearly cost of weekly, monthly and yearly payments, leaving out

@@ -30,13 +30,18 @@ export function useData<T>(path: string) {
             });
     }, [path]);
 
+    const currentLoad = useRef(load);
+
     useEffect(() => {
+        currentLoad.current = load;
         const again = () => void load();
 
         again();
         window.addEventListener('focus', again);
         return () => window.removeEventListener('focus', again);
     }, [load]);
+
+    const reload = useCallback(() => currentLoad.current(), []);
 
     /**
      * Makes a change, then loads again. A refused change loads again too, to show what is really saved.
@@ -51,10 +56,10 @@ export function useData<T>(path: string) {
         } catch (failure) {
             refusal = (failure as Error).message;
         }
-        await load();
+        await reload();
         if (refusal) setError(refusal);
         return !refusal;
     };
 
-    return { data: loaded?.data, error, run, load };
+    return { data: loaded?.data, error, run, reload };
 }

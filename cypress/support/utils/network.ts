@@ -66,3 +66,26 @@ export function holdFirst(method: string, pathname: string, reply?: { statusCode
         );
     };
 }
+
+/**
+ * Watches a request and returns a step that waits until its response has arrived and the page has drawn.
+ * @param method - HTTP method.
+ * @param pathname - Path of the address.
+ * @param alias - Name for the watched request.
+ * @returns A step that waits for the watched response and two animation frames.
+ */
+export function watchRequest(method: string, pathname: string, alias: string) {
+    cy.intercept({ method, pathname }).as(alias);
+
+    return () => {
+        cy.wait(`@${alias}`).then(({ request }) => {
+            cy.window().should((page) => expect(page.performance.getEntriesByName(request.url)).to.not.be.empty);
+        });
+        cy.window().then(
+            (page) =>
+                new Cypress.Promise((resolve) => {
+                    page.requestAnimationFrame(() => page.requestAnimationFrame(resolve));
+                }),
+        );
+    };
+}
