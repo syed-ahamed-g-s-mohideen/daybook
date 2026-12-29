@@ -115,7 +115,10 @@ export function Money({ value }: { value: number }) {
 export function Page({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
     return (
         <>
-            <h1 className="mb-4 text-2xl font-semibold" data-test="title">
+            <h1
+                className="mb-6 border-b border-amber-200/80 pb-3 font-serif text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl dark:border-stone-800 dark:text-stone-100"
+                data-test="title"
+            >
                 {title}
             </h1>
             {error && (
@@ -136,7 +139,7 @@ export function Card({ title, test, children }: { title: string; test: string; c
     return (
         <section
             data-test={test}
-            className="mb-4 rounded-xl border border-stone-300 bg-white p-4 dark:border-stone-700 dark:bg-stone-900"
+            className="mb-4 min-w-0 rounded-xl border border-amber-200/80 bg-white p-3.5 shadow-xs sm:p-5 dark:border-stone-700/80 dark:bg-stone-900"
         >
             <h2 className="mb-3 font-semibold">{title}</h2>
             {children}

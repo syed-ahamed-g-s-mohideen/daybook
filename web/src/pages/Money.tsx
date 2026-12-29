@@ -115,7 +115,7 @@ function Overview() {
             <div className="flex flex-wrap gap-x-4">
                 {totals.map(([test, label, value]) => (
                     // Two to a row, four when wide. An amount longer than its share takes more of the row.
-                    <div key={test} className="grid grow basis-2/5 sm:basis-1/5">
+                    <div key={test} className="grid min-w-fit grow basis-2/5 sm:basis-1/5">
                         <Card title={label as string} test={test as string}>
                             <p className="text-lg font-semibold">
                                 <Money value={value as number} />
@@ -124,88 +124,94 @@ function Overview() {
                     </div>
                 ))}
             </div>
-            <Card title="Spending by category" test="categories">
-                {data && !data.byCategory.length && <Empty>Nothing spent in this month.</Empty>}
-                <ul>
-                    {data?.byCategory.map(({ category, amount }) => {
-                        const Icon = CATEGORY_ICONS[category];
-                        return (
-                            <li key={category} className="py-1">
-                                <span className="flex items-center gap-2">
-                                    <Icon aria-hidden className="size-4 shrink-0" />
-                                    <span className="mr-auto">{category}</span>
-                                    <Money value={amount} />
-                                </span>
-                                <span
-                                    aria-hidden
-                                    className="bar mt-1 block h-1.5 rounded bg-teal-600"
-                                    style={{ width: `${(amount / data.expense) * 100}%` }}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-            </Card>
-            <Card title="Due this month" test="due">
-                {data && !data.due.length && <Empty>No recurring payment in this month.</Empty>}
-                <ul>
-                    {data?.due.map((item) => (
-                        <li key={`${item.recurringId} ${item.due}`} className={ROW}>
-                            <span className={ROW_NAME}>
-                                {item.name} <span className="text-sm whitespace-nowrap">{item.due}</span>
-                            </span>
-                            <Money value={item.amount} />
-                            {item.paid ? (
-                                <span className="shrink-0 text-sm text-teal-800 dark:text-teal-300">Paid</span>
-                            ) : (
-                                <Action
-                                    className={`${QUIET} shrink-0`}
-                                    onClick={() => summary.run(() => payDue(item)).then(year.reload)}
-                                >
-                                    Mark paid
-                                </Action>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            </Card>
-            <Card title={`Year ${month.slice(0, 4)}`} test="year">
-                {year.data && (
-                    <p className="mb-2 text-sm" data-test="recurring-cost">
-                        Recurring payments cost <Money value={year.data.recurringPerMonth} /> a month on average,{' '}
-                        <Money value={year.data.recurringPerYear} /> a year.
-                    </p>
-                )}
-                {/* Large amounts scroll inside the card instead of being broken in the middle. */}
-                <div className="overflow-x-auto">
-                    <table className="w-full text-right text-sm whitespace-nowrap [&_td+td]:pl-3 [&_th+th]:pl-3">
-                        <thead>
-                            <tr>
-                                <th className="text-left">Month</th>
-                                <th>Received</th>
-                                <th>Spent</th>
-                                <th>Left over</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {year.data?.months.map((row) => (
-                                <tr key={row.month}>
-                                    <td className="text-left">{row.month}</td>
-                                    <td>
-                                        <Money value={row.income} />
-                                    </td>
-                                    <td>
-                                        <Money value={row.expense} />
-                                    </td>
-                                    <td>
-                                        <Money value={row.net} />
-                                    </td>
-                                </tr>
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+                <div className="min-w-0">
+                    <Card title="Spending by category" test="categories">
+                        {data && !data.byCategory.length && <Empty>Nothing spent in this month.</Empty>}
+                        <ul>
+                            {data?.byCategory.map(({ category, amount }) => {
+                                const Icon = CATEGORY_ICONS[category];
+                                return (
+                                    <li key={category} className="py-1">
+                                        <span className="flex items-center gap-2">
+                                            <Icon aria-hidden className="size-4 shrink-0" />
+                                            <span className="mr-auto">{category}</span>
+                                            <Money value={amount} />
+                                        </span>
+                                        <span
+                                            aria-hidden
+                                            className="bar mt-1 block h-1.5 rounded bg-teal-600"
+                                            style={{ width: `${(amount / data.expense) * 100}%` }}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </Card>
+                    <Card title="Due this month" test="due">
+                        {data && !data.due.length && <Empty>No recurring payment in this month.</Empty>}
+                        <ul>
+                            {data?.due.map((item) => (
+                                <li key={`${item.recurringId} ${item.due}`} className={ROW}>
+                                    <span className={ROW_NAME}>
+                                        {item.name} <span className="text-sm whitespace-nowrap">{item.due}</span>
+                                    </span>
+                                    <Money value={item.amount} />
+                                    {item.paid ? (
+                                        <span className="shrink-0 text-sm text-teal-800 dark:text-teal-300">Paid</span>
+                                    ) : (
+                                        <Action
+                                            className={`${QUIET} shrink-0`}
+                                            onClick={() => summary.run(() => payDue(item)).then(year.reload)}
+                                        >
+                                            Mark paid
+                                        </Action>
+                                    )}
+                                </li>
                             ))}
-                        </tbody>
-                    </table>
+                        </ul>
+                    </Card>
                 </div>
-            </Card>
+                <div className="min-w-0">
+                    <Card title={`Year ${month.slice(0, 4)}`} test="year">
+                        {year.data && (
+                            <p className="mb-2 text-sm" data-test="recurring-cost">
+                                Recurring payments cost <Money value={year.data.recurringPerMonth} /> a month on
+                                average, <Money value={year.data.recurringPerYear} /> a year.
+                            </p>
+                        )}
+                        {/* Large amounts scroll inside the card instead of being broken in the middle. */}
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-right text-sm whitespace-nowrap [&_td+td]:pl-3 [&_th+th]:pl-3">
+                                <thead>
+                                    <tr>
+                                        <th className="text-left">Month</th>
+                                        <th>Received</th>
+                                        <th>Spent</th>
+                                        <th>Left over</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {year.data?.months.map((row) => (
+                                        <tr key={row.month}>
+                                            <td className="text-left">{row.month}</td>
+                                            <td>
+                                                <Money value={row.income} />
+                                            </td>
+                                            <td>
+                                                <Money value={row.expense} />
+                                            </td>
+                                            <td>
+                                                <Money value={row.net} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Card>
+                </div>
+            </div>
         </Page>
     );
 }
@@ -243,90 +249,98 @@ function Transactions() {
 
     return (
         <Page title="Transactions" error={error || accounts.error}>
-            <Card title="New transaction" test="new-transaction">
-                <div className="mb-3 max-w-48">
-                    <Field label="Type">
-                        <select
-                            data-test="kind"
-                            value={kind}
-                            onChange={(event) => setKind(event.target.value as Transaction['kind'])}
-                        >
-                            {KINDS.map((value) => (
-                                <option key={value}>{value}</option>
-                            ))}
-                        </select>
-                    </Field>
-                </div>
-                <Form
-                    test="transaction-form"
-                    action="Add transaction"
-                    onSave={({ date, amount, accountId, toAccountId, category, note }) =>
-                        run(async () =>
-                            api('/transactions', 'POST', {
-                                date,
-                                kind,
-                                amount: readAmount(amount),
-                                accountId,
-                                toAccountId,
-                                category,
-                                note,
-                            }),
-                        )
-                    }
-                >
-                    <Field label="Amount">
-                        <input name="amount" inputMode="decimal" required />
-                    </Field>
-                    <Field label="Date">
-                        <input name="date" type="date" required defaultValue={today} />
-                    </Field>
-                    <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
-                    {kind === 'transfer' && (
-                        <AccountSelect accounts={accounts.data} name="toAccountId" label="To account" />
-                    )}
-                    <Field label="Category">
-                        <select name="category">
-                            <CategoryOptions />
-                        </select>
-                    </Field>
-                    <Field label="Note">
-                        <input name="note" />
-                    </Field>
-                </Form>
-            </Card>
-            <MonthPicker month={month} onChange={setMonth} />
-            <Card title="Transactions" test="transactions">
-                {shown && !shown.length && <Empty>No transactions in this month.</Empty>}
-                <ul>
-                    {shown?.map((item) => {
-                        const Icon = CATEGORY_ICONS[item.category];
-                        return (
-                            <li key={item.id} data-test="transaction" className={ROW}>
-                                <Icon aria-label={item.category} className="size-4 shrink-0" />
-                                <span className={ROW_NAME}>
-                                    {item.note || item.category}
-                                    <span className="block text-xs">
-                                        <span className="whitespace-nowrap">{item.date}</span>
-                                        {accounts.data && ` - ${names.get(item.accountId)}`}
-                                        {accounts.data && item.toAccountId && ` to ${names.get(item.toAccountId)}`}
-                                    </span>
-                                </span>
-                                <span
-                                    data-test="amount"
-                                    className={`shrink-0 ${item.kind === 'income' ? 'font-semibold' : ''}`}
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
+                <div className="min-w-0">
+                    <Card title="New transaction" test="new-transaction">
+                        <div className="mb-3 max-w-48">
+                            <Field label="Type">
+                                <select
+                                    data-test="kind"
+                                    value={kind}
+                                    onChange={(event) => setKind(event.target.value as Transaction['kind'])}
                                 >
-                                    {{ income: '+', expense: '-', transfer: '' }[item.kind]}
-                                    <Money value={item.amount} />
-                                </span>
-                                <Remove
-                                    label={item.note || item.category}
-                                    onClick={() => run(() => api(`/transactions/${item.id}`, 'DELETE'))}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-            </Card>
+                                    {KINDS.map((value) => (
+                                        <option key={value}>{value}</option>
+                                    ))}
+                                </select>
+                            </Field>
+                        </div>
+                        <Form
+                            test="transaction-form"
+                            action="Add transaction"
+                            onSave={({ date, amount, accountId, toAccountId, category, note }) =>
+                                run(async () =>
+                                    api('/transactions', 'POST', {
+                                        date,
+                                        kind,
+                                        amount: readAmount(amount),
+                                        accountId,
+                                        toAccountId,
+                                        category,
+                                        note,
+                                    }),
+                                )
+                            }
+                        >
+                            <Field label="Amount">
+                                <input name="amount" inputMode="decimal" required />
+                            </Field>
+                            <Field label="Date">
+                                <input name="date" type="date" required defaultValue={today} />
+                            </Field>
+                            <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
+                            {kind === 'transfer' && (
+                                <AccountSelect accounts={accounts.data} name="toAccountId" label="To account" />
+                            )}
+                            <Field label="Category">
+                                <select name="category">
+                                    <CategoryOptions />
+                                </select>
+                            </Field>
+                            <Field label="Note">
+                                <input name="note" />
+                            </Field>
+                        </Form>
+                    </Card>
+                </div>
+                <div className="min-w-0">
+                    <MonthPicker month={month} onChange={setMonth} />
+                    <Card title="Transactions" test="transactions">
+                        {shown && !shown.length && <Empty>No transactions in this month.</Empty>}
+                        <ul>
+                            {shown?.map((item) => {
+                                const Icon = CATEGORY_ICONS[item.category];
+                                return (
+                                    <li key={item.id} data-test="transaction" className={ROW}>
+                                        <Icon aria-label={item.category} className="size-4 shrink-0" />
+                                        <span className={ROW_NAME}>
+                                            {item.note || item.category}
+                                            <span className="block text-xs">
+                                                <span className="whitespace-nowrap">{item.date}</span>
+                                                {accounts.data && ` - ${names.get(item.accountId)}`}
+                                                {accounts.data &&
+                                                    item.toAccountId &&
+                                                    ` to ${names.get(item.toAccountId)}`}
+                                            </span>
+                                        </span>
+                                        <span
+                                            data-test="amount"
+                                            className={`shrink-0 ${item.kind === 'income' ? 'font-semibold' : ''}`}
+                                        >
+                                            {{ income: '+', expense: '-', transfer: '' }[item.kind]}
+                                            <Money value={item.amount} />
+                                        </span>
+                                        <Remove
+                                            label={item.note || item.category}
+                                            onClick={() => run(() => api(`/transactions/${item.id}`, 'DELETE'))}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </Card>
+                </div>
+            </div>
         </Page>
     );
 }
@@ -341,92 +355,101 @@ function RecurringPayments() {
 
     return (
         <Page title="Recurring" error={error || accounts.error}>
-            <Card title="New recurring payment" test="new-recurring">
-                <Form
-                    test="recurring-form"
-                    action="Add payment"
-                    onSave={({ name, kind, amount, accountId, category, every, start, end }) =>
-                        run(async () =>
-                            api('/recurring', 'POST', {
-                                name,
-                                kind,
-                                amount: readAmount(amount),
-                                accountId,
-                                category,
-                                every,
-                                start,
-                                end: end || undefined,
-                            }),
-                        )
-                    }
-                >
-                    <Field label="Name">
-                        <input name="name" required />
-                    </Field>
-                    <Field label="Type">
-                        <select name="kind">
-                            <option>expense</option>
-                            <option>income</option>
-                        </select>
-                    </Field>
-                    <Field label="Amount">
-                        <input name="amount" inputMode="decimal" required />
-                    </Field>
-                    <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
-                    <Field label="Category">
-                        <select name="category">
-                            <CategoryOptions />
-                        </select>
-                    </Field>
-                    <Field label="Every">
-                        <select name="every" defaultValue="monthly">
-                            {EVERY.map((value) => (
-                                <option key={value}>{value}</option>
-                            ))}
-                        </select>
-                    </Field>
-                    <Field label="First date">
-                        <input name="start" type="date" required defaultValue={today} />
-                    </Field>
-                    <Field label="Last date">
-                        <input name="end" type="date" />
-                    </Field>
-                </Form>
-            </Card>
-            <Card title="Payments" test="recurring">
-                {data && !data.length && <Empty>No recurring payments yet.</Empty>}
-                <ul>
-                    {data?.map((item) => {
-                        const Icon = CATEGORY_ICONS[item.category];
-                        return (
-                            <li key={item.id} data-test="payment" className={ROW}>
-                                <Icon aria-label={item.category} className="size-4 shrink-0" />
-                                <span className={ROW_NAME}>
-                                    {item.name}
-                                    <span className="block text-xs">
-                                        {item.every} from <span className="whitespace-nowrap">{item.start}</span>
-                                        {item.end && ' until '}
-                                        <span className="whitespace-nowrap">{item.end}</span>
-                                    </span>
-                                </span>
-                                <Money value={item.amount} />
-                                {item.start <= today && (!item.end || item.end > today) && (
-                                    <Action
-                                        className={`${QUIET} shrink-0`}
-                                        onClick={() => run(() => api(`/recurring/${item.id}`, 'PATCH', { end: today }))}
-                                    >
-                                        Stop
-                                    </Action>
-                                )}
-                                <Remove
-                                    label={item.name}
-                                    onClick={() => run(() => api(`/recurring/${item.id}`, 'DELETE'))}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-            </Card>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
+                <div className="min-w-0">
+                    <Card title="New recurring payment" test="new-recurring">
+                        <Form
+                            test="recurring-form"
+                            action="Add payment"
+                            onSave={({ name, kind, amount, accountId, category, every, start, end }) =>
+                                run(async () =>
+                                    api('/recurring', 'POST', {
+                                        name,
+                                        kind,
+                                        amount: readAmount(amount),
+                                        accountId,
+                                        category,
+                                        every,
+                                        start,
+                                        end: end || undefined,
+                                    }),
+                                )
+                            }
+                        >
+                            <Field label="Name">
+                                <input name="name" required />
+                            </Field>
+                            <Field label="Type">
+                                <select name="kind">
+                                    <option>expense</option>
+                                    <option>income</option>
+                                </select>
+                            </Field>
+                            <Field label="Amount">
+                                <input name="amount" inputMode="decimal" required />
+                            </Field>
+                            <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
+                            <Field label="Category">
+                                <select name="category">
+                                    <CategoryOptions />
+                                </select>
+                            </Field>
+                            <Field label="Every">
+                                <select name="every" defaultValue="monthly">
+                                    {EVERY.map((value) => (
+                                        <option key={value}>{value}</option>
+                                    ))}
+                                </select>
+                            </Field>
+                            <Field label="First date">
+                                <input name="start" type="date" required defaultValue={today} />
+                            </Field>
+                            <Field label="Last date">
+                                <input name="end" type="date" />
+                            </Field>
+                        </Form>
+                    </Card>
+                </div>
+                <div className="min-w-0">
+                    <Card title="Payments" test="recurring">
+                        {data && !data.length && <Empty>No recurring payments yet.</Empty>}
+                        <ul>
+                            {data?.map((item) => {
+                                const Icon = CATEGORY_ICONS[item.category];
+                                return (
+                                    <li key={item.id} data-test="payment" className={ROW}>
+                                        <Icon aria-label={item.category} className="size-4 shrink-0" />
+                                        <span className={ROW_NAME}>
+                                            {item.name}
+                                            <span className="block text-xs">
+                                                {item.every} from{' '}
+                                                <span className="whitespace-nowrap">{item.start}</span>
+                                                {item.end && ' until '}
+                                                <span className="whitespace-nowrap">{item.end}</span>
+                                            </span>
+                                        </span>
+                                        <Money value={item.amount} />
+                                        {item.start <= today && (!item.end || item.end > today) && (
+                                            <Action
+                                                className={`${QUIET} shrink-0`}
+                                                onClick={() =>
+                                                    run(() => api(`/recurring/${item.id}`, 'PATCH', { end: today }))
+                                                }
+                                            >
+                                                Stop
+                                            </Action>
+                                        )}
+                                        <Remove
+                                            label={item.name}
+                                            onClick={() => run(() => api(`/recurring/${item.id}`, 'DELETE'))}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </Card>
+                </div>
+            </div>
         </Page>
     );
 }
@@ -439,50 +462,56 @@ function Accounts() {
 
     return (
         <Page title="Accounts" error={error}>
-            <Card title="New account" test="new-account">
-                <Form
-                    test="account-form"
-                    action="Add account"
-                    onSave={({ name, type, opening }) =>
-                        run(async () => api('/accounts', 'POST', { name, type, opening: readAmount(opening) }))
-                    }
-                >
-                    <Field label="Name">
-                        <input name="name" required />
-                    </Field>
-                    <Field label="Type">
-                        <select name="type">
-                            {ACCOUNT_TYPES.map((value) => (
-                                <option key={value}>{value}</option>
-                            ))}
-                        </select>
-                    </Field>
-                    <Field label="Opening balance">
-                        <input name="opening" inputMode="decimal" required defaultValue="0" />
-                    </Field>
-                </Form>
-            </Card>
-            <Card title="Your accounts" test="accounts">
-                {data && !data.length && <Empty>Add an account to start recording money.</Empty>}
-                <ul>
-                    {data?.map((account) => {
-                        const Icon = ACCOUNT_ICONS[account.type];
-                        return (
-                            <li key={account.id} data-test="account" className={ROW}>
-                                <Icon aria-label={account.type} className="size-4 shrink-0" />
-                                <span className={ROW_NAME}>{account.name}</span>
-                                <span data-test="balance" className="shrink-0 font-semibold">
-                                    <Money value={account.balance} />
-                                </span>
-                                <Remove
-                                    label={account.name}
-                                    onClick={() => run(() => api(`/accounts/${account.id}`, 'DELETE'))}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-            </Card>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
+                <div className="min-w-0">
+                    <Card title="New account" test="new-account">
+                        <Form
+                            test="account-form"
+                            action="Add account"
+                            onSave={({ name, type, opening }) =>
+                                run(async () => api('/accounts', 'POST', { name, type, opening: readAmount(opening) }))
+                            }
+                        >
+                            <Field label="Name">
+                                <input name="name" required />
+                            </Field>
+                            <Field label="Type">
+                                <select name="type">
+                                    {ACCOUNT_TYPES.map((value) => (
+                                        <option key={value}>{value}</option>
+                                    ))}
+                                </select>
+                            </Field>
+                            <Field label="Opening balance">
+                                <input name="opening" inputMode="decimal" required defaultValue="0" />
+                            </Field>
+                        </Form>
+                    </Card>
+                </div>
+                <div className="min-w-0">
+                    <Card title="Your accounts" test="accounts">
+                        {data && !data.length && <Empty>Add an account to start recording money.</Empty>}
+                        <ul>
+                            {data?.map((account) => {
+                                const Icon = ACCOUNT_ICONS[account.type];
+                                return (
+                                    <li key={account.id} data-test="account" className={ROW}>
+                                        <Icon aria-label={account.type} className="size-4 shrink-0" />
+                                        <span className={ROW_NAME}>{account.name}</span>
+                                        <span data-test="balance" className="shrink-0 font-semibold">
+                                            <Money value={account.balance} />
+                                        </span>
+                                        <Remove
+                                            label={account.name}
+                                            onClick={() => run(() => api(`/accounts/${account.id}`, 'DELETE'))}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </Card>
+                </div>
+            </div>
         </Page>
     );
 }

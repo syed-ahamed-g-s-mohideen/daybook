@@ -44,68 +44,72 @@ export function Checklists() {
                 </Form>
             </Card>
             {data && !data.length && <Empty>No checklists yet.</Empty>}
-            {data?.map((list) => (
-                <Card key={list.id} title={list.name} test="checklist">
-                    {/* The next change waits, so it is made to what is on screen. */}
-                    <fieldset disabled={saving} className="contents">
-                        <p data-test="progress" className="mb-2 text-sm">
-                            {list.items.filter((item) => item.done).length} of {list.items.length} done
-                        </p>
-                        <div aria-hidden className="mb-3 h-1.5 rounded bg-stone-200 dark:bg-stone-800">
-                            <div
-                                className="bar h-full rounded bg-teal-600"
-                                style={{
-                                    width: `${(100 * list.items.filter((item) => item.done).length) / (list.items.length || 1)}%`,
-                                }}
-                            />
-                        </div>
-                        <ul>
-                            {list.items.map((item) => (
-                                <li key={item.id} className="flex items-center gap-2 py-1">
-                                    <label className="mr-auto flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={item.done}
-                                            onChange={() =>
-                                                void save(() =>
-                                                    api(itemAt(list, item.id), 'PATCH', { done: !item.done }),
-                                                )
-                                            }
-                                        />
-                                        {item.text}
-                                    </label>
-                                    <Remove
-                                        label={item.text}
-                                        onClick={() => save(() => api(itemAt(list, item.id), 'DELETE'))}
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+                {data?.map((list) => (
+                    <div key={list.id} className="min-w-0">
+                        <Card title={list.name} test="checklist">
+                            {/* The next change waits, so it is made to what is on screen. */}
+                            <fieldset disabled={saving} className="contents">
+                                <p data-test="progress" className="mb-2 text-sm">
+                                    {list.items.filter((item) => item.done).length} of {list.items.length} done
+                                </p>
+                                <div aria-hidden className="mb-3 h-1.5 rounded bg-stone-200 dark:bg-stone-800">
+                                    <div
+                                        className="bar h-full rounded bg-teal-600"
+                                        style={{
+                                            width: `${(100 * list.items.filter((item) => item.done).length) / (list.items.length || 1)}%`,
+                                        }}
                                     />
-                                </li>
-                            ))}
-                        </ul>
-                        <Form
-                            test="item-form"
-                            action="Add item"
-                            onSave={({ text }) => save(() => api(items(list), 'POST', { text }))}
-                        >
-                            <Field label="New item">
-                                <input name="text" required />
-                            </Field>
-                        </Form>
-                        <div className="mt-3 flex gap-2">
-                            <button
-                                type="button"
-                                className={QUIET}
-                                onClick={() => void save(() => api(items(list), 'PATCH', { done: false }))}
-                            >
-                                Untick all
-                            </button>
-                            <Remove
-                                label={list.name}
-                                onClick={() => run(() => api(`/checklists/${list.id}`, 'DELETE'))}
-                            />
-                        </div>
-                    </fieldset>
-                </Card>
-            ))}
+                                </div>
+                                <ul>
+                                    {list.items.map((item) => (
+                                        <li key={item.id} className="flex items-center gap-2 py-1">
+                                            <label className="mr-auto flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={item.done}
+                                                    onChange={() =>
+                                                        void save(() =>
+                                                            api(itemAt(list, item.id), 'PATCH', { done: !item.done }),
+                                                        )
+                                                    }
+                                                />
+                                                {item.text}
+                                            </label>
+                                            <Remove
+                                                label={item.text}
+                                                onClick={() => save(() => api(itemAt(list, item.id), 'DELETE'))}
+                                            />
+                                        </li>
+                                    ))}
+                                </ul>
+                                <Form
+                                    test="item-form"
+                                    action="Add item"
+                                    onSave={({ text }) => save(() => api(items(list), 'POST', { text }))}
+                                >
+                                    <Field label="New item">
+                                        <input name="text" required />
+                                    </Field>
+                                </Form>
+                                <div className="mt-3 flex gap-2">
+                                    <button
+                                        type="button"
+                                        className={QUIET}
+                                        onClick={() => void save(() => api(items(list), 'PATCH', { done: false }))}
+                                    >
+                                        Untick all
+                                    </button>
+                                    <Remove
+                                        label={list.name}
+                                        onClick={() => run(() => api(`/checklists/${list.id}`, 'DELETE'))}
+                                    />
+                                </div>
+                            </fieldset>
+                        </Card>
+                    </div>
+                ))}
+            </div>
         </Page>
     );
 }
