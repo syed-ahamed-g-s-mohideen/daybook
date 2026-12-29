@@ -11,6 +11,8 @@ const selectors = {
     entry: '[data-test=entry]', // One date of an event
     empty: '[data-test=empty]', // Message of an empty list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by what it says it removes
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by what it says it removes
+    cancel: '[data-test=cancel]', // Cancels editing
 };
 
 export default selectors;

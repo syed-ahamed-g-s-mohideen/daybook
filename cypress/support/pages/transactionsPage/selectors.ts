@@ -14,6 +14,8 @@ const selectors = {
     rowAmount: '[data-test=amount]', // Signed amount of a row
     empty: '[data-test=empty]', // Message of an empty month
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by note or category
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by note or category
+    cancel: '[data-test=cancel]', // Cancels editing
     accountOption: '[data-test=transaction-form] select[name=accountId] option', // Loaded accounts
 };
 

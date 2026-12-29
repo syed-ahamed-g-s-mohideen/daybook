@@ -81,6 +81,24 @@ describe('Accounts', () => {
     });
 
     /**
+     * Test Description: Edits an account, cancels once, then updates its name and opening balance.
+     */
+    it('Edits an account name and opening balance', TEST_TAG_REGRESSION, () => {
+        seedAccount('Wallet', 10_000);
+
+        accountsPage.open();
+        accountsPage.edit('Wallet');
+        accountsPage.cancel();
+        accountsPage.verifyAccount('Wallet', 'bank', '₹100.00');
+
+        accountsPage.edit('Wallet');
+        accountsPage.setName('Cash box');
+        accountsPage.setOpening('250.50');
+        accountsPage.submit();
+        accountsPage.verifyAccount('Cash box', 'bank', '₹250.50');
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the accounts cannot be loaded', TEST_TAG_REGRESSION, () => {

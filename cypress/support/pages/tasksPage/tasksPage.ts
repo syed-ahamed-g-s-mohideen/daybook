@@ -54,6 +54,22 @@ class TasksPage {
         cy.get(selectors.delete(title)).click();
     }
 
+    edit(title: string) {
+        cy.get(selectors.edit(title)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    clearDue() {
+        cy.get(selectors.due).clear();
+    }
+
+    choosePriority(priority: string) {
+        cy.get(selectors.priority).select(priority);
+    }
+
     /**
      * Shows only the tasks a filter lets through.
      * @param filter - "All", "Open" or "Done".

@@ -105,6 +105,35 @@ describe('Schedule', () => {
     });
 
     /**
+     * Test Description: Edits an event, cancels once, updates its title and clears optional time and end date.
+     */
+    it('Edits an event and clears time and end date', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Sync', start: TODAY, time: '10:00', repeat: 'weekly', end: '2026-01-29' });
+
+        schedulePage.open();
+        schedulePage.edit('Sync on 2026-01-15 and every repeat');
+        schedulePage.cancel();
+        schedulePage.verifyEntries([
+            '2026-01-1510:00Syncweekly',
+            '2026-01-2210:00Syncweekly',
+            '2026-01-2910:00Syncweekly',
+        ]);
+
+        schedulePage.edit('Sync on 2026-01-15 and every repeat');
+        schedulePage.setTitle('Standup');
+        schedulePage.clearTime();
+        schedulePage.clearUntil();
+        schedulePage.submit();
+        schedulePage.verifyEntries([
+            '2026-01-15All dayStandupweekly',
+            '2026-01-22All dayStandupweekly',
+            '2026-01-29All dayStandupweekly',
+            '2026-02-05All dayStandupweekly',
+            '2026-02-12All dayStandupweekly',
+        ]);
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the schedule cannot be loaded', TEST_TAG_REGRESSION, () => {

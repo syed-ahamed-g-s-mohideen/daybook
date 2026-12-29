@@ -9,6 +9,8 @@ const selectors = {
     balance: '[data-test=balance]', // What the account holds
     empty: '[data-test=empty]', // Message of an empty list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by account name
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by account name
+    cancel: '[data-test=cancel]', // Cancels editing
     icon: (type: string) => `[aria-label=${type}]`, // Icon of an account, by type
 };
 

@@ -29,6 +29,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                                        | Test                                                                 |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Add a repeating event and an all-day event; delete removes the whole series | `schedule.cy.ts`: Adds events and deletes a repeating one            |
+| Edit an event, cancel an edit, and clear its end date                       | `schedule.cy.ts`: Edits an event and clears its end date             |
 | The delete button says when every repeat goes                               | `ui/schedule.spec.ts`: the delete button says when every repeat goes |
 | 30 days from the chosen date; an emptied date means today                   | `schedule.cy.ts`: Shows 30 days from the chosen date                 |
 | A repeat stops on its last date                                             | `schedule.cy.ts`: Lists a daily event up to its last date            |
@@ -45,6 +46,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                           | Test                                                            |
 | -------------------------------------------------------------- | --------------------------------------------------------------- |
 | Add with due date and priority, tick, reload, untick, delete   | `tasks.cy.ts`: Adds, completes and deletes tasks                |
+| Edit a task, cancel an edit, and clear its due date            | `tasks.cy.ts`: Edits a task and clears its due date             |
 | All, Open and Done show the right tasks                        | `tasks.cy.ts`: Lists the right tasks under Done                 |
 | A ticked task moves between the filters                        | `tasks.cy.ts`: Moves tasks between filtered lists               |
 | A title of spaces is refused                                   | `refused_input.cy.ts`: Refuses a task named with spaces         |
@@ -61,6 +63,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                         | Test                                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------------- |
 | Make a list, add items, tick them, delete items and the list | `checklists.cy.ts`: Builds a list and takes it apart                  |
+| Rename a checklist and cancel a rename                       | `checklists.cy.ts`: Renames a checklist and cancels a rename          |
 | Untick all to use a list again                               | `checklists.cy.ts`: Resets one list to use it again                   |
 | Each list keeps its own ticks                                | `ui/checklists.spec.ts`: each list keeps its own ticks                |
 | Two quick ticks are both kept                                | `ui/checklists.spec.ts`: two quick ticks are both kept                |
@@ -116,6 +119,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                      | Test                                                                                   |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | A purchase leaves the account and comes back when deleted | `transactions.cy.ts`: Takes a purchase from the account and gives it back when deleted |
+| Edit a transaction, switch kind, and cancel an edit       | `transactions.cy.ts`: Edits a transaction and cancels editing                          |
 | A transfer is not spending                                | `ui/money.spec.ts`: a transfer is not spending                                         |
 | Income can be recorded and deleted                        | `ui/money.spec.ts`: income can be recorded and deleted                                 |
 | An expense can be backdated                               | `ui/money.spec.ts`: an expense can be backdated                                        |
@@ -133,6 +137,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                      | Test                                                                    |
 | --------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Add payments with and without a last date                 | `recurring.cy.ts`: Adds payments with and without a last date           |
+| Edit a recurring payment and clear its last date          | `recurring.cy.ts`: Edits a recurring payment and clears its last date   |
 | Stop keeps the history; Delete removes it                 | `recurring.cy.ts`: Keeps history after Stop and removes it after Delete |
 | A payment with a last date can be stopped earlier         | `recurring.cy.ts`: Stops a payment early even when it has a last date   |
 | No Stop before the first date                             | `ui/money.spec.ts`: offers no Stop for a payment that has not started   |
@@ -149,6 +154,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                                | Test                                                               |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Add each type, with a debt as opening balance; delete an unused one | `accounts.cy.ts`: Adds and deletes accounts                        |
+| Edit an account's name, type and opening balance                    | `accounts.cy.ts`: Edits an account and cancels editing             |
 | An account with a purchase is kept                                  | `accounts.cy.ts`: Keeps an account used by a purchase              |
 | An account that received a transfer is kept                         | `accounts.cy.ts`: Keeps an account used by a transfer into it      |
 | An account with a recurring payment is kept                         | `accounts.cy.ts`: Keeps an account used by a recurring payment     |

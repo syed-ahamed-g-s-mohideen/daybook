@@ -57,6 +57,23 @@ class ChecklistsPage {
         cy.get(selectors.delete(name)).click();
     }
 
+    edit(name: string) {
+        cy.get(selectors.edit(name)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    setName(value: string) {
+        cy.get(selectors.name).clear();
+        cy.get(selectors.name).type(value);
+    }
+
+    saveList() {
+        cy.get(selectors.save).click();
+    }
+
     untickAll(list: string) {
         this.getList(list).find(selectors.untickAll).click();
     }

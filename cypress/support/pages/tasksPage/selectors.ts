@@ -8,6 +8,8 @@ const selectors = {
     row: '[data-test=task]', // One task
     empty: '[data-test=empty]', // Message of an empty list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by task title
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by task title
+    cancel: '[data-test=cancel]', // Cancels editing
     checkbox: 'input[type=checkbox]', // Tick of a task
     rowTitle: 'label span', // Title inside a task
     filter: '[data-test=tasks] button', // "All", "Open" and "Done"

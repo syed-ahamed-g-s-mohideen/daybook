@@ -11,6 +11,8 @@ const selectors = {
     addItem: '[data-test=item-form] [data-test=save]', // "Add item"
     empty: '[data-test=empty]', // Message when there is no list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by item text or list name
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by list name
+    cancel: '[data-test=cancel]', // Cancels editing
     checkbox: 'input[type=checkbox]', // Tick of an item
     untickAll: 'button:contains("Untick all")', // Inside a list
     control: 'input, button', // Everything that can change a list

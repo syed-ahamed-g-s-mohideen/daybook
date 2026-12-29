@@ -157,6 +157,23 @@ describe('Checklists', () => {
     });
 
     /**
+     * Test Description: Renames a checklist, cancels once, then saves the new name.
+     */
+    it('Renames a checklist and cancels without saving', TEST_TAG_REGRESSION, () => {
+        seed('checklists', { name: LIST, items: [{ id: 'a', text: FIRST_ITEM, done: false }] });
+
+        checklistsPage.open();
+        checklistsPage.edit(LIST);
+        checklistsPage.cancel();
+        checklistsPage.verifyProgress(LIST, 0, 1);
+
+        checklistsPage.edit(LIST);
+        checklistsPage.setName('Travel');
+        checklistsPage.saveList();
+        checklistsPage.verifyProgress('Travel', 0, 1);
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the checklists cannot be loaded', TEST_TAG_REGRESSION, () => {

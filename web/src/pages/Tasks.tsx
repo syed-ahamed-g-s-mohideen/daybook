@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PRIORITIES, type Todo } from '../../../shared/schemas';
 import { api } from '../api';
-import { Card, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
+import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
 import { useData } from '../useData';
 
 const FILTERS = {
@@ -16,36 +17,72 @@ const FILTERS = {
 export function Tasks() {
     const { data, error, run } = useData<Todo[]>('/todos');
     const [filter, setFilter] = useState<keyof typeof FILTERS>('All');
+    const [editing, setEditing] = useState<Todo>();
+    const titleInput = useRef<HTMLInputElement>(null);
     const shown = data?.filter(FILTERS[filter]);
+
+    /**
+     * Opens a task in the editor and focuses its title field.
+     * @param todo - The task to edit.
+     */
+    const edit = (todo: Todo) => {
+        flushSync(() => setEditing(todo));
+        titleInput.current!.scrollIntoView({ block: 'center' });
+        titleInput.current!.focus();
+    };
 
     return (
         <Page title="To-do" error={error}>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(320px,420px)_1fr]">
                 <div className="min-w-0">
-                    <Card title="New task" test="new-task">
+                    <Card title={editing ? 'Edit task' : 'New task'} test="new-task">
                         <Form
+                            key={editing?.id ?? 'new'}
                             test="task-form"
-                            action="Add task"
-                            onSave={({ title, due, priority }) =>
-                                run(() =>
-                                    api('/todos', 'POST', { title, priority, due: due || undefined, done: false }),
-                                )
-                            }
+                            action={editing ? 'Save changes' : 'Add task'}
+                            onSave={async ({ title, due, priority }) => {
+                                const saved = await run(() =>
+                                    editing
+                                        ? api(`/todos/${editing.id}`, 'PATCH', {
+                                              title,
+                                              priority,
+                                              due: due || null,
+                                          })
+                                        : api('/todos', 'POST', {
+                                              title,
+                                              priority,
+                                              due: due || undefined,
+                                              done: false,
+                                          }),
+                                );
+                                if (saved && editing) setEditing(undefined);
+                                return saved;
+                            }}
                         >
                             <Field label="Title">
-                                <input name="title" required />
+                                <input name="title" required ref={titleInput} defaultValue={editing?.title} />
                             </Field>
                             <Field label="Due">
-                                <input name="due" type="date" />
+                                <input name="due" type="date" defaultValue={editing?.due} />
                             </Field>
                             <Field label="Priority">
-                                <select name="priority" defaultValue="normal">
+                                <select name="priority" defaultValue={editing?.priority ?? 'normal'}>
                                     {PRIORITIES.map((priority) => (
                                         <option key={priority}>{priority}</option>
                                     ))}
                                 </select>
                             </Field>
                         </Form>
+                        {editing && (
+                            <button
+                                type="button"
+                                className={`${QUIET} mt-3`}
+                                data-test="cancel"
+                                onClick={() => setEditing(undefined)}
+                            >
+                                Cancel
+                            </button>
+                        )}
                     </Card>
                 </div>
                 <div className="min-w-0">
@@ -79,6 +116,7 @@ export function Tasks() {
                                     </label>
                                     <span className="text-xs whitespace-nowrap">{todo.due}</span>
                                     <span className="shrink-0 text-xs">{todo.priority}</span>
+                                    <EditButton label={todo.title} onClick={() => edit(todo)} />
                                     <Remove
                                         label={todo.title}
                                         onClick={() => run(() => api(`/todos/${todo.id}`, 'DELETE'))}

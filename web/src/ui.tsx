@@ -10,6 +10,7 @@ import {
     HeartPulse,
     House,
     Landmark,
+    Pencil,
     PiggyBank,
     Plane,
     Plug,
@@ -57,13 +58,15 @@ export const ACCOUNT_ICONS: Record<Account['type'], LucideIcon> = {
 
 export const BUTTON =
     'rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 cursor-pointer aria-disabled:opacity-60';
-export const QUIET =
-    'rounded-lg border border-stone-500 px-3 py-1.5 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer aria-disabled:opacity-60';
+const QUIET_BASE =
+    'rounded-lg border border-stone-500 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer aria-disabled:opacity-60';
+export const QUIET = `${QUIET_BASE} px-3 py-1.5`;
+export const QUIET_COMPACT = `${QUIET_BASE} shrink-0 px-1.5 py-1`;
 
 // A row with an amount: the name takes the room that is left, and on a narrow screen the amount and buttons
 // move to the next line instead of being squeezed.
-export const ROW = 'flex flex-wrap items-center justify-end gap-2 py-1';
-export const ROW_NAME = 'min-w-20 flex-1';
+export const ROW = 'flex flex-wrap items-center justify-end gap-1.5 py-1';
+export const ROW_NAME = 'min-w-16 flex-1';
 
 /**
  * Runs one task at a time, so pressing a button twice sends its request once. The button is only marked
@@ -213,12 +216,24 @@ export function Form({
 }
 
 /**
+ * @param props - What to edit and what to call it.
+ * @returns An edit button.
+ */
+export function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <button type="button" className={QUIET_COMPACT} aria-label={`Edit ${label}`} data-test="edit" onClick={onClick}>
+            <Pencil aria-hidden className="size-4" />
+        </button>
+    );
+}
+
+/**
  * @param props - What to delete and what to call it.
  * @returns A delete button.
  */
 export function Remove({ label, onClick }: { label: string; onClick: () => Promise<unknown> }) {
     return (
-        <Action className={`${QUIET} shrink-0`} aria-label={`Delete ${label}`} data-test="delete" onClick={onClick}>
+        <Action className={QUIET_COMPACT} aria-label={`Delete ${label}`} data-test="delete" onClick={onClick}>
             <Trash2 aria-hidden className="size-4" />
         </Action>
     );
@@ -249,6 +264,15 @@ export function CategoryOptions() {
             ))}
         </>
     );
+}
+
+/**
+ * Formats an amount in hundredths as a plain decimal string for form inputs.
+ * @param value - The amount in hundredths.
+ * @returns The amount formatted to two decimal places.
+ */
+export function formatPlainAmount(value: number) {
+    return (value / 100).toFixed(2);
 }
 
 /**

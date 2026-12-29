@@ -13,6 +13,8 @@ const selectors = {
     row: '[data-test=payment]', // One recurring payment
     empty: '[data-test=empty]', // Message of an empty list
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by payment name
+    edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by payment name
+    cancel: '[data-test=cancel]', // Cancels editing
     accountOption: '[data-test=recurring-form] select[name=accountId] option', // Loaded accounts
     stop: 'button:contains("Stop")', // Inside a payment
 };
