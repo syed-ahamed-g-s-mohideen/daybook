@@ -1,13 +1,24 @@
-import { localDate } from '../../../shared/dates';
 import { AccountsPage } from '../pages/accountsPage/accountsPage';
 import { OverviewPage } from '../pages/overviewPage/overviewPage';
 import { RecurringPage } from '../pages/recurringPage/recurringPage';
 import { TransactionsPage } from '../pages/transactionsPage/transactionsPage';
 import { useBrowser } from '../utils/hooks';
 
+/**
+ * Formats a Date in the machine's local calendar day without importing app code.
+ * @param now - Date to format.
+ * @returns Date as YYYY-MM-DD.
+ */
+function formatLocalDay(now: Date) {
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 describe('Money', () => {
     const browser = useBrowser();
-    const today = localDate(new Date());
+    const today = formatLocalDay(new Date());
 
     // Test Description: income, a purchase and a transfer move the balances and totals by the right amounts,
     // an account with payments cannot be deleted, and deleting the purchase gives the money back.

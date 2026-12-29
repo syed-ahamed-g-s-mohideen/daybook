@@ -33,6 +33,10 @@ jobs:
       - name: openapi.json matches the code
         run: npm run openapi && git diff --exit-code openapi.json
       - run: npm run test:unit
+      - name: Unit tests in Asia/Kolkata
+        run: TZ=Asia/Kolkata npx vitest run
+      - name: Unit tests in America/New_York
+        run: TZ=America/New_York npx vitest run
 
   playwright:
     name: Playwright
