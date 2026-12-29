@@ -160,7 +160,7 @@ function Overview() {
                             ) : (
                                 <Action
                                     className={`${QUIET} shrink-0`}
-                                    onClick={() => summary.run(() => payDue(item)).then(year.load)}
+                                    onClick={() => summary.run(() => payDue(item)).then(year.reload)}
                                 >
                                     Mark paid
                                 </Action>
