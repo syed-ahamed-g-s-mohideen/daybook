@@ -51,6 +51,19 @@ class NotesPage {
         cy.get(selectors.delete(title)).click();
     }
 
+    /**
+     * Drags one sticky note onto another.
+     * @param fromTitle - Title of the dragged note.
+     * @param toTitle - Title of the target note.
+     */
+    dragNote(fromTitle: string, toTitle: string) {
+        const dataTransfer = new DataTransfer();
+        cy.contains(selectors.note, fromTitle).trigger('dragstart', { dataTransfer });
+        cy.contains(selectors.note, toTitle).trigger('dragover', { dataTransfer });
+        cy.contains(selectors.note, toTitle).trigger('drop', { dataTransfer });
+        cy.contains(selectors.note, fromTitle).trigger('dragend', { dataTransfer });
+    }
+
     pinTwice(title: string) {
         cy.contains(selectors.note, title).contains(selectors.button, 'Pin').dblclick();
     }

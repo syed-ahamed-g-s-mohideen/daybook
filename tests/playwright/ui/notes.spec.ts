@@ -131,6 +131,21 @@ test('closes the editor when its note is deleted', { tag: '@regression' }, async
     await expect(notes.selectors.editorHeading).toHaveText('New note');
 });
 
+// Test Description: sticky notes can be dragged to reorder and keep their new order after reload.
+test('sticky notes can be reordered by dragging', { tag: '@regression' }, async ({ page, api }) => {
+    await api.add('notes', { title: 'Alpha', body: 'One', pinned: false });
+    await api.add('notes', { title: 'Beta', body: 'Two', pinned: false });
+    await api.add('notes', { title: 'Gamma', body: 'Three', pinned: false });
+    const notes = new NotesPage(page);
+    await notes.open();
+
+    await notes.selectors.note('Gamma').dragTo(notes.selectors.note('Alpha'));
+    await notes.verifyTitles(['Gamma', 'Alpha', 'Beta']);
+
+    await page.reload();
+    await notes.verifyTitles(['Gamma', 'Alpha', 'Beta']);
+});
+
 // Test Description: editing a note far down the page takes the person to the editor.
 test('editing a note brings the editor into view', { tag: '@regression' }, async ({ page, api }) => {
     for (const title of ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']) {
