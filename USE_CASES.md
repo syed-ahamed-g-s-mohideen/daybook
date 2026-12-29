@@ -75,22 +75,23 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Notes
 
-| Case                                             | Test                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------- |
-| Add, edit and delete; line breaks are kept       | `notes.cy.ts`: Adds, edits and deletes a note                    |
-| A note can be only a title                       | `ui/notes.spec.ts`: a note can be only a title                   |
-| A pinned note comes first                        | `notes.cy.ts`: Keeps a pinned note first until it is unpinned    |
-| Pin pressed twice pins once                      | `notes.cy.ts`: Pins once when Pin is pressed twice               |
-| Editing keeps the pin                            | `ui/notes.spec.ts`: an edit keeps the pin                        |
-| Search looks in titles and text, ignoring case   | `notes.cy.ts`: Searches for a title in other capitals            |
-| A search that finds nothing says so              | `notes.cy.ts`: Searches for something no note has                |
-| Cancel leaves the note as it was                 | `notes.cy.ts`: Cancels an edit and leaves the note as it was     |
-| Edit on a note far down goes to the editor       | `ui/notes.spec.ts`: editing a note brings the editor into view   |
-| A note opened while another saves stays open     | `notes.cy.ts`: Keeps the note opened while another was saving    |
-| Deleting the note being edited closes the editor | `ui/notes.spec.ts`: closes the editor when its note is deleted   |
-| A refused change stays in the editor             | `notes.cy.ts`: Stays in the editor when a change cannot be saved |
-| A title of spaces is refused                     | `refused_input.cy.ts`: Refuses a note named with spaces          |
-| A page that cannot load says why                 | `notes.cy.ts`: Says why the notes cannot be loaded               |
+| Case                                             | Test                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| Add, edit and delete; line breaks are kept       | `notes.cy.ts`: Adds, edits and deletes a note                        |
+| A note can be only a title                       | `ui/notes.spec.ts`: a note can be only a title                       |
+| A pinned note comes first                        | `notes.cy.ts`: Keeps a pinned note first until it is unpinned        |
+| Pin pressed twice pins once                      | `notes.cy.ts`: Pins once when Pin is pressed twice                   |
+| Editing keeps the pin                            | `ui/notes.spec.ts`: an edit keeps the pin                            |
+| Search looks in titles and text, ignoring case   | `notes.cy.ts`: Searches for a title in other capitals                |
+| A search that finds nothing says so              | `notes.cy.ts`: Searches for something no note has                    |
+| Cancel leaves the note as it was                 | `notes.cy.ts`: Cancels an edit and leaves the note as it was         |
+| Edit on a note far down goes to the editor       | `ui/notes.spec.ts`: editing a note brings the editor into view       |
+| A note opened while another saves stays open     | `notes.cy.ts`: Keeps the note opened while another was saving        |
+| Deleting the note being edited closes the editor | `ui/notes.spec.ts`: closes the editor when its note is deleted       |
+| A refused change stays in the editor             | `notes.cy.ts`: Stays in the editor when a change cannot be saved     |
+| A title of spaces is refused                     | `refused_input.cy.ts`: Refuses a note named with spaces              |
+| Sticky notes can be dragged to reorder           | `notes.cy.ts`: Reorders sticky notes by dragging and keeps the order |
+| A page that cannot load says why                 | `notes.cy.ts`: Says why the notes cannot be loaded                   |
 
 ## Money: overview
 

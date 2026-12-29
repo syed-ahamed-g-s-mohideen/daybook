@@ -171,6 +171,27 @@ describe('Notes', () => {
     });
 
     /**
+     * Test Description: Reorders sticky notes by dragging and keeps the order after reload.
+     */
+    it('Reorders sticky notes by dragging and keeps the order', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'Alpha', body: 'First', pinned: false });
+        seed('notes', { title: 'Beta', body: 'Second', pinned: false });
+        seed('notes', { title: 'Gamma', body: 'Third', pinned: false });
+
+        notesPage.open();
+        notesPage.verifyNotes(['Alpha', 'Beta', 'Gamma']);
+
+        notesPage.dragNote('Alpha', 'Alpha');
+        notesPage.verifyNotes(['Alpha', 'Beta', 'Gamma']);
+
+        notesPage.dragNote('Gamma', 'Alpha');
+        notesPage.verifyNotes(['Gamma', 'Alpha', 'Beta']);
+
+        cy.reload();
+        notesPage.verifyNotes(['Gamma', 'Alpha', 'Beta']);
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the notes cannot be loaded', TEST_TAG_REGRESSION, () => {
