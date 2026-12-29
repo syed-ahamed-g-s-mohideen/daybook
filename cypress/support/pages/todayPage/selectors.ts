@@ -10,6 +10,8 @@ const selectors = {
     eventRow: '[data-test=events] li', // One event of today
     payments: '[data-test=payments]', // Payments of the next 7 days
     paymentRow: '[data-test=payments] li', // One payment
+    overduePayments: '[data-test=overdue-payments]', // Unpaid expenses before today
+    overdueRow: '[data-test=overdue-payments] li', // One overdue payment
     taskRow: '[data-test=due-tasks] label', // One due task
     checkbox: 'input[type=checkbox]', // Tick of a task
     markPaid: 'button:contains("Mark paid")', // Inside a payment

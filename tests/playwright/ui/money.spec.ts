@@ -150,7 +150,9 @@ test('transactions are listed by month', { tag: '@regression' }, async ({ page, 
     await expect(transactions.selectors.rows).toHaveCount(3);
 
     await transactions.chooseMonth('2026-05');
+    await expect(transactions.selectors.rows).toHaveCount(1);
 
+    await transactions.chooseMonth('2026-03');
     await expect(transactions.selectors.empty).toBeVisible();
     await expect(transactions.selectors.rows).toHaveCount(0);
 });
@@ -164,7 +166,7 @@ test('an account in use is kept', { tag: '@regression' }, async ({ page, api }) 
 
     await accounts.deleteAccount('Bank');
     await expect(accounts.selectors.error).toHaveText('This account has payments. Remove them first.');
-    await accounts.verifyBalance('Bank', '₹1,07,700.00');
+    await accounts.verifyBalance('Bank', '₹77,700.00');
 
     await accounts.deleteAccount('Spare');
     await expect(accounts.selectors.row('Spare')).toBeHidden();

@@ -269,6 +269,9 @@ export function createApp(store: Store) {
                 .filter((item) => occurrences(item, date, date).length > 0)
                 .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
             payments: dueBetween(data, date, addDays(date, 7)).filter((item) => !item.paid),
+            overdue: dueBetween(data, addDays(date, -90), addDays(date, -1)).filter(
+                (item) => item.kind === 'expense' && !item.paid,
+            ),
             spent: month.expense,
             income: month.income,
         });

@@ -47,6 +47,7 @@ const today = z.strictObject({
     tasks: z.array(schemas.todo),
     events: z.array(schemas.event),
     payments: z.array(due),
+    overdue: z.array(due),
     spent: amount,
     income: amount,
 });

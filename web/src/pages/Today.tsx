@@ -6,7 +6,15 @@ import { Action, BUTTON, Card, Empty, Money, Page, QUIET, ROW, ROW_NAME } from '
 import { useData } from '../useData';
 import { payDue } from './pay';
 
-type Overview = { empty: boolean; tasks: Todo[]; events: Event[]; payments: Due[]; spent: number; income: number };
+type Overview = {
+    empty: boolean;
+    tasks: Todo[];
+    events: Event[];
+    payments: Due[];
+    overdue: Due[];
+    spent: number;
+    income: number;
+};
 
 /**
  * @returns What needs attention today.
@@ -22,7 +30,7 @@ export function Today() {
             </Page>
         );
 
-    const { empty, tasks, events, payments, spent, income } = data;
+    const { empty, tasks, events, payments, overdue, spent, income } = data;
 
     return (
         <Page title="Today" error={error}>
@@ -75,6 +83,23 @@ export function Today() {
                     ))}
                 </ul>
             </Card>
+            {overdue.length > 0 && (
+                <Card title="Overdue payments" test="overdue-payments">
+                    <ul>
+                        {overdue.map((payment) => (
+                            <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
+                                <span className={ROW_NAME}>
+                                    {payment.name} <span className="text-sm whitespace-nowrap">{payment.due}</span>
+                                </span>
+                                <Money value={payment.amount} />
+                                <Action className={`${QUIET} shrink-0`} onClick={() => run(() => payDue(payment))}>
+                                    Mark paid
+                                </Action>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
+            )}
             <Card title="Payments in the next 7 days" test="payments">
                 {!payments.length && <Empty>No payment is due.</Empty>}
                 <ul>

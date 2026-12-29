@@ -14,6 +14,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Ticking a task removes it from the list                      | `ui/today.spec.ts`: a due task can be ticked off                      |
 | Today's events only, including repeats, in time order        | `today.cy.ts`: Lists the events that fall today                       |
 | Unpaid payments of the next 7 days only                      | `today.cy.ts`: Lists unpaid payments of the next 7 days               |
+| Overdue unpaid bills are listed and can be marked paid       | `today.cy.ts`: Lists overdue payments and lets them be marked paid    |
 | Mark paid records a purchase dated today                     | `today.cy.ts`: Records a payment marked paid as a purchase made today |
 | Mark paid pressed twice records one payment                  | `today.cy.ts`: Records one payment when Mark paid is pressed twice    |
 | A payment already made elsewhere says so and leaves the list | `today.cy.ts`: Drops a payment that was already made elsewhere        |
