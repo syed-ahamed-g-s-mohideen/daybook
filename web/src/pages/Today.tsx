@@ -58,64 +58,78 @@ export function Today() {
                     </p>
                 </Card>
             </div>
-            <Card title="Due tasks" test="due-tasks">
-                {!tasks.length && <Empty>No task is due.</Empty>}
-                {tasks.map((task) => (
-                    <label key={task.id} className="flex items-center gap-2 py-1">
-                        <input
-                            type="checkbox"
-                            checked={false}
-                            onChange={() => void run(() => api(`/todos/${task.id}`, 'PATCH', { done: true }))}
-                        />
-                        {task.title}{' '}
-                        <span className="text-sm whitespace-nowrap text-stone-600 dark:text-stone-400">{task.due}</span>
-                    </label>
-                ))}
-            </Card>
-            <Card title="On the schedule" test="events">
-                {!events.length && <Empty>Nothing is planned.</Empty>}
-                <ul>
-                    {events.map((event) => (
-                        <li key={event.id} className="py-1">
-                            <span className="mr-2 font-mono text-sm whitespace-nowrap">{event.time ?? 'All day'}</span>
-                            {event.title}
-                        </li>
-                    ))}
-                </ul>
-            </Card>
-            {overdue.length > 0 && (
-                <Card title="Overdue payments" test="overdue-payments">
-                    <ul>
-                        {overdue.map((payment) => (
-                            <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
-                                <span className={ROW_NAME}>
-                                    {payment.name} <span className="text-sm whitespace-nowrap">{payment.due}</span>
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+                <div className="min-w-0">
+                    {overdue.length > 0 && (
+                        <Card title="Overdue payments" test="overdue-payments">
+                            <ul>
+                                {overdue.map((payment) => (
+                                    <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
+                                        <span className={ROW_NAME}>
+                                            {payment.name}{' '}
+                                            <span className="text-sm whitespace-nowrap">{payment.due}</span>
+                                        </span>
+                                        <Money value={payment.amount} />
+                                        <Action
+                                            className={`${QUIET} shrink-0`}
+                                            onClick={() => run(() => payDue(payment))}
+                                        >
+                                            Mark paid
+                                        </Action>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+                    <Card title="Payments in the next 7 days" test="payments">
+                        {!payments.length && <Empty>No payment is due.</Empty>}
+                        <ul>
+                            {payments.map((payment) => (
+                                <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
+                                    <span className={ROW_NAME}>
+                                        {payment.name} <span className="text-sm whitespace-nowrap">{payment.due}</span>
+                                    </span>
+                                    <Money value={payment.amount} />
+                                    <Action className={`${QUIET} shrink-0`} onClick={() => run(() => payDue(payment))}>
+                                        Mark paid
+                                    </Action>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+                </div>
+                <div className="min-w-0">
+                    <Card title="Due tasks" test="due-tasks">
+                        {!tasks.length && <Empty>No task is due.</Empty>}
+                        {tasks.map((task) => (
+                            <label key={task.id} className="flex items-center gap-2 py-1">
+                                <input
+                                    type="checkbox"
+                                    checked={false}
+                                    onChange={() => void run(() => api(`/todos/${task.id}`, 'PATCH', { done: true }))}
+                                />
+                                {task.title}{' '}
+                                <span className="text-sm whitespace-nowrap text-stone-600 dark:text-stone-400">
+                                    {task.due}
                                 </span>
-                                <Money value={payment.amount} />
-                                <Action className={`${QUIET} shrink-0`} onClick={() => run(() => payDue(payment))}>
-                                    Mark paid
-                                </Action>
-                            </li>
+                            </label>
                         ))}
-                    </ul>
-                </Card>
-            )}
-            <Card title="Payments in the next 7 days" test="payments">
-                {!payments.length && <Empty>No payment is due.</Empty>}
-                <ul>
-                    {payments.map((payment) => (
-                        <li key={`${payment.recurringId} ${payment.due}`} className={ROW}>
-                            <span className={ROW_NAME}>
-                                {payment.name} <span className="text-sm whitespace-nowrap">{payment.due}</span>
-                            </span>
-                            <Money value={payment.amount} />
-                            <Action className={`${QUIET} shrink-0`} onClick={() => run(() => payDue(payment))}>
-                                Mark paid
-                            </Action>
-                        </li>
-                    ))}
-                </ul>
-            </Card>
+                    </Card>
+                    <Card title="On the schedule" test="events">
+                        {!events.length && <Empty>Nothing is planned.</Empty>}
+                        <ul>
+                            {events.map((event) => (
+                                <li key={event.id} className="py-1">
+                                    <span className="mr-2 font-mono text-sm whitespace-nowrap">
+                                        {event.time ?? 'All day'}
+                                    </span>
+                                    {event.title}
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+                </div>
+            </div>
         </Page>
     );
 }

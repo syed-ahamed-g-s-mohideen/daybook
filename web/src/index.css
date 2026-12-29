@@ -5,7 +5,36 @@
 }
 
 body {
-    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+    @apply bg-amber-50/70 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+}
+
+@keyframes page-turn {
+    from {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(-4deg) translateX(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateX(0);
+    }
+}
+
+.book-page {
+    transform-origin: left center;
+    animation: page-turn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+    .book-spine {
+        background-image: linear-gradient(
+            to right,
+            rgb(120 53 15 / 0.05) 0,
+            transparent 20px,
+            transparent calc(100% - 10px),
+            rgb(120 53 15 / 0.04) 100%
+        );
+    }
 }
 
 input,
