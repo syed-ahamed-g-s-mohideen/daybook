@@ -50,6 +50,27 @@ class SchedulePage {
         cy.get(selectors.delete(label)).click();
     }
 
+    edit(label: string) {
+        cy.get(selectors.edit(label)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    setTitle(value: string) {
+        cy.get(selectors.eventTitle).clear();
+        cy.get(selectors.eventTitle).type(value);
+    }
+
+    clearTime() {
+        cy.get(selectors.time).clear();
+    }
+
+    clearUntil() {
+        cy.get(selectors.until).clear();
+    }
+
     verifyDeleteLabel(label: string) {
         cy.get(selectors.delete(label)).should('be.visible');
     }

@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Checklist } from '../../../shared/schemas';
 import { api } from '../api';
-import { Card, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
+import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
 import { useData } from '../useData';
 
 /**
- * @returns Lists that can be ticked off, reset and used again.
+ * @returns Lists that can be ticked off, renamed, reset and used again.
  */
 export function Checklists() {
     const { data, error, run } = useData<Checklist[]>('/checklists');
     const [saving, setSaving] = useState(false);
+    const [editing, setEditing] = useState<Checklist>();
+    const nameInput = useRef<HTMLInputElement>(null);
 
     /**
      * @param change - Sends one change to a list.
@@ -26,22 +28,51 @@ export function Checklists() {
         return saved;
     };
 
+    /**
+     * Opens a checklist name in the editor and focuses the input.
+     * @param list - The checklist to rename.
+     */
+    const edit = (list: Checklist) => {
+        flushSync(() => setEditing(list));
+        nameInput.current!.scrollIntoView({ block: 'center' });
+        nameInput.current!.focus();
+    };
+
     // Only what changed is sent, so a change made in another window is kept.
     const items = (list: Checklist) => `/checklists/${list.id}/items`;
     const itemAt = (list: Checklist, id: string) => `${items(list)}/${encodeURIComponent(id)}`;
 
     return (
         <Page title="Checklists" error={error}>
-            <Card title="New checklist" test="new-checklist">
+            <Card title={editing ? 'Edit checklist' : 'New checklist'} test="new-checklist">
                 <Form
+                    key={editing?.id ?? 'new'}
                     test="checklist-form"
-                    action="Add checklist"
-                    onSave={({ name }) => run(() => api('/checklists', 'POST', { name, items: [] }))}
+                    action={editing ? 'Save changes' : 'Add checklist'}
+                    onSave={async ({ name }) => {
+                        const saved = await run(() =>
+                            editing
+                                ? api(`/checklists/${editing.id}`, 'PATCH', { name })
+                                : api('/checklists', 'POST', { name, items: [] }),
+                        );
+                        if (saved && editing) setEditing(undefined);
+                        return saved;
+                    }}
                 >
                     <Field label="Name">
-                        <input name="name" required />
+                        <input name="name" required ref={nameInput} defaultValue={editing?.name} />
                     </Field>
                 </Form>
+                {editing && (
+                    <button
+                        type="button"
+                        className={`${QUIET} mt-3`}
+                        data-test="cancel"
+                        onClick={() => setEditing(undefined)}
+                    >
+                        Cancel
+                    </button>
+                )}
             </Card>
             {data && !data.length && <Empty>No checklists yet.</Empty>}
             <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -100,6 +131,7 @@ export function Checklists() {
                                     >
                                         Untick all
                                     </button>
+                                    <EditButton label={list.name} onClick={() => edit(list)} />
                                     <Remove
                                         label={list.name}
                                         onClick={() => run(() => api(`/checklists/${list.id}`, 'DELETE'))}

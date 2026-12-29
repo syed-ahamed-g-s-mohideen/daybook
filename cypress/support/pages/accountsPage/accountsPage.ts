@@ -40,6 +40,24 @@ class AccountsPage {
         cy.get(selectors.delete(name)).click();
     }
 
+    edit(name: string) {
+        cy.get(selectors.edit(name)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    setName(value: string) {
+        cy.get(selectors.name).clear();
+        cy.get(selectors.name).type(value);
+    }
+
+    setOpening(value: string) {
+        cy.get(selectors.opening).clear();
+        cy.get(selectors.opening).type(value);
+    }
+
     verifyCount(count: number) {
         cy.get(selectors.row).should('have.length', count);
     }

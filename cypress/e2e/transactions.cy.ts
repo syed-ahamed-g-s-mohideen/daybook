@@ -128,6 +128,71 @@ describe('Transactions', () => {
     });
 
     /**
+     * Test Description: Edits a transfer, cancels, changes it to an expense, and keeps the editor open when saving fails.
+     */
+    it('Edits a transaction and cancels without saving', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: bank }) => {
+            seedAccount('Cash', 0).then(({ id: cash }) => {
+                seed('transactions', {
+                    date: TODAY,
+                    kind: 'transfer',
+                    amount: 25_000,
+                    accountId: bank,
+                    toAccountId: cash,
+                    category: 'other',
+                    note: 'Move cash',
+                });
+            });
+        });
+
+        transactionsPage.open();
+        transactionsPage.edit('Move cash');
+        transactionsPage.verifyToAccount(true);
+        transactionsPage.cancel();
+        transactionsPage.verifyToAccount(false);
+
+        transactionsPage.edit('Move cash');
+        transactionsPage.setAmount('300');
+        transactionsPage.setNote('Groceries');
+        transactionsPage.submit();
+        transactionsPage.verifyRows([{ name: 'Groceries', detail: `${TODAY} - Bank to Cash`, amount: '₹300.00' }]);
+
+        transactionsPage.edit('Groceries');
+        transactionsPage.chooseKind('expense');
+        failRequest('PATCH', '/api/transactions/*', 'Could not save');
+        transactionsPage.submit();
+        transactionsPage.verifyError('Could not save');
+
+        transactionsPage.cancel();
+        transactionsPage.verifyRows([{ name: 'Groceries', detail: `${TODAY} - Bank to Cash`, amount: '₹300.00' }]);
+    });
+
+    /**
+     * Test Description: Converts a transfer to an expense when edited and removes the second account.
+     */
+    it('Changes a transfer into an expense when edited', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: bank }) => {
+            seedAccount('Cash', 0).then(({ id: cash }) => {
+                seed('transactions', {
+                    date: TODAY,
+                    kind: 'transfer',
+                    amount: 20_000,
+                    accountId: bank,
+                    toAccountId: cash,
+                    category: 'other',
+                    note: 'Swap',
+                });
+            });
+        });
+
+        transactionsPage.open();
+        transactionsPage.edit('Swap');
+        transactionsPage.chooseKind('expense');
+        transactionsPage.submit();
+        transactionsPage.verifyRows([{ name: 'Swap', detail: `${TODAY} - Bank`, amount: '-₹200.00' }]);
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the transactions cannot be loaded', TEST_TAG_REGRESSION, () => {

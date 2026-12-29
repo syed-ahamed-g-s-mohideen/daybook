@@ -1,5 +1,6 @@
 import tasksPage from '@support/pages/tasksPage/tasksPage';
 import { seed } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
 import { failRequest, holdRequest, returnToWindow, verifyOneRequestHeld } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
@@ -142,6 +143,25 @@ describe('To-do', () => {
         tasksPage.verifyNoTasks();
         tasksPage.verifyNoError();
         verifyOneRequestHeld();
+    });
+
+    /**
+     * Test Description: Edits a task, cancels once, updates its title and priority, and clears its due date.
+     */
+    it('Edits a task and clears its due date', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: FIRST_TASK, due: TODAY, priority: 'normal', done: false });
+
+        tasksPage.open();
+        tasksPage.edit(FIRST_TASK);
+        tasksPage.cancel();
+        tasksPage.verifyDetails(FIRST_TASK, `${TODAY}normal`);
+
+        tasksPage.edit(FIRST_TASK);
+        tasksPage.typeTitle(SECOND_TASK);
+        tasksPage.choosePriority('high');
+        tasksPage.clearDue();
+        tasksPage.submit();
+        tasksPage.verifyDetails(SECOND_TASK, 'high');
     });
 
     /**

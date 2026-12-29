@@ -64,6 +64,24 @@ class TransactionsPage {
         cy.get(selectors.delete(name)).click(); // the note, or the category when there is none
     }
 
+    edit(name: string) {
+        cy.get(selectors.edit(name)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    setAmount(value: string) {
+        cy.get(selectors.amount).clear();
+        cy.get(selectors.amount).type(value);
+    }
+
+    setNote(value: string) {
+        cy.get(selectors.note).clear();
+        cy.get(selectors.note).type(value);
+    }
+
     verifyMonth(month: string) {
         cy.get(selectors.month).should('have.value', month);
     }

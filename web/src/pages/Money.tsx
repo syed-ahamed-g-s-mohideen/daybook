@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import type { MonthSummary, YearSummary } from '../../../shared/budget';
 import { localDate } from '../../../shared/dates';
@@ -10,12 +11,15 @@ import {
     CATEGORY_ICONS,
     CategoryOptions,
     Card,
+    EditButton,
     Empty,
     Field,
     Form,
+    formatPlainAmount,
     Money,
     Page,
     QUIET,
+    QUIET_COMPACT,
     ROW,
     ROW_NAME,
     readAmount,
@@ -217,13 +221,23 @@ function Overview() {
 }
 
 /**
- * @param props - Accounts to choose from once loaded, field name and label.
+ * @param props - Accounts to choose from once loaded, field name, label and optional initial account id.
  * @returns An account list.
  */
-function AccountSelect({ accounts, name, label }: { accounts?: WithBalance[]; name: string; label: string }) {
+function AccountSelect({
+    accounts,
+    name,
+    label,
+    defaultValue,
+}: {
+    accounts?: WithBalance[];
+    name: string;
+    label: string;
+    defaultValue?: string;
+}) {
     return (
         <Field label={label}>
-            <select name={name} required>
+            <select name={name} required defaultValue={defaultValue}>
                 {accounts?.length === 0 && <option value="">Add an account first</option>}
                 {accounts?.map((account) => (
                     <option key={account.id} value={account.id}>
@@ -242,16 +256,36 @@ function Transactions() {
     const today = localDate(new Date());
     const [month, setMonth] = useState(today.slice(0, 7));
     const [kind, setKind] = useState<Transaction['kind']>('expense');
+    const [editing, setEditing] = useState<Transaction>();
+    const amountInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<Transaction[]>('/transactions');
     const accounts = useData<WithBalance[]>('/accounts');
     const shown = data?.filter((item) => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
     const names = new Map(accounts.data?.map((account) => [account.id, account.name]));
 
+    /**
+     * Opens a transaction in the editor and focuses its amount field.
+     * @param item - The transaction to edit.
+     */
+    const edit = (item: Transaction) => {
+        flushSync(() => {
+            setEditing(item);
+            setKind(item.kind);
+        });
+        amountInput.current!.scrollIntoView({ block: 'center' });
+        amountInput.current!.focus();
+    };
+
+    const cancel = () => {
+        setEditing(undefined);
+        setKind('expense');
+    };
+
     return (
         <Page title="Transactions" error={error || accounts.error}>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
                 <div className="min-w-0">
-                    <Card title="New transaction" test="new-transaction">
+                    <Card title={editing ? 'Edit transaction' : 'New transaction'} test="new-transaction">
                         <div className="mb-3 max-w-48">
                             <Field label="Type">
                                 <select
@@ -266,41 +300,75 @@ function Transactions() {
                             </Field>
                         </div>
                         <Form
+                            key={editing?.id ?? 'new'}
                             test="transaction-form"
-                            action="Add transaction"
-                            onSave={({ date, amount, accountId, toAccountId, category, note }) =>
-                                run(async () =>
-                                    api('/transactions', 'POST', {
-                                        date,
-                                        kind,
-                                        amount: readAmount(amount),
-                                        accountId,
-                                        toAccountId,
-                                        category,
-                                        note,
-                                    }),
-                                )
-                            }
+                            action={editing ? 'Save changes' : 'Add transaction'}
+                            onSave={async ({ date, amount, accountId, toAccountId, category, note }) => {
+                                const saved = await run(async () =>
+                                    editing
+                                        ? api(`/transactions/${editing.id}`, 'PATCH', {
+                                              date,
+                                              kind,
+                                              amount: readAmount(amount),
+                                              accountId,
+                                              toAccountId: kind === 'transfer' ? toAccountId : null,
+                                              category,
+                                              note,
+                                          })
+                                        : api('/transactions', 'POST', {
+                                              date,
+                                              kind,
+                                              amount: readAmount(amount),
+                                              accountId,
+                                              toAccountId,
+                                              category,
+                                              note,
+                                          }),
+                                );
+                                if (saved && editing) cancel();
+                                return saved;
+                            }}
                         >
                             <Field label="Amount">
-                                <input name="amount" inputMode="decimal" required />
+                                <input
+                                    name="amount"
+                                    inputMode="decimal"
+                                    required
+                                    ref={amountInput}
+                                    defaultValue={editing ? formatPlainAmount(editing.amount) : undefined}
+                                />
                             </Field>
                             <Field label="Date">
-                                <input name="date" type="date" required defaultValue={today} />
+                                <input name="date" type="date" required defaultValue={editing?.date ?? today} />
                             </Field>
-                            <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
+                            <AccountSelect
+                                accounts={accounts.data}
+                                name="accountId"
+                                label="Account"
+                                defaultValue={editing?.accountId}
+                            />
                             {kind === 'transfer' && (
-                                <AccountSelect accounts={accounts.data} name="toAccountId" label="To account" />
+                                <AccountSelect
+                                    accounts={accounts.data}
+                                    name="toAccountId"
+                                    label="To account"
+                                    defaultValue={editing?.toAccountId}
+                                />
                             )}
                             <Field label="Category">
-                                <select name="category">
+                                <select name="category" defaultValue={editing?.category}>
                                     <CategoryOptions />
                                 </select>
                             </Field>
                             <Field label="Note">
-                                <input name="note" />
+                                <input name="note" defaultValue={editing?.note} />
                             </Field>
                         </Form>
+                        {editing && (
+                            <button type="button" className={`${QUIET} mt-3`} data-test="cancel" onClick={cancel}>
+                                Cancel
+                            </button>
+                        )}
                     </Card>
                 </div>
                 <div className="min-w-0">
@@ -330,6 +398,7 @@ function Transactions() {
                                             {{ income: '+', expense: '-', transfer: '' }[item.kind]}
                                             <Money value={item.amount} />
                                         </span>
+                                        <EditButton label={item.note || item.category} onClick={() => edit(item)} />
                                         <Remove
                                             label={item.note || item.category}
                                             onClick={() => run(() => api(`/transactions/${item.id}`, 'DELETE'))}
@@ -350,64 +419,110 @@ function Transactions() {
  */
 function RecurringPayments() {
     const today = localDate(new Date());
+    const [editing, setEditing] = useState<Recurring>();
+    const nameInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<Recurring[]>('/recurring');
     const accounts = useData<WithBalance[]>('/accounts');
+
+    /**
+     * Opens a recurring payment in the editor and focuses its name field.
+     * @param item - The payment to edit.
+     */
+    const edit = (item: Recurring) => {
+        flushSync(() => setEditing(item));
+        nameInput.current!.scrollIntoView({ block: 'center' });
+        nameInput.current!.focus();
+    };
 
     return (
         <Page title="Recurring" error={error || accounts.error}>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
                 <div className="min-w-0">
-                    <Card title="New recurring payment" test="new-recurring">
+                    <Card title={editing ? 'Edit recurring payment' : 'New recurring payment'} test="new-recurring">
                         <Form
+                            key={editing?.id ?? 'new'}
                             test="recurring-form"
-                            action="Add payment"
-                            onSave={({ name, kind, amount, accountId, category, every, start, end }) =>
-                                run(async () =>
-                                    api('/recurring', 'POST', {
-                                        name,
-                                        kind,
-                                        amount: readAmount(amount),
-                                        accountId,
-                                        category,
-                                        every,
-                                        start,
-                                        end: end || undefined,
-                                    }),
-                                )
-                            }
+                            action={editing ? 'Save changes' : 'Add payment'}
+                            onSave={async ({ name, kind, amount, accountId, category, every, start, end }) => {
+                                const saved = await run(async () =>
+                                    editing
+                                        ? api(`/recurring/${editing.id}`, 'PATCH', {
+                                              name,
+                                              kind,
+                                              amount: readAmount(amount),
+                                              accountId,
+                                              category,
+                                              every,
+                                              start,
+                                              end: end || null,
+                                          })
+                                        : api('/recurring', 'POST', {
+                                              name,
+                                              kind,
+                                              amount: readAmount(amount),
+                                              accountId,
+                                              category,
+                                              every,
+                                              start,
+                                              end: end || undefined,
+                                          }),
+                                );
+                                if (saved && editing) setEditing(undefined);
+                                return saved;
+                            }}
                         >
                             <Field label="Name">
-                                <input name="name" required />
+                                <input name="name" required ref={nameInput} defaultValue={editing?.name} />
                             </Field>
                             <Field label="Type">
-                                <select name="kind">
+                                <select name="kind" defaultValue={editing?.kind}>
                                     <option>expense</option>
                                     <option>income</option>
                                 </select>
                             </Field>
                             <Field label="Amount">
-                                <input name="amount" inputMode="decimal" required />
+                                <input
+                                    name="amount"
+                                    inputMode="decimal"
+                                    required
+                                    defaultValue={editing ? formatPlainAmount(editing.amount) : undefined}
+                                />
                             </Field>
-                            <AccountSelect accounts={accounts.data} name="accountId" label="Account" />
+                            <AccountSelect
+                                accounts={accounts.data}
+                                name="accountId"
+                                label="Account"
+                                defaultValue={editing?.accountId}
+                            />
                             <Field label="Category">
-                                <select name="category">
+                                <select name="category" defaultValue={editing?.category}>
                                     <CategoryOptions />
                                 </select>
                             </Field>
                             <Field label="Every">
-                                <select name="every" defaultValue="monthly">
+                                <select name="every" defaultValue={editing?.every ?? 'monthly'}>
                                     {EVERY.map((value) => (
                                         <option key={value}>{value}</option>
                                     ))}
                                 </select>
                             </Field>
                             <Field label="First date">
-                                <input name="start" type="date" required defaultValue={today} />
+                                <input name="start" type="date" required defaultValue={editing?.start ?? today} />
                             </Field>
                             <Field label="Last date">
-                                <input name="end" type="date" />
+                                <input name="end" type="date" defaultValue={editing?.end} />
                             </Field>
                         </Form>
+                        {editing && (
+                            <button
+                                type="button"
+                                className={`${QUIET} mt-3`}
+                                data-test="cancel"
+                                onClick={() => setEditing(undefined)}
+                            >
+                                Cancel
+                            </button>
+                        )}
                     </Card>
                 </div>
                 <div className="min-w-0">
@@ -431,7 +546,7 @@ function RecurringPayments() {
                                         <Money value={item.amount} />
                                         {item.start <= today && (!item.end || item.end > today) && (
                                             <Action
-                                                className={`${QUIET} shrink-0`}
+                                                className={`${QUIET_COMPACT} px-2`}
                                                 onClick={() =>
                                                     run(() => api(`/recurring/${item.id}`, 'PATCH', { end: today }))
                                                 }
@@ -439,6 +554,7 @@ function RecurringPayments() {
                                                 Stop
                                             </Action>
                                         )}
+                                        <EditButton label={item.name} onClick={() => edit(item)} />
                                         <Remove
                                             label={item.name}
                                             onClick={() => run(() => api(`/recurring/${item.id}`, 'DELETE'))}
@@ -458,34 +574,72 @@ function RecurringPayments() {
  * @returns Where the money is kept, with each balance.
  */
 function Accounts() {
+    const [editing, setEditing] = useState<WithBalance>();
+    const nameInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<WithBalance[]>('/accounts');
+
+    /**
+     * Opens an account in the editor and focuses its name field.
+     * @param account - The account to edit.
+     */
+    const edit = (account: WithBalance) => {
+        flushSync(() => setEditing(account));
+        nameInput.current!.scrollIntoView({ block: 'center' });
+        nameInput.current!.focus();
+    };
 
     return (
         <Page title="Accounts" error={error}>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(340px,440px)_1fr]">
                 <div className="min-w-0">
-                    <Card title="New account" test="new-account">
+                    <Card title={editing ? 'Edit account' : 'New account'} test="new-account">
                         <Form
+                            key={editing?.id ?? 'new'}
                             test="account-form"
-                            action="Add account"
-                            onSave={({ name, type, opening }) =>
-                                run(async () => api('/accounts', 'POST', { name, type, opening: readAmount(opening) }))
-                            }
+                            action={editing ? 'Save changes' : 'Add account'}
+                            onSave={async ({ name, type, opening }) => {
+                                const saved = await run(async () =>
+                                    editing
+                                        ? api(`/accounts/${editing.id}`, 'PATCH', {
+                                              name,
+                                              type,
+                                              opening: readAmount(opening),
+                                          })
+                                        : api('/accounts', 'POST', { name, type, opening: readAmount(opening) }),
+                                );
+                                if (saved && editing) setEditing(undefined);
+                                return saved;
+                            }}
                         >
                             <Field label="Name">
-                                <input name="name" required />
+                                <input name="name" required ref={nameInput} defaultValue={editing?.name} />
                             </Field>
                             <Field label="Type">
-                                <select name="type">
+                                <select name="type" defaultValue={editing?.type}>
                                     {ACCOUNT_TYPES.map((value) => (
                                         <option key={value}>{value}</option>
                                     ))}
                                 </select>
                             </Field>
                             <Field label="Opening balance">
-                                <input name="opening" inputMode="decimal" required defaultValue="0" />
+                                <input
+                                    name="opening"
+                                    inputMode="decimal"
+                                    required
+                                    defaultValue={editing ? formatPlainAmount(editing.opening) : '0'}
+                                />
                             </Field>
                         </Form>
+                        {editing && (
+                            <button
+                                type="button"
+                                className={`${QUIET} mt-3`}
+                                data-test="cancel"
+                                onClick={() => setEditing(undefined)}
+                            >
+                                Cancel
+                            </button>
+                        )}
                     </Card>
                 </div>
                 <div className="min-w-0">
@@ -501,6 +655,7 @@ function Accounts() {
                                         <span data-test="balance" className="shrink-0 font-semibold">
                                             <Money value={account.balance} />
                                         </span>
+                                        <EditButton label={account.name} onClick={() => edit(account)} />
                                         <Remove
                                             label={account.name}
                                             onClick={() => run(() => api(`/accounts/${account.id}`, 'DELETE'))}

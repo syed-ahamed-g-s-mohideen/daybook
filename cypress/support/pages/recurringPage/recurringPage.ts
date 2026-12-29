@@ -56,6 +56,28 @@ class RecurringPage {
         cy.get(selectors.delete(name)).click();
     }
 
+    edit(name: string) {
+        cy.get(selectors.edit(name)).click();
+    }
+
+    cancel() {
+        cy.get(selectors.cancel).click();
+    }
+
+    setName(value: string) {
+        cy.get(selectors.name).clear();
+        cy.get(selectors.name).type(value);
+    }
+
+    setAmount(value: string) {
+        cy.get(selectors.amount).clear();
+        cy.get(selectors.amount).type(value);
+    }
+
+    clearEnd() {
+        cy.get(selectors.end).clear();
+    }
+
     verifyPayment(name: string, schedule: string, amount: string) {
         cy.contains(selectors.row, name).should('contain.text', `${name}${schedule}${amount}`); // schedule such as "monthly from 2026-01-05"
     }

@@ -160,6 +160,36 @@ describe('Recurring payments', () => {
     });
 
     /**
+     * Test Description: Edits a recurring payment, cancels once, updates values and clears its last date.
+     */
+    it('Edits a recurring payment and clears its end date', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            seed('recurring', {
+                name: 'Gym',
+                kind: 'expense',
+                amount: 50_000,
+                accountId,
+                category: 'health',
+                every: 'monthly',
+                start: '2026-01-05',
+                end: '2026-06-30',
+            });
+        });
+
+        recurringPage.open();
+        recurringPage.edit('Gym');
+        recurringPage.cancel();
+        recurringPage.verifyPayment('Gym', 'monthly from 2026-01-05 until 2026-06-30', '₹500.00');
+
+        recurringPage.edit('Gym');
+        recurringPage.setName('Fitness');
+        recurringPage.setAmount('750');
+        recurringPage.clearEnd();
+        recurringPage.submit();
+        recurringPage.verifyPayment('Fitness', 'monthly from 2026-01-05', '₹750.00');
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the recurring payments cannot be loaded', TEST_TAG_REGRESSION, () => {
