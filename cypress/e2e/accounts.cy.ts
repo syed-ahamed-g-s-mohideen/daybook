@@ -18,10 +18,10 @@ describe('Accounts', () => {
         accountsPage.add({ name: 'Credit card', type: 'card', opening: '-300' });
         accountsPage.add({ name: 'Rainy day', type: 'savings', opening: '5,000' });
         accountsPage.verifyCount(4);
-        accountsPage.verifyAccount('Purse', 'cash', '₹0.00');
-        accountsPage.verifyAccount('Salary account', 'bank', '₹1,250.50');
-        accountsPage.verifyAccount('Credit card', 'card', '-₹300.00');
-        accountsPage.verifyAccount('Rainy day', 'savings', '₹5,000.00');
+        accountsPage.verifyAccount('Purse', 'Cash', '₹0.00');
+        accountsPage.verifyAccount('Salary account', 'Bank', '₹1,250.50');
+        accountsPage.verifyAccount('Credit card', 'Card', '-₹300.00');
+        accountsPage.verifyAccount('Rainy day', 'Savings', '₹5,000.00');
 
         // --- Step 2: Delete an account nothing uses ---
         accountsPage.delete('Purse');
@@ -89,13 +89,13 @@ describe('Accounts', () => {
         accountsPage.open();
         accountsPage.edit('Wallet');
         accountsPage.cancel();
-        accountsPage.verifyAccount('Wallet', 'bank', '₹100.00');
+        accountsPage.verifyAccount('Wallet', 'Bank', '₹100.00');
 
         accountsPage.edit('Wallet');
         accountsPage.setName('Cash box');
         accountsPage.setOpening('250.50');
         accountsPage.submit();
-        accountsPage.verifyAccount('Cash box', 'bank', '₹250.50');
+        accountsPage.verifyAccount('Cash box', 'Bank', '₹250.50');
     });
 
     /**

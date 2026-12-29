@@ -24,6 +24,7 @@ import {
     ROW_NAME,
     readAmount,
     Remove,
+    titleCase,
 } from '../ui';
 import { useData } from '../useData';
 import { payDue } from './pay';
@@ -139,7 +140,7 @@ function Overview() {
                                     <li key={category} className="py-1">
                                         <span className="flex items-center gap-2">
                                             <Icon aria-hidden className="size-4 shrink-0" />
-                                            <span className="mr-auto">{category}</span>
+                                            <span className="mr-auto">{titleCase(category)}</span>
                                             <Money value={amount} />
                                         </span>
                                         <span
@@ -294,7 +295,9 @@ function Transactions() {
                                     onChange={(event) => setKind(event.target.value as Transaction['kind'])}
                                 >
                                     {KINDS.map((value) => (
-                                        <option key={value}>{value}</option>
+                                        <option key={value} value={value}>
+                                            {titleCase(value)}
+                                        </option>
                                     ))}
                                 </select>
                             </Field>
@@ -378,11 +381,12 @@ function Transactions() {
                         <ul>
                             {shown?.map((item) => {
                                 const Icon = CATEGORY_ICONS[item.category];
+                                const label = item.note || titleCase(item.category);
                                 return (
                                     <li key={item.id} data-test="transaction" className={ROW}>
-                                        <Icon aria-label={item.category} className="size-4 shrink-0" />
+                                        <Icon aria-label={titleCase(item.category)} className="size-4 shrink-0" />
                                         <span className={ROW_NAME}>
-                                            {item.note || item.category}
+                                            {label}
                                             <span className="block text-xs">
                                                 <span className="whitespace-nowrap">{item.date}</span>
                                                 {accounts.data && ` - ${names.get(item.accountId)}`}
@@ -398,9 +402,9 @@ function Transactions() {
                                             {{ income: '+', expense: '-', transfer: '' }[item.kind]}
                                             <Money value={item.amount} />
                                         </span>
-                                        <EditButton label={item.note || item.category} onClick={() => edit(item)} />
+                                        <EditButton label={label} onClick={() => edit(item)} />
                                         <Remove
-                                            label={item.note || item.category}
+                                            label={label}
                                             onClick={() => run(() => api(`/transactions/${item.id}`, 'DELETE'))}
                                         />
                                     </li>
@@ -476,8 +480,8 @@ function RecurringPayments() {
                             </Field>
                             <Field label="Type">
                                 <select name="kind" defaultValue={editing?.kind}>
-                                    <option>expense</option>
-                                    <option>income</option>
+                                    <option value="expense">Expense</option>
+                                    <option value="income">Income</option>
                                 </select>
                             </Field>
                             <Field label="Amount">
@@ -502,7 +506,9 @@ function RecurringPayments() {
                             <Field label="Every">
                                 <select name="every" defaultValue={editing?.every ?? 'monthly'}>
                                     {EVERY.map((value) => (
-                                        <option key={value}>{value}</option>
+                                        <option key={value} value={value}>
+                                            {titleCase(value)}
+                                        </option>
                                     ))}
                                 </select>
                             </Field>
@@ -533,11 +539,11 @@ function RecurringPayments() {
                                 const Icon = CATEGORY_ICONS[item.category];
                                 return (
                                     <li key={item.id} data-test="payment" className={ROW}>
-                                        <Icon aria-label={item.category} className="size-4 shrink-0" />
+                                        <Icon aria-label={titleCase(item.category)} className="size-4 shrink-0" />
                                         <span className={ROW_NAME}>
                                             {item.name}
                                             <span className="block text-xs">
-                                                {item.every} from{' '}
+                                                {titleCase(item.every)} from{' '}
                                                 <span className="whitespace-nowrap">{item.start}</span>
                                                 {item.end && ' until '}
                                                 <span className="whitespace-nowrap">{item.end}</span>
@@ -617,7 +623,9 @@ function Accounts() {
                             <Field label="Type">
                                 <select name="type" defaultValue={editing?.type}>
                                     {ACCOUNT_TYPES.map((value) => (
-                                        <option key={value}>{value}</option>
+                                        <option key={value} value={value}>
+                                            {titleCase(value)}
+                                        </option>
                                     ))}
                                 </select>
                             </Field>
@@ -650,7 +658,7 @@ function Accounts() {
                                 const Icon = ACCOUNT_ICONS[account.type];
                                 return (
                                     <li key={account.id} data-test="account" className={ROW}>
-                                        <Icon aria-label={account.type} className="size-4 shrink-0" />
+                                        <Icon aria-label={titleCase(account.type)} className="size-4 shrink-0" />
                                         <span className={ROW_NAME}>{account.name}</span>
                                         <span data-test="balance" className="shrink-0 font-semibold">
                                             <Money value={account.balance} />

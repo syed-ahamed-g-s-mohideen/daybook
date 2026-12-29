@@ -33,7 +33,7 @@ describe('Settings', () => {
         settingsPage.verifyStatus('Currency saved');
 
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '$765.44');
+        accountsPage.verifyAccount('Bank', 'Bank', '$765.44');
         transactionsPage.open();
         transactionsPage.verifyRows([{ name: 'Feast', detail: `${TODAY} - Bank`, amount: '-$1,234.56' }]);
         overviewPage.open();
@@ -63,7 +63,7 @@ describe('Settings', () => {
             seedAccount('Bank', 123_456_789);
 
             accountsPage.open();
-            accountsPage.verifyAccount('Bank', 'bank', shown);
+            accountsPage.verifyAccount('Bank', 'Bank', shown);
         });
     });
 
@@ -78,8 +78,8 @@ describe('Settings', () => {
         settingsPage.verifyStatus('');
 
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '₹77,700.00');
-        accountsPage.verifyAccount('Cash', 'cash', '₹1,550.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '₹77,700.00');
+        accountsPage.verifyAccount('Cash', 'Cash', '₹1,550.00');
     });
 
     /**
@@ -94,7 +94,7 @@ describe('Settings', () => {
 
         accountsPage.open();
         accountsPage.verifyCount(2);
-        accountsPage.verifyAccount('Bank', 'bank', '₹77,700.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '₹77,700.00');
     });
 
     /**
@@ -109,7 +109,7 @@ describe('Settings', () => {
 
         accountsPage.open();
         accountsPage.verifyCount(1);
-        accountsPage.verifyAccount('Mine', 'bank', '₹0.00');
+        accountsPage.verifyAccount('Mine', 'Bank', '₹0.00');
     });
 
     /**
@@ -135,12 +135,12 @@ describe('Settings', () => {
     it('Shows a currency chosen in another window when returned to', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 200_000);
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '₹2,000.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '₹2,000.00');
         cy.request('PUT', '/api/settings', { currency: 'USD' });
 
         returnToWindow();
 
-        accountsPage.verifyAccount('Bank', 'bank', '$2,000.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '$2,000.00');
     });
 
     /**

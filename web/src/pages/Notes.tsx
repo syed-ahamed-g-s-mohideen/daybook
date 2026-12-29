@@ -3,10 +3,11 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Note } from '../../../shared/schemas';
 import { api } from '../api';
+import { readWorkspace } from '../profiles';
 import { Action, Card, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
 import { useData } from '../useData';
 
-const ORDER_KEY = 'daybook:note-order';
+const orderKey = () => `daybook:note-order:${readWorkspace()}`;
 
 const STICKY_STYLES = [
     'border-amber-300 bg-amber-100 text-stone-900 dark:border-amber-700/80 dark:bg-amber-950/75 dark:text-amber-50',
@@ -30,7 +31,7 @@ function stickyStyle(id: string) {
 }
 
 function readOrder(): string[] {
-    const saved = localStorage.getItem(ORDER_KEY);
+    const saved = localStorage.getItem(orderKey());
     return saved ? (JSON.parse(saved) as string[]) : [];
 }
 
@@ -95,7 +96,7 @@ export function Notes() {
             toId,
         );
         setOrder(next);
-        localStorage.setItem(ORDER_KEY, JSON.stringify(next));
+        localStorage.setItem(orderKey(), JSON.stringify(next));
     };
 
     return (
@@ -106,6 +107,7 @@ export function Notes() {
                         <Form
                             key={editing?.id ?? 'new'}
                             test="note-form"
+                            columns={1}
                             action={editing ? 'Save changes' : 'Add note'}
                             onSave={async ({ title, body }) => {
                                 const saved = await run(() => {

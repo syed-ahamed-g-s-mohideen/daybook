@@ -13,6 +13,11 @@ import transactions from '@pw/pages/transactionsPage/selectors';
 // Each page, with something that shows only once its sample data has arrived.
 export const ROUTES = [
     { name: 'Today', path: './#/', ready: (page: Page) => today(page).dueTask('Renew the bike insurance') },
+    {
+        name: 'Dashboard',
+        path: './#/dashboard',
+        ready: (page: Page) => page.locator('[data-test="dashboard-account"]', { hasText: 'Bank' }),
+    },
     { name: 'Schedule', path: './#/schedule', ready: (page: Page) => schedule(page).entry('Dentist') },
     { name: 'To-do', path: './#/tasks', ready: (page: Page) => tasks(page).row('Call the plumber') },
     { name: 'Checklists', path: './#/checklists', ready: (page: Page) => checklists(page).item('Packing', 'Passport') },

@@ -114,15 +114,17 @@ export function Checklists() {
                                         </li>
                                     ))}
                                 </ul>
-                                <Form
-                                    test="item-form"
-                                    action="Add item"
-                                    onSave={({ text }) => save(() => api(items(list), 'POST', { text }))}
-                                >
-                                    <Field label="New item">
-                                        <input name="text" required />
-                                    </Field>
-                                </Form>
+                                <div className="mt-3">
+                                    <Form
+                                        test="item-form"
+                                        action="Add item"
+                                        onSave={({ text }) => save(() => api(items(list), 'POST', { text }))}
+                                    >
+                                        <Field label="New item">
+                                            <input name="text" required />
+                                        </Field>
+                                    </Form>
+                                </div>
                                 <div className="mt-3 flex gap-2">
                                     <button
                                         type="button"

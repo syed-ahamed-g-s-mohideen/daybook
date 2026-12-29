@@ -151,7 +151,7 @@ describe('Today', () => {
         transactionsPage.open();
         transactionsPage.verifyRows([{ name: 'Rent', detail: `${TODAY} - Bank`, amount: '-₹1,000.00' }]);
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '₹4,000.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '₹4,000.00');
     });
 
     /**

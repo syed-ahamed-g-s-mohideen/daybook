@@ -28,13 +28,16 @@ export function memoryStore(): Store {
  * @param firstVisit - What a workspace starts with if nothing was ever saved. An emptied one was saved.
  * @returns A store over that text.
  */
-export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem'>, firstVisit?: () => Data): Store {
+export function browserStore(
+    storage: Pick<Storage, 'getItem' | 'setItem'>,
+    firstVisit?: (workspace: string) => Data,
+): Store {
     const key = (workspace: string) => `daybook:${workspace}`;
     const write = (workspace: string, data: Data) => storage.setItem(key(workspace), JSON.stringify(data));
 
     return {
         read: (workspace) => {
-            if (firstVisit && storage.getItem(key(workspace)) === null) write(workspace, firstVisit());
+            if (firstVisit && storage.getItem(key(workspace)) === null) write(workspace, firstVisit(workspace));
 
             return parseData(storage.getItem(key(workspace)));
         },

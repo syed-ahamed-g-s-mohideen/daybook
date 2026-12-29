@@ -13,6 +13,10 @@ const selectors = {
     delete: (name: string) => `[aria-label="Delete ${name}"]`, // Delete button, by what it says it removes
     edit: (name: string) => `[aria-label="Edit ${name}"]`, // Edit button, by what it says it removes
     cancel: '[data-test=cancel]', // Cancels editing
+    pagination: '[data-test=pagination]', // Page controls for long schedules
+    prevPage: '[data-test=prev-page]', // Previous page button
+    nextPage: '[data-test=next-page]', // Next page button
+    pageInfo: '[data-test=page-info]', // Current page readout
 };
 
 export default selectors;

@@ -24,22 +24,31 @@ What a person does on each page, and the test that checks it. Test files are in 
 | A page that cannot load says why                             | `today.cy.ts`: Says why the day cannot be loaded                      |
 | Today and saved payments use the local time zone date        | `ui/timezone.spec.ts`: uses the local date for today and payments     |
 
+## Dashboard
+
+| Case                                                            | Test                                                                              |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Empty state before accounts or spending exist                   | `dashboard.cy.ts`: Shows empty states before any accounts or transactions exist   |
+| Net worth, cash flow, accounts and spending with account filter | `dashboard.cy.ts`: Shows multi-account overview and filters by individual account |
+| Failed account or transaction loads report why                  | `dashboard.cy.ts`: Reports account load errors on the dashboard                   |
+
 ## Schedule
 
-| Case                                                                        | Test                                                                 |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Add a repeating event and an all-day event; delete removes the whole series | `schedule.cy.ts`: Adds events and deletes a repeating one            |
-| Edit an event, cancel an edit, and clear its end date                       | `schedule.cy.ts`: Edits an event and clears its end date             |
-| The delete button says when every repeat goes                               | `ui/schedule.spec.ts`: the delete button says when every repeat goes |
-| 30 days from the chosen date; an emptied date means today                   | `schedule.cy.ts`: Shows 30 days from the chosen date                 |
-| A repeat stops on its last date                                             | `schedule.cy.ts`: Lists a daily event up to its last date            |
-| The 31st falls on the last day of a shorter month                           | `schedule.cy.ts`: Lists the 31st on the last day of February         |
-| 29 February falls on the 28th in other years                                | `schedule.cy.ts`: Lists 29 February in a common year                 |
-| An event ending before it starts is refused                                 | `schedule.cy.ts`: Refuses an event that ends before it starts        |
-| A title of spaces is refused                                                | `refused_input.cy.ts`: Refuses an event named with spaces            |
-| A date that does not exist is refused                                       | `api/validation.spec.ts`: refuses 30 February                        |
-| A time that does not exist is refused                                       | `api/validation.spec.ts`: refuses 24:00                              |
-| A page that cannot load says why                                            | `schedule.cy.ts`: Says why the schedule cannot be loaded             |
+| Case                                                                        | Test                                                                               |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Add a repeating event and an all-day event; delete removes the whole series | `schedule.cy.ts`: Adds events and deletes a repeating one                          |
+| Edit an event, cancel an edit, and clear its end date                       | `schedule.cy.ts`: Edits an event and clears its end date                           |
+| The delete button says when every repeat goes                               | `ui/schedule.spec.ts`: the delete button says when every repeat goes               |
+| 30 days from the chosen date; an emptied date means today                   | `schedule.cy.ts`: Shows 30 days from the chosen date                               |
+| Busy 30-day schedules scroll and paginate 10 per page                       | `schedule.cy.ts`: Paginates a busy 30-day schedule and resets on start date change |
+| A repeat stops on its last date                                             | `schedule.cy.ts`: Lists a daily event up to its last date                          |
+| The 31st falls on the last day of a shorter month                           | `schedule.cy.ts`: Lists the 31st on the last day of February                       |
+| 29 February falls on the 28th in other years                                | `schedule.cy.ts`: Lists 29 February in a common year                               |
+| An event ending before it starts is refused                                 | `schedule.cy.ts`: Refuses an event that ends before it starts                      |
+| A title of spaces is refused                                                | `refused_input.cy.ts`: Refuses an event named with spaces                          |
+| A date that does not exist is refused                                       | `api/validation.spec.ts`: refuses 30 February                                      |
+| A time that does not exist is refused                                       | `api/validation.spec.ts`: refuses 24:00                                            |
+| A page that cannot load says why                                            | `schedule.cy.ts`: Says why the schedule cannot be loaded                           |
 
 ## To-do
 
@@ -188,14 +197,16 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Two windows
 
-| Case                                                               | Test                                                                   |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| A window returned to shows changes made elsewhere                  | `tasks.cy.ts`: Catches up with another window when returned to         |
-| Ticking in an old window does not undo items added in another      | `checklists.cy.ts`: Keeps items added in another window                |
-| An item added while another window is saving is kept               | `ui/checklists.spec.ts`: keeps a change made elsewhere during a save   |
-| Saving a note keeps what another window changed in the other field | `notes.cy.ts`: Keeps what another window changed in a field left alone |
-| Each browser workspace has its own data                            | `api/workspaces.spec.ts`: workspaces do not share data                 |
-| Changes arriving together are all kept                             | `api.test.ts`: keeps every change when two items are changed at once   |
+| Case                                                               | Test                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| A window returned to shows changes made elsewhere                  | `tasks.cy.ts`: Catches up with another window when returned to                  |
+| Ticking in an old window does not undo items added in another      | `checklists.cy.ts`: Keeps items added in another window                         |
+| An item added while another window is saving is kept               | `ui/checklists.spec.ts`: keeps a change made elsewhere during a save            |
+| Saving a note keeps what another window changed in the other field | `notes.cy.ts`: Keeps what another window changed in a field left alone          |
+| Each browser workspace has its own data                            | `api/workspaces.spec.ts`: workspaces do not share data                          |
+| Separate account profiles keep independent data in the UI          | `profiles.cy.ts`: Switches between isolated account profiles                    |
+| Demo transport isolates separate browser profiles                  | `browser.test.ts`: keeps separate workspaces isolated and starts new ones empty |
+| Changes arriving together are all kept                             | `api.test.ts`: keeps every change when two items are changed at once            |
 
 ## Loading, offline and server errors
 

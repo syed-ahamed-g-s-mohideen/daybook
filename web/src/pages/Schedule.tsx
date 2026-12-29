@@ -4,10 +4,11 @@ import { addDays, localDate } from '../../../shared/dates';
 import { REPEATS } from '../../../shared/recurrence';
 import type { Event } from '../../../shared/schemas';
 import { api } from '../api';
-import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
+import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove, titleCase } from '../ui';
 import { useData } from '../useData';
 
 const DAYS = 30;
+const PAGE_SIZE = 10;
 
 /**
  * @returns The coming 30 days and a form to add to or edit them.
@@ -15,9 +16,13 @@ const DAYS = 30;
 export function Schedule() {
     const today = localDate(new Date());
     const [from, setFrom] = useState(today);
+    const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Event>();
     const titleInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<(Event & { on: string })[]>(`/agenda?from=${from}&to=${addDays(from, DAYS)}`);
+    const pages = data ? Math.max(1, Math.ceil(data.length / PAGE_SIZE)) : 1;
+    const safePage = Math.min(page, pages - 1);
+    const visible = data?.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
     /**
      * Opens an event in the editor and focuses its title field.
@@ -72,7 +77,9 @@ export function Schedule() {
                             <Field label="Repeats">
                                 <select name="repeat" defaultValue={editing?.repeat}>
                                     {REPEATS.map((repeat) => (
-                                        <option key={repeat}>{repeat}</option>
+                                        <option key={repeat} value={repeat}>
+                                            {titleCase(repeat)}
+                                        </option>
                                     ))}
                                 </select>
                             </Field>
@@ -94,41 +101,76 @@ export function Schedule() {
                 </div>
                 <div className="min-w-0">
                     <Card title={`The ${DAYS} days from`} test="agenda">
-                        <Field label="Start of the list">
-                            <input
-                                type="date"
-                                value={from}
-                                data-test="from"
-                                onChange={(event) => setFrom(event.target.value || today)}
-                            />
-                        </Field>
+                        <div className="mb-3">
+                            <Field label="Start of the list">
+                                <input
+                                    type="date"
+                                    value={from}
+                                    data-test="from"
+                                    onChange={(event) => {
+                                        setFrom(event.target.value || today);
+                                        setPage(0);
+                                    }}
+                                />
+                            </Field>
+                        </div>
                         {data && !data.length && <Empty>Nothing is planned.</Empty>}
-                        <ul>
-                            {data?.map((event) => (
-                                <li
-                                    key={`${event.id} ${event.on}`}
-                                    data-test="entry"
-                                    className="flex items-center gap-2 py-1"
+                        <div className="max-h-[28rem] overflow-y-auto pr-1">
+                            <ul>
+                                {visible?.map((event) => (
+                                    <li
+                                        key={`${event.id} ${event.on}`}
+                                        data-test="entry"
+                                        className="flex items-center gap-2 py-1"
+                                    >
+                                        <span className="font-mono text-sm whitespace-nowrap">{event.on}</span>
+                                        <span className="font-mono text-sm whitespace-nowrap">
+                                            {event.time ?? 'All day'}
+                                        </span>
+                                        <span className="mr-auto">{event.title}</span>
+                                        <span className="shrink-0 text-xs">
+                                            {event.repeat === 'none' ? '' : titleCase(event.repeat)}
+                                        </span>
+                                        <EditButton
+                                            label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
+                                            onClick={() => edit(event)}
+                                        />
+                                        <Remove
+                                            label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
+                                            onClick={() => run(() => api(`/events/${event.id}`, 'DELETE'))}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        {pages > 1 && (
+                            <div
+                                data-test="pagination"
+                                className="mt-3 flex items-center justify-between gap-2 border-t border-amber-200/80 pt-3 text-sm dark:border-stone-800"
+                            >
+                                <button
+                                    type="button"
+                                    className={QUIET}
+                                    data-test="prev-page"
+                                    disabled={safePage === 0}
+                                    onClick={() => setPage(safePage - 1)}
                                 >
-                                    <span className="font-mono text-sm whitespace-nowrap">{event.on}</span>
-                                    <span className="font-mono text-sm whitespace-nowrap">
-                                        {event.time ?? 'All day'}
-                                    </span>
-                                    <span className="mr-auto">{event.title}</span>
-                                    <span className="shrink-0 text-xs">
-                                        {event.repeat === 'none' ? '' : event.repeat}
-                                    </span>
-                                    <EditButton
-                                        label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
-                                        onClick={() => edit(event)}
-                                    />
-                                    <Remove
-                                        label={`${event.title} on ${event.on}${event.repeat === 'none' ? '' : ' and every repeat'}`}
-                                        onClick={() => run(() => api(`/events/${event.id}`, 'DELETE'))}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
+                                    Previous
+                                </button>
+                                <span data-test="page-info">
+                                    Page {safePage + 1} of {pages}
+                                </span>
+                                <button
+                                    type="button"
+                                    className={QUIET}
+                                    data-test="next-page"
+                                    disabled={safePage + 1 >= pages}
+                                    onClick={() => setPage(safePage + 1)}
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        )}
                     </Card>
                 </div>
             </div>

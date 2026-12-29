@@ -31,25 +31,25 @@ describe('Money', () => {
         const withdrawal = `Cash withdrawal ${today} - Bank to Wallet ₹1,000.00`;
 
         await accounts.open();
-        await accounts.addAccount('Bank', 'bank', '10000');
-        await accounts.addAccount('Wallet', 'cash', '500');
+        await accounts.addAccount('Bank', 'Bank', '10000');
+        await accounts.addAccount('Wallet', 'Cash', '500');
         await accounts.verifyAccounts(['Bank ₹10,000.00', 'Wallet ₹500.00']);
 
         await transactions.open();
         await transactions.add({
-            kind: 'income',
+            kind: 'Income',
             amount: '2000',
             account: 'Bank',
-            category: 'salary',
+            category: 'Salary',
             note: 'Salary',
         });
-        await transactions.add({ kind: 'expense', amount: '250', account: 'Wallet', category: 'food', note: 'Lunch' });
+        await transactions.add({ kind: 'Expense', amount: '250', account: 'Wallet', category: 'Food', note: 'Lunch' });
         await transactions.add({
-            kind: 'transfer',
+            kind: 'Transfer',
             amount: '1000',
             account: 'Bank',
             toAccount: 'Wallet',
-            category: 'other',
+            category: 'Other',
             note: 'Cash withdrawal',
         });
         await transactions.verifyTransactions([salary, lunch, withdrawal]);
@@ -64,7 +64,7 @@ describe('Money', () => {
             leftOver: '₹1,750.00',
             toPay: '₹0.00',
         });
-        await overview.verifyCategories(['food ₹250.00']);
+        await overview.verifyCategories(['Food ₹250.00']);
 
         await accounts.open();
         await accounts.deleteAccount('Wallet');
@@ -88,10 +88,10 @@ describe('Money', () => {
         const overview = new OverviewPage(browser());
 
         await accounts.open();
-        await accounts.addAccount('Bank', 'bank', '10000');
+        await accounts.addAccount('Bank', 'Bank', '10000');
         await recurring.open();
-        await recurring.addMonthly('Rent', '1200', 'Bank', 'rent');
-        await recurring.verifyPayments([`Rent monthly from ${today} ₹1,200.00 Stop`]);
+        await recurring.addMonthly('Rent', '1200', 'Bank', 'Rent');
+        await recurring.verifyPayments([`Rent Monthly from ${today} ₹1,200.00 Stop`]);
 
         await overview.open();
         await overview.verifyTotals({ received: '₹0.00', spent: '₹0.00', leftOver: '₹0.00', toPay: '₹1,200.00' });
@@ -109,7 +109,7 @@ describe('Money', () => {
 
         await recurring.open();
         await recurring.stop('Rent');
-        await recurring.verifyPayments([`Rent monthly from ${today} until ${today} ₹1,200.00`]);
+        await recurring.verifyPayments([`Rent Monthly from ${today} until ${today} ₹1,200.00`]);
         await recurring.delete('Rent');
         await recurring.verifyNoPayments();
 

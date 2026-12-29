@@ -18,15 +18,15 @@ describe('Transactions', () => {
         transactionsPage.verifyNoTransactions();
         transactionsPage.verifyToAccount(false);
         transactionsPage.add({ account: 'Wallet', amount: '250.50' });
-        transactionsPage.verifyRows([{ name: 'food', detail: `${TODAY} - Wallet`, amount: '-₹250.50' }]);
+        transactionsPage.verifyRows([{ name: 'Food', detail: `${TODAY} - Wallet`, amount: '-₹250.50' }]);
         accountsPage.open();
-        accountsPage.verifyAccount('Wallet', 'bank', '₹749.50');
+        accountsPage.verifyAccount('Wallet', 'Bank', '₹749.50');
 
         transactionsPage.open();
-        transactionsPage.delete('food');
+        transactionsPage.delete('Food');
         transactionsPage.verifyNoTransactions();
         accountsPage.open();
-        accountsPage.verifyAccount('Wallet', 'bank', '₹1,000.00');
+        accountsPage.verifyAccount('Wallet', 'Bank', '₹1,000.00');
     });
 
     /**
@@ -66,7 +66,7 @@ describe('Transactions', () => {
         transactionsPage.verifyNoMissingName();
         release();
 
-        transactionsPage.verifyRows([{ name: 'other', detail: `${TODAY} - Bank to Cash`, amount: '₹10.00' }]);
+        transactionsPage.verifyRows([{ name: 'Other', detail: `${TODAY} - Bank to Cash`, amount: '₹10.00' }]);
     });
 
     /**

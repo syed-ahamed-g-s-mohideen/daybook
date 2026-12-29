@@ -40,7 +40,7 @@ test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) =
     // --- Step 3: Add the rent, pay it and check the totals ---
     await money.openTab('Recurring');
     await recurring.add({ name: 'Rent', amount: '15000', account: 'Bank' });
-    await recurring.verifySchedule('Rent', `monthly from ${TODAY}`);
+    await recurring.verifySchedule('Rent', `Monthly from ${TODAY}`);
 
     await money.openTab('Overview');
     await money.pay('Rent');
@@ -185,7 +185,7 @@ test('the overview adds up the month', { tag: '@smoke' }, async ({ page, api }) 
         leftOver: '₹57,250.00',
         stillToPay: '₹16,199.00',
     });
-    await expect(money.selectors.categories).toHaveText(['groceries₹2,300.00', 'food₹450.00']);
+    await expect(money.selectors.categories).toHaveText(['Groceries₹2,300.00', 'Food₹450.00']);
     await expect(money.selectors.yearRow('2026-06')).toContainText('₹57,250.00');
     await expect(money.selectors.recurringCost).toContainText('₹15,099.92 a month on average, ₹1,81,199.00 a year');
 
@@ -262,7 +262,7 @@ test('a recurring payment can be stopped and deleted', { tag: '@smoke' }, async 
     await recurring.open();
 
     await recurring.add({ name: 'Cloud storage', amount: '130', account: 'Bank', every: 'weekly' });
-    await recurring.verifySchedule('Cloud storage', `weekly from ${TODAY}`);
+    await recurring.verifySchedule('Cloud storage', `Weekly from ${TODAY}`);
 
     await recurring.stop('Cloud storage');
     await recurring.verifySchedule('Cloud storage', `until ${TODAY}`);
@@ -289,7 +289,7 @@ test('a recurring income can run between two dates', { tag: '@regression' }, asy
         end: '2026-09-01',
     });
 
-    await recurring.verifySchedule('Tuition', 'monthly from 2026-07-01 until 2026-09-01');
+    await recurring.verifySchedule('Tuition', 'Monthly from 2026-07-01 until 2026-09-01');
     await expect(recurring.selectors.stopButton('Tuition')).toBeHidden();
     expect(await api.list('recurring')).toMatchObject([
         { kind: 'income', category: 'education', amount: 400_000, start: '2026-07-01', end: '2026-09-01' },
