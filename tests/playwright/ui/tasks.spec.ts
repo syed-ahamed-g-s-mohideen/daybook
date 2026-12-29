@@ -11,8 +11,8 @@ test('a task can be added', { tag: '@smoke' }, async ({ page }) => {
     await expect(tasks.selectors.titleInput).toHaveValue('');
     await tasks.addTask({ title: 'Pack' });
 
-    await expect(tasks.selectors.row('Book the tickets')).toContainText('2026-06-20high');
-    await expect(tasks.selectors.row('Pack')).toContainText('normal');
+    await expect(tasks.selectors.row('Book the tickets')).toContainText('2026-06-20High');
+    await expect(tasks.selectors.row('Pack')).toContainText('Normal');
 });
 
 // Test Description: ticking marks a task done, the filters follow and it survives a reload.

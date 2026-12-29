@@ -8,12 +8,12 @@ describe('To-do', () => {
     // reopened or deleted without touching the other task.
     it('ticks, filters, reopens and deletes tasks', async () => {
         const tasks = new TasksPage(browser());
-        const bill = 'Pay the electricity bill high';
-        const plants = 'Water the plants low';
+        const bill = 'Pay the electricity bill High';
+        const plants = 'Water the plants Low';
 
         await tasks.open();
-        await tasks.addTask('Pay the electricity bill', 'high');
-        await tasks.addTask('Water the plants', 'low');
+        await tasks.addTask('Pay the electricity bill', 'High');
+        await tasks.addTask('Water the plants', 'Low');
         await tasks.verifyTasks([bill, plants]);
 
         await tasks.tick('Pay the electricity bill');

@@ -19,8 +19,8 @@ describe('To-do', () => {
         tasksPage.add({ title: FIRST_TASK, due: '2026-01-20', priority: 'high' });
         tasksPage.add({ title: SECOND_TASK });
         tasksPage.verifyTasks([FIRST_TASK, SECOND_TASK]);
-        tasksPage.verifyDetails(FIRST_TASK, '2026-01-20high');
-        tasksPage.verifyDetails(SECOND_TASK, 'normal');
+        tasksPage.verifyDetails(FIRST_TASK, '2026-01-20High');
+        tasksPage.verifyDetails(SECOND_TASK, 'Normal');
 
         // --- Step 2: Complete the first task; it stays done after a reload ---
         tasksPage.toggle(FIRST_TASK);
@@ -154,14 +154,14 @@ describe('To-do', () => {
         tasksPage.open();
         tasksPage.edit(FIRST_TASK);
         tasksPage.cancel();
-        tasksPage.verifyDetails(FIRST_TASK, `${TODAY}normal`);
+        tasksPage.verifyDetails(FIRST_TASK, `${TODAY}Normal`);
 
         tasksPage.edit(FIRST_TASK);
         tasksPage.typeTitle(SECOND_TASK);
         tasksPage.choosePriority('high');
         tasksPage.clearDue();
         tasksPage.submit();
-        tasksPage.verifyDetails(SECOND_TASK, 'high');
+        tasksPage.verifyDetails(SECOND_TASK, 'High');
     });
 
     /**

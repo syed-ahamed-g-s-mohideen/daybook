@@ -1,21 +1,33 @@
 import { localDate } from '../shared/dates';
+import { emptyData } from '../shared/schemas';
 import { createApp } from './app';
 import { sampleData } from './sample';
 import { browserStore } from './store';
-
-// The name the data is kept under. Earlier visits used the same name in localStorage.
-const KEY = 'daybook:default';
 
 // The saved text while a request is answered. The store must answer at once and the database cannot, so the
 // database is read before the request and written after it.
 let saved: string | null = null;
 
-// A first visit to the demo has something to look at.
-const app = createApp(
-    browserStore({ getItem: () => saved, setItem: (_key, value) => void (saved = value) }, () =>
-        sampleData(localDate(new Date())),
-    ),
+/**
+ * Reads the active workspace id from the browser cookie.
+ * @returns Workspace id, or "default" when no workspace cookie is set.
+ */
+function activeWorkspace() {
+    const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
+    return match ? decodeURIComponent(match[1]) : 'default';
+}
+
+// A first visit to the default demo workspace has something to look at; newly created profiles start empty.
+const inner = browserStore({ getItem: () => saved, setItem: (_key, value) => void (saved = value) }, (workspace) =>
+    workspace === 'default' ? sampleData(localDate(new Date())) : emptyData(),
 );
+
+// Browsers forbid setting the Cookie header on Fetch Request objects, so the demo store reads activeWorkspace()
+// directly instead of forwarding cookies through app.request headers.
+const app = createApp({
+    read: () => inner.read(activeWorkspace()),
+    write: (_workspace, data) => inner.write(activeWorkspace(), data),
+});
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -53,15 +65,16 @@ async function inDatabase<T>(mode: IDBTransactionMode, ask: (data: IDBObjectStor
  * @returns The API's answer, with any change it made already saved.
  */
 async function answer(path: string, init?: RequestInit) {
-    const stored = await inDatabase<string | undefined>('readonly', (data) => data.get(KEY));
+    const key = `daybook:${activeWorkspace()}`;
+    const stored = await inDatabase<string | undefined>('readonly', (data) => data.get(key));
 
     // What an earlier visit left in localStorage moves over, and no copy stays behind.
-    saved = stored ?? localStorage.getItem(KEY);
+    saved = stored ?? localStorage.getItem(key);
     const response = await app.request(path, init);
 
     if (saved !== null && saved !== stored) {
-        await inDatabase('readwrite', (data) => data.put(saved, KEY));
-        localStorage.removeItem(KEY);
+        await inDatabase('readwrite', (data) => data.put(saved, key));
+        localStorage.removeItem(key);
     }
     return response;
 }

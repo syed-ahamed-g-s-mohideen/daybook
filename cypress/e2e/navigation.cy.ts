@@ -3,6 +3,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Navigation', () => {
     const PAGES = [
+        { link: 'dashboard', title: 'Dashboard' },
         { link: 'schedule', title: 'Schedule' },
         { link: 'to-do', title: 'To-do' },
         { link: 'checklists', title: 'Checklists' },

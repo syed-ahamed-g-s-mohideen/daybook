@@ -25,9 +25,9 @@ describe('Recurring payments', () => {
             end: '2028-01-15',
         });
 
-        recurringPage.verifyPayment('Rent', 'monthly from 2026-01-05', '₹15,000.00');
+        recurringPage.verifyPayment('Rent', 'Monthly from 2026-01-05', '₹15,000.00');
         recurringPage.verifyStoppable('Rent', true);
-        recurringPage.verifyPayment('Bonus', `yearly from ${TODAY} until 2028-01-15`, '₹500.25');
+        recurringPage.verifyPayment('Bonus', `Yearly from ${TODAY} until 2028-01-15`, '₹500.25');
         recurringPage.verifyStoppable('Bonus', true);
     });
 
@@ -45,7 +45,7 @@ describe('Recurring payments', () => {
 
         recurringPage.open();
         recurringPage.stop('Gym');
-        recurringPage.verifyPayment('Gym', `monthly from 2025-12-20 until ${TODAY}`, '₹500.00');
+        recurringPage.verifyPayment('Gym', `Monthly from 2025-12-20 until ${TODAY}`, '₹500.00');
         recurringPage.verifyStoppable('Gym', false);
         recurringPage.delete('Music');
         recurringPage.verifyNoPayment('Music');
@@ -72,7 +72,7 @@ describe('Recurring payments', () => {
         recurringPage.verifyStoppable('Old loan', false);
         recurringPage.stop('Gym');
 
-        recurringPage.verifyPayment('Gym', `monthly from 2025-12-20 until ${TODAY}`, '₹500.00');
+        recurringPage.verifyPayment('Gym', `Monthly from 2025-12-20 until ${TODAY}`, '₹500.00');
         recurringPage.verifyStoppable('Gym', false);
     });
 
@@ -179,14 +179,14 @@ describe('Recurring payments', () => {
         recurringPage.open();
         recurringPage.edit('Gym');
         recurringPage.cancel();
-        recurringPage.verifyPayment('Gym', 'monthly from 2026-01-05 until 2026-06-30', '₹500.00');
+        recurringPage.verifyPayment('Gym', 'Monthly from 2026-01-05 until 2026-06-30', '₹500.00');
 
         recurringPage.edit('Gym');
         recurringPage.setName('Fitness');
         recurringPage.setAmount('750');
         recurringPage.clearEnd();
         recurringPage.submit();
-        recurringPage.verifyPayment('Fitness', 'monthly from 2026-01-05', '₹750.00');
+        recurringPage.verifyPayment('Fitness', 'Monthly from 2026-01-05', '₹750.00');
     });
 
     /**

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PRIORITIES, type Todo } from '../../../shared/schemas';
 import { api } from '../api';
-import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
+import { Card, EditButton, Empty, Field, Form, Page, QUIET, Remove, titleCase } from '../ui';
 import { useData } from '../useData';
 
 const FILTERS = {
@@ -68,7 +68,9 @@ export function Tasks() {
                             <Field label="Priority">
                                 <select name="priority" defaultValue={editing?.priority ?? 'normal'}>
                                     {PRIORITIES.map((priority) => (
-                                        <option key={priority}>{priority}</option>
+                                        <option key={priority} value={priority}>
+                                            {titleCase(priority)}
+                                        </option>
                                     ))}
                                 </select>
                             </Field>
@@ -115,7 +117,7 @@ export function Tasks() {
                                         <span className={todo.done ? 'line-through' : ''}>{todo.title}</span>
                                     </label>
                                     <span className="text-xs whitespace-nowrap">{todo.due}</span>
-                                    <span className="shrink-0 text-xs">{todo.priority}</span>
+                                    <span className="shrink-0 text-xs">{titleCase(todo.priority)}</span>
                                     <EditButton label={todo.title} onClick={() => edit(todo)} />
                                     <Remove
                                         label={todo.title}

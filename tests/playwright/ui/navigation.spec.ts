@@ -10,7 +10,7 @@ test('the menu reaches every page', { tag: '@smoke' }, async ({ page }) => {
     const today = new TodayPage(page);
     await today.open();
 
-    for (const name of ['Schedule', 'To-do', 'Checklists', 'Notes', 'Money', 'Settings', 'Today']) {
+    for (const name of ['Dashboard', 'Schedule', 'To-do', 'Checklists', 'Notes', 'Money', 'Settings', 'Today']) {
         await today.goTo(name);
         await expect(today.selectors.heading).toHaveText(name);
         await today.verifyCurrentLink(name);

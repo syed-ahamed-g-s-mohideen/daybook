@@ -172,11 +172,13 @@ export function Form({
     onSave,
     action,
     test,
+    columns = 2,
     children,
 }: {
     onSave: (values: Record<string, string>) => Promise<boolean>;
     action: string;
     test: string;
+    columns?: 1 | 2;
     children: ReactNode;
 }) {
     const [busy, start] = useOneAtATime();
@@ -201,7 +203,7 @@ export function Form({
     };
 
     return (
-        <form data-test={test} onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form data-test={test} onSubmit={submit} className={columns === 1 ? 'grid gap-3' : 'grid gap-3 sm:grid-cols-2'}>
             {children}
             <button
                 type="submit"
@@ -252,6 +254,15 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Capitalizes the first letter of a short label such as a category or frequency.
+ * @param value - Lowercase key.
+ * @returns Title-cased label.
+ */
+export function titleCase(value: string) {
+    return value[0].toUpperCase() + value.slice(1);
+}
+
+/**
  * @returns The options of a category list.
  */
 export function CategoryOptions() {
@@ -259,7 +270,7 @@ export function CategoryOptions() {
         <>
             {CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                    {category}
+                    {titleCase(category)}
                 </option>
             ))}
         </>

@@ -4,7 +4,7 @@ import { click, clickWithText, fill, textsOf, verifyShows, visible, withText } f
 import selectors from './selectors';
 
 type NewTransaction = {
-    kind: 'expense' | 'income' | 'transfer';
+    kind: 'Expense' | 'Income' | 'Transfer';
     amount: string;
     account: string;
     toAccount?: string;

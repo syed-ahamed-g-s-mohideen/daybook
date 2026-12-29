@@ -16,10 +16,10 @@ describe('Schedule', () => {
         schedulePage.add({ title: 'Swimming', time: '07:00', repeat: 'weekly', until: '2026-01-29' });
         schedulePage.add({ title: 'Holiday', date: '2026-01-20' });
         schedulePage.verifyEntries([
-            '2026-01-1507:00Swimmingweekly',
+            '2026-01-1507:00SwimmingWeekly',
             '2026-01-20All dayHoliday',
-            '2026-01-2207:00Swimmingweekly',
-            '2026-01-2907:00Swimmingweekly',
+            '2026-01-2207:00SwimmingWeekly',
+            '2026-01-2907:00SwimmingWeekly',
         ]);
 
         // --- Step 2: The delete buttons say which one removes a whole series ---
@@ -56,25 +56,25 @@ describe('Schedule', () => {
             description: 'a daily event up to its last date',
             event: { start: '2026-01-01', repeat: 'daily', end: '2026-01-17' },
             from: TODAY,
-            rows: ['2026-01-15', '2026-01-16', '2026-01-17'].map((date) => `${date}All dayPlandaily`),
+            rows: ['2026-01-15', '2026-01-16', '2026-01-17'].map((date) => `${date}All dayPlanDaily`),
         },
         {
             description: 'the 31st on the last day of February',
             event: { start: '2026-01-31', repeat: 'monthly' },
             from: '2026-02-01',
-            rows: ['2026-02-28All dayPlanmonthly'],
+            rows: ['2026-02-28All dayPlanMonthly'],
         },
         {
             description: 'the 31st again in March',
             event: { start: '2026-01-31', repeat: 'monthly' },
             from: '2026-03-02',
-            rows: ['2026-03-31All dayPlanmonthly'],
+            rows: ['2026-03-31All dayPlanMonthly'],
         },
         {
             description: '29 February in a common year',
             event: { start: '2024-02-29', repeat: 'yearly' },
             from: '2026-02-15',
-            rows: ['2026-02-28All dayPlanyearly'],
+            rows: ['2026-02-28All dayPlanYearly'],
         },
     ];
 
@@ -114,9 +114,9 @@ describe('Schedule', () => {
         schedulePage.edit('Sync on 2026-01-15 and every repeat');
         schedulePage.cancel();
         schedulePage.verifyEntries([
-            '2026-01-1510:00Syncweekly',
-            '2026-01-2210:00Syncweekly',
-            '2026-01-2910:00Syncweekly',
+            '2026-01-1510:00SyncWeekly',
+            '2026-01-2210:00SyncWeekly',
+            '2026-01-2910:00SyncWeekly',
         ]);
 
         schedulePage.edit('Sync on 2026-01-15 and every repeat');
@@ -125,12 +125,32 @@ describe('Schedule', () => {
         schedulePage.clearUntil();
         schedulePage.submit();
         schedulePage.verifyEntries([
-            '2026-01-15All dayStandupweekly',
-            '2026-01-22All dayStandupweekly',
-            '2026-01-29All dayStandupweekly',
-            '2026-02-05All dayStandupweekly',
-            '2026-02-12All dayStandupweekly',
+            '2026-01-15All dayStandupWeekly',
+            '2026-01-22All dayStandupWeekly',
+            '2026-01-29All dayStandupWeekly',
+            '2026-02-05All dayStandupWeekly',
+            '2026-02-12All dayStandupWeekly',
         ]);
+    });
+
+    /**
+     * Test Description: Paginates a daily schedule with 10 entries per page and resets to page 1 when the start date changes.
+     */
+    it('Paginates a busy 30-day schedule and resets on start date change', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Stand-up', start: TODAY, time: '09:30', repeat: 'daily' });
+
+        schedulePage.open();
+        schedulePage.verifyPage('Page 1 of 4', 10);
+
+        schedulePage.nextPage();
+        schedulePage.verifyPage('Page 2 of 4', 10);
+
+        schedulePage.prevPage();
+        schedulePage.verifyPage('Page 1 of 4', 10);
+
+        schedulePage.nextPage();
+        schedulePage.showFrom('2026-01-20');
+        schedulePage.verifyPage('Page 1 of 4', 10);
     });
 
     /**

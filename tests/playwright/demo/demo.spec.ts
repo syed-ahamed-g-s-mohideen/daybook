@@ -6,7 +6,8 @@ import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import { expect, test } from '@pw/fixtures/test';
 
-// The demo build has no server: every test starts as a first visit, which shows sample data.
+// The demo build has no server: every test starts as a first visit (no workspace cookie), which shows sample data.
+test.use({ storageState: { cookies: [], origins: [] } });
 
 let apiRequests: string[];
 
@@ -143,4 +144,23 @@ test('refuses bad input like the server does', { tag: '@regression' }, async ({ 
     await tasks.addTask({ title: '   ' });
 
     await expect(tasks.selectors.error).toContainText('title:');
+});
+
+// Test Description: creating a new account profile in the offline demo starts empty and stays separate from Personal.
+test('keeps separate account profiles isolated in the demo', { tag: '@regression' }, async ({ page }) => {
+    const tasks = new TasksPage(page);
+    await tasks.open();
+    await expect(tasks.selectors.row('Renew the bike insurance')).toBeVisible();
+
+    await page.locator('[data-test="new-workspace"]').click();
+    await page.locator('[data-test="workspace-name"]').fill('Business');
+    await page.locator('[data-test="workspace-create"]').click();
+    await expect(tasks.selectors.empty).toHaveText('No tasks to show.');
+
+    await tasks.addTask({ title: 'Send quarterly report' });
+    await expect(tasks.selectors.row('Send quarterly report')).toBeVisible();
+
+    await page.locator('[data-test="workspace-select"]').selectOption({ label: 'Personal' });
+    await expect(tasks.selectors.row('Renew the bike insurance')).toBeVisible();
+    await expect(tasks.selectors.row('Send quarterly report')).toBeHidden();
 });

@@ -100,6 +100,19 @@ class SchedulePage {
     verifyTitleKept(title: string) {
         cy.get(selectors.eventTitle).should('have.value', title);
     }
+
+    nextPage() {
+        cy.get(selectors.nextPage).click();
+    }
+
+    prevPage() {
+        cy.get(selectors.prevPage).click();
+    }
+
+    verifyPage(info: string, count: number) {
+        cy.get(selectors.pageInfo).should('have.text', info);
+        cy.get(selectors.entry).should('have.length', count);
+    }
 }
 
 export default new SchedulePage();

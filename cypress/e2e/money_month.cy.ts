@@ -86,11 +86,11 @@ describe('A month of budgeting', () => {
         overviewPage.verifyYearRow('2026-01', ['₹80,000.00', '₹24,850.25', '₹55,149.75']);
         overviewPage.verifyDueList(['Rent 2026-01-05₹18,000.00Paid', 'Internet 2026-01-20₹999.00Mark paid']);
         overviewPage.verifyCategories([
-            { name: 'rent', amount: '₹18,000.00', share: (100 * 18000) / 24850.25 },
-            { name: 'shopping', amount: '₹3,200.00', share: (100 * 3200) / 24850.25 },
-            { name: 'groceries', amount: '₹1,850.50', share: (100 * 1850.5) / 24850.25 },
-            { name: 'utilities', amount: '₹1,450.25', share: (100 * 1450.25) / 24850.25 },
-            { name: 'food', amount: '₹349.50', share: (100 * 349.5) / 24850.25 },
+            { name: 'Rent', amount: '₹18,000.00', share: (100 * 18000) / 24850.25 },
+            { name: 'Shopping', amount: '₹3,200.00', share: (100 * 3200) / 24850.25 },
+            { name: 'Groceries', amount: '₹1,850.50', share: (100 * 1850.5) / 24850.25 },
+            { name: 'Utilities', amount: '₹1,450.25', share: (100 * 1450.25) / 24850.25 },
+            { name: 'Food', amount: '₹349.50', share: (100 * 349.5) / 24850.25 },
         ]);
 
         // --- Step 6: The payment is listed with the rest of January, newest first ---
@@ -101,17 +101,17 @@ describe('A month of budgeting', () => {
             { name: 'Electricity', detail: '2026-01-10 - Bank', amount: '-₹1,450.25' },
             { name: 'Shoes', detail: '2026-01-08 - Card', amount: '-₹3,200.00' },
             { name: 'Vegetables', detail: '2026-01-05 - Cash', amount: '-₹1,850.50' },
-            { name: 'other', detail: '2026-01-03 - Bank to Cash', amount: '₹5,000.00' },
-            { name: 'other', detail: '2026-01-02 - Bank to Savings', amount: '₹20,000.00' },
+            { name: 'Other', detail: '2026-01-03 - Bank to Cash', amount: '₹5,000.00' },
+            { name: 'Other', detail: '2026-01-02 - Bank to Savings', amount: '₹20,000.00' },
             { name: 'Salary', detail: '2026-01-01 - Bank', amount: '+₹80,000.00' },
         ]);
 
         // --- Step 7: Every balance follows ---
         accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'bank', '₹60,549.75');
-        accountsPage.verifyAccount('Cash', 'cash', '₹3,800.00');
-        accountsPage.verifyAccount('Savings', 'savings', '₹20,000.00');
-        accountsPage.verifyAccount('Card', 'card', '-₹4,199.00');
+        accountsPage.verifyAccount('Bank', 'Bank', '₹60,549.75');
+        accountsPage.verifyAccount('Cash', 'Cash', '₹3,800.00');
+        accountsPage.verifyAccount('Savings', 'Savings', '₹20,000.00');
+        accountsPage.verifyAccount('Card', 'Card', '-₹4,199.00');
 
         // --- Step 8: The year and December agree ---
         overviewPage.open();
@@ -124,7 +124,7 @@ describe('A month of budgeting', () => {
         transactionsPage.open();
         transactionsPage.delete('Shoes');
         accountsPage.open();
-        accountsPage.verifyAccount('Card', 'card', '-₹999.00');
+        accountsPage.verifyAccount('Card', 'Card', '-₹999.00');
         accountsPage.delete('Card');
         accountsPage.verifyError('This account has payments. Remove them first.');
         overviewPage.open();
