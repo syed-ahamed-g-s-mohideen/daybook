@@ -59,7 +59,7 @@ export function SettingsPage() {
                         onClick={() => {
                             if (window.confirm('Replace everything you have added with sample data?'))
                                 void run(
-                                    () => api(`/data/sample?date=${localDate(new Date())}`, 'POST'),
+                                    () => api(`/data/sample?date=${localDate(new Date())}&replace=true`, 'POST'),
                                     'Sample data loaded',
                                 );
                         }}

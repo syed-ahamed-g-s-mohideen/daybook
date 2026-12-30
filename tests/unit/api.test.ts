@@ -479,6 +479,18 @@ describe('/api/data', () => {
         expect((await client().send('POST', '/data/sample')).status).toBe(400);
     });
 
+    it('refuses to replace existing data unless replace=true is sent', async () => {
+        const api = client();
+        await api.add('notes', { title: 'Keep me', body: '', pinned: false });
+
+        const refused = await api.send('POST', '/data/sample?date=2026-03-15');
+        expect(refused.status).toBe(409);
+        expect((await api.send('GET', '/notes')).body).toMatchObject([{ title: 'Keep me' }]);
+
+        expect((await api.send('POST', '/data/sample?date=2026-03-15&replace=true')).status).toBe(204);
+        expect((await api.send('GET', '/notes')).body).not.toMatchObject([{ title: 'Keep me' }]);
+    });
+
     it('clears everything', async () => {
         const store = memoryStore();
         const { send } = client(createApp(store));
