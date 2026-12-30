@@ -127,21 +127,22 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Money: transactions
 
-| Case                                                      | Test                                                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| A purchase leaves the account and comes back when deleted | `transactions.cy.ts`: Takes a purchase from the account and gives it back when deleted |
-| Edit a transaction, switch kind, and cancel an edit       | `transactions.cy.ts`: Edits a transaction and cancels editing                          |
-| A transfer is not spending                                | `ui/money.spec.ts`: a transfer is not spending                                         |
-| Income can be recorded and deleted                        | `ui/money.spec.ts`: income can be recorded and deleted                                 |
-| An expense can be backdated                               | `ui/money.spec.ts`: an expense can be backdated                                        |
-| One month at a time                                       | `transactions.cy.ts`: Lists the transactions of one month                              |
-| An amount that is a word is refused                       | `transactions.cy.ts`: Refuses a transaction when the amount is a word                  |
-| A negative amount is refused                              | `transactions.cy.ts`: Refuses a transaction when the amount is negative                |
-| A transfer to the same account is refused                 | `transactions.cy.ts`: Refuses a transaction when a transfer stays in the same account  |
-| With no account, the form says to add one first           | `transactions.cy.ts`: Asks for an account before a transaction can be added            |
-| No account is shown as "undefined" while accounts load    | `transactions.cy.ts`: Names the accounts only once they are known                      |
-| Accounts that cannot load are reported                    | `transactions.cy.ts`: Says why the accounts to choose from cannot be loaded            |
-| A page that cannot load says why                          | `transactions.cy.ts`: Says why the transactions cannot be loaded                       |
+| Case                                                       | Test                                                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A purchase leaves the account and comes back when deleted  | `transactions.cy.ts`: Takes a purchase from the account and gives it back when deleted         |
+| Edit a transaction, switch kind, and cancel an edit        | `transactions.cy.ts`: Edits a transaction and cancels editing                                  |
+| Use a custom category and see From/To Account on transfers | `transactions.cy.ts`: Supports custom categories and From Account / To Account transfer labels |
+| A transfer is not spending                                 | `ui/money.spec.ts`: a transfer is not spending                                                 |
+| Income can be recorded and deleted                         | `ui/money.spec.ts`: income can be recorded and deleted                                         |
+| An expense can be backdated                                | `ui/money.spec.ts`: an expense can be backdated                                                |
+| One month at a time                                        | `transactions.cy.ts`: Lists the transactions of one month                                      |
+| An amount that is a word is refused                        | `transactions.cy.ts`: Refuses a transaction when the amount is a word                          |
+| A negative amount is refused                               | `transactions.cy.ts`: Refuses a transaction when the amount is negative                        |
+| A transfer to the same account is refused                  | `transactions.cy.ts`: Refuses a transaction when a transfer stays in the same account          |
+| With no account, the form says to add one first            | `transactions.cy.ts`: Asks for an account before a transaction can be added                    |
+| No account is shown as "undefined" while accounts load     | `transactions.cy.ts`: Names the accounts only once they are known                              |
+| Accounts that cannot load are reported                     | `transactions.cy.ts`: Says why the accounts to choose from cannot be loaded                    |
+| A page that cannot load says why                           | `transactions.cy.ts`: Says why the transactions cannot be loaded                               |
 
 ## Money: recurring
 
@@ -149,6 +150,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | --------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Add payments with and without a last date                 | `recurring.cy.ts`: Adds payments with and without a last date           |
 | Edit a recurring payment and clear its last date          | `recurring.cy.ts`: Edits a recurring payment and clears its last date   |
+| Use a custom category on a recurring payment              | `recurring.cy.ts`: Supports custom categories for recurring payments    |
 | Stop keeps the history; Delete removes it                 | `recurring.cy.ts`: Keeps history after Stop and removes it after Delete |
 | A payment with a last date can be stopped earlier         | `recurring.cy.ts`: Stops a payment early even when it has a last date   |
 | No Stop before the first date                             | `ui/money.spec.ts`: offers no Stop for a payment that has not started   |

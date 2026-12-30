@@ -193,6 +193,33 @@ describe('Transactions', () => {
     });
 
     /**
+     * Test Description: Verifies From Account / To Account transfer labels and saves transactions with a custom category.
+     */
+    it('Supports custom categories and From Account / To Account transfer labels', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
+        seedAccount('Cash', 0);
+
+        transactionsPage.open();
+        transactionsPage.chooseKind('transfer');
+        cy.get('[data-test=transaction-form]').should('contain.text', 'From Account').and('contain.text', 'To Account');
+
+        transactionsPage.chooseKind('expense');
+        cy.get('[data-test=transaction-form] input[name=amount]').type('350');
+        cy.get('[data-test=transaction-form] select[name=accountId]').select('Bank');
+        cy.get('[data-test=transaction-form] select[name=category]').select('__custom__');
+        cy.get('[data-test=custom-category]').type('Pets');
+        cy.get('[data-test=transaction-form] input[name=note]').type('Vet visit');
+        transactionsPage.submit();
+
+        transactionsPage.verifyRows([{ name: 'Vet visit', detail: `${TODAY} - Bank`, amount: '-₹350.00' }]);
+        cy.get('[data-test=custom-category]').should('not.exist');
+        cy.get('[data-test=transaction-form] select[name=category] option[value="Pets"]').should('exist');
+
+        cy.visit('/#/dashboard');
+        cy.get('[data-test=dashboard-categories]').should('contain.text', 'Pets').and('contain.text', '₹350.00');
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the transactions cannot be loaded', TEST_TAG_REGRESSION, () => {

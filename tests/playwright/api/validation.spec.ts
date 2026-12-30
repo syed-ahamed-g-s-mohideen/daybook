@@ -39,7 +39,8 @@ const REFUSED: [what: string, collection: string, body: Record<string, unknown>,
     ['a zero amount', 'transactions', { ...payment, amount: 0 }, 'amount'],
     ['a negative amount', 'transactions', { ...payment, amount: -5 }, 'amount'],
     ['an amount over the limit', 'transactions', { ...payment, amount: 1_000_000_000_001 }, 'amount'],
-    ['an unknown category', 'transactions', { ...payment, category: 'pets' }, 'category'],
+    ['a blank category', 'transactions', { ...payment, category: '   ' }, 'category'],
+    ['a category of 41 characters', 'transactions', { ...payment, category: 'a'.repeat(41) }, 'category'],
     ['a note of 201 characters', 'transactions', { ...payment, note: 'a'.repeat(201) }, 'note'],
     ['a recurring transfer', 'recurring', { ...recurring, kind: 'transfer' }, 'kind'],
     ['a daily payment', 'recurring', { ...recurring, every: 'daily' }, 'every'],
@@ -66,6 +67,7 @@ const ACCEPTED: [what: string, collection: string, body: Record<string, unknown>
     ['a debt as the opening balance', 'accounts', { ...account, opening: -250_000 }],
     ['the smallest amount', 'transactions', { ...payment, amount: 1 }],
     ['the largest amount', 'transactions', { ...payment, amount: 1_000_000_000_000 }],
+    ['a custom category', 'transactions', { ...payment, category: 'Pets' }],
 ];
 
 for (const [what, collection, body] of ACCEPTED) {

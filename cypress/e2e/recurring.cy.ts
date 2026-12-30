@@ -190,6 +190,24 @@ describe('Recurring payments', () => {
     });
 
     /**
+     * Test Description: Adds a recurring payment with a custom category and confirms it stays selectable.
+     */
+    it('Supports custom categories for recurring payments', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank');
+
+        recurringPage.open();
+        cy.get('[data-test=recurring-form] input[name=name]').type('Pet Club');
+        cy.get('[data-test=recurring-form] input[name=amount]').type('400');
+        cy.get('[data-test=recurring-form] select[name=accountId]').select('Bank');
+        cy.get('[data-test=recurring-form] select[name=category]').select('__custom__');
+        cy.get('[data-test=custom-category]').type('Subscriptions');
+        recurringPage.submit();
+
+        recurringPage.verifyPayment('Pet Club', `Monthly from ${TODAY}`, '₹400.00');
+        cy.get('[data-test=recurring-form] select[name=category] option[value="Subscriptions"]').should('exist');
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the recurring payments cannot be loaded', TEST_TAG_REGRESSION, () => {

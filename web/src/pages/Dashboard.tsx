@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Account, Category, Transaction } from '../../../shared/schemas';
-import { ACCOUNT_ICONS, CATEGORY_ICONS, Card, Empty, Money, Page, QUIET, ROW, ROW_NAME, titleCase } from '../ui';
+import { ACCOUNT_ICONS, categoryIcon, Card, Empty, Money, Page, QUIET, ROW, ROW_NAME, titleCase } from '../ui';
 import { useData } from '../useData';
 
 type WithBalance = Account & { balance: number };
@@ -117,7 +117,7 @@ export function Dashboard() {
                         {transactions.data && !byCategory.length && <Empty>No spending recorded yet.</Empty>}
                         <ul>
                             {byCategory.map(({ category, amount }) => {
-                                const Icon = CATEGORY_ICONS[category];
+                                const Icon = categoryIcon(category);
                                 return (
                                     <li key={category} className="py-1">
                                         <span className="flex items-center gap-2">
