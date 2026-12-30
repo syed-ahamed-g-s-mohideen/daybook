@@ -24,11 +24,9 @@ describe('Settings', () => {
             });
         });
 
-        // The saved currency must arrive before another is picked.
-        cy.intercept({ method: 'GET', pathname: '/api/settings' }).as('settings');
         settingsPage.open();
-        cy.wait('@settings');
         settingsPage.verifyCurrency('INR');
+        settingsPage.verifyCurrencyNote();
         settingsPage.chooseCurrency('USD');
         settingsPage.verifyStatus('Currency saved');
 
@@ -148,10 +146,8 @@ describe('Settings', () => {
      */
     it('Keeps the currency when it cannot be saved', TEST_TAG_REGRESSION, () => {
         failRequest('PUT', '/api/settings', 'Could not save the currency');
-        cy.intercept({ method: 'GET', pathname: '/api/settings' }).as('settings');
 
         settingsPage.open();
-        cy.wait('@settings');
         settingsPage.chooseCurrency('EUR');
         settingsPage.verifyError('Could not save the currency');
         settingsPage.verifyStatus('');

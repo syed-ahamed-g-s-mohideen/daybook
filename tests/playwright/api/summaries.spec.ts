@@ -77,6 +77,17 @@ test('coming payments stop after seven days', { tag: '@regression' }, async ({ a
     expect(today.overdue.map((item) => item.name)).toEqual(['Yesterday']);
 });
 
+// Test Description: coming payments cross a year boundary within seven days.
+test('coming payments cross into the new year', { tag: '@regression' }, async ({ api }) => {
+    const { id: accountId } = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 });
+    const payment = { kind: 'expense', amount: 100, accountId, category: 'other', every: 'yearly' };
+    await api.add('recurring', { ...payment, name: 'New year bill', start: '2027-01-03' });
+
+    const today = await api.verifyCall<Today>('GET', '/api/today?date=2026-12-29', 200);
+
+    expect(today.payments.map((item) => item.name)).toEqual(['New year bill']);
+});
+
 // Test Description: money on today's card is this month's only.
 test('today counts this month only', { tag: '@regression' }, async ({ api }) => {
     const { id: accountId } = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 });

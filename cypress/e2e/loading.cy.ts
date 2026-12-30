@@ -47,6 +47,7 @@ describe('While a page is loading', () => {
 
             appPage.visit(path);
             appPage.verifyTitle(page);
+            appPage.verifyError('Could not load');
 
             appPage.verifyNoEmptyMessage();
         });

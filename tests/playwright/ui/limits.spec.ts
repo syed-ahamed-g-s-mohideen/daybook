@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import type { Api } from '@pw/utils/api';
 import {
     verifyColumnsApart,
@@ -37,42 +38,61 @@ const seedLongest = async (api: Api) => {
     await api.add('recurring', { ...money, name: LONG, kind: 'income', every: 'weekly', start: TODAY });
 };
 
+const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money']);
+
+const readyFor = (page: Page, routeName: string) =>
+    routeName === 'Settings'
+        ? page.locator('[data-test="currency-select"]')
+        : page.locator('main li, main [data-test="checklist"], main p').filter({ hasText: LONG }).first();
+
 for (const route of ROUTES) {
     // Test Description: the longest names and largest amounts wrap inside the page and its cards.
     test(`${route.name} holds the longest names and amounts`, { tag: '@regression' }, async ({ page, api }) => {
         await seedLongest(api);
         await page.goto(route.path);
-        await page.waitForLoadState('networkidle'); // eslint-disable-line playwright/no-networkidle -- no one thing to wait for
+        await expect(readyFor(page, route.name)).toBeVisible();
+        await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
 
         await verifyNoSidewaysScroll(page);
         await verifyNothingOutsideCards(page);
-        await verifyAmountsUnbroken(page);
+        const checked = await verifyAmountsUnbroken(page);
+        expect(checked, 'amounts checked').toBeGreaterThanOrEqual(AMOUNT_ROUTES.has(route.name) ? 1 : 0);
     });
 
     // Test Description: the same holds on the narrowest phone the app is made for.
-    test(`${route.name} holds them at 375 pixels`, { tag: '@regression' }, async ({ page, api }) => {
+    test(`${route.name} holds them at 375 pixels`, { tag: '@regression' }, async ({ page, api }, testInfo) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- chromium already checks Chromium at 375px
+        test.skip(testInfo.project.name === 'phone', 'chromium already covers 375px');
         await page.setViewportSize({ width: 375, height: 800 });
         await seedLongest(api);
         await page.goto(route.path);
-        await page.waitForLoadState('networkidle'); // eslint-disable-line playwright/no-networkidle -- no one thing to wait for
+        await expect(readyFor(page, route.name)).toBeVisible();
+        await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
 
         await verifyNoSidewaysScroll(page);
         await verifyNothingOutsideCards(page);
-        await verifyAmountsUnbroken(page);
+        const checked = await verifyAmountsUnbroken(page);
+        expect(checked, 'amounts checked').toBeGreaterThanOrEqual(AMOUNT_ROUTES.has(route.name) ? 1 : 0);
         await verifyShortWordsUnbroken(page);
         await verifyColumnsApart(page);
     });
 
     // Test Description: with everyday data on a narrow phone, short words stay whole and rows stay on one line.
-    test(`${route.name} keeps everyday rows tidy at 375 pixels`, { tag: '@regression' }, async ({ page, api }) => {
-        await page.setViewportSize({ width: 375, height: 800 });
-        await api.loadSample();
-        await page.goto(route.path);
-        await expect(route.ready(page)).toBeVisible();
+    test(
+        `${route.name} keeps everyday rows tidy at 375 pixels`,
+        { tag: '@regression' },
+        async ({ page, api }, testInfo) => {
+            // eslint-disable-next-line playwright/no-skipped-test -- chromium already checks Chromium at 375px
+            test.skip(testInfo.project.name === 'phone', 'chromium already covers 375px');
+            await page.setViewportSize({ width: 375, height: 800 });
+            await api.loadSample();
+            await page.goto(route.path);
+            await expect(route.ready(page)).toBeVisible();
 
-        await verifyShortWordsUnbroken(page);
-        await verifyRowButtonsBesideText(page);
-    });
+            await verifyShortWordsUnbroken(page);
+            await verifyRowButtonsBesideText(page);
+        },
+    );
 }

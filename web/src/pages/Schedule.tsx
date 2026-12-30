@@ -16,10 +16,13 @@ const PAGE_SIZE = 10;
 export function Schedule() {
     const today = localDate(new Date());
     const [from, setFrom] = useState(today);
+    const [typed, setTyped] = useState(today);
     const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Event>();
     const titleInput = useRef<HTMLInputElement>(null);
-    const { data, error, run } = useData<(Event & { on: string })[]>(`/agenda?from=${from}&to=${addDays(from, DAYS)}`);
+    const { data, error, run } = useData<(Event & { on: string })[]>(
+        `/agenda?from=${from}&to=${addDays(from, DAYS - 1)}`,
+    );
     const pages = data ? Math.max(1, Math.ceil(data.length / PAGE_SIZE)) : 1;
     const safePage = Math.min(page, pages - 1);
     const visible = data?.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
@@ -105,12 +108,19 @@ export function Schedule() {
                             <Field label="Start of the list">
                                 <input
                                     type="date"
-                                    value={from}
+                                    value={typed}
                                     data-test="from"
                                     onChange={(event) => {
-                                        setFrom(event.target.value || today);
-                                        setPage(0);
+                                        // An emptied box means today. It is left empty, so another date can be typed.
+                                        const value = event.target.value || today;
+
+                                        setTyped(event.target.value);
+                                        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                                            setFrom(value);
+                                            setPage(0);
+                                        }
                                     }}
+                                    onBlur={() => setTyped(from)}
                                 />
                             </Field>
                         </div>

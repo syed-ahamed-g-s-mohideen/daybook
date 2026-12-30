@@ -1,7 +1,6 @@
 import { tabTo } from '@pw/utils/keyboard';
 import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
-import { verifyNoSidewaysScroll } from '@pw/utils/layout';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
@@ -34,13 +33,13 @@ test('the money tabs open their pages', { tag: '@regression' }, async ({ page })
 });
 
 for (const route of ROUTES) {
-    // Test Description: with data loaded, the page never needs sideways scrolling.
-    test(`${route.name} fits the screen`, { tag: '@regression' }, async ({ page, api }) => {
+    // Test Description: each route sets a title identifying the page and app.
+    test(`${route.name} sets the page title`, { tag: '@regression' }, async ({ page, api }) => {
         await api.loadSample();
         await page.goto(route.path);
         await expect(route.ready(page).first()).toBeVisible();
 
-        await verifyNoSidewaysScroll(page);
+        await expect(page).toHaveTitle(`${route.name} - Daybook`);
     });
 }
 

@@ -59,7 +59,7 @@ function mustHaveAccount(data: Data, id: string) {
 }
 
 // Rules that need more than one field or list.
-const RULES: Partial<Record<Collection, (data: Data, item: never) => void>> = {
+const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: never) => void>> = {
     events: (_data, item: schemas.Event) => {
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
@@ -67,12 +67,33 @@ const RULES: Partial<Record<Collection, (data: Data, item: never) => void>> = {
         mustHaveAccount(data, item.accountId);
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
-    transactions: (data, item: schemas.Transaction & { id: string }) => {
+    transactions: (data, item: schemas.Transaction & { id: string }, previous?: schemas.Transaction) => {
         mustHaveAccount(data, item.accountId);
-        const paidAlready = data.transactions.some(
-            (other) => other.id !== item.id && other.recurringId === item.recurringId && other.due === item.due,
-        );
-        if (item.recurringId && item.due && paidAlready) throw new Refusal(400, 'due: is already paid');
+        if (Boolean(item.recurringId) !== Boolean(item.due)) {
+            throw new Refusal(
+                400,
+                `${item.recurringId ? 'due' : 'recurringId'}: required when paying a recurring bill`,
+            );
+        }
+        if (item.recurringId && item.due) {
+            const unchangedBill = previous?.recurringId === item.recurringId && previous.due === item.due;
+            if (!unchangedBill) {
+                if (item.kind === 'transfer') {
+                    throw new Refusal(400, 'kind: a transfer cannot pay a recurring payment');
+                }
+                const bill = data.recurring.find((entry) => entry.id === item.recurringId);
+                if (!bill) throw new Refusal(400, 'recurringId: no such recurring payment');
+                if (bill.kind !== item.kind) throw new Refusal(400, 'kind: does not match the recurring payment');
+                const valid = occurrences({ start: bill.start, end: bill.end, repeat: bill.every }, item.due, item.due);
+                if (!valid.includes(item.due)) {
+                    throw new Refusal(400, 'due: is not a due date of this recurring payment');
+                }
+            }
+            const paidAlready = data.transactions.some(
+                (other) => other.id !== item.id && other.recurringId === item.recurringId && other.due === item.due,
+            );
+            if (paidAlready) throw new Refusal(400, 'due: is already paid');
+        }
         if (item.kind !== 'transfer') {
             if (item.toAccountId) throw new Refusal(400, 'toAccountId: only a transfer has one');
             return;
@@ -189,7 +210,7 @@ export function createApp(store: Store) {
             const merged = Object.fromEntries(Object.entries({ ...current, ...sent }).filter(([, v]) => v !== null));
             const item = { ...check(input, merged), id };
 
-            RULES[name]?.(data, item as never);
+            RULES[name]?.(data, item as never, list[index] as never);
             list[index] = item;
             write(c, data);
             return c.json(item);

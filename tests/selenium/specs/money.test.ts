@@ -1,3 +1,4 @@
+import type { WebDriver } from 'selenium-webdriver';
 import { AccountsPage } from '../pages/accountsPage/accountsPage';
 import { OverviewPage } from '../pages/overviewPage/overviewPage';
 import { RecurringPage } from '../pages/recurringPage/recurringPage';
@@ -5,20 +6,23 @@ import { TransactionsPage } from '../pages/transactionsPage/transactionsPage';
 import { useBrowser } from '../utils/hooks';
 
 /**
- * Formats a Date in the machine's local calendar day without importing app code.
- * @param now - Date to format.
- * @returns Date as YYYY-MM-DD.
+ * Reads the browser's current local calendar day so assertions match the browser's clock and timezone
+ * instead of a date frozen at module load.
+ * @param driver - The running browser.
+ * @returns Date as YYYY-MM-DD in the browser's local timezone.
  */
-function formatLocalDay(now: Date) {
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+async function readBrowserLocalDay(driver: WebDriver): Promise<string> {
+    return driver.executeScript<string>(`
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    `);
 }
 
 describe('Money', () => {
     const browser = useBrowser();
-    const today = formatLocalDay(new Date());
 
     // Test Description: income, a purchase and a transfer move the balances and totals by the right amounts,
     // an account with payments cannot be deleted, and deleting the purchase gives the money back.
@@ -26,9 +30,6 @@ describe('Money', () => {
         const accounts = new AccountsPage(browser());
         const transactions = new TransactionsPage(browser());
         const overview = new OverviewPage(browser());
-        const salary = `Salary ${today} - Bank +₹2,000.00`;
-        const lunch = `Lunch ${today} - Wallet -₹250.00`;
-        const withdrawal = `Cash withdrawal ${today} - Bank to Wallet ₹1,000.00`;
 
         await accounts.open();
         await accounts.addAccount('Bank', 'Bank', '10000');
@@ -36,6 +37,11 @@ describe('Money', () => {
         await accounts.verifyAccounts(['Bank ₹10,000.00', 'Wallet ₹500.00']);
 
         await transactions.open();
+        const today = await readBrowserLocalDay(browser());
+        const salary = `Salary ${today} - Bank +₹2,000.00`;
+        const lunch = `Lunch ${today} - Wallet -₹250.00`;
+        const withdrawal = `Cash withdrawal ${today} - Bank to Wallet ₹1,000.00`;
+
         await transactions.add({
             kind: 'Income',
             amount: '2000',
@@ -90,33 +96,36 @@ describe('Money', () => {
         await accounts.open();
         await accounts.addAccount('Bank', 'Bank', '10000');
         await recurring.open();
+        const started = await readBrowserLocalDay(browser());
         await recurring.addMonthly('Rent', '1200', 'Bank', 'Rent');
-        await recurring.verifyPayments([`Rent Monthly from ${today} ₹1,200.00 Stop`]);
+        await recurring.verifyPayments([`Rent Monthly from ${started} ₹1,200.00 Stop`]);
 
-        const monthsLeft = 13 - Number(today.slice(5, 7));
+        const monthsLeft = 13 - Number(started.slice(5, 7));
         const inr = (hundredths: number) =>
             `₹${(hundredths / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         const yearTotal = 120_000 * monthsLeft;
 
         await overview.open();
         await overview.verifyTotals({ received: '₹0.00', spent: '₹0.00', leftOver: '₹0.00', toPay: '₹1,200.00' });
-        await overview.verifyDue([`Rent ${today} ₹1,200.00 Mark paid`]);
+        await overview.verifyDue([`Rent ${started} ₹1,200.00 Mark paid`]);
         await overview.verifyRecurringCost(
-            `Recurring payments come to ${inr(yearTotal)} in ${today.slice(0, 4)}, ${inr(Math.round(yearTotal / 12))} a month on average.`,
+            `Recurring payments come to ${inr(yearTotal)} in ${started.slice(0, 4)}, ${inr(Math.round(yearTotal / 12))} a month on average.`,
         );
 
+        const paidDay = await readBrowserLocalDay(browser());
         await overview.markPaid('Rent');
-        await overview.verifyDue([`Rent ${today} ₹1,200.00 Paid`]);
+        await overview.verifyDue([`Rent ${started} ₹1,200.00 Paid`]);
         await overview.verifyTotals({ received: '₹0.00', spent: '₹1,200.00', leftOver: '-₹1,200.00', toPay: '₹0.00' });
 
         await transactions.open();
-        await transactions.verifyTransactions([`Rent ${today} - Bank -₹1,200.00`]);
+        await transactions.verifyTransactions([`Rent ${paidDay} - Bank -₹1,200.00`]);
         await accounts.open();
         await accounts.verifyAccounts(['Bank ₹8,800.00']);
 
         await recurring.open();
+        const stoppedDay = await readBrowserLocalDay(browser());
         await recurring.stop('Rent');
-        await recurring.verifyPayments([`Rent Monthly from ${today} until ${today} ₹1,200.00`]);
+        await recurring.verifyPayments([`Rent Monthly from ${started} until ${stoppedDay} ₹1,200.00`]);
         await recurring.delete('Rent');
         await recurring.verifyNoPayments();
 

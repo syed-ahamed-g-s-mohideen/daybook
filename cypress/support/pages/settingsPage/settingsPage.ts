@@ -37,6 +37,15 @@ class SettingsPage {
         cy.get(selectors.currency).should('have.value', currency);
     }
 
+    /**
+     * Verifies the currency field explains that amounts are not converted.
+     */
+    verifyCurrencyNote() {
+        cy.get(selectors.currencyLabel).should('contain.text', 'Currency of your amounts');
+        cy.get(selectors.currency).should('have.attr', 'aria-describedby', 'currency-note');
+        cy.get(selectors.currencyNote).should('have.text', 'Amounts are not converted.');
+    }
+
     verifyStatus(message: string) {
         cy.get(selectors.status).should('have.text', message); // empty when there is nothing to say
     }

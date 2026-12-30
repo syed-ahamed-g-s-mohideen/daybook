@@ -38,7 +38,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                                        | Test                                                                               |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Add a repeating event and an all-day event; delete removes the whole series | `schedule.cy.ts`: Adds events and deletes a repeating one                          |
-| Edit an event, cancel an edit, and clear its end date                       | `schedule.cy.ts`: Edits an event and clears its end date                           |
+| Edit an event, cancel an edit, and clear its end date                       | `schedule.cy.ts`: Edits an event and clears time and end date                      |
 | The delete button says when every repeat goes                               | `ui/schedule.spec.ts`: the delete button says when every repeat goes               |
 | 30 days from the chosen date; an emptied date means today                   | `schedule.cy.ts`: Shows 30 days from the chosen date                               |
 | Busy 30-day schedules scroll and paginate 10 per page                       | `schedule.cy.ts`: Paginates a busy 30-day schedule and resets on start date change |
@@ -73,7 +73,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                         | Test                                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------------- |
 | Make a list, add items, tick them, delete items and the list | `checklists.cy.ts`: Builds a list and takes it apart                  |
-| Rename a checklist and cancel a rename                       | `checklists.cy.ts`: Renames a checklist and cancels a rename          |
+| Rename a checklist and cancel a rename                       | `checklists.cy.ts`: Renames a checklist and cancels without saving    |
 | Untick all to use a list again                               | `checklists.cy.ts`: Resets one list to use it again                   |
 | Each list keeps its own ticks                                | `ui/checklists.spec.ts`: each list keeps its own ticks                |
 | Two quick ticks are both kept                                | `ui/checklists.spec.ts`: two quick ticks are both kept                |
@@ -130,7 +130,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                       | Test                                                                                           |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | A purchase leaves the account and comes back when deleted  | `transactions.cy.ts`: Takes a purchase from the account and gives it back when deleted         |
-| Edit a transaction, switch kind, and cancel an edit        | `transactions.cy.ts`: Edits a transaction and cancels editing                                  |
+| Edit a transaction, switch kind, and cancel an edit        | `transactions.cy.ts`: Edits a transaction and cancels without saving                           |
 | Use a custom category and see From/To Account on transfers | `transactions.cy.ts`: Supports custom categories and From Account / To Account transfer labels |
 | A transfer is not spending                                 | `ui/money.spec.ts`: a transfer is not spending                                                 |
 | Income can be recorded and deleted                         | `ui/money.spec.ts`: income can be recorded and deleted                                         |
@@ -149,7 +149,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                      | Test                                                                    |
 | --------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Add payments with and without a last date                 | `recurring.cy.ts`: Adds payments with and without a last date           |
-| Edit a recurring payment and clear its last date          | `recurring.cy.ts`: Edits a recurring payment and clears its last date   |
+| Edit a recurring payment and clear its last date          | `recurring.cy.ts`: Edits a recurring payment and clears its end date    |
 | Use a custom category on a recurring payment              | `recurring.cy.ts`: Supports custom categories for recurring payments    |
 | Stop keeps the history; Delete removes it                 | `recurring.cy.ts`: Keeps history after Stop and removes it after Delete |
 | A payment with a last date can be stopped earlier         | `recurring.cy.ts`: Stops a payment early even when it has a last date   |
@@ -167,7 +167,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Case                                                                | Test                                                               |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Add each type, with a debt as opening balance; delete an unused one | `accounts.cy.ts`: Adds and deletes accounts                        |
-| Edit an account's name, type and opening balance                    | `accounts.cy.ts`: Edits an account and cancels editing             |
+| Edit an account's name, type and opening balance                    | `accounts.cy.ts`: Edits an account name and opening balance        |
 | An account with a purchase is kept                                  | `accounts.cy.ts`: Keeps an account used by a purchase              |
 | An account that received a transfer is kept                         | `accounts.cy.ts`: Keeps an account used by a transfer into it      |
 | An account with a recurring payment is kept                         | `accounts.cy.ts`: Keeps an account used by a recurring payment     |
@@ -242,7 +242,7 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 | Case                                                                                 | Test                                                               |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| No page scrolls sideways (run at phone size too)                                     | `ui/navigation.spec.ts`: <page> fits the screen                    |
+| No page scrolls sideways (run at phone size too)                                     | `ui/limits.spec.ts`: <page> holds the longest names and amounts    |
 | Longest names and amounts stay inside the page and cards                             | `ui/limits.spec.ts`: <page> holds the longest names and amounts    |
 | On a narrow phone every amount stays whole and buttons stay in the card              | `ui/limits.spec.ts`: <page> holds them at 375 pixels               |
 | With everyday data a narrow phone breaks no short word and keeps row buttons in line | `ui/limits.spec.ts`: <page> keeps everyday rows tidy at 375 pixels |
@@ -258,7 +258,8 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Data is kept in the browser over a reload                           | `demo/demo.spec.ts`: keeps a task after a reload                                             |
 | Two windows saving at once lose nothing                             | `demo/demo.spec.ts`: keeps what two windows add at once                                      |
 | Data saved by an earlier visit moves to the new place on the device | `browser.test.ts`: moves what an earlier visit left in localStorage, and keeps no copy there |
-| A device that cannot save says so                                   | `browser.test.ts`: says so when the database refuses to open, and to write                   |
+| A device that cannot open its database says so                      | `browser.test.ts`: says so when the database refuses to open                                 |
+| A device that cannot write to its database says so                  | `browser.test.ts`: says so when the database refuses to write                                |
 | Works with no network once open                                     | `demo/demo.spec.ts`: keeps working without a network                                         |
 | Bad input is refused as the server does                             | `demo/demo.spec.ts`: refuses bad input like the server does                                  |
 
@@ -272,4 +273,4 @@ What a person does on each page, and the test that checks it. Test files are in 
 | Two windows open side by side                       | A window reloads when it is returned to, not while it stays in view.            |
 | The same field of one note edited in two windows    | Not handled: the last save wins.                                                |
 | Real phones and real Safari                         | Only emulated sizes and the Playwright WebKit build.                            |
-| Thousands of rows on one page                       | No paging; the load test covers the API, not the page.                          |
+| Thousands of rows on one page                       | No paging in the UI; k6 load-tests the API, not thousands of rendered rows.     |

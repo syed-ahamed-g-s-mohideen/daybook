@@ -1,33 +1,25 @@
-import { Pin } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Pencil, Pin, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Note } from '../../../shared/schemas';
 import { api } from '../api';
 import { readWorkspace } from '../profiles';
-import { Action, Card, Empty, Field, Form, Page, QUIET, Remove } from '../ui';
+import { Action, Card, Empty, Field, Form, Page, QUIET } from '../ui';
 import { useData } from '../useData';
 
 const orderKey = () => `daybook:note-order:${readWorkspace()}`;
 
-const STICKY_STYLES = [
-    'border-amber-300 bg-amber-100 text-stone-900 dark:border-amber-700/80 dark:bg-amber-950/75 dark:text-amber-50',
-    'border-emerald-300 bg-emerald-100 text-stone-900 dark:border-emerald-700/80 dark:bg-emerald-950/75 dark:text-emerald-50',
-    'border-sky-300 bg-sky-100 text-stone-900 dark:border-sky-700/80 dark:bg-sky-950/75 dark:text-sky-50',
-    'border-orange-300 bg-orange-100 text-stone-900 dark:border-orange-700/80 dark:bg-orange-950/75 dark:text-orange-50',
-    'border-violet-300 bg-violet-100 text-stone-900 dark:border-violet-700/80 dark:bg-violet-950/75 dark:text-violet-50',
-];
-
-const STICKY_BUTTON = `${QUIET} bg-white/80 hover:bg-white dark:bg-stone-900/80 dark:hover:bg-stone-800`;
+const STICKY_TONES = ['sticky-tone-0', 'sticky-tone-1', 'sticky-tone-2', 'sticky-tone-3'];
 
 /**
- * Picks a deterministic sticky-note color class for a note id.
+ * Picks a deterministic theme-aware sticky-note tone class for a note id.
  * @param id - Note id.
- * @returns Tailwind border, background and text classes.
+ * @returns Theme-aware sticky tone class name.
  */
 function stickyStyle(id: string) {
     let hash = 0;
-    for (let index = 0; index < id.length; index++) hash = (hash * 31 + id.charCodeAt(index)) % STICKY_STYLES.length;
-    return STICKY_STYLES[hash];
+    for (let index = 0; index < id.length; index++) hash = (hash * 31 + id.charCodeAt(index)) % STICKY_TONES.length;
+    return STICKY_TONES[hash];
 }
 
 function readOrder(): string[] {
@@ -51,7 +43,7 @@ function moveNote(ids: string[], fromId: string, toId: string) {
 }
 
 /**
- * @returns Notes arranged as colorful sticky notes that can be searched, pinned, edited and dragged to reorder.
+ * @returns Notes arranged as theme-aware equal-grid sticky notes that can be searched, pinned, edited and dragged.
  */
 export function Notes() {
     const { data, error, run } = useData<Note[]>('/notes');
@@ -61,9 +53,12 @@ export function Notes() {
     // The note as it was when the editor opened. Only what differs from it is saved, so what another window
     // changed meanwhile in the other field is not put back.
     const [opened, setOpened] = useState<Note>();
+    const [title, setTitle] = useState('');
+    const [body, setBody] = useState('');
+    const [deletedMessage, setDeletedMessage] = useState('');
+    const openedRef = useRef<Note>(undefined);
     const titleInput = useRef<HTMLInputElement>(null);
-    // Looked up each time, so deleting the note also closes its editor.
-    const editing = data?.some((note) => note.id === opened?.id) ? opened : undefined;
+    const isDirty = opened ? title !== opened.title || body !== opened.body : title !== '' || body !== '';
     const wanted = search.toLowerCase();
     const rank = (id: string) => {
         const index = order.indexOf(id);
@@ -74,14 +69,49 @@ export function Notes() {
         .sort((a, b) => Number(b.pinned) - Number(a.pinned) || rank(a.id) - rank(b.id));
 
     /**
+     * Switches the editor to a note, or clears it back to a new note.
+     * @param note - The note to open, or undefined for a blank new note.
+     */
+    const openNote = (note?: Note) => {
+        openedRef.current = note;
+        setOpened(note);
+        setTitle(note?.title ?? '');
+        setBody(note?.body ?? '');
+        setDeletedMessage('');
+    };
+
+    useEffect(() => {
+        openedRef.current = opened;
+    }, [opened]);
+
+    if (opened && !data!.some((note) => note.id === opened.id)) {
+        setOpened(undefined);
+        if (isDirty) {
+            setDeletedMessage('This note was deleted. Your text is kept as a new note.');
+        } else {
+            setTitle('');
+            setBody('');
+        }
+    }
+
+    /**
      * Opens a note in the editor and takes the person there, which may be far up the page.
      * @param note - The note.
      */
     const edit = (note: Note) => {
-        flushSync(() => setOpened((open) => (open?.id === note.id ? open : note)));
+        if (opened?.id !== note.id) {
+            if (isDirty && !window.confirm('Discard what you typed?')) return;
+            flushSync(() => openNote(note));
+        }
         // Safari's engine does not always scroll to what takes the focus, so the page is scrolled too.
         titleInput.current!.scrollIntoView({ block: 'center' });
         titleInput.current!.focus();
+    };
+
+    /** Leaves the editor back to a blank new note, asking first when text would be lost. */
+    const cancel = () => {
+        if (isDirty && !window.confirm('Discard what you typed?')) return;
+        openNote(undefined);
     };
 
     /**
@@ -100,44 +130,58 @@ export function Notes() {
     };
 
     return (
-        <Page title="Notes" error={error}>
+        <Page title="Notes" error={error || deletedMessage}>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(300px,360px)_1fr]">
                 <div className="min-w-0">
-                    <Card title={editing ? 'Edit note' : 'New note'} test="note-editor">
+                    <Card title={opened ? 'Edit note' : 'New note'} test="note-editor">
                         <Form
-                            key={editing?.id ?? 'new'}
                             test="note-form"
                             columns={1}
-                            action={editing ? 'Save changes' : 'Add note'}
-                            onSave={async ({ title, body }) => {
+                            action={opened ? 'Save changes' : 'Add note'}
+                            onSave={async () => {
+                                const savingId = opened?.id;
                                 const saved = await run(() => {
-                                    if (!editing) return api('/notes', 'POST', { title, body, pinned: false });
+                                    if (!opened) return api('/notes', 'POST', { title, body, pinned: false });
 
                                     const changed = [
-                                        ...(title === editing.title ? [] : [['title', title]]),
-                                        ...(body === editing.body ? [] : [['body', body]]),
+                                        ...(title === opened.title ? [] : [['title', title]]),
+                                        ...(body === opened.body ? [] : [['body', body]]),
                                     ];
-                                    return api(`/notes/${editing.id}`, 'PATCH', Object.fromEntries(changed));
+                                    return api(`/notes/${opened.id}`, 'PATCH', Object.fromEntries(changed));
                                 });
                                 // Another note may have been opened while this one was saving. It stays open.
-                                if (saved) setOpened((open) => (open?.id === editing?.id ? undefined : open));
+                                if (saved) {
+                                    setDeletedMessage('');
+                                    if (openedRef.current?.id === savingId) {
+                                        openedRef.current = undefined;
+                                        setOpened(undefined);
+                                        setTitle('');
+                                        setBody('');
+                                    }
+                                }
                                 return saved;
                             }}
                         >
                             <Field label="Title">
-                                <input name="title" required ref={titleInput} defaultValue={editing?.title} />
+                                <input
+                                    name="title"
+                                    required
+                                    ref={titleInput}
+                                    value={title}
+                                    onChange={(event) => setTitle(event.target.value)}
+                                />
                             </Field>
                             <Field label="Text">
-                                <textarea name="body" rows={3} defaultValue={editing?.body} />
+                                <textarea
+                                    name="body"
+                                    rows={3}
+                                    value={body}
+                                    onChange={(event) => setBody(event.target.value)}
+                                />
                             </Field>
                         </Form>
-                        {editing && (
-                            <button
-                                type="button"
-                                className={`${QUIET} mt-3`}
-                                data-test="cancel"
-                                onClick={() => setOpened(undefined)}
-                            >
+                        {opened && (
+                            <button type="button" className={`${QUIET} mt-3`} data-test="cancel" onClick={cancel}>
                                 Cancel
                             </button>
                         )}
@@ -155,7 +199,7 @@ export function Notes() {
                 </div>
                 <div className="min-w-0">
                     {shown && !shown.length && <Empty>No notes to show.</Empty>}
-                    <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+                    <div className="grid auto-rows-fr gap-4 pt-2 sm:grid-cols-2">
                         {shown?.map((note) => (
                             <section
                                 key={note.id}
@@ -172,33 +216,48 @@ export function Notes() {
                                     reorder(event.dataTransfer.getData('text/plain'), note.id);
                                 }}
                                 onDragEnd={() => setOverId('')}
-                                className={`relative flex min-w-0 cursor-grab flex-col rounded-xl border p-4 shadow-md transition-transform hover:-translate-y-0.5 active:cursor-grabbing ${stickyStyle(note.id)} ${overId === note.id ? 'ring-2 ring-teal-700 dark:ring-teal-400' : ''}`}
+                                className={`relative flex min-h-[168px] min-w-0 cursor-grab flex-col rounded-xl border p-4 shadow-md transition-transform hover:-translate-y-0.5 active:cursor-grabbing ${stickyStyle(note.id)} ${overId === note.id ? 'ring-2 ring-[var(--accent)]' : ''}`}
                             >
-                                <span
-                                    aria-hidden
-                                    className="mx-auto -mt-6 mb-2 h-3.5 w-14 rounded-sm bg-white/65 shadow-xs dark:bg-stone-300/20"
-                                />
-                                <h2 className="mb-2 flex items-start gap-1.5 font-serif text-base font-semibold">
-                                    <span className="min-w-0 flex-1">{note.title}</span>
-                                    {note.pinned && <Pin aria-hidden className="mt-0.5 size-4 shrink-0" />}
-                                </h2>
-                                <p className="mb-4 flex-1 whitespace-pre-wrap text-sm">{note.body}</p>
-                                <div className="flex flex-wrap gap-2">
+                                <span aria-hidden className="washi-tape mx-auto -mt-6 mb-2 h-3.5 w-14 rounded-sm" />
+                                <div className="mb-2 flex items-start justify-between gap-2">
+                                    <h2 className="min-w-0 flex-1 font-serif text-base font-bold leading-snug">
+                                        {note.title}
+                                    </h2>
                                     <Action
-                                        className={STICKY_BUTTON}
+                                        className="pin-tack shrink-0"
+                                        aria-pressed={note.pinned}
+                                        title={note.pinned ? 'Unpin' : 'Pin'}
                                         onClick={() =>
                                             run(() => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned }))
                                         }
                                     >
-                                        {note.pinned ? 'Unpin' : 'Pin'}
+                                        <Pin aria-hidden className="size-3.5" />
+                                        <span className="sr-only">{note.pinned ? 'Unpin' : 'Pin'}</span>
                                     </Action>
-                                    <button type="button" className={STICKY_BUTTON} onClick={() => edit(note)}>
-                                        Edit
-                                    </button>
-                                    <Remove
-                                        label={note.title}
-                                        onClick={() => run(() => api(`/notes/${note.id}`, 'DELETE'))}
-                                    />
+                                </div>
+                                <p className="mb-3 flex-1 whitespace-pre-wrap text-sm leading-snug">{note.body}</p>
+                                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                                    <span className="text-xs opacity-75">{note.pinned ? 'Pinned' : 'Drag'}</span>
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            className="icon-action-sticky"
+                                            title="Edit"
+                                            onClick={() => edit(note)}
+                                        >
+                                            <Pencil aria-hidden className="size-3.5" />
+                                            <span className="sr-only">Edit</span>
+                                        </button>
+                                        <Action
+                                            className="icon-action-sticky icon-action-sticky-danger"
+                                            aria-label={`Delete ${note.title}`}
+                                            data-test="delete"
+                                            title={`Delete ${note.title}`}
+                                            onClick={() => run(() => api(`/notes/${note.id}`, 'DELETE'))}
+                                        >
+                                            <Trash2 aria-hidden className="size-3.5" />
+                                        </Action>
+                                    </div>
                                 </div>
                             </section>
                         ))}

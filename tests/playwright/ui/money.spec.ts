@@ -1,10 +1,15 @@
+import type { Page } from '@playwright/test';
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
 import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import type { Api } from '@pw/utils/api';
+import { holdRequest } from '@pw/utils/network';
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
+
+const hasNativeMonthPicker = (page: Page) =>
+    page.locator('[data-test="month"]').evaluate((input) => (input as HTMLInputElement).type === 'month');
 
 // A bank account with 1,000 and an empty cash box.
 const seedAccounts = async (api: Api) => {
@@ -323,21 +328,52 @@ test('offers no Stop for a payment that has not started', { tag: '@regression' }
 // Test Description: a second press while the first is saving records nothing more and shows no failure.
 test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
-    let release = () => {};
-    const released = new Promise<void>((resolve) => (release = resolve));
-    let sent = 0;
-    await page.route('**/api/transactions', async (route) => {
-        if (route.request().method() === 'POST') sent += 1;
-        await released;
-        await route.continue();
-    });
+    const held = await holdRequest(page, 'POST', '**/api/transactions');
     const money = new MoneyPage(page);
     await money.open();
 
     await money.selectors.markPaid('Rent').dblclick();
-    release();
+    held.release();
 
     await expect(money.selectors.due('Rent')).toContainText('Paid');
     await expect(money.selectors.error).toBeHidden();
-    expect(sent).toBe(1);
+    expect(held.count).toBe(1);
+});
+
+// Test Description: typing a partial month in a text-box month input keeps the previous year without an error.
+test('typing a partial month keeps the old year', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const money = new MoneyPage(page);
+    await money.open();
+    // eslint-disable-next-line playwright/no-skipped-test -- native month pickers do not expose partial typed text
+    test.skip(await hasNativeMonthPicker(page), 'This browser renders a native month picker instead of a text box');
+
+    await expect(money.selectors.yearRow('2026-06')).toBeVisible();
+    await money.selectors.monthInput.clear();
+    await money.selectors.monthInput.pressSequentially('2025-1');
+
+    await expect(page.locator('[data-test="year"] h2')).toHaveText('Year 2026');
+    await expect(money.selectors.error).toBeHidden();
+
+    await money.selectors.monthInput.press('2');
+
+    await expect(page.locator('[data-test="year"] h2')).toHaveText('Year 2025');
+    await expect(money.selectors.error).toBeHidden();
+});
+
+// Test Description: leaving a half-typed month and blurring restores the previous month.
+test('blurring a half-typed month restores the old month', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const money = new MoneyPage(page);
+    await money.open();
+    // eslint-disable-next-line playwright/no-skipped-test -- native month pickers do not expose partial typed text
+    test.skip(await hasNativeMonthPicker(page), 'This browser renders a native month picker instead of a text box');
+
+    await expect(money.selectors.yearRow('2026-06')).toBeVisible();
+    await money.selectors.monthInput.clear();
+    await money.selectors.monthInput.pressSequentially('2025-1');
+    await money.selectors.monthInput.blur();
+
+    await expect(money.selectors.monthInput).toHaveValue('2026-06');
+    await expect(page.locator('[data-test="year"] h2')).toHaveText('Year 2026');
 });

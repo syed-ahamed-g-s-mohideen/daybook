@@ -258,11 +258,24 @@ function Transactions() {
     const today = localDate(new Date());
     const [month, setMonth] = useState(today.slice(0, 7));
     const [kind, setKind] = useState<Transaction['kind']>('expense');
+    const [filterKind, setFilterKind] = useState<'all' | Transaction['kind']>('all');
+    const [filterCategory, setFilterCategory] = useState('all');
     const [editing, setEditing] = useState<Transaction>();
     const amountInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<Transaction[]>('/transactions');
     const accounts = useData<WithBalance[]>('/accounts');
-    const shown = data?.filter((item) => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+    const inMonth = data?.filter((item) => item.date.startsWith(month));
+    const byKind = filterKind === 'all' ? inMonth : inMonth?.filter((item) => item.kind === filterKind);
+    const filterCategories = [...new Set(byKind?.map((item) => item.category) ?? [])];
+    const shown = (
+        filterCategory === 'all' ? byKind : byKind?.filter((item) => item.category === filterCategory)
+    )?.sort((a, b) => b.date.localeCompare(a.date));
+    const monthIncome = (inMonth ?? [])
+        .filter((item) => item.kind === 'income')
+        .reduce((sum, item) => sum + item.amount, 0);
+    const monthExpense = (inMonth ?? [])
+        .filter((item) => item.kind === 'expense')
+        .reduce((sum, item) => sum + item.amount, 0);
     const extraCategories = data?.map((item) => item.category) ?? [];
     const names = new Map(accounts.data?.map((account) => [account.id, account.name]));
 
@@ -347,6 +360,7 @@ function Transactions() {
                                 <input
                                     name="amount"
                                     inputMode="decimal"
+                                    placeholder="0.00"
                                     required
                                     ref={amountInput}
                                     defaultValue={editing ? formatPlainAmount(editing.amount) : undefined}
@@ -382,7 +396,88 @@ function Transactions() {
                     </Card>
                 </div>
                 <div className="min-w-0">
-                    <MonthPicker month={month} onChange={setMonth} />
+                    <div className="mb-3 flex flex-wrap items-end gap-3">
+                        <MonthPicker
+                            month={month}
+                            onChange={(value) => {
+                                setMonth(value);
+                                setFilterCategory('all');
+                            }}
+                        />
+                        <div className="mb-4 min-w-36 flex-1">
+                            <Field label="Filter Type">
+                                <select
+                                    data-test="filter-kind"
+                                    value={filterKind}
+                                    onChange={(event) => {
+                                        setFilterKind(event.target.value as 'all' | Transaction['kind']);
+                                        setFilterCategory('all');
+                                    }}
+                                >
+                                    <option value="all">All types</option>
+                                    {KINDS.map((value) => (
+                                        <option key={value} value={value}>
+                                            {titleCase(value)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        </div>
+                        <div className="mb-4 min-w-40 flex-1">
+                            <Field label="Filter Category">
+                                <select
+                                    data-test="filter-category"
+                                    value={filterCategory}
+                                    onChange={(event) => setFilterCategory(event.target.value)}
+                                >
+                                    <option value="all">All categories</option>
+                                    {filterCategories.map((value) => (
+                                        <option key={value} value={value}>
+                                            {titleCase(value)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        </div>
+                        {(filterKind !== 'all' || filterCategory !== 'all') && (
+                            <button
+                                type="button"
+                                data-test="filter-reset"
+                                className={`${QUIET} mb-4`}
+                                onClick={() => {
+                                    setFilterKind('all');
+                                    setFilterCategory('all');
+                                }}
+                            >
+                                Reset
+                            </button>
+                        )}
+                    </div>
+                    {inMonth && (
+                        <div
+                            data-test="month-snapshot"
+                            className="journal-card mb-4 grid grid-cols-3 gap-2 rounded-xl p-2.5 text-center text-xs"
+                        >
+                            <div>
+                                <span className="block text-[var(--ink-muted)]">Received</span>
+                                <span className="font-mono font-bold text-[var(--positive)]">
+                                    +<Money value={monthIncome} />
+                                </span>
+                            </div>
+                            <div className="border-x border-[var(--paper-border)]">
+                                <span className="block text-[var(--ink-muted)]">Spent</span>
+                                <span className="font-mono font-bold text-[var(--negative)]">
+                                    -<Money value={monthExpense} />
+                                </span>
+                            </div>
+                            <div>
+                                <span className="block text-[var(--ink-muted)]">Net</span>
+                                <span className="font-mono font-bold">
+                                    <Money value={monthIncome - monthExpense} />
+                                </span>
+                            </div>
+                        </div>
+                    )}
                     <Card title="Transactions" test="transactions">
                         {shown && !shown.length && <Empty>No transactions in this month.</Empty>}
                         <ul>
@@ -507,6 +602,7 @@ function RecurringPayments() {
                                 <input
                                     name="amount"
                                     inputMode="decimal"
+                                    placeholder="0.00"
                                     required
                                     defaultValue={editing ? formatPlainAmount(editing.amount) : undefined}
                                 />

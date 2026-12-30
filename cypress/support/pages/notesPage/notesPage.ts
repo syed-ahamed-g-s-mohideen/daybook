@@ -28,6 +28,15 @@ class NotesPage {
         cy.get(selectors.noteTitle).type(title);
     }
 
+    /**
+     * Replaces the text and leaves the title as the editor has it.
+     * @param body - Note text.
+     */
+    rebody(body: string) {
+        cy.get(selectors.body).clear();
+        cy.get(selectors.body).type(body);
+    }
+
     submit() {
         cy.get(selectors.save).click();
     }
@@ -78,6 +87,10 @@ class NotesPage {
 
     verifyNoCancel() {
         cy.get(selectors.cancel).should('not.exist');
+    }
+
+    verifyNoError() {
+        cy.get(selectors.error).should('not.exist');
     }
 
     /**

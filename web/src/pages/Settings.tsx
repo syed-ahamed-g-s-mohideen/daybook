@@ -35,9 +35,10 @@ export function SettingsPage() {
             </p>
             <Card title="Currency" test="currency">
                 <div className="max-w-48">
-                    <Field label="Show amounts in">
+                    <Field label="Currency of your amounts">
                         <select
                             data-test="currency-select"
+                            aria-describedby="currency-note"
                             value={currency}
                             onChange={(event) => {
                                 const value = event.target.value as Currency;
@@ -50,6 +51,9 @@ export function SettingsPage() {
                         </select>
                     </Field>
                 </div>
+                <p id="currency-note" className="mt-2 text-sm text-[var(--ink-muted)]">
+                    Amounts are not converted.
+                </p>
             </Card>
             <Card title="Your data" test="data">
                 <div className="flex gap-2">

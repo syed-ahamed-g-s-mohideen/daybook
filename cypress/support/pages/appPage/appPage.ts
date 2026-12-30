@@ -34,6 +34,10 @@ class AppPage {
         cy.get(selectors.title).should('have.text', title);
     }
 
+    verifyError(message: string) {
+        cy.get(selectors.error).should('have.text', message);
+    }
+
     verifyNoEmptyMessage() {
         cy.get(selectors.title).should('be.visible');
         cy.get(selectors.empty).should('not.exist');

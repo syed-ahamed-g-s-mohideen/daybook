@@ -4,12 +4,10 @@ type NewEvent = { title: string; date?: string; time?: string; repeat?: string; 
 
 /** The Schedule page: the coming 30 days and a form to add to them. */
 class SchedulePage {
-    /** Opens the page and waits for the list, so a later start date is not overtaken by the first one. */
+    /** Opens the page. */
     open() {
-        cy.intercept({ method: 'GET', pathname: '/api/agenda' }).as('agenda');
         cy.visit('/#/schedule');
         cy.get(selectors.title).should('have.text', 'Schedule');
-        cy.wait('@agenda');
     }
 
     /**
@@ -44,6 +42,23 @@ class SchedulePage {
 
     clearFrom() {
         cy.get(selectors.from).clear();
+    }
+
+    /** Makes the start-date picker a plain text box, which is what Firefox and Safari show on a computer. */
+    useTextBoxForFrom() {
+        cy.get(selectors.from).then(([input]) => {
+            input.setAttribute('type', 'text');
+            // There, asking for a date box again leaves a text box, and React asks on every change.
+            Object.defineProperty(input, 'type', { get: () => 'text', set: () => {} });
+        });
+    }
+
+    typeFrom(text: string) {
+        cy.get(selectors.from).type(`{selectall}${text}`);
+    }
+
+    leaveFromBox() {
+        cy.get(selectors.from).blur();
     }
 
     delete(label: string) {

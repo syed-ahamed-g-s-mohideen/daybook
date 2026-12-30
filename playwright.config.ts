@@ -16,6 +16,7 @@ export default defineConfig({
     reporter: CI ? [['github'], ['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: SERVER,
+        testIdAttribute: 'data-test',
         // With the fixed clock in the fixtures, "today" is the same date on every machine.
         timezoneId: 'UTC',
         contextOptions: { reducedMotion: 'reduce' },
