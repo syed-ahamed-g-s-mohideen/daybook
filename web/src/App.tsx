@@ -18,6 +18,7 @@ import type { Settings } from '../../shared/schemas';
 import { api } from './api';
 import {
     bindInteractiveBookGestures,
+    flushActiveTurnCleanup,
     pcHalfPageStackShadow,
     runChapterTurnAnimation,
     runCoverOpenAnimation,
@@ -391,11 +392,18 @@ function AppShell({
         return () => mql.removeEventListener('change', onChange);
     }, []);
 
+    useEffect(() => {
+        const onHash = () => setCoverState('open');
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+
     /**
      * Issues a fresh animation cancellation token and returns a predicate checking if it remains current.
      * @returns Token check callback.
      */
     const nextToken = useCallback(() => {
+        flushActiveTurnCleanup();
         const my = ++animTokenRef.current;
         return () => animTokenRef.current === my;
     }, []);
@@ -497,20 +505,22 @@ function AppShell({
                 bothHaveRoll: turned > 0,
                 nextToken,
                 applyState: () => {
-                    if (toSide === 'back') {
-                        setPadTurnedCount(turned);
-                        setPadSide('back');
-                        if (turned > 0) {
-                            setCoverState('open');
-                            navigate(LINKS[turned - 1].to);
+                    flushSync(() => {
+                        if (toSide === 'back') {
+                            setPadTurnedCount(turned);
+                            setPadSide('back');
+                            if (turned > 0) {
+                                setCoverState('open');
+                                navigate(LINKS[turned - 1].to);
+                            }
+                        } else {
+                            setPadSide('front');
+                            if (coverState !== 'front') {
+                                setCoverState('open');
+                                navigate(LINKS[Math.min(LINKS.length - 1, turned)].to);
+                            }
                         }
-                    } else {
-                        setPadSide('front');
-                        if (coverState !== 'front') {
-                            setCoverState('open');
-                            navigate(LINKS[Math.min(LINKS.length - 1, turned)].to);
-                        }
-                    }
+                    });
                 },
             });
         },
@@ -642,34 +652,42 @@ function AppShell({
                                 <div
                                     className={`closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}`}
                                 >
-                                    <div className="book-paper relative h-full w-full rounded-r-xl" />
-                                    <nav ref={navRef} aria-label="Main" className="pc-tabs-overlay">
-                                        {LINKS.map(({ to, label, icon: Icon, tabVar }, index) => (
-                                            <NavLink
-                                                key={to}
-                                                to={to}
-                                                end={to === '/'}
-                                                data-test={`nav-${label.toLowerCase()}`}
-                                                data-tab-idx={index}
-                                                data-side={isFront ? 'right' : 'left'}
-                                                style={
-                                                    {
-                                                        '--tab-ink': tabVar,
-                                                        '--tab-top': `${14 + index * 78}px`,
-                                                        zIndex: LINKS.length - index,
-                                                    } as CSSProperties
-                                                }
-                                                className="side-bookmark"
-                                                onClick={(ev) => {
-                                                    ev.preventDefault();
-                                                    openFromCover(index);
-                                                }}
-                                            >
-                                                <Icon aria-hidden className="size-3.5 shrink-0" />
-                                                <span>{label}</span>
-                                            </NavLink>
-                                        ))}
-                                    </nav>
+                                    <div className="relative h-full w-full">
+                                        <div
+                                            className={`book-paper relative h-full w-full ${isFront ? 'rounded-r-xl' : 'rounded-l-xl'}`}
+                                        />
+                                        <nav
+                                            ref={navRef}
+                                            aria-label="Main"
+                                            className="pc-tabs-overlay pc-tabs-under-cover"
+                                        >
+                                            {LINKS.map(({ to, label, icon: Icon, tabVar }, index) => (
+                                                <NavLink
+                                                    key={to}
+                                                    to={to}
+                                                    end={to === '/'}
+                                                    data-test={`nav-${label.toLowerCase()}`}
+                                                    data-tab-idx={index}
+                                                    data-side={isFront ? 'right' : 'left'}
+                                                    style={
+                                                        {
+                                                            '--tab-ink': tabVar,
+                                                            '--tab-top': `${6 + index * 76}px`,
+                                                            zIndex: LINKS.length - index,
+                                                        } as CSSProperties
+                                                    }
+                                                    className="side-bookmark"
+                                                    onClick={(ev) => {
+                                                        ev.preventDefault();
+                                                        openFromCover(index);
+                                                    }}
+                                                >
+                                                    <Icon aria-hidden className="size-3.5 shrink-0" />
+                                                    <span>{label}</span>
+                                                </NavLink>
+                                            ))}
+                                        </nav>
+                                    </div>
                                 </div>
                                 <div
                                     ref={closedBoardRef}
@@ -729,278 +747,283 @@ function AppShell({
 
     return (
         <CurrencyContext.Provider value={{ currency, reload }}>
-            <div ref={stageRef} className="mx-auto max-w-[1400px] px-1.5 py-2 sm:px-4 sm:py-5">
+            <div ref={stageRef} className="mx-auto max-w-[1400px] px-1 py-1.5 sm:px-4 sm:py-5">
                 <div className={isPc ? '' : 'pad-3d-stage pt-1'}>
                     <div id={isPc ? undefined : 'pad-3d-flipper'} className={isPc ? '' : 'pad-3d-flipper'}>
-                        {!isPc && (
-                            <div
-                                data-peel={hasPadRolledTop ? 'prev' : undefined}
-                                aria-hidden
-                                className={`turned-back-wrap ${hasPadRolledTop ? '' : 'pointer-events-none'}`}
-                            >
-                                {hasPadRolledTop && <div className="turned-back-page" />}
-                            </div>
-                        )}
-                        <div className="book-cover rounded-2xl px-2 pt-2 pb-2.5 sm:rounded-3xl sm:px-5 sm:pt-2.5 sm:pb-4 lg:px-12 lg:py-3.5">
-                            {isPc ? (
-                                <>
-                                    <div
-                                        aria-hidden
-                                        data-test="close-front-cover"
-                                        className="cover-close-strip cover-close-strip-left"
-                                        title="Close front cover"
-                                        onClick={() => closeToCover('front')}
-                                    />
-                                    <div
-                                        aria-hidden
-                                        data-test="close-back-cover"
-                                        className="cover-close-strip cover-close-strip-right"
-                                        title="Close back cover"
-                                        onClick={() => closeToCover('back')}
-                                    />
-                                </>
-                            ) : (
-                                <>
-                                    <div
-                                        aria-hidden
-                                        data-test="pad-rim-left"
-                                        data-pad-side-drag="1"
-                                        className="pad-side-drag-strip pad-side-drag-left"
-                                        title="Drag or tap left leather rim to turn notebook over"
-                                    />
-                                    <div
-                                        aria-hidden
-                                        data-test="pad-rim-right"
-                                        data-pad-side-drag="-1"
-                                        className="pad-side-drag-strip pad-side-drag-right"
-                                        title="Drag or tap right leather rim to turn notebook over"
-                                    />
-                                </>
-                            )}
-
-                            <div aria-hidden className="spiral-bar lg:hidden">
-                                {RINGS.map((ring) => (
-                                    <span key={ring} className="spiral-ring" />
-                                ))}
-                            </div>
-
-                            <div className="relative flex flex-col">
+                        <div className={isPc ? '' : 'pad-3d-live'}>
+                            {!isPc && (
                                 <div
-                                    id={isPc ? 'pc-shell' : undefined}
-                                    ref={paperShellRef}
-                                    style={isPc ? { boxShadow: combinedPcShadow } : undefined}
-                                    className={
-                                        isPc
-                                            ? 'book-paper pc-spread-surface relative z-20 flex min-h-[680px] min-w-0 flex-1 flex-col rounded-xl'
-                                            : `pad-shell ${showingPadCoverBoard ? 'pad-shell-board' : 'book-paper'} relative z-20 flex min-h-[580px] min-w-0 flex-1 flex-col rounded-t-xl rounded-b-md sm:rounded-t-2xl`
-                                    }
+                                    data-peel={hasPadRolledTop ? 'prev' : undefined}
+                                    aria-hidden
+                                    className={`turned-back-wrap ${hasPadRolledTop ? '' : 'pointer-events-none'}`}
                                 >
-                                    {hasPadRolledTop && !showingPadCoverBoard && (
-                                        <div aria-hidden className="pad-top-curl-shadow" />
-                                    )}
-
-                                    {isPc && (
-                                        <button
-                                            type="button"
-                                            data-test="spine-ribbon"
-                                            className={`${bookmarkedIdx === activeIdx ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric`}
-                                            aria-label={
-                                                bookmarkedIdx === activeIdx
-                                                    ? `Bookmarked on ${LINKS[activeIdx].label}. Click to remove bookmark`
-                                                    : `Bookmark ${LINKS[activeIdx].label}`
-                                            }
-                                            title={
-                                                bookmarkedIdx === activeIdx
-                                                    ? `Bookmarked: ${LINKS[activeIdx].label}`
-                                                    : `Pull down or click to bookmark ${LINKS[activeIdx].label}`
-                                            }
+                                    {hasPadRolledTop && <div className="turned-back-page" />}
+                                </div>
+                            )}
+                            <div className="book-cover rounded-2xl px-1.5 pt-2 pb-2 sm:rounded-3xl sm:px-5 sm:pt-2.5 sm:pb-4 lg:px-12 lg:py-3.5">
+                                {isPc ? (
+                                    <>
+                                        <div
+                                            aria-hidden
+                                            data-test="close-front-cover"
+                                            className="cover-close-strip cover-close-strip-left"
+                                            title="Close front cover"
+                                            onClick={() => closeToCover('front')}
                                         />
-                                    )}
-
-                                    {showingPadCoverBoard ? (
-                                        <ClosedCoverBoard
-                                            which={padSide === 'back' ? 'back' : 'front'}
-                                            isPc={false}
-                                            padSide={padSide}
-                                            profileName={currentProfileName}
-                                            activeTheme={activeTheme}
-                                            nextThemeLabel={nextTheme.label}
-                                            onCycleTheme={() => onTheme(nextTheme.id)}
-                                            onOpen={() => {
-                                                if (padSide === 'back') flipPadSide(1);
-                                                else openFromCover(activeIdx);
-                                            }}
+                                        <div
+                                            aria-hidden
+                                            data-test="close-back-cover"
+                                            className="cover-close-strip cover-close-strip-right"
+                                            title="Close back cover"
+                                            onClick={() => closeToCover('back')}
                                         />
-                                    ) : (
-                                        <>
-                                            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--paper-border)] px-3 pt-4 pb-2.5 sm:px-6 lg:pt-3.5">
-                                                <div className="flex items-center gap-2">
-                                                    <span
-                                                        aria-hidden
-                                                        className="inline-flex size-6 items-center justify-center rounded-md bg-[var(--accent)] text-xs font-bold text-white"
-                                                    >
-                                                        D
-                                                    </span>
-                                                    <span className="font-serif text-lg font-bold tracking-tight text-[var(--ink)]">
-                                                        Daybook
-                                                    </span>
-                                                </div>
-                                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                                    <button
-                                                        type="button"
-                                                        data-test="theme-toggle"
-                                                        aria-label={`Book theme: ${activeTheme.label}. Switch to ${nextTheme.label}`}
-                                                        title={`Switch to ${nextTheme.label} theme`}
-                                                        className="inline-flex h-8 w-[106px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--paper-left)]"
-                                                        onClick={() => onTheme(nextTheme.id)}
-                                                    >
-                                                        <span aria-hidden>{activeTheme.icon}</span>
-                                                        <span>{activeTheme.label}</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        data-test="reset-book-data"
-                                                        aria-label="Reset sample data"
-                                                        title="Replace with sample data"
-                                                        className={`${QUIET_COMPACT} inline-flex h-8 items-center gap-1 px-2.5 text-xs font-semibold`}
-                                                        onClick={() => void resetBookData()}
-                                                    >
-                                                        <RotateCcw aria-hidden className="size-3.5" />
-                                                        <span className="hidden sm:inline">Reset</span>
-                                                    </button>
-                                                    <WorkspaceSwitcher
-                                                        workspace={workspace}
-                                                        profiles={profiles}
-                                                        onSwitch={onSwitch}
-                                                        onCreate={onCreate}
-                                                    />
-                                                </div>
-                                            </header>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div
+                                            aria-hidden
+                                            data-test="pad-rim-left"
+                                            data-pad-side-drag="1"
+                                            className="pad-side-drag-strip pad-side-drag-left"
+                                            title="Drag or tap left leather rim to turn notebook over"
+                                            onClick={() => flipPadSide(1)}
+                                        />
+                                        <div
+                                            aria-hidden
+                                            data-test="pad-rim-right"
+                                            data-pad-side-drag="-1"
+                                            className="pad-side-drag-strip pad-side-drag-right"
+                                            title="Drag or tap right leather rim to turn notebook over"
+                                            onClick={() => flipPadSide(-1)}
+                                        />
+                                    </>
+                                )}
 
-                                            {!isPc && padSide === 'back' && (
-                                                <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs text-[var(--accent-ink)] sm:mx-6">
-                                                    <span className="truncate font-semibold">
-                                                        Turned page on back: <strong>{LINKS[activeIdx].label}</strong>
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        data-test="pad-bring-front"
-                                                        className="shrink-0 cursor-pointer rounded-md bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-bold text-white"
-                                                        onClick={() => setPadSide('front')}
-                                                    >
-                                                        ← Open on Front
-                                                    </button>
-                                                </div>
-                                            )}
+                                {!isPc && (
+                                    <div aria-hidden className="spiral-bar">
+                                        {RINGS.map((ring) => (
+                                            <span key={ring} className="spiral-ring" />
+                                        ))}
+                                    </div>
+                                )}
 
-                                            <main className="min-w-0 flex-1 p-3 sm:p-6 lg:p-7">
-                                                {!settings && error && (
-                                                    <p
-                                                        role="alert"
-                                                        data-test="currency-error"
-                                                        className="mb-4 rounded-lg bg-[var(--error-bg)] px-3 py-2 text-[var(--error-ink)]"
-                                                    >
-                                                        Your currency could not be read, so amounts are shown in rupees.
-                                                    </p>
+                                <div className="relative flex flex-col">
+                                    <div
+                                        id={isPc ? 'pc-shell' : undefined}
+                                        ref={paperShellRef}
+                                        style={isPc ? { boxShadow: combinedPcShadow } : undefined}
+                                        className={
+                                            isPc
+                                                ? 'book-paper pc-spread-surface relative z-20 flex min-h-[680px] min-w-0 flex-1 flex-col rounded-xl'
+                                                : `pad-shell ${showingPadCoverBoard ? 'pad-shell-board min-h-[560px]' : 'book-paper sm:min-h-[580px]'} relative z-20 flex min-w-0 flex-1 flex-col rounded-t-xl rounded-b-md sm:rounded-t-2xl`
+                                        }
+                                    >
+                                        {hasPadRolledTop && !showingPadCoverBoard && (
+                                            <div aria-hidden className="pad-top-curl-shadow" />
+                                        )}
+
+                                        {isPc && (
+                                            <button
+                                                type="button"
+                                                data-test="spine-ribbon"
+                                                className={`${bookmarkedIdx === activeIdx ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric`}
+                                                aria-label={
+                                                    bookmarkedIdx === activeIdx
+                                                        ? `Bookmarked on ${LINKS[activeIdx].label}. Click to remove bookmark`
+                                                        : `Bookmark ${LINKS[activeIdx].label}`
+                                                }
+                                                title={
+                                                    bookmarkedIdx === activeIdx
+                                                        ? `Bookmarked: ${LINKS[activeIdx].label}`
+                                                        : `Pull down or click to bookmark ${LINKS[activeIdx].label}`
+                                                }
+                                            />
+                                        )}
+
+                                        {showingPadCoverBoard ? (
+                                            <ClosedCoverBoard
+                                                which={padSide === 'back' ? 'back' : 'front'}
+                                                isPc={false}
+                                                padSide={padSide}
+                                                profileName={currentProfileName}
+                                                activeTheme={activeTheme}
+                                                nextThemeLabel={nextTheme.label}
+                                                onCycleTheme={() => onTheme(nextTheme.id)}
+                                                onOpen={() => {
+                                                    if (padSide === 'back') flipPadSide(1);
+                                                    else openFromCover(activeIdx);
+                                                }}
+                                            />
+                                        ) : (
+                                            <>
+                                                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--paper-border)] px-3 pt-4 pb-2.5 sm:px-6 lg:pt-3.5">
+                                                    <div className="flex items-center gap-2">
+                                                        <span
+                                                            aria-hidden
+                                                            className="inline-flex size-6 items-center justify-center rounded-md bg-[var(--accent)] text-xs font-bold text-white"
+                                                        >
+                                                            D
+                                                        </span>
+                                                        <span className="font-serif text-lg font-bold tracking-tight text-[var(--ink)]">
+                                                            Daybook
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                                        <button
+                                                            type="button"
+                                                            data-test="theme-toggle"
+                                                            aria-label={`Book theme: ${activeTheme.label}. Switch to ${nextTheme.label}`}
+                                                            title={`Switch to ${nextTheme.label} theme`}
+                                                            className="inline-flex h-8 w-[106px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--paper-left)]"
+                                                            onClick={() => onTheme(nextTheme.id)}
+                                                        >
+                                                            <span aria-hidden>{activeTheme.icon}</span>
+                                                            <span>{activeTheme.label}</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            data-test="reset-book-data"
+                                                            aria-label="Reset sample data"
+                                                            title="Replace with sample data"
+                                                            className={`${QUIET_COMPACT} inline-flex h-8 items-center gap-1 px-2.5 text-xs font-semibold`}
+                                                            onClick={() => void resetBookData()}
+                                                        >
+                                                            <RotateCcw aria-hidden className="size-3.5" />
+                                                            <span className="hidden sm:inline">Reset</span>
+                                                        </button>
+                                                        <WorkspaceSwitcher
+                                                            workspace={workspace}
+                                                            profiles={profiles}
+                                                            onSwitch={onSwitch}
+                                                            onCreate={onCreate}
+                                                        />
+                                                    </div>
+                                                </header>
+
+                                                {!isPc && padSide === 'back' && (
+                                                    <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs text-[var(--accent-ink)] sm:mx-6">
+                                                        <span className="truncate font-semibold">
+                                                            Turned page on back:{' '}
+                                                            <strong>{LINKS[activeIdx].label}</strong>
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            data-test="pad-bring-front"
+                                                            className="shrink-0 cursor-pointer rounded-md bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-bold text-white"
+                                                            onClick={() => setPadSide('front')}
+                                                        >
+                                                            ← Open on Front
+                                                        </button>
+                                                    </div>
                                                 )}
-                                                {ready && <BookPages key={dataVersion} />}
-                                            </main>
-                                        </>
-                                    )}
 
-                                    {isPc ? (
-                                        <>
-                                            <div
-                                                aria-hidden
-                                                data-peel="prev"
-                                                className={`corner-peel corner-peel-pc-left ${activeIdx > 0 ? '' : 'corner-peel-cover-only'}`}
-                                            />
-                                            <div
-                                                aria-hidden
-                                                data-peel="next"
-                                                className={`corner-peel corner-peel-pc-right ${activeIdx < LINKS.length - 1 ? '' : 'corner-peel-cover-only'}`}
-                                            />
-                                        </>
-                                    ) : (
-                                        <>
-                                            {hasPadRolledTop && (
+                                                <main className="min-w-0 flex-1 p-2.5 sm:p-6 lg:p-7">
+                                                    {!settings && error && (
+                                                        <p
+                                                            role="alert"
+                                                            data-test="currency-error"
+                                                            className="mb-4 rounded-lg bg-[var(--error-bg)] px-3 py-2 text-[var(--error-ink)]"
+                                                        >
+                                                            Your currency could not be read, so amounts are shown in
+                                                            rupees.
+                                                        </p>
+                                                    )}
+                                                    {ready && <BookPages key={dataVersion} />}
+                                                </main>
+                                            </>
+                                        )}
+
+                                        {isPc ? (
+                                            <>
                                                 <div
                                                     aria-hidden
                                                     data-peel="prev"
-                                                    className="corner-peel corner-peel-pad-top"
+                                                    className={`corner-peel corner-peel-pc-left ${activeIdx > 0 ? '' : 'corner-peel-cover-only'}`}
                                                 />
-                                            )}
-                                            {!showingPadCoverBoard && (
                                                 <div
                                                     aria-hidden
                                                     data-peel="next"
-                                                    className="corner-peel corner-peel-pad-bottom"
+                                                    className={`corner-peel corner-peel-pc-right ${activeIdx < LINKS.length - 1 ? '' : 'corner-peel-cover-only'}`}
                                                 />
-                                            )}
-                                        </>
-                                    )}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {hasPadRolledTop && (
+                                                    <div
+                                                        aria-hidden
+                                                        data-peel="prev"
+                                                        className="corner-peel corner-peel-pad-top"
+                                                    />
+                                                )}
+                                                {!showingPadCoverBoard && (
+                                                    <div
+                                                        aria-hidden
+                                                        data-peel="next"
+                                                        className="corner-peel corner-peel-pad-bottom"
+                                                    />
+                                                )}
+                                            </>
+                                        )}
 
-                                    <div
-                                        ref={turnLayerRef}
-                                        aria-hidden
-                                        className={`curl-layer ${isPc ? 'curl-pc-layer' : 'curl-pad-layer'}`}
-                                    />
+                                        <div
+                                            ref={turnLayerRef}
+                                            aria-hidden
+                                            className={`curl-layer ${isPc ? 'curl-pc-layer' : 'curl-pad-layer'}`}
+                                        />
+                                    </div>
+
+                                    <nav
+                                        ref={navRef}
+                                        aria-label="Main"
+                                        className={
+                                            isPc
+                                                ? 'pc-tabs-overlay'
+                                                : `pad-bottom-tabs ${coverState === 'front' && padSide === 'front' ? 'pad-tabs-under-cover' : ''}`
+                                        }
+                                    >
+                                        {LINKS.map(({ to, label, icon: Icon, tabVar }, index) => {
+                                            const isLeftPc = isPc && index < activeIdx;
+                                            const isTopLeftPc = isLeftPc && index === activeIdx - 1;
+                                            const hideOnPad =
+                                                !isPc && padSide === 'back' && index >= effectiveTurnedCount;
+                                            const spacing = 78;
+                                            return (
+                                                <NavLink
+                                                    key={to}
+                                                    to={to}
+                                                    end={to === '/'}
+                                                    data-test={`nav-${label.toLowerCase()}`}
+                                                    data-tab-idx={index}
+                                                    data-side={isPc ? (isLeftPc ? 'left' : 'right') : undefined}
+                                                    style={
+                                                        {
+                                                            '--tab-ink': tabVar,
+                                                            '--tab-top': `${14 + index * spacing}px`,
+                                                            '--tab-h': '82px',
+                                                            zIndex: isPc
+                                                                ? isLeftPc
+                                                                    ? index + 1
+                                                                    : LINKS.length - index
+                                                                : undefined,
+                                                        } as CSSProperties
+                                                    }
+                                                    className={
+                                                        isPc
+                                                            ? `side-bookmark ${isTopLeftPc ? 'is-top-left' : ''}`
+                                                            : `bottom-bookmark ${hideOnPad ? 'is-hidden-slot' : ''}`
+                                                    }
+                                                    onClick={(event) => handleNavClick(event, index)}
+                                                >
+                                                    <Icon aria-hidden className="size-3 shrink-0 sm:size-3.5" />
+                                                    <span className="max-w-full truncate">{label}</span>
+                                                </NavLink>
+                                            );
+                                        })}
+                                    </nav>
                                 </div>
-
-                                <nav
-                                    ref={navRef}
-                                    aria-label="Main"
-                                    className={
-                                        isPc
-                                            ? 'pc-tabs-overlay'
-                                            : `pad-bottom-tabs ${coverState === 'front' && padSide === 'front' ? 'pad-tabs-under-cover' : ''}`
-                                    }
-                                >
-                                    {LINKS.map(({ to, label, icon: Icon, tabVar }, index) => {
-                                        const isLeftPc = isPc && index < activeIdx;
-                                        const isTopLeftPc = isLeftPc && index === activeIdx - 1;
-                                        const onThisPadSide =
-                                            !isPc &&
-                                            (padSide === 'front'
-                                                ? index >= effectiveTurnedCount
-                                                : index < effectiveTurnedCount);
-                                        const hideOnPad = !isPc && !onThisPadSide;
-                                        const spacing = 78;
-                                        return (
-                                            <NavLink
-                                                key={to}
-                                                to={to}
-                                                end={to === '/'}
-                                                data-test={`nav-${label.toLowerCase()}`}
-                                                data-tab-idx={index}
-                                                data-side={isPc ? (isLeftPc ? 'left' : 'right') : undefined}
-                                                style={
-                                                    {
-                                                        '--tab-ink': tabVar,
-                                                        '--tab-top': `${14 + index * spacing}px`,
-                                                        '--tab-h': '82px',
-                                                        zIndex: isPc
-                                                            ? isLeftPc
-                                                                ? index + 1
-                                                                : LINKS.length - index
-                                                            : undefined,
-                                                    } as CSSProperties
-                                                }
-                                                className={
-                                                    isPc
-                                                        ? `side-bookmark ${isTopLeftPc ? 'is-top-left' : ''}`
-                                                        : `bottom-bookmark ${hideOnPad ? 'is-hidden-slot' : ''}`
-                                                }
-                                                onClick={(event) => handleNavClick(event, index)}
-                                            >
-                                                <Icon aria-hidden className="size-3 shrink-0 sm:size-3.5" />
-                                                <span className="max-w-full truncate">{label}</span>
-                                            </NavLink>
-                                        );
-                                    })}
-                                </nav>
                             </div>
                         </div>
+                        {!isPc && <div aria-hidden className="pad-3d-rig" />}
                     </div>
                 </div>
             </div>

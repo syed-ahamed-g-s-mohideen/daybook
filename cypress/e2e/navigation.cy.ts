@@ -124,8 +124,14 @@ describe('Navigation', () => {
             appPage.verifyTitle('Today');
 
             cy.get('[data-test=close-back-cover]').click({ force: true });
-            cy.get('[data-test=closed-cover-back]').click('topLeft');
+            cy.get('[data-test=closed-cover-back]').click(120, 80);
             appPage.verifyPage('settings', 'Settings');
+
+            cy.get('[data-test=close-front-cover]').click({ force: true });
+            cy.window().then((win) => {
+                win.location.hash = '#/tasks';
+            });
+            appPage.verifyPage('to-do', 'To-do');
 
             // --- Step 3: In-book header Reset sample data button ---
             let confirmResult = false;
@@ -162,7 +168,9 @@ describe('Navigation', () => {
             cy.get('[data-test=pad-bring-front]').click();
             cy.get('[data-test=pad-bring-front]').should('not.exist');
             cy.get('[data-test=pad-rim-left]').click({ force: true });
+            cy.get('[data-test=pad-bring-front]').should('be.visible');
             cy.get('[data-test=pad-rim-left]').click({ force: true });
+            cy.get('[data-test=pad-bring-front]').should('not.exist');
             cy.viewport(1280, 800);
         },
     );

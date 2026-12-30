@@ -107,6 +107,45 @@ function clampToCircle(px: number, py: number, cx: number, cy: number, r: number
     return [cx + (dx / dist) * r, cy + (dy / dist) * r];
 }
 
+let activeTurnCleanup: (() => void) | null = null;
+
+/**
+ * Synchronously flushes any in-flight turn/hinge/flip DOM cleanup before starting a new transition.
+ */
+export function flushActiveTurnCleanup(): void {
+    if (activeTurnCleanup) {
+        const fn = activeTurnCleanup;
+        activeTurnCleanup = null;
+        fn();
+    }
+}
+
+/**
+ * Registers an active transition cleanup callback and returns an idempotent wrapper.
+ * @param fn - Cleanup function to run once.
+ * @returns Idempotent cleanup wrapper.
+ */
+function registerTurnCleanup(fn: () => void): () => void {
+    let done = false;
+    const wrapped = () => {
+        if (done) return;
+        done = true;
+        if (activeTurnCleanup === wrapped) activeTurnCleanup = null;
+        fn();
+    };
+    activeTurnCleanup = wrapped;
+    return wrapped;
+}
+
+/**
+ * Strips test/id attributes from transient animation snapshot HTML so E2E locators only match live DOM nodes.
+ * @param html - Raw snapshot HTML string.
+ * @returns Sanitized HTML string without data-test or id attributes.
+ */
+function stripSnapshotIds(html: string): string {
+    return html.replace(/\s(?:data-test|id)="[^"]*"/g, '');
+}
+
 /**
  * Animates a scalar from start to end with cubic ease-out, cancelling cleanly if the token changes.
  * @param fromVal - Initial value.
@@ -115,6 +154,7 @@ function clampToCircle(px: number, py: number, cx: number, cy: number, r: number
  * @param checkToken - Returns true while this animation remains active.
  * @param onStep - Callback receiving interpolated value each frame.
  * @param onDone - Callback invoked once complete.
+ * @param onCancel - Optional callback invoked when superseded by a newer token.
  */
 export function animateScalar(
     fromVal: number,
@@ -123,6 +163,7 @@ export function animateScalar(
     checkToken: () => boolean,
     onStep: (val: number) => void,
     onDone: () => void,
+    onCancel?: () => void,
 ): void {
     if (prefersReducedMotion()) {
         onStep(toVal);
@@ -131,7 +172,10 @@ export function animateScalar(
     }
     const t0 = performance.now();
     const tick = (now: number) => {
-        if (!checkToken()) return;
+        if (!checkToken()) {
+            onCancel?.();
+            return;
+        }
         const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
         const eased = 1 - Math.pow(1 - raw, 3);
         onStep(fromVal + (toVal - fromVal) * eased);
@@ -139,6 +183,7 @@ export function animateScalar(
         else
             requestAnimationFrame(() => {
                 if (checkToken()) onDone();
+                else onCancel?.();
             });
     };
     onStep(fromVal);
@@ -229,6 +274,7 @@ export function createPcPaperCurlSession(opts: {
         anchorY = null,
         isTabGrab = false,
     } = opts;
+    flushActiveTurnCleanup();
     turnLayer.innerHTML = '';
     shellEl.classList.add('is-turning');
 
@@ -248,7 +294,7 @@ export function createPcPaperCurlSession(opts: {
     frontFull.className = 'book-paper pc-spread-surface h-full';
     frontFull.style.width = `${W}px`;
     frontFull.style.marginLeft = forward ? `-${half}px` : '0px';
-    frontFull.innerHTML = outgoingHtml;
+    frontFull.innerHTML = stripSnapshotIds(outgoingHtml);
     frontClipWrap.appendChild(frontFull);
 
     // 2. Diagonal cast shadow onto revealed page below
@@ -273,7 +319,7 @@ export function createPcPaperCurlSession(opts: {
     flapMirror.style.width = `${W}px`;
     flapMirror.style.marginLeft = forward ? '0px' : `-${half}px`;
     flapMirror.style.transform = 'scaleX(-1)';
-    flapMirror.innerHTML = incomingHtml;
+    flapMirror.innerHTML = stripSnapshotIds(incomingHtml);
     flapPage.appendChild(flapMirror);
     flapOuter.appendChild(flapPage);
 
@@ -436,13 +482,13 @@ export function createPcPaperCurlSession(opts: {
         bendBand.style.opacity = intensity.toFixed(3);
     };
 
-    const cleanup = () => {
+    const cleanup = registerTurnCleanup(() => {
         turnLayer.innerHTML = '';
         shellEl.classList.remove('is-turning');
         hiddenBtns.forEach((btn) => {
             btn.style.visibility = '';
         });
-    };
+    });
 
     return { W, H, cx, cy, update, cleanup };
 }
@@ -472,6 +518,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         chapters,
         vanishAtTop = false,
     } = opts;
+    flushActiveTurnCleanup();
     turnLayer.innerHTML = '';
     const rect = shellEl.getBoundingClientRect();
     const W = rect.width;
@@ -487,7 +534,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     const frontEl = document.createElement('div');
     frontEl.className =
         'curl-front-sheet book-paper flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl';
-    frontEl.innerHTML = curlingHtml;
+    frontEl.innerHTML = stripSnapshotIds(curlingHtml);
 
     const tabH = isPhone ? 34 : 38;
     const totalH = H + tabH;
@@ -706,12 +753,12 @@ export function mountUnifiedPadSheetRoll(opts: {
         }
     };
 
-    const cleanup = () => {
+    const cleanup = registerTurnCleanup(() => {
         turnLayer.innerHTML = '';
         hiddenBtns.forEach((btn) => {
             btn.style.visibility = '';
         });
-    };
+    });
 
     const session: CurlSession = {
         W,
@@ -875,6 +922,7 @@ export function animatePadFrontCoverHinge(opts: {
     onDone: () => void;
 }): void {
     const { turnLayer, coverHtml, opening, checkToken, onDone } = opts;
+    flushActiveTurnCleanup();
     if (!turnLayer || prefersReducedMotion()) {
         onDone();
         return;
@@ -892,12 +940,19 @@ export function animatePadFrontCoverHinge(opts: {
     boardEl.className = 'pad-cover-hinge-board';
     boardEl.style.borderRadius = 'inherit';
     boardEl.innerHTML = `
-        <div class="pad-cover-hinge-front">${coverHtml}</div>
+        <div class="pad-cover-hinge-front">${stripSnapshotIds(coverHtml)}</div>
         <div class="pad-cover-hinge-back"></div>
     `;
     stageEl.appendChild(boardEl);
     turnLayer.appendChild(castShadow);
     turnLayer.appendChild(stageEl);
+
+    const finishHinge = registerTurnCleanup(() => {
+        turnLayer.innerHTML = '';
+        turnLayer.style.zIndex = '';
+        if (spiralBar) spiralBar.style.zIndex = '';
+        onDone();
+    });
 
     const fromP = opts.startProgress ?? (opening ? 0 : 1);
     const toP = opening ? 1 : 0;
@@ -914,12 +969,8 @@ export function animatePadFrontCoverHinge(opts: {
             boardEl.style.opacity = deg > 84 ? ((94 - deg) / 10).toFixed(3) : '1';
             castShadow.style.opacity = Math.max(0, (1 - clamped) * 0.85).toFixed(3);
         },
-        () => {
-            turnLayer.innerHTML = '';
-            turnLayer.style.zIndex = '';
-            if (spiralBar) spiralBar.style.zIndex = '';
-            onDone();
-        },
+        finishHinge,
+        finishHinge,
     );
 }
 
@@ -944,7 +995,7 @@ export function bindInteractiveBookGestures(opts: {
     navigateSync: (idx: number) => void;
     onOpenCover: (targetIdx?: number) => void;
     onCloseCover: (which: 'front' | 'back') => void;
-    onFlipPadSide: (dir: number) => void;
+    onFlipPadSide: (dir: number, startDeg?: number) => void;
     onToggleBookmark: (next: number | null) => void;
 }): () => void {
     const {
@@ -1043,31 +1094,34 @@ export function bindInteractiveBookGestures(opts: {
     if (!isPc) {
         stageEl.querySelectorAll<HTMLElement>('[data-pad-side-drag]').forEach((strip) => {
             listen(strip, (startEv) => {
-                if (startEv.button !== 0) return;
-                startEv.preventDefault();
-                startEv.stopPropagation();
+                if (startEv.button !== 0 || prefersReducedMotion()) return;
                 const pid = startEv.pointerId;
-                try {
-                    stageEl.setPointerCapture(pid);
-                } catch {
-                    /* ignore */
-                }
                 const dir = Number(strip.dataset.padSideDrag) || -1;
                 const startX = startEv.clientX;
                 const flipper = stageEl.querySelector<HTMLElement>('#pad-3d-flipper');
+                const liveEl = flipper?.querySelector<HTMLElement>('.pad-3d-live');
+                const rigEl = flipper?.querySelector<HTMLElement>('.pad-3d-rig');
                 const box = (flipper ?? stageEl).getBoundingClientRect();
                 let moved = false;
+                let captured = false;
                 let curDeg = 0;
-                let snapHtml = '';
                 let released = false;
 
                 const onMove = (ev: PointerEvent) => {
-                    if (released || !flipper) return;
+                    if (released || !flipper || !liveEl || !rigEl) return;
                     const dx = ev.clientX - startX;
                     if (!moved && Math.abs(dx) > 6) {
                         moved = true;
-                        snapHtml = flipper.innerHTML;
-                        mountPad3DFlipLayers(flipper, snapHtml, snapHtml, padTurnedCount > 0);
+                        flushActiveTurnCleanup();
+                        try {
+                            stageEl.setPointerCapture(pid);
+                            captured = true;
+                        } catch {
+                            /* ignore */
+                        }
+                        const snapHtml = stripSnapshotIds(liveEl.innerHTML);
+                        liveEl.style.visibility = 'hidden';
+                        mountPad3DFlipLayers(rigEl, snapHtml, snapHtml, padTurnedCount > 0);
                     }
                     if (!moved) return;
                     const signed = dir > 0 ? Math.max(0, dx) : Math.max(0, -dx);
@@ -1079,24 +1133,32 @@ export function bindInteractiveBookGestures(opts: {
                 const onUp = () => {
                     if (released) return;
                     released = true;
-                    try {
-                        stageEl.releasePointerCapture(pid);
-                    } catch {
-                        /* ignore */
+                    if (captured) {
+                        try {
+                            stageEl.releasePointerCapture(pid);
+                        } catch {
+                            /* ignore */
+                        }
                     }
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
                     window.removeEventListener('pointercancel', onUp);
-                    if (!moved) {
-                        onFlipPadSide(dir);
-                        return;
-                    }
-                    if (flipper) {
+                    if (!moved) return;
+
+                    const swallowClick = (ev: Event) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                    };
+                    window.addEventListener('click', swallowClick, { capture: true, once: true });
+                    setTimeout(() => window.removeEventListener('click', swallowClick, { capture: true }), 80);
+
+                    if (flipper && liveEl && rigEl) {
                         flipper.style.transform = '';
-                        flipper.innerHTML = snapHtml;
+                        rigEl.innerHTML = '';
+                        liveEl.style.visibility = '';
                     }
                     if (Math.abs(curDeg) > 36) {
-                        onFlipPadSide(dir);
+                        onFlipPadSide(dir, curDeg);
                     }
                 };
                 window.addEventListener('pointermove', onMove);
@@ -1360,8 +1422,9 @@ export function bindInteractiveBookGestures(opts: {
             } else if (coverState === 'front') {
                 attachPageOrTabDrag(tabEl, true, idx, true);
             } else {
+                const forward = idx >= activeIdx;
                 const target = idx === activeIdx ? activeIdx + 1 : idx;
-                attachPageOrTabDrag(tabEl, true, target, true);
+                attachPageOrTabDrag(tabEl, forward, target, true);
             }
         });
     }
@@ -1402,7 +1465,9 @@ export function runCoverOpenAnimation(opts: {
         navigateSync,
     } = opts;
     const checkTok = nextToken();
+    flushActiveTurnCleanup();
     if (isPc && closedBoardEl && !prefersReducedMotion()) {
+        const finishPcCover = registerTurnCleanup(() => navigateSync(resolvedIdx));
         animatePcCoverSwing({
             boardEl: closedBoardEl,
             spRibbonEl: closedSpRibbonEl,
@@ -1411,7 +1476,7 @@ export function runCoverOpenAnimation(opts: {
             opening: true,
             isBm,
             checkToken: checkTok,
-            onDone: () => navigateSync(resolvedIdx),
+            onDone: finishPcCover,
         });
         return;
     }
@@ -1449,6 +1514,7 @@ export function runChapterTurnAnimation(opts: {
 }): void {
     const { isPc, padSide, activeIdx, nextIdx, chapters, paperShellEl, turnLayerEl, navEl, nextToken, navigateSync } =
         opts;
+    flushActiveTurnCleanup();
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         navigateSync(nextIdx);
         return;
@@ -1510,29 +1576,43 @@ export function runChapterTurnAnimation(opts: {
 export function runPadFlipAnimation(opts: {
     stageEl: HTMLElement | null;
     dir: number;
+    startDeg?: number;
     bothHaveRoll: boolean;
     nextToken: () => () => boolean;
     applyState: () => void;
 }): void {
-    const { stageEl, dir, bothHaveRoll, nextToken, applyState } = opts;
+    const { stageEl, dir, startDeg = 0, bothHaveRoll, nextToken, applyState } = opts;
+    flushActiveTurnCleanup();
     const flipper = stageEl?.querySelector<HTMLElement>('#pad-3d-flipper');
-    if (!flipper || prefersReducedMotion()) {
+    const liveEl = flipper?.querySelector<HTMLElement>('.pad-3d-live');
+    const rigEl = flipper?.querySelector<HTMLElement>('.pad-3d-rig');
+    if (!flipper || !liveEl || !rigEl || prefersReducedMotion()) {
         applyState();
         return;
     }
+    flipper.style.transform = '';
+    rigEl.innerHTML = '';
+    liveEl.style.visibility = '';
+
     const checkTok = nextToken();
-    const frontSnap = flipper.innerHTML;
-    mountPad3DFlipLayers(flipper, frontSnap, frontSnap, bothHaveRoll);
+    const frontSnap = stripSnapshotIds(liveEl.innerHTML);
+    liveEl.style.visibility = 'hidden';
+    mountPad3DFlipLayers(rigEl, frontSnap, frontSnap, bothHaveRoll);
     const endDeg = dir >= 0 ? 180 : -180;
+    const rem = Math.max(0.2, Math.abs(endDeg - startDeg) / 180);
+    const finish = registerTurnCleanup(() => {
+        flipper.style.transform = '';
+        rigEl.innerHTML = '';
+        liveEl.style.visibility = '';
+        applyState();
+    });
     animateScalar(
-        0,
+        startDeg,
         endDeg,
-        420,
+        Math.round(420 * rem),
         checkTok,
         (deg) => syncPad3DFlipAngle(flipper, deg),
-        () => {
-            flipper.style.transform = '';
-            applyState();
-        },
+        finish,
+        finish,
     );
 }

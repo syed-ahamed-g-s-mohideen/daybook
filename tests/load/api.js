@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:4350';
+const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:4350';
 
 export const options = {
     setupTimeout: '120s',

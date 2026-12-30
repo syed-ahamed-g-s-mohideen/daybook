@@ -407,6 +407,12 @@ body {
         inset 0 1px 1px rgb(255 255 255 / 0.65);
 }
 
+@media (min-width: 1024px) {
+    .spiral-bar {
+        display: none;
+    }
+}
+
 .journal-card {
     background: var(--paper-card);
     border: 1px solid var(--paper-border);
@@ -757,6 +763,10 @@ body {
         z-index: 24;
     }
 
+    .pad-bottom-tabs.pad-tabs-under-cover {
+        z-index: 10;
+    }
+
     .bottom-bookmark {
         position: relative;
         display: flex;
@@ -863,8 +873,16 @@ body {
     transform-style: preserve-3d;
 }
 
+.pad-3d-rig {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
 .pad-3d-face-front {
-    position: relative;
+    position: absolute;
+    inset: 0;
     transform: translateZ(9px);
     backface-visibility: hidden;
 }
@@ -986,12 +1004,22 @@ body {
     top: 0;
     left: 0;
     right: 0;
-    bottom: -24px;
+    bottom: -29px;
     z-index: 32 !important;
 }
 
+@media (min-width: 640px) {
+    .pad-front-cover-overhang {
+        bottom: -32px;
+    }
+}
+
+.pad-tabs-under-cover .bottom-bookmark {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .pad-tabs-under-cover .bottom-bookmark:hover {
-    transform: translateY(16px);
+    transform: translateY(22px);
 }
 
 .pad-cover-hinge-stage {
@@ -1232,13 +1260,21 @@ body {
 }
 
 .closed-under-shell-front {
-    padding: 14px 48px 14px 0;
+    padding: 14px 20px 14px 0;
     border-radius: 0 24px 24px 0;
 }
 
 .closed-under-shell-back {
-    padding: 14px 0 14px 48px;
+    padding: 14px 0 14px 20px;
     border-radius: 24px 0 0 24px;
+}
+
+.pc-tabs-under-cover .side-bookmark[data-side='right']:hover {
+    transform: translateX(18px);
+}
+
+.pc-tabs-under-cover .side-bookmark[data-side='left']:hover {
+    transform: translateX(-18px);
 }
 
 .closed-cover-board {
