@@ -386,7 +386,7 @@ function AppShell({
         const mql = window.matchMedia('(min-width: 1024px)');
         const onChange = (ev: MediaQueryListEvent) => {
             setIsPc(ev.matches);
-            if (ev.matches) setPadSide('front');
+            setPadSide('front');
         };
         mql.addEventListener('change', onChange);
         return () => mql.removeEventListener('change', onChange);
@@ -419,7 +419,6 @@ function AppShell({
                 setCoverState('open');
                 navigate(LINKS[clamped].to);
             });
-            if (!window.location.hash) window.history.replaceState(null, '', '#/');
         },
         [navigate],
     );

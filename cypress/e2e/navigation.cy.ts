@@ -127,6 +127,12 @@ describe('Navigation', () => {
             cy.get('[data-test=closed-cover-back]').click(120, 80);
             appPage.verifyPage('settings', 'Settings');
 
+            // Back cover when bookmark is on an earlier chapter (Today) vs active chapter (Settings)
+            cy.get('[data-test=close-back-cover]').click({ force: true });
+            cy.get('[data-test=closed-ribbon]').should('exist');
+            cy.get('[data-test=open-cover]').click();
+            appPage.verifyPage('settings', 'Settings');
+
             cy.get('[data-test=close-front-cover]').click({ force: true });
             cy.window().then((win) => {
                 win.location.hash = '#/tasks';
@@ -137,7 +143,9 @@ describe('Navigation', () => {
             let confirmResult = false;
             cy.on('window:confirm', () => confirmResult);
             cy.get('[data-test=reset-book-data]').click();
-            confirmResult = true;
+            cy.then(() => {
+                confirmResult = true;
+            });
             cy.get('[data-test=reset-book-data]').click();
             appPage.goTo('today');
             cy.get('[data-test=due-tasks]').should('contain.text', 'Renew the bike insurance');
@@ -151,6 +159,9 @@ describe('Navigation', () => {
             cy.get('[data-test=closed-cover-back]').should('be.visible');
             cy.get('[data-test=open-cover]').click();
             cy.get('[data-test=closed-cover-front]').should('be.visible');
+            cy.get('[data-test=open-cover]').click();
+            appPage.verifyTitle('Today');
+            cy.visit('/');
             cy.get('[data-test=nav-schedule]').click({ force: true });
             appPage.verifyTitle('Schedule');
 
@@ -172,6 +183,7 @@ describe('Navigation', () => {
             cy.get('[data-test=pad-rim-left]').click({ force: true });
             cy.get('[data-test=pad-bring-front]').should('not.exist');
             cy.viewport(1280, 800);
+            cy.get('[data-test=spine-ribbon]').should('be.visible');
         },
     );
 });
