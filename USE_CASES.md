@@ -5,24 +5,25 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Today
 
-| Case                                                         | Test                                                                  |
-| ------------------------------------------------------------ | --------------------------------------------------------------------- |
-| An empty app offers sample data, which fills every card      | `today.cy.ts`: Shows what needs attention after sample data is loaded |
-| Pressing Load sample data twice loads it once                | `today.cy.ts`: Loads the sample data once when pressed twice          |
-| Empty cards say there is nothing                             | `ui/today.spec.ts`: empty cards explain themselves                    |
-| Only overdue tasks and tasks due today are listed            | `today.cy.ts`: Lists overdue and due tasks only                       |
-| Ticking a task removes it from the list                      | `ui/today.spec.ts`: a due task can be ticked off                      |
-| Today's events only, including repeats, in time order        | `today.cy.ts`: Lists the events that fall today                       |
-| Unpaid payments of the next 7 days only                      | `today.cy.ts`: Lists unpaid payments of the next 7 days               |
-| Overdue unpaid bills are listed and can be marked paid       | `today.cy.ts`: Lists overdue payments and lets them be marked paid    |
-| Mark paid records a purchase dated today                     | `today.cy.ts`: Records a payment marked paid as a purchase made today |
-| Mark paid pressed twice records one payment                  | `today.cy.ts`: Records one payment when Mark paid is pressed twice    |
-| A payment already made elsewhere says so and leaves the list | `today.cy.ts`: Drops a payment that was already made elsewhere        |
-| Spent and received count this month only                     | `api/summaries.spec.ts`: today counts this month only                 |
-| A page left open overnight shows the new day on return       | `today.cy.ts`: Shows the new day when a page left open is returned to |
-| A tick that fails leaves the task and says why               | `today.cy.ts`: Keeps a task when completing it fails                  |
-| A page that cannot load says why                             | `today.cy.ts`: Says why the day cannot be loaded                      |
-| Today and saved payments use the local time zone date        | `ui/timezone.spec.ts`: uses the local date for today and payments     |
+| Case                                                         | Test                                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| An empty app offers sample data, which fills every card      | `today.cy.ts`: Shows what needs attention after sample data is loaded                        |
+| Pressing Load sample data twice loads it once                | `today.cy.ts`: Loads the sample data once when pressed twice                                 |
+| Load sample data refuses to wipe data added elsewhere        | `today.cy.ts`: Refuses to wipe data added in another window when Load sample data is pressed |
+| Empty cards say there is nothing                             | `ui/today.spec.ts`: empty cards explain themselves                                           |
+| Only overdue tasks and tasks due today are listed            | `today.cy.ts`: Lists overdue and due tasks only                                              |
+| Ticking a task removes it from the list                      | `ui/today.spec.ts`: a due task can be ticked off                                             |
+| Today's events only, including repeats, in time order        | `today.cy.ts`: Lists the events that fall today                                              |
+| Unpaid payments of the next 7 days only                      | `today.cy.ts`: Lists unpaid payments of the next 7 days                                      |
+| Overdue unpaid bills are listed and can be marked paid       | `today.cy.ts`: Lists overdue payments and lets them be marked paid                           |
+| Mark paid records a purchase dated today                     | `today.cy.ts`: Records a payment marked paid as a purchase made today                        |
+| Mark paid pressed twice records one payment                  | `today.cy.ts`: Records one payment when Mark paid is pressed twice                           |
+| A payment already made elsewhere says so and leaves the list | `today.cy.ts`: Drops a payment that was already made elsewhere                               |
+| Spent and received count this month only                     | `api/summaries.spec.ts`: today counts this month only                                        |
+| A page left open overnight shows the new day on return       | `today.cy.ts`: Shows the new day when a page left open is returned to                        |
+| A tick that fails leaves the task and says why               | `today.cy.ts`: Keeps a task when completing it fails                                         |
+| A page that cannot load says why                             | `today.cy.ts`: Says why the day cannot be loaded                                             |
+| Today and saved payments use the local time zone date        | `ui/timezone.spec.ts`: uses the local date for today and payments                            |
 
 ## Dashboard
 

@@ -252,4 +252,20 @@ describe('Today', () => {
         todayPage.verifyError('Could not save the task');
         todayPage.verifyTasks([`Call ${TODAY}`]);
     });
+
+    /**
+     * Test Description: Adds data in another window while the welcome card is open, then presses Load sample data
+     * and verifies the real data is kept and the refusal is shown.
+     */
+    it('Refuses to wipe data added in another window when Load sample data is pressed', TEST_TAG_REGRESSION, () => {
+        todayPage.open();
+        todayPage.verifyWelcome(true);
+
+        seed('todos', { title: 'Added elsewhere', due: TODAY, priority: 'high', done: false });
+        todayPage.loadSample();
+
+        todayPage.verifyError('This workspace already has data');
+        todayPage.verifyWelcome(false);
+        todayPage.verifyTasks([`Added elsewhere ${TODAY}`]);
+    });
 });

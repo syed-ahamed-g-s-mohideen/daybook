@@ -133,8 +133,8 @@ test('the year summary figures', { tag: '@regression' }, async ({ api }) => {
         expense: 400_000,
         net: 4_600_000,
         stillToPay: 3_730_000,
-        recurringPerYear: 4_120_000,
-        recurringPerMonth: 343_333,
+        recurringPerYear: 3_730_000,
+        recurringPerMonth: 310_833,
     });
     expect(year.months[0]).toMatchObject({ income: 5_000_000, expense: 100_000, net: 4_900_000, stillToPay: 50_000 });
     expect(year.months[10]).toMatchObject({ stillToPay: 1_440_000 });

@@ -255,6 +255,9 @@ export function createApp(store: Store) {
         return c.json(yearSummary(read(c), year));
     });
 
+    const isEmpty = (data: schemas.Data) =>
+        Object.values(data).every((value) => !Array.isArray(value) || !value.length);
+
     app.get('/today', (c) => {
         const { date } = check(z.object({ date: schemas.date }), c.req.query());
         const data = read(c);
@@ -263,7 +266,7 @@ export function createApp(store: Store) {
         return c.json({
             date,
             // Loading sample data replaces everything, so it is offered only when there is nothing to lose.
-            empty: Object.values(data).every((value) => !Array.isArray(value) || !value.length),
+            empty: isEmpty(data),
             tasks: data.todos.filter((item) => !item.done && item.due && item.due <= date),
             events: data.events
                 .filter((item) => occurrences(item, date, date).length > 0)
@@ -278,8 +281,15 @@ export function createApp(store: Store) {
     });
 
     app.post('/data/sample', (c) => {
-        const { date } = check(z.object({ date: schemas.date }), c.req.query());
-        write(c, { ...sampleData(date), settings: read(c).settings });
+        const { date, replace } = check(
+            z.object({ date: schemas.date, replace: z.enum(['true']).optional() }),
+            c.req.query(),
+        );
+        const current = read(c);
+        if (!isEmpty(current) && replace !== 'true') {
+            throw new Refusal(409, 'This workspace already has data');
+        }
+        write(c, { ...sampleData(date), settings: current.settings });
         return c.body(null, 204);
     });
 

@@ -167,8 +167,15 @@ export function openApi() {
             '/api/data': { delete: { responses: { ...answer(204, 'Everything was removed'), ...bad } } },
             '/api/data/sample': {
                 post: {
-                    parameters: [query('date', schemas.date)],
-                    responses: { ...answer(204, 'Sample data loaded'), ...bad },
+                    parameters: [
+                        query('date', schemas.date),
+                        { name: 'replace', in: 'query', required: false, schema: { type: 'string', enum: ['true'] } },
+                    ],
+                    responses: {
+                        ...answer(204, 'Sample data loaded'),
+                        ...bad,
+                        ...answer(409, 'The workspace already has data', failure),
+                    },
                 },
             },
             '/api/openapi.json': read([], description),
