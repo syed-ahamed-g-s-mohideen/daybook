@@ -164,26 +164,26 @@ describe('yearSummary', () => {
         expect(year).toMatchObject({ year: '2026', income: 800, expense: 300, net: 500, stillToPay: 2_000 });
     });
 
-    it('prices each recurring expense for a whole year and leaves income out', () => {
+    it('prices each recurring expense by its real dates in the year and leaves income out', () => {
         const recurring = [
-            repeating({ every: 'weekly', amount: 100 }),
-            repeating({ every: 'monthly', amount: 1_000 }),
-            repeating({ every: 'yearly', amount: 6 }),
-            repeating({ kind: 'income', amount: 99_999 }),
+            repeating({ every: 'weekly', amount: 100, start: '2026-01-01' }),
+            repeating({ every: 'monthly', amount: 1_000, start: '2026-01-05' }),
+            repeating({ every: 'yearly', amount: 6, start: '2026-01-05' }),
+            repeating({ kind: 'income', amount: 99_999, start: '2026-01-05' }),
         ];
 
         expect(yearSummary(data({ recurring }), '2026')).toMatchObject({
-            recurringPerYear: 100 * 52 + 1_000 * 12 + 6,
-            recurringPerMonth: 1_434,
+            recurringPerYear: 100 * 53 + 1_000 * 12 + 6,
+            recurringPerMonth: Math.round((100 * 53 + 1_000 * 12 + 6) / 12),
         });
     });
 
     it.each([
         ['ended the year before', { start: '2025-01-01', end: '2025-12-31' }, 0],
-        ['ends on the first day of the year', { start: '2025-01-01', end: '2026-01-01' }, 12_000],
-        ['starts on the last day of the year', { start: '2026-12-31' }, 12_000],
+        ['ends on the first day of the year', { start: '2025-01-01', end: '2026-01-01' }, 1_000],
+        ['starts on the last day of the year', { start: '2026-12-31' }, 1_000],
         ['has not started until the year after', { start: '2027-01-01' }, 0],
-    ])('counts a payment that %s only if it runs in the year', (_, dates, cost) => {
+    ])('counts only the due dates that fall in the year when a payment %s', (_, dates, cost) => {
         expect(yearSummary(data({ recurring: [repeating(dates)] }), '2026').recurringPerYear).toBe(cost);
     });
 });

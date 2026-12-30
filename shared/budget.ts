@@ -14,8 +14,6 @@ export type Due = {
     paid: boolean;
 };
 
-const PER_YEAR = { weekly: 52, monthly: 12, yearly: 1 };
-
 /**
  * @param account - Account to total.
  * @param transactions - Every purchase, income and transfer.
@@ -101,10 +99,9 @@ export function yearSummary(data: Data, year: string) {
     });
     const total = (key: 'income' | 'expense' | 'net' | 'stillToPay') =>
         months.reduce((value, item) => value + item[key], 0);
-    const yearlyCost = data.recurring
-        .filter((item) => item.kind === 'expense' && item.start <= `${year}-12-31`)
-        .filter((item) => !item.end || item.end >= `${year}-01-01`)
-        .reduce((value, item) => value + item.amount * PER_YEAR[item.every], 0);
+    const yearlyCost = sum(
+        dueBetween(data, `${year}-01-01`, `${year}-12-31`).filter((item) => item.kind === 'expense'),
+    );
 
     return {
         year,

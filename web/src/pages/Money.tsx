@@ -181,8 +181,8 @@ function Overview() {
                     <Card title={`Year ${month.slice(0, 4)}`} test="year">
                         {year.data && (
                             <p className="mb-2 text-sm" data-test="recurring-cost">
-                                Recurring payments cost <Money value={year.data.recurringPerMonth} /> a month on
-                                average, <Money value={year.data.recurringPerYear} /> a year.
+                                Recurring payments come to <Money value={year.data.recurringPerYear} /> in{' '}
+                                {year.data.year}, <Money value={year.data.recurringPerMonth} /> a month on average.
                             </p>
                         )}
                         {/* Large amounts scroll inside the card instead of being broken in the middle. */}

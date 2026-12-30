@@ -187,7 +187,9 @@ test('the overview adds up the month', { tag: '@smoke' }, async ({ page, api }) 
     });
     await expect(money.selectors.categories).toHaveText(['Groceries₹2,300.00', 'Food₹450.00']);
     await expect(money.selectors.yearRow('2026-06')).toContainText('₹57,250.00');
-    await expect(money.selectors.recurringCost).toContainText('₹15,099.92 a month on average, ₹1,81,199.00 a year');
+    await expect(money.selectors.recurringCost).toContainText(
+        'Recurring payments come to ₹1,36,199.00 in 2026, ₹11,349.92 a month on average.',
+    );
 
     await money.chooseMonth('2026-07');
     await money.verifyTotals({ received: '₹0.00', spent: '₹0.00', leftOver: '₹0.00', stillToPay: '₹15,000.00' });

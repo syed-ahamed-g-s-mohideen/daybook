@@ -123,14 +123,15 @@ class OverviewPage {
     }
 
     /**
-     * Verifies what recurring payments cost.
+     * Verifies what recurring payments cost for a year.
      * @param perMonth - Average a month, as shown.
-     * @param perYear - A year, as shown.
+     * @param perYear - Total for the year, as shown.
+     * @param year - Full year.
      */
-    verifyRecurringCost(perMonth: string, perYear: string) {
+    verifyRecurringCost(perMonth: string, perYear: string, year = '2026') {
         cy.get(selectors.recurringCost).should(
             'have.text',
-            `Recurring payments cost ${perMonth} a month on average, ${perYear} a year.`,
+            `Recurring payments come to ${perYear} in ${year}, ${perMonth} a month on average.`,
         );
     }
 

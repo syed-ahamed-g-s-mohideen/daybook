@@ -116,7 +116,8 @@ What a person does on each page, and the test that checks it. Test files are in 
 | A slow answer for a month already left is ignored                           | `money_overview.cy.ts`: Ignores the late figures of a month that was left                         |
 | A save from the old month does not overwrite the newly chosen month         | `money_overview.cy.ts`: Keeps the new month when a payment from the old one finishes saving       |
 | A save from the old year does not overwrite the newly chosen year table     | `money_overview.cy.ts`: Keeps the new year table when a payment from the old year finishes saving |
-| Average cost of recurring payments, leaving out ended ones and income       | `money_overview.cy.ts`: Works out what recurring payments cost                                    |
+| Yearly and monthly average cost of recurring expenses, counting real dates  | `money_overview.cy.ts`: Works out what recurring payments cost                                    |
+| Stopping a recurring payment lowers the year's total cost                   | `money_overview.cy.ts`: Lowers the yearly recurring cost when a payment is stopped                |
 | Each date of a weekly payment is paid on its own                            | `money_overview.cy.ts`: Pays each due date of a weekly payment on its own                         |
 | Mark paid pressed twice pays once                                           | `ui/money.spec.ts`: Mark paid pressed twice pays once                                             |
 | Deleting the payment makes the bill due again                               | `money_overview.cy.ts`: Makes a bill due again when its payment is deleted                        |
