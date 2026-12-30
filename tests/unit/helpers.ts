@@ -42,12 +42,26 @@ export const client = (app = createApp(memoryStore()), workspace?: string) => {
  */
 export const fakeDevice = () => {
     const saved = new Map<string, string>();
-    const fails = { open: false, write: false };
+    const fails = { open: false, write: false, closedOnce: false, transaction: false };
     let queue: Promise<unknown> = Promise.resolve();
+    let opens = 0;
+    let closes = 0;
 
     const database = {
+        onclose: () => {},
+        onversionchange: () => {},
+        close: () => {
+            closes += 1;
+        },
         createObjectStore: () => {},
         transaction: () => {
+            if (fails.closedOnce) {
+                fails.closedOnce = false;
+                const error = new Error('The database connection is closing.');
+                error.name = 'InvalidStateError';
+                throw error;
+            }
+            if (fails.transaction) throw new Error('unexpected transaction error');
             const transaction = {
                 error: new Error('aborted'),
                 oncomplete: () => {},
@@ -74,6 +88,7 @@ export const fakeDevice = () => {
 
     const indexedDB = {
         open: () => {
+            opens += 1;
             const opening = {
                 result: database,
                 error: new Error('refused'),
@@ -100,5 +115,13 @@ export const fakeDevice = () => {
         },
     };
 
-    return { indexedDB, navigator: { locks }, saved, fails };
+    return {
+        indexedDB,
+        navigator: { locks },
+        saved,
+        fails,
+        counts: () => ({ opens, closes }),
+        triggerClose: () => database.onclose(),
+        triggerVersionChange: () => database.onversionchange(),
+    };
 };
