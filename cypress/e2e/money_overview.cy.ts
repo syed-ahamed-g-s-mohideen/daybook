@@ -1,4 +1,5 @@
 import overviewPage from '@support/pages/overviewPage/overviewPage';
+import recurringPage from '@support/pages/recurringPage/recurringPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
@@ -133,7 +134,23 @@ describe('Money overview', () => {
         ]);
 
         overviewPage.open();
-        overviewPage.verifyRecurringCost('₹1,533.25', '₹18,399.00');
+        overviewPage.verifyRecurringCost('₹1,541.58', '₹18,499.00');
+    });
+
+    /**
+     * Test Description: Stops a recurring payment and verifies that the year's total drops to only the dates before the stop.
+     */
+    it('Lowers the yearly recurring cost when a payment is stopped', TEST_TAG_REGRESSION, () => {
+        seedRecurring([{ name: 'Rent', amount: 100_000, every: 'monthly', start: '2026-01-05' }]);
+
+        overviewPage.open();
+        overviewPage.verifyRecurringCost('₹1,000.00', '₹12,000.00');
+
+        recurringPage.open();
+        recurringPage.stop('Rent');
+
+        overviewPage.open();
+        overviewPage.verifyRecurringCost('₹83.33', '₹1,000.00');
     });
 
     /**

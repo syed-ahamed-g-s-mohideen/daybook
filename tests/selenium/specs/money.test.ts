@@ -93,10 +93,17 @@ describe('Money', () => {
         await recurring.addMonthly('Rent', '1200', 'Bank', 'Rent');
         await recurring.verifyPayments([`Rent Monthly from ${today} ₹1,200.00 Stop`]);
 
+        const monthsLeft = 13 - Number(today.slice(5, 7));
+        const inr = (hundredths: number) =>
+            `₹${(hundredths / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const yearTotal = 120_000 * monthsLeft;
+
         await overview.open();
         await overview.verifyTotals({ received: '₹0.00', spent: '₹0.00', leftOver: '₹0.00', toPay: '₹1,200.00' });
         await overview.verifyDue([`Rent ${today} ₹1,200.00 Mark paid`]);
-        await overview.verifyRecurringCost('Recurring payments cost ₹1,200.00 a month on average, ₹14,400.00 a year.');
+        await overview.verifyRecurringCost(
+            `Recurring payments come to ${inr(yearTotal)} in ${today.slice(0, 4)}, ${inr(Math.round(yearTotal / 12))} a month on average.`,
+        );
 
         await overview.markPaid('Rent');
         await overview.verifyDue([`Rent ${today} ₹1,200.00 Paid`]);
