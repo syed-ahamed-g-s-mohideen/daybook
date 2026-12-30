@@ -103,8 +103,53 @@ describe('the demo transport', () => {
 
         expect(await send('/api/todos')).toEqual({
             status: 500,
-            body: { error: 'The data on this device cannot be used' },
+            body: {
+                error: 'The data on this device cannot be used. Reload the page or check that this site may store data.',
+            },
         });
+    });
+
+    it('recovers on a later request after opening fails once', async () => {
+        device.fails.open = true;
+        const send = await openPage();
+
+        expect((await send('/api/todos')).status).toBe(500);
+
+        device.fails.open = false;
+        expect((await send('/api/todos')).status).toBe(200);
+        expect(device.counts().opens).toBe(2);
+    });
+
+    it('reopens once when a closed connection throws InvalidStateError', async () => {
+        const send = await openPage();
+        expect((await send('/api/todos')).status).toBe(200);
+
+        device.fails.closedOnce = true;
+        expect((await send('/api/todos')).status).toBe(200);
+        expect(device.counts().opens).toBe(2);
+    });
+
+    it('does not retry unexpected transaction errors', async () => {
+        const send = await openPage();
+        expect((await send('/api/todos')).status).toBe(200);
+
+        device.fails.transaction = true;
+        expect((await send('/api/todos')).status).toBe(500);
+        expect(device.counts().opens).toBe(1);
+    });
+
+    it('reopens after onclose or onversionchange clears the connection', async () => {
+        const send = await openPage();
+        expect((await send('/api/todos')).status).toBe(200);
+
+        device.triggerClose();
+        expect((await send('/api/todos')).status).toBe(200);
+        expect(device.counts().opens).toBe(2);
+
+        device.triggerVersionChange();
+        expect(device.counts().closes).toBe(1);
+        expect((await send('/api/todos')).status).toBe(200);
+        expect(device.counts().opens).toBe(3);
     });
 
     it('stays empty once everything is deleted', async () => {

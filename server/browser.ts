@@ -39,9 +39,47 @@ function openDatabase() {
         const opening = indexedDB.open('daybook', 1);
 
         opening.onupgradeneeded = () => opening.result.createObjectStore('data');
-        opening.onsuccess = () => resolve(opening.result);
+        opening.onsuccess = () => {
+            const db = opening.result;
+            db.onclose = () => {
+                database = undefined;
+            };
+            db.onversionchange = () => {
+                db.close();
+                database = undefined;
+            };
+            resolve(db);
+        };
         opening.onerror = () => reject(opening.error);
     });
+}
+
+/**
+ * Returns the cached database connection, clearing the cache if opening fails so later requests can recover.
+ * @returns The open IndexedDB connection.
+ */
+function getDatabase() {
+    return (database ??= openDatabase().catch((error: unknown) => {
+        database = undefined;
+        throw error;
+    }));
+}
+
+/**
+ * Opens an object store transaction, retrying once with a fresh connection if the browser closed the old one.
+ * @param mode - Whether the data will be changed.
+ * @returns The started transaction.
+ */
+async function startTransaction(mode: IDBTransactionMode) {
+    try {
+        return (await getDatabase()).transaction('data', mode);
+    } catch (error) {
+        if (error instanceof Error && error.name === 'InvalidStateError') {
+            database = undefined;
+            return (await getDatabase()).transaction('data', mode);
+        }
+        throw error;
+    }
 }
 
 /**
@@ -50,7 +88,7 @@ function openDatabase() {
  * @returns Its answer, once the transaction is committed.
  */
 async function inDatabase<T>(mode: IDBTransactionMode, ask: (data: IDBObjectStore) => IDBRequest<T>) {
-    const transaction = (await (database ??= openDatabase())).transaction('data', mode);
+    const transaction = await startTransaction(mode);
     const request = ask(transaction.objectStore('data'));
 
     return new Promise<T>((resolve, reject) => {
@@ -85,5 +123,11 @@ export const send = (path: string, init?: RequestInit): Promise<Response> =>
     navigator.locks
         .request('daybook', () => answer(path, init))
         .catch(
-            () => new Response(JSON.stringify({ error: 'The data on this device cannot be used' }), { status: 500 }),
+            () =>
+                new Response(
+                    JSON.stringify({
+                        error: 'The data on this device cannot be used. Reload the page or check that this site may store data.',
+                    }),
+                    { status: 500 },
+                ),
         );
