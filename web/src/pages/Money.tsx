@@ -8,8 +8,8 @@ import { api } from '../api';
 import {
     ACCOUNT_ICONS,
     Action,
-    CATEGORY_ICONS,
-    CategoryOptions,
+    CategoryField,
+    categoryIcon,
     Card,
     EditButton,
     Empty,
@@ -24,6 +24,7 @@ import {
     ROW_NAME,
     readAmount,
     Remove,
+    resolveCategory,
     titleCase,
 } from '../ui';
 import { useData } from '../useData';
@@ -135,7 +136,7 @@ function Overview() {
                         {data && !data.byCategory.length && <Empty>Nothing spent in this month.</Empty>}
                         <ul>
                             {data?.byCategory.map(({ category, amount }) => {
-                                const Icon = CATEGORY_ICONS[category];
+                                const Icon = categoryIcon(category);
                                 return (
                                     <li key={category} className="py-1">
                                         <span className="flex items-center gap-2">
@@ -262,6 +263,7 @@ function Transactions() {
     const { data, error, run } = useData<Transaction[]>('/transactions');
     const accounts = useData<WithBalance[]>('/accounts');
     const shown = data?.filter((item) => item.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+    const extraCategories = data?.map((item) => item.category) ?? [];
     const names = new Map(accounts.data?.map((account) => [account.id, account.name]));
 
     /**
@@ -306,7 +308,16 @@ function Transactions() {
                             key={editing?.id ?? 'new'}
                             test="transaction-form"
                             action={editing ? 'Save changes' : 'Add transaction'}
-                            onSave={async ({ date, amount, accountId, toAccountId, category, note }) => {
+                            onSave={async ({
+                                date,
+                                amount,
+                                accountId,
+                                toAccountId,
+                                category,
+                                customCategory,
+                                note,
+                            }) => {
+                                const savedCategory = resolveCategory(category, customCategory);
                                 const saved = await run(async () =>
                                     editing
                                         ? api(`/transactions/${editing.id}`, 'PATCH', {
@@ -315,7 +326,7 @@ function Transactions() {
                                               amount: readAmount(amount),
                                               accountId,
                                               toAccountId: kind === 'transfer' ? toAccountId : null,
-                                              category,
+                                              category: savedCategory,
                                               note,
                                           })
                                         : api('/transactions', 'POST', {
@@ -324,7 +335,7 @@ function Transactions() {
                                               amount: readAmount(amount),
                                               accountId,
                                               toAccountId,
-                                              category,
+                                              category: savedCategory,
                                               note,
                                           }),
                                 );
@@ -347,22 +358,18 @@ function Transactions() {
                             <AccountSelect
                                 accounts={accounts.data}
                                 name="accountId"
-                                label="Account"
+                                label={kind === 'transfer' ? 'From Account' : 'Account'}
                                 defaultValue={editing?.accountId}
                             />
                             {kind === 'transfer' && (
                                 <AccountSelect
                                     accounts={accounts.data}
                                     name="toAccountId"
-                                    label="To account"
+                                    label="To Account"
                                     defaultValue={editing?.toAccountId}
                                 />
                             )}
-                            <Field label="Category">
-                                <select name="category" defaultValue={editing?.category}>
-                                    <CategoryOptions />
-                                </select>
-                            </Field>
+                            <CategoryField defaultValue={editing?.category} extra={extraCategories} />
                             <Field label="Note">
                                 <input name="note" defaultValue={editing?.note} />
                             </Field>
@@ -380,7 +387,7 @@ function Transactions() {
                         {shown && !shown.length && <Empty>No transactions in this month.</Empty>}
                         <ul>
                             {shown?.map((item) => {
-                                const Icon = CATEGORY_ICONS[item.category];
+                                const Icon = categoryIcon(item.category);
                                 const label = item.note || titleCase(item.category);
                                 return (
                                     <li key={item.id} data-test="transaction" className={ROW}>
@@ -426,6 +433,7 @@ function RecurringPayments() {
     const [editing, setEditing] = useState<Recurring>();
     const nameInput = useRef<HTMLInputElement>(null);
     const { data, error, run } = useData<Recurring[]>('/recurring');
+    const extraCategories = data?.map((item) => item.category) ?? [];
     const accounts = useData<WithBalance[]>('/accounts');
 
     /**
@@ -447,7 +455,18 @@ function RecurringPayments() {
                             key={editing?.id ?? 'new'}
                             test="recurring-form"
                             action={editing ? 'Save changes' : 'Add payment'}
-                            onSave={async ({ name, kind, amount, accountId, category, every, start, end }) => {
+                            onSave={async ({
+                                name,
+                                kind,
+                                amount,
+                                accountId,
+                                category,
+                                customCategory,
+                                every,
+                                start,
+                                end,
+                            }) => {
+                                const savedCategory = resolveCategory(category, customCategory);
                                 const saved = await run(async () =>
                                     editing
                                         ? api(`/recurring/${editing.id}`, 'PATCH', {
@@ -455,7 +474,7 @@ function RecurringPayments() {
                                               kind,
                                               amount: readAmount(amount),
                                               accountId,
-                                              category,
+                                              category: savedCategory,
                                               every,
                                               start,
                                               end: end || null,
@@ -465,7 +484,7 @@ function RecurringPayments() {
                                               kind,
                                               amount: readAmount(amount),
                                               accountId,
-                                              category,
+                                              category: savedCategory,
                                               every,
                                               start,
                                               end: end || undefined,
@@ -498,11 +517,7 @@ function RecurringPayments() {
                                 label="Account"
                                 defaultValue={editing?.accountId}
                             />
-                            <Field label="Category">
-                                <select name="category" defaultValue={editing?.category}>
-                                    <CategoryOptions />
-                                </select>
-                            </Field>
+                            <CategoryField defaultValue={editing?.category} extra={extraCategories} />
                             <Field label="Every">
                                 <select name="every" defaultValue={editing?.every ?? 'monthly'}>
                                     {EVERY.map((value) => (
@@ -512,10 +527,10 @@ function RecurringPayments() {
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="First date">
+                            <Field label="First Date">
                                 <input name="start" type="date" required defaultValue={editing?.start ?? today} />
                             </Field>
-                            <Field label="Last date">
+                            <Field label="Last Date">
                                 <input name="end" type="date" defaultValue={editing?.end} />
                             </Field>
                         </Form>
@@ -536,7 +551,7 @@ function RecurringPayments() {
                         {data && !data.length && <Empty>No recurring payments yet.</Empty>}
                         <ul>
                             {data?.map((item) => {
-                                const Icon = CATEGORY_ICONS[item.category];
+                                const Icon = categoryIcon(item.category);
                                 return (
                                     <li key={item.id} data-test="payment" className={ROW}>
                                         <Icon aria-label={titleCase(item.category)} className="size-4 shrink-0" />
@@ -629,7 +644,7 @@ function Accounts() {
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="Opening balance">
+                            <Field label="Opening Balance">
                                 <input
                                     name="opening"
                                     inputMode="decimal"

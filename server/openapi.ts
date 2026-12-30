@@ -9,7 +9,7 @@ const due = z.strictObject({
     name: z.string(),
     kind: z.enum(['expense', 'income']),
     amount,
-    category: z.enum(schemas.CATEGORIES),
+    category: schemas.category,
     accountId: z.string(),
     due: schemas.date,
     paid: z.boolean(),
@@ -22,7 +22,7 @@ const monthSummary = z.strictObject({
     net: amount,
     stillToPay: amount,
     stillToReceive: amount,
-    byCategory: z.array(z.strictObject({ category: z.enum(schemas.CATEGORIES), amount })),
+    byCategory: z.array(z.strictObject({ category: schemas.category, amount })),
     due: z.array(due),
 });
 

@@ -83,7 +83,7 @@ export function Schedule() {
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="Repeat until">
+                            <Field label="Repeat Until">
                                 <input name="end" type="date" defaultValue={editing?.end} />
                             </Field>
                         </Form>

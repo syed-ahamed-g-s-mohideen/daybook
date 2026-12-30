@@ -21,8 +21,10 @@ export const CATEGORIES = [
     'other',
 ] as const;
 
-export type Category = (typeof CATEGORIES)[number];
+export type BuiltInCategory = (typeof CATEGORIES)[number];
+export type Category = string;
 
+export const category = z.string().trim().min(1).max(40);
 export const date = z.iso.date();
 export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 export const year = z.string().regex(/^\d{4}$/);
@@ -69,7 +71,7 @@ export const transactionInput = z.strictObject({
     amount,
     accountId: id,
     toAccountId: id.optional(),
-    category: z.enum(CATEGORIES),
+    category,
     note: z.string().max(200),
     // Set when the purchase pays one occurrence of a recurring payment.
     recurringId: id.optional(),
@@ -81,7 +83,7 @@ export const recurringInput = z.strictObject({
     kind: z.enum(['expense', 'income']),
     amount,
     accountId: id,
-    category: z.enum(CATEGORIES),
+    category,
     every: z.enum(EVERY),
     start: date,
     end: date.optional(),

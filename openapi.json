@@ -1537,20 +1537,8 @@
                       },
                       "category": {
                         "type": "string",
-                        "enum": [
-                          "food",
-                          "groceries",
-                          "transport",
-                          "rent",
-                          "utilities",
-                          "shopping",
-                          "health",
-                          "entertainment",
-                          "travel",
-                          "education",
-                          "salary",
-                          "other"
-                        ]
+                        "minLength": 1,
+                        "maxLength": 40
                       },
                       "note": {
                         "type": "string",
@@ -1633,20 +1621,8 @@
                   },
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "food",
-                      "groceries",
-                      "transport",
-                      "rent",
-                      "utilities",
-                      "shopping",
-                      "health",
-                      "entertainment",
-                      "travel",
-                      "education",
-                      "salary",
-                      "other"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "note": {
                     "type": "string",
@@ -1704,20 +1680,8 @@
                     },
                     "category": {
                       "type": "string",
-                      "enum": [
-                        "food",
-                        "groceries",
-                        "transport",
-                        "rent",
-                        "utilities",
-                        "shopping",
-                        "health",
-                        "entertainment",
-                        "travel",
-                        "education",
-                        "salary",
-                        "other"
-                      ]
+                      "minLength": 1,
+                      "maxLength": 40
                     },
                     "note": {
                       "type": "string",
@@ -1813,20 +1777,8 @@
                     },
                     "category": {
                       "type": "string",
-                      "enum": [
-                        "food",
-                        "groceries",
-                        "transport",
-                        "rent",
-                        "utilities",
-                        "shopping",
-                        "health",
-                        "entertainment",
-                        "travel",
-                        "education",
-                        "salary",
-                        "other"
-                      ]
+                      "minLength": 1,
+                      "maxLength": 40
                     },
                     "note": {
                       "type": "string",
@@ -1970,20 +1922,8 @@
                       },
                       "category": {
                         "type": "string",
-                        "enum": [
-                          "food",
-                          "groceries",
-                          "transport",
-                          "rent",
-                          "utilities",
-                          "shopping",
-                          "health",
-                          "entertainment",
-                          "travel",
-                          "education",
-                          "salary",
-                          "other"
-                        ]
+                        "minLength": 1,
+                        "maxLength": 40
                       },
                       "every": {
                         "type": "string",
@@ -2061,20 +2001,8 @@
                   },
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "food",
-                      "groceries",
-                      "transport",
-                      "rent",
-                      "utilities",
-                      "shopping",
-                      "health",
-                      "entertainment",
-                      "travel",
-                      "education",
-                      "salary",
-                      "other"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "every": {
                     "type": "string",
@@ -2127,20 +2055,8 @@
                     },
                     "category": {
                       "type": "string",
-                      "enum": [
-                        "food",
-                        "groceries",
-                        "transport",
-                        "rent",
-                        "utilities",
-                        "shopping",
-                        "health",
-                        "entertainment",
-                        "travel",
-                        "education",
-                        "salary",
-                        "other"
-                      ]
+                      "minLength": 1,
+                      "maxLength": 40
                     },
                     "every": {
                       "type": "string",
@@ -2231,20 +2147,8 @@
                     },
                     "category": {
                       "type": "string",
-                      "enum": [
-                        "food",
-                        "groceries",
-                        "transport",
-                        "rent",
-                        "utilities",
-                        "shopping",
-                        "health",
-                        "entertainment",
-                        "travel",
-                        "education",
-                        "salary",
-                        "other"
-                      ]
+                      "minLength": 1,
+                      "maxLength": 40
                     },
                     "every": {
                       "type": "string",
@@ -3009,20 +2913,8 @@
                         "properties": {
                           "category": {
                             "type": "string",
-                            "enum": [
-                              "food",
-                              "groceries",
-                              "transport",
-                              "rent",
-                              "utilities",
-                              "shopping",
-                              "health",
-                              "entertainment",
-                              "travel",
-                              "education",
-                              "salary",
-                              "other"
-                            ]
+                            "minLength": 1,
+                            "maxLength": 40
                           },
                           "amount": {
                             "type": "integer",
@@ -3056,20 +2948,8 @@
                           },
                           "category": {
                             "type": "string",
-                            "enum": [
-                              "food",
-                              "groceries",
-                              "transport",
-                              "rent",
-                              "utilities",
-                              "shopping",
-                              "health",
-                              "entertainment",
-                              "travel",
-                              "education",
-                              "salary",
-                              "other"
-                            ]
+                            "minLength": 1,
+                            "maxLength": 40
                           },
                           "accountId": {
                             "type": "string"
@@ -3378,20 +3258,8 @@
                           },
                           "category": {
                             "type": "string",
-                            "enum": [
-                              "food",
-                              "groceries",
-                              "transport",
-                              "rent",
-                              "utilities",
-                              "shopping",
-                              "health",
-                              "entertainment",
-                              "travel",
-                              "education",
-                              "salary",
-                              "other"
-                            ]
+                            "minLength": 1,
+                            "maxLength": 40
                           },
                           "accountId": {
                             "type": "string"
@@ -3431,20 +3299,8 @@
                           },
                           "category": {
                             "type": "string",
-                            "enum": [
-                              "food",
-                              "groceries",
-                              "transport",
-                              "rent",
-                              "utilities",
-                              "shopping",
-                              "health",
-                              "entertainment",
-                              "travel",
-                              "education",
-                              "salary",
-                              "other"
-                            ]
+                            "minLength": 1,
+                            "maxLength": 40
                           },
                           "accountId": {
                             "type": "string"

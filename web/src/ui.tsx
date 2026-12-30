@@ -16,12 +16,14 @@ import {
     Plug,
     ShoppingBag,
     ShoppingBasket,
+    Tag,
     Trash2,
     Utensils,
 } from 'lucide-react';
 import {
     createContext,
     useContext,
+    useEffect,
     useRef,
     useState,
     type ButtonHTMLAttributes,
@@ -29,12 +31,12 @@ import {
     type ReactNode,
 } from 'react';
 import { formatMoney, parseAmount, type Currency } from '../../shared/money';
-import { CATEGORIES, type Account, type Category } from '../../shared/schemas';
+import { CATEGORIES, type Account, type BuiltInCategory } from '../../shared/schemas';
 
 // App always provides the value, so there is no working default.
 export const CurrencyContext = createContext<{ currency: Currency; reload: () => Promise<void> }>(null!);
 
-export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
+export const CATEGORY_ICONS: Record<BuiltInCategory, LucideIcon> = {
     food: Utensils,
     groceries: ShoppingBasket,
     transport: Bus,
@@ -262,17 +264,67 @@ export function titleCase(value: string) {
     return value[0].toUpperCase() + value.slice(1);
 }
 
+export const CUSTOM_CATEGORY = '__custom__';
+
 /**
- * @returns The options of a category list.
+ * Picks the icon for a built-in category or a tag icon for a custom category.
+ * @param name - Category name.
+ * @returns Matching icon component.
  */
-export function CategoryOptions() {
+export function categoryIcon(name: string): LucideIcon {
+    return CATEGORY_ICONS[name.toLowerCase() as BuiltInCategory] ?? Tag;
+}
+
+/**
+ * Resolves the submitted category value, using the custom input when "+ Custom Category..." is chosen.
+ * @param chosen - Value selected from the category dropdown.
+ * @param custom - Value typed in the custom category box.
+ * @returns The category to save.
+ */
+export function resolveCategory(chosen: string, custom?: string) {
+    return chosen === CUSTOM_CATEGORY ? custom! : chosen;
+}
+
+/**
+ * Category selector offering built-in options, previously used custom categories, and a custom entry input.
+ * @param props - Optional initial category and extra custom categories already saved.
+ * @returns Category select field and conditional custom text input.
+ */
+export function CategoryField({ defaultValue, extra }: { defaultValue?: string; extra: string[] }) {
+    const [custom, setCustom] = useState(false);
+    const select = useRef<HTMLSelectElement>(null);
+    const options = [...new Set([...CATEGORIES, ...extra])];
+
+    useEffect(() => {
+        const form = select.current!.form!;
+        const clear = () => setCustom(false);
+
+        form.addEventListener('reset', clear);
+        return () => form.removeEventListener('reset', clear);
+    }, []);
+
     return (
         <>
-            {CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                    {titleCase(category)}
-                </option>
-            ))}
+            <Field label="Category">
+                <select
+                    ref={select}
+                    name="category"
+                    defaultValue={defaultValue}
+                    onChange={(event) => setCustom(event.target.value === CUSTOM_CATEGORY)}
+                >
+                    {options.map((category) => (
+                        <option key={category} value={category}>
+                            {titleCase(category)}
+                        </option>
+                    ))}
+                    <option value={CUSTOM_CATEGORY}>+ Custom Category...</option>
+                </select>
+            </Field>
+            {custom && (
+                <Field label="Custom Category">
+                    <input name="customCategory" data-test="custom-category" placeholder="e.g. Pets, Gym" required />
+                </Field>
+            )}
         </>
     );
 }
