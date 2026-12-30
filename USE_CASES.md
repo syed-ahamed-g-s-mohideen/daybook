@@ -190,14 +190,15 @@ What a person does on each page, and the test that checks it. Test files are in 
 
 ## Navigation and reload
 
-| Case                                     | Test                                                                 |
-| ---------------------------------------- | -------------------------------------------------------------------- |
-| The menu and money tabs reach every page | `navigation.cy.ts`: Opens every page from the menu                   |
-| The current page is marked in the menu   | `ui/navigation.spec.ts`: the menu reaches every page                 |
-| Reload and Back keep the right page      | `navigation.cy.ts`: Keeps the page over a reload and the back button |
-| An unknown address shows Today           | `navigation.cy.ts`: Shows Today for the address /nothing             |
-| An unknown money address shows Money     | `navigation.cy.ts`: Shows Money for the address /money/nothing       |
-| Saved data survives a reload             | `ui/notes.spec.ts`: a note can be added                              |
+| Case                                                               | Test                                                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| The menu and money tabs reach every page                           | `navigation.cy.ts`: Opens every page from the menu                                                       |
+| The current page is marked in the menu                             | `ui/navigation.spec.ts`: the menu reaches every page                                                     |
+| Reload and Back keep the right page                                | `navigation.cy.ts`: Keeps the page over a reload and the back button                                     |
+| An unknown address shows Today                                     | `navigation.cy.ts`: Shows Today for the address /nothing                                                 |
+| An unknown money address shows Money                               | `navigation.cy.ts`: Shows Money for the address /money/nothing                                           |
+| Book covers, silk bookmark, in-book reset and spiral-pad flip work | `navigation.cy.ts`: Opens and closes book covers, bookmarks pages, resets data, and flips the spiral pad |
+| Saved data survives a reload                                       | `ui/notes.spec.ts`: a note can be added                                                                  |
 
 ## Two windows
 

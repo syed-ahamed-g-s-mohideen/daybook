@@ -92,4 +92,78 @@ describe('Navigation', () => {
         cy.get('[data-test=theme-toggle]').should('contain.text', 'Midnight').click();
         cy.document().its('documentElement').should('have.attr', 'data-theme', 'forest');
     });
+
+    /**
+     * Test Description: Opens and closes Front and Back covers, bookmarks chapters with the silk ribbon, resets sample data from the header, and flips the mobile spiral pad.
+     */
+    it(
+        'Opens and closes book covers, bookmarks pages, resets data, and flips the spiral pad',
+        TEST_TAG_REGRESSION,
+        () => {
+            // --- Step 1: Root visit starts on Closed Front Hardcover with peeking silk bookmark ---
+            cy.viewport(1280, 800);
+            cy.visit('/');
+            cy.get('[data-test=closed-cover-front]').should('be.visible');
+            cy.get('[data-test=theme-toggle]').click();
+            cy.get('[data-test=closed-ribbon]').click();
+            appPage.verifyPage('notes', 'Notes');
+
+            // --- Step 2: Clear and set silk spine ribbon bookmark, close to Front & Back covers ---
+            cy.get('[data-test=spine-ribbon]').click();
+            cy.reload();
+            appPage.verifyTitle('Notes');
+            cy.get('[data-test=close-front-cover]').click({ force: true });
+            cy.get('[data-test=closed-ribbon]').should('not.exist');
+            cy.get('[data-test=nav-today]').click({ force: true });
+            appPage.verifyPage('today', 'Today');
+            cy.get('[data-test=nav-today]').click();
+
+            cy.get('[data-test=spine-ribbon]').click();
+            cy.get('[data-test=close-front-cover]').click({ force: true });
+            cy.get('[data-test=open-cover]').click();
+            appPage.verifyTitle('Today');
+
+            cy.get('[data-test=close-back-cover]').click({ force: true });
+            cy.get('[data-test=closed-cover-back]').click('topLeft');
+            appPage.verifyPage('settings', 'Settings');
+
+            // --- Step 3: In-book header Reset sample data button ---
+            let confirmResult = false;
+            cy.on('window:confirm', () => confirmResult);
+            cy.get('[data-test=reset-book-data]').click();
+            confirmResult = true;
+            cy.get('[data-test=reset-book-data]').click();
+            appPage.goTo('today');
+            cy.get('[data-test=due-tasks]').should('contain.text', 'Renew the bike insurance');
+
+            // --- Step 4: Tablet & Phone spiral pad closed cover, peeking tabs, and 3D back-side flip ---
+            cy.viewport(390, 844);
+            cy.visit('/');
+            cy.get('[data-test=closed-cover-front]').should('be.visible');
+            cy.get('[data-test=theme-toggle]').click();
+            cy.get('[data-test=pad-rim-right]').click({ force: true });
+            cy.get('[data-test=closed-cover-back]').should('be.visible');
+            cy.get('[data-test=open-cover]').click();
+            cy.get('[data-test=closed-cover-front]').should('be.visible');
+            cy.get('[data-test=nav-schedule]').click({ force: true });
+            appPage.verifyTitle('Schedule');
+
+            cy.get('[data-test=pad-rim-right]').click({ force: true });
+            cy.get('[data-test=pad-bring-front]').should('be.visible');
+            appPage.verifyTitle('Dashboard');
+            cy.get('[data-test=nav-today]').click();
+            appPage.verifyTitle('Today');
+            cy.get('[data-test=nav-today]').click();
+            cy.get('[data-test=pad-bring-front]').should('not.exist');
+
+            cy.get('[data-test=nav-notes]').click();
+            appPage.verifyTitle('Notes');
+            cy.get('[data-test=pad-rim-right]').click({ force: true });
+            cy.get('[data-test=pad-bring-front]').click();
+            cy.get('[data-test=pad-bring-front]').should('not.exist');
+            cy.get('[data-test=pad-rim-left]').click({ force: true });
+            cy.get('[data-test=pad-rim-left]').click({ force: true });
+            cy.viewport(1280, 800);
+        },
+    );
 });
