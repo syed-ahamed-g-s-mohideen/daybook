@@ -10,13 +10,14 @@ import type { Store } from './store';
  * @param store - Where data is kept.
  * @param webRoot - Folder holding the built web app.
  * @param port - Port to listen on. 0 picks a free one.
+ * @param hostname - Interface to bind to. Defaults to localhost so other machines on the network cannot reach it.
  * @returns The running server.
  */
-export function startServer(store: Store, webRoot: string, port: number) {
+export function startServer(store: Store, webRoot: string, port: number, hostname = 'localhost') {
     const server = new Hono();
 
     server.route('/', createApp(store));
     if (existsSync(webRoot)) server.use('/*', serveStatic({ root: webRoot }));
 
-    return serve({ fetch: server.fetch, port });
+    return serve({ fetch: server.fetch, port, hostname });
 }

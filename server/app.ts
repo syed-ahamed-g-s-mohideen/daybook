@@ -22,7 +22,7 @@ class Refusal extends Error {
      * @param message - Reason shown to the person.
      */
     constructor(
-        readonly status: 400 | 404 | 409,
+        readonly status: 400 | 403 | 404 | 409,
         message: string,
     ) {
         super(message);
@@ -94,6 +94,21 @@ const INPUTS = {
     recurring: schemas.recurringInput,
 };
 
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * Extracts the host (`hostname[:port]`) from an Origin header, or an empty string if malformed.
+ * @param value - Raw Origin header value.
+ * @returns Host string or empty string.
+ */
+const originHost = (value: string) => {
+    try {
+        return new URL(value).host;
+    } catch {
+        return '';
+    }
+};
+
 /**
  * Builds the API. It runs the same way on a server and inside a browser.
  * @param store - Where data is kept.
@@ -106,6 +121,14 @@ export function createApp(store: Store) {
         if (error instanceof Refusal) return c.json({ error: error.message }, error.status);
         console.error(error);
         return c.json({ error: 'Something went wrong' }, 500);
+    });
+
+    app.use(async (c, next) => {
+        const origin = c.req.header('origin');
+        if (origin && MUTATING.has(c.req.method) && originHost(origin) !== c.req.header('host')) {
+            throw new Refusal(403, 'Cross-origin request refused');
+        }
+        await next();
     });
 
     app.use(async (c, next) => {

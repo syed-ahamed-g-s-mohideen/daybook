@@ -51,3 +51,19 @@ describe.each([
         expect((await fetch(`${server.url}/`)).status).toBe(pageStatus);
     });
 });
+
+describe('bind address', () => {
+    it('binds to localhost by default and accepts an explicit hostname', async () => {
+        const defaultServer = startServer(memoryStore(), join(folder.path, 'missing'), 0);
+        await once(defaultServer, 'listening');
+        const defaultAddr = (defaultServer.address() as AddressInfo).address;
+        await new Promise((resolve) => defaultServer.close(resolve));
+        expect(['127.0.0.1', '::1']).toContain(defaultAddr);
+
+        const customServer = startServer(memoryStore(), join(folder.path, 'missing'), 0, '127.0.0.1');
+        await once(customServer, 'listening');
+        const customAddr = (customServer.address() as AddressInfo).address;
+        await new Promise((resolve) => customServer.close(resolve));
+        expect(customAddr).toBe('127.0.0.1');
+    });
+});
