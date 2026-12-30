@@ -1,5 +1,6 @@
 const selectors = {
     title: '[data-test=title]', // Heading of the page shown
+    error: '[data-test=error]', // What went wrong
     empty: '[data-test=empty]', // Message of an empty list
     main: 'main', // The page under the menu
     nav: 'nav[aria-label=Main]', // Main menu

@@ -769,3 +769,146 @@ describe('cross-origin protection', () => {
         expect(res.status).toBe(200);
     });
 });
+
+describe('recurring payment and checklist item integrity', () => {
+    const setupBill = async () => {
+        const api = client();
+        const accountId = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 100_000 });
+        const cashId = await api.add('accounts', { name: 'Cash', type: 'cash', opening: 0 });
+        const recurringId = await api.add('recurring', {
+            name: 'Rent',
+            kind: 'expense',
+            amount: 15_000,
+            accountId,
+            category: 'rent',
+            every: 'monthly',
+            start: '2026-01-05',
+        });
+        return { ...api, accountId, cashId, recurringId };
+    };
+
+    it.each<[string, (ids: { accountId: string; cashId: string; recurringId: string }) => object, string]>([
+        [
+            'recurringId without due',
+            ({ accountId, recurringId }) => ({
+                date: '2026-01-05',
+                kind: 'expense',
+                amount: 15_000,
+                accountId,
+                category: 'rent',
+                note: '',
+                recurringId,
+            }),
+            'due:',
+        ],
+        [
+            'due without recurringId',
+            ({ accountId }) => ({
+                date: '2026-01-05',
+                kind: 'expense',
+                amount: 15_000,
+                accountId,
+                category: 'rent',
+                note: '',
+                due: '2026-01-05',
+            }),
+            'recurringId:',
+        ],
+        [
+            'unknown recurringId',
+            ({ accountId }) => ({
+                date: '2026-01-05',
+                kind: 'expense',
+                amount: 15_000,
+                accountId,
+                category: 'rent',
+                note: '',
+                recurringId: 'missing-bill',
+                due: '2026-01-05',
+            }),
+            'recurringId:',
+        ],
+        [
+            'transfer paying a bill',
+            ({ accountId, cashId, recurringId }) => ({
+                date: '2026-01-05',
+                kind: 'transfer',
+                amount: 15_000,
+                accountId,
+                toAccountId: cashId,
+                category: 'rent',
+                note: '',
+                recurringId,
+                due: '2026-01-05',
+            }),
+            'kind:',
+        ],
+        [
+            'income paying an expense bill',
+            ({ accountId, recurringId }) => ({
+                date: '2026-01-05',
+                kind: 'income',
+                amount: 15_000,
+                accountId,
+                category: 'rent',
+                note: '',
+                recurringId,
+                due: '2026-01-05',
+            }),
+            'kind:',
+        ],
+        [
+            'due date the bill does not fall on',
+            ({ accountId, recurringId }) => ({
+                date: '2026-01-06',
+                kind: 'expense',
+                amount: 15_000,
+                accountId,
+                category: 'rent',
+                note: '',
+                recurringId,
+                due: '2026-01-06',
+            }),
+            'due:',
+        ],
+    ])('refuses %s', async (_, makeBody, prefix) => {
+        const ids = await setupBill();
+        const res = await ids.send<{ error: string }>('POST', '/transactions', makeBody(ids));
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.startsWith(prefix), res.body.error).toBe(true);
+    });
+
+    it('allows editing the note of an old payment even after its recurring bill is deleted', async () => {
+        const { send, add, accountId, recurringId } = await setupBill();
+        const txId = await add('transactions', {
+            date: '2026-01-05',
+            kind: 'expense',
+            amount: 15_000,
+            accountId,
+            category: 'rent',
+            note: 'January rent',
+            recurringId,
+            due: '2026-01-05',
+        });
+
+        expect((await send('DELETE', `/recurring/${recurringId}`)).status).toBe(204);
+        const patched = await send<{ note: string }>('PATCH', `/transactions/${txId}`, { note: 'Paid on time' });
+        expect(patched.status).toBe(200);
+        expect(patched.body.note).toBe('Paid on time');
+    });
+
+    it('refuses a checklist with duplicate item ids', async () => {
+        const { send } = client();
+        const res = await send<{ error: string }>('POST', '/checklists', {
+            name: 'Pack',
+            items: [
+                { id: 'dup', text: 'Tent', done: false },
+                { id: 'dup', text: 'Torch', done: false },
+            ],
+        });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/unique ids/);
+    });
+});

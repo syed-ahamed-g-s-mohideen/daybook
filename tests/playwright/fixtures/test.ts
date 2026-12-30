@@ -22,9 +22,9 @@ export const test = base.extend<Fixtures>({
     workspace: async ({}, use) => use(`pw-${randomUUID()}`),
     // Both the page and the request fixture start from this state.
     storageState: async ({ workspace }, use) => use(cookieFor(workspace)),
-    page: async ({ page }, use) => {
-        await page.clock.setFixedTime(NOW);
-        await use(page);
+    context: async ({ context }, use) => {
+        await context.clock.setFixedTime(NOW);
+        await use(context);
     },
     api: async ({ request }, use) => use(new Api(request)),
     otherApi: async ({ playwright, baseURL, workspace }, use) => {

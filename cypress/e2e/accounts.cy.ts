@@ -99,6 +99,26 @@ describe('Accounts', () => {
     });
 
     /**
+     * Test Description: Deletes the first, last and only account and verifies where keyboard focus moves each time.
+     */
+    it('Moves keyboard focus after deleting accounts', TEST_TAG_REGRESSION, () => {
+        seedAccount('One');
+        seedAccount('Two');
+        seedAccount('Three');
+
+        accountsPage.open();
+        accountsPage.delete('One');
+        accountsPage.verifyDeleteFocused('Two');
+
+        accountsPage.delete('Three');
+        accountsPage.verifyDeleteFocused('Two');
+
+        accountsPage.delete('Two');
+        accountsPage.verifyNoAccounts();
+        accountsPage.verifyTitleFocused();
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the accounts cannot be loaded', TEST_TAG_REGRESSION, () => {

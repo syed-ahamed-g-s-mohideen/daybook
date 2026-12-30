@@ -76,6 +76,29 @@ test('paying one date leaves the others unpaid', { tag: '@smoke' }, async ({ api
     expect(await month(api, '2026-06')).toMatchObject({ expense: 0, stillToPay: 10_000, due: [{ paid: false }] });
 });
 
+// Test Description: paying a bill early counts the spending in the payment month and settles its due month.
+test('a bill paid in the previous month settles its due month', { tag: '@regression' }, async ({ api }) => {
+    const accountId = await newAccount(api);
+    const { id: recurringId } = await api.add('recurring', bill(accountId, { start: '2026-07-02' }));
+    await api.add('transactions', {
+        date: '2026-06-29',
+        kind: 'expense',
+        amount: 10_000,
+        accountId,
+        category: 'utilities',
+        note: 'Bill',
+        recurringId,
+        due: '2026-07-02',
+    });
+
+    expect(await month(api, '2026-06')).toMatchObject({ expense: 10_000, stillToPay: 0, due: [] });
+    expect(await month(api, '2026-07')).toMatchObject({
+        expense: 0,
+        stillToPay: 0,
+        due: [{ due: '2026-07-02', paid: true }],
+    });
+});
+
 // Test Description: removing a recurring payment keeps what was already paid.
 test('removing a payment keeps its history', { tag: '@regression' }, async ({ api }) => {
     const accountId = await newAccount(api);

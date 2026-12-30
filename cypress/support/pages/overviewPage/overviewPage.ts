@@ -10,12 +10,10 @@ class OverviewPage {
     }
 
     /**
-     * Shows another month, once this one has loaded. A slower first answer would otherwise replace it.
+     * Shows another month.
      * @param month - Month as YYYY-MM.
      */
     showMonth(month: string) {
-        cy.get(selectors.income).should('exist');
-        cy.get(selectors.yearRow).should('exist');
         cy.get(selectors.month).type(month);
     }
 
@@ -42,7 +40,7 @@ class OverviewPage {
     }
 
     pickMonth(month: string) {
-        cy.get(selectors.month).type(month); // does not wait for the current month to load
+        cy.get(selectors.month).type(month);
     }
 
     verifyNoError() {

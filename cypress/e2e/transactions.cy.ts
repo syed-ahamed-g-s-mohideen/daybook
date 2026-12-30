@@ -220,6 +220,52 @@ describe('Transactions', () => {
     });
 
     /**
+     * Test Description: Filters a month's transactions by type and category dropdowns and resets filters.
+     */
+    it('Filters transactions by type and category dropdowns and shows monthly snapshot', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: bank }) => {
+            seed('transactions', {
+                date: TODAY,
+                kind: 'income',
+                amount: 600_000,
+                accountId: bank,
+                category: 'salary',
+                note: 'Monthly Salary',
+            });
+            seed('transactions', {
+                date: TODAY,
+                kind: 'expense',
+                amount: 50_000,
+                accountId: bank,
+                category: 'groceries',
+                note: 'Supermarket',
+            });
+            seed('transactions', {
+                date: TODAY,
+                kind: 'expense',
+                amount: 15_000,
+                accountId: bank,
+                category: 'food',
+                note: 'Cafe Lunch',
+            });
+        });
+
+        transactionsPage.open();
+        cy.get('[data-test=month-snapshot]')
+            .should('contain.text', '+₹6,000.00')
+            .and('contain.text', '-₹650.00')
+            .and('contain.text', '₹5,350.00');
+
+        cy.get('[data-test=filter-kind]').select('expense');
+        cy.get('[data-test=transaction]').should('have.length', 2);
+        cy.get('[data-test=filter-category]').select('groceries');
+        transactionsPage.verifyRows([{ name: 'Supermarket', detail: `${TODAY} - Bank`, amount: '-₹500.00' }]);
+
+        cy.get('[data-test=filter-reset]').click();
+        cy.get('[data-test=transaction]').should('have.length', 3);
+    });
+
+    /**
      * Test Description: Fails the load of the list and verifies the message.
      */
     it('Says why the transactions cannot be loaded', TEST_TAG_REGRESSION, () => {

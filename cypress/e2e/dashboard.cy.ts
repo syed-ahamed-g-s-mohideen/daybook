@@ -86,6 +86,67 @@ describe('Dashboard', () => {
     });
 
     /**
+     * Test Description: Filters dashboard spending by date range presets and custom from/to dates.
+     */
+    it('Filters spending by date range presets and custom range', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: bank }) => {
+            seed('transactions', {
+                date: TODAY,
+                kind: 'expense',
+                amount: 40_000,
+                accountId: bank,
+                category: 'groceries',
+                note: 'January Shop',
+            });
+            seed('transactions', {
+                date: '2025-11-10',
+                kind: 'expense',
+                amount: 90_000,
+                accountId: bank,
+                category: 'rent',
+                note: 'November Rent',
+            });
+            seed('transactions', {
+                date: '2025-05-01',
+                kind: 'expense',
+                amount: 20_000,
+                accountId: bank,
+                category: 'food',
+                note: '',
+            });
+        });
+
+        cy.visit('/#/dashboard');
+        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
+        cy.get('[data-test=dashboard-trend] li').should('have.length', 3);
+        cy.get('[data-test=dashboard-top-expenses] li').should('have.length', 3);
+
+        cy.get('[data-test=range-month]').click();
+        cy.get('[data-test=total-expense]').should('contain.text', '₹400.00');
+
+        cy.get('[data-test=range-3m]').click();
+        cy.get('[data-test=total-expense]').should('contain.text', '₹1,300.00');
+
+        cy.get('[data-test=range-year]').click();
+        cy.get('[data-test=total-expense]').should('contain.text', '₹400.00');
+
+        cy.get('[data-test=range-custom]').click();
+        cy.get('[data-test=range-from]').clear();
+        cy.get('[data-test=range-from]').type('2025-11-01');
+        cy.get('[data-test=range-to]').clear();
+        cy.get('[data-test=range-to]').type('2025-11-30');
+        cy.get('[data-test=total-expense]').should('contain.text', '₹900.00');
+        cy.get('[data-test=dashboard-top-expenses]').should('contain.text', 'November Rent');
+
+        cy.get('[data-test=range-from]').clear();
+        cy.get('[data-test=range-to]').clear();
+        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
+
+        cy.get('[data-test=range-all]').click();
+        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
+    });
+
+    /**
      * Test Description: Reports failures when accounts cannot be loaded.
      */
     it('Reports account load errors on the dashboard', TEST_TAG_REGRESSION, () => {

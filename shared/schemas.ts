@@ -49,7 +49,13 @@ const checklistItem = z.strictObject({ id, text: title, done: z.boolean() });
 export const itemInput = checklistItem.pick({ text: true });
 export const tickInput = checklistItem.pick({ done: true });
 
-export const checklistInput = z.strictObject({ name: title, items: z.array(checklistItem).max(200) });
+export const checklistInput = z.strictObject({
+    name: title,
+    items: z
+        .array(checklistItem)
+        .max(200)
+        .refine((items) => new Set(items.map((item) => item.id)).size === items.length, 'must have unique ids'),
+});
 
 export const eventInput = z.strictObject({
     title,

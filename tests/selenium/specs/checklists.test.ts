@@ -16,7 +16,6 @@ describe('Checklists', () => {
         await checklists.addItem('Packing', 'Medicines');
         await checklists.verifyList('Packing', '0 of 3 done', ['[ ] Passport', '[ ] Charger', '[ ] Medicines']);
 
-        // Each tick is waited for: a second one sent before the first is saved would undo it.
         await checklists.tick('Packing', 'Passport');
         await checklists.verifyList('Packing', '1 of 3 done', ['[x] Passport', '[ ] Charger', '[ ] Medicines']);
         await checklists.tick('Packing', 'Medicines');

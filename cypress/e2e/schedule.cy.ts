@@ -35,20 +35,38 @@ describe('Schedule', () => {
      * Test Description: Verifies the last day of the 30, the order within a day, and emptying the start date.
      */
     it('Shows 30 days from the chosen date', TEST_TAG_REGRESSION, () => {
-        seed('events', { title: 'Evening', start: '2026-02-14', time: '19:00', repeat: 'none' });
-        seed('events', { title: 'Morning', start: '2026-02-14', time: '06:00', repeat: 'none' });
-        seed('events', { title: 'Too far', start: '2026-02-15', repeat: 'none' });
+        seed('events', { title: 'Evening', start: '2026-02-13', time: '19:00', repeat: 'none' });
+        seed('events', { title: 'Morning', start: '2026-02-13', time: '06:00', repeat: 'none' });
+        seed('events', { title: 'Too far', start: '2026-02-14', repeat: 'none' });
 
         schedulePage.open();
         schedulePage.verifyFrom(TODAY);
-        schedulePage.verifyEntries(['2026-02-1406:00Morning', '2026-02-1419:00Evening']);
+        schedulePage.verifyEntries(['2026-02-1306:00Morning', '2026-02-1319:00Evening']);
 
-        schedulePage.showFrom('2026-02-15');
-        schedulePage.verifyEntries(['2026-02-15All dayToo far']);
+        schedulePage.showFrom('2026-02-14');
+        schedulePage.verifyEntries(['2026-02-14All dayToo far']);
 
         schedulePage.clearFrom();
+        schedulePage.verifyFrom('');
+        schedulePage.verifyEntries(['2026-02-1306:00Morning', '2026-02-1319:00Evening']);
+        schedulePage.leaveFromBox();
         schedulePage.verifyFrom(TODAY);
-        schedulePage.verifyEntries(['2026-02-1406:00Morning', '2026-02-1419:00Evening']);
+    });
+
+    /**
+     * Test Description: Types a partial start date in a text box and verifies the list stays unchanged and blur restores it.
+     */
+    it('Ignores a partial start date until it is complete', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Boundary', start: '2026-02-13', repeat: 'none' });
+
+        schedulePage.open();
+        schedulePage.verifyEntries(['2026-02-13All dayBoundary']);
+        schedulePage.useTextBoxForFrom();
+        schedulePage.typeFrom('2026-02');
+        schedulePage.verifyEntries(['2026-02-13All dayBoundary']);
+
+        schedulePage.leaveFromBox();
+        schedulePage.verifyFrom(TODAY);
     });
 
     const repeats = [
@@ -140,17 +158,17 @@ describe('Schedule', () => {
         seed('events', { title: 'Stand-up', start: TODAY, time: '09:30', repeat: 'daily' });
 
         schedulePage.open();
-        schedulePage.verifyPage('Page 1 of 4', 10);
+        schedulePage.verifyPage('Page 1 of 3', 10);
 
         schedulePage.nextPage();
-        schedulePage.verifyPage('Page 2 of 4', 10);
+        schedulePage.verifyPage('Page 2 of 3', 10);
 
         schedulePage.prevPage();
-        schedulePage.verifyPage('Page 1 of 4', 10);
+        schedulePage.verifyPage('Page 1 of 3', 10);
 
         schedulePage.nextPage();
         schedulePage.showFrom('2026-01-20');
-        schedulePage.verifyPage('Page 1 of 4', 10);
+        schedulePage.verifyPage('Page 1 of 3', 10);
     });
 
     /**

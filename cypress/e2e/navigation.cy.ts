@@ -74,4 +74,22 @@ describe('Navigation', () => {
             appPage.verifyTitle(title);
         });
     });
+
+    /**
+     * Test Description: Cycles between Forest, Espresso and Midnight book cover themes with one toggle and remembers it.
+     */
+    it('Switches book themes and keeps the chosen theme after reload', TEST_TAG_REGRESSION, () => {
+        appPage.open();
+
+        cy.get('[data-test=theme-toggle]').should('contain.text', 'Forest').click();
+        cy.document().its('documentElement').should('have.attr', 'data-theme', 'espresso');
+        cy.reload();
+        cy.document().its('documentElement').should('have.attr', 'data-theme', 'espresso');
+
+        cy.get('[data-test=theme-toggle]').should('contain.text', 'Espresso').click();
+        cy.document().its('documentElement').should('have.attr', 'data-theme', 'midnight');
+
+        cy.get('[data-test=theme-toggle]').should('contain.text', 'Midnight').click();
+        cy.document().its('documentElement').should('have.attr', 'data-theme', 'forest');
+    });
 });

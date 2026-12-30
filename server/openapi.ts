@@ -72,6 +72,26 @@ function json(schema: z.ZodType) {
     return { content: { 'application/json': { schema: z.toJSONSchema(schema, { io: 'input' }) } } };
 }
 
+/**
+ * Builds a PATCH request schema from a collection input: every field is optional, and optional fields may also be null.
+ * @param input - Full collection input schema.
+ * @returns Partial PATCH schema.
+ */
+function patchSchema(input: z.ZodObject<z.ZodRawShape>) {
+    const shape = Object.fromEntries(
+        Object.entries(input.shape).map(([key, field]) => {
+            const zodField = field as z.ZodType;
+            return [
+                key,
+                zodField instanceof z.ZodOptional
+                    ? (zodField.unwrap() as z.ZodType).nullable().optional()
+                    : zodField.optional(),
+            ];
+        }),
+    );
+    return z.strictObject(shape);
+}
+
 function answer(status: number, description: string, schema?: z.ZodType) {
     return { [status]: { description, ...(schema && json(schema)) } };
 }
@@ -102,7 +122,10 @@ export function openApi() {
                 `/api/${name}/{id}`,
                 {
                     parameters: [id],
-                    patch: { responses: { ...answer(200, 'Changed', item), ...bad, ...missing } },
+                    patch: {
+                        requestBody: json(patchSchema(input)),
+                        responses: { ...answer(200, 'Changed', item), ...bad, ...missing },
+                    },
                     delete: {
                         responses: {
                             ...answer(204, 'Removed'),
@@ -147,6 +170,17 @@ export function openApi() {
     return {
         openapi: '3.1.0',
         info: { title: 'Daybook API', version: '1.0.0' },
+        components: {
+            parameters: {
+                workspace: {
+                    name: 'workspace',
+                    in: 'cookie',
+                    required: false,
+                    description: 'Workspace identifier isolating one profile from another.',
+                    schema: { type: 'string', pattern: '^[a-z0-9-]{1,64}$' },
+                },
+            },
+        },
         paths: {
             ...(Object.fromEntries(collections) as Record<string, object>),
             ...items,

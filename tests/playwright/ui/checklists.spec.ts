@@ -1,5 +1,6 @@
 import { ChecklistsPage } from '@pw/pages/checklistsPage/checklistsPage';
 import type { Api } from '@pw/utils/api';
+import { holdRequest } from '@pw/utils/network';
 import { expect, test } from '@pw/fixtures/test';
 
 const seedList = async (api: Api, name = 'Camping', done = false) => {
@@ -70,19 +71,14 @@ test('each list keeps its own ticks', { tag: '@regression' }, async ({ page, api
 // Test Description: while a slow save is running the list is locked, so a second tick cannot undo the first.
 test('two quick ticks are both kept', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
-    let release = () => {};
-    const released = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/checklists/**', async (route) => {
-        await released;
-        await route.continue();
-    });
+    const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const checklists = new ChecklistsPage(page);
     await checklists.open();
 
     await checklists.toggle('Camping', 'Tent');
     await expect(checklists.selectors.item('Camping', 'Torch')).toBeDisabled();
     await expect(checklists.selectors.untickAll('Camping')).toBeDisabled();
-    release();
+    held.release();
     await checklists.toggle('Camping', 'Torch');
 
     await checklists.verifyProgress('Camping', 2, 3);
@@ -108,12 +104,7 @@ test('keeps the focus on an item ticked with the keyboard', { tag: '@regression'
 // Test Description: someone who has moved on to another field while a tick is saving is left there.
 test('leaves the focus where it moved during a save', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
-    let release = () => {};
-    const released = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/checklists/**', async (route) => {
-        await released;
-        await route.continue();
-    });
+    const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const checklists = new ChecklistsPage(page);
     await checklists.open();
     const tent = checklists.selectors.item('Camping', 'Tent');
@@ -122,7 +113,7 @@ test('leaves the focus where it moved during a save', { tag: '@regression' }, as
     await page.keyboard.press('Space');
     await expect(tent).toBeDisabled();
     await checklists.selectors.nameInput.focus();
-    release();
+    held.release();
     await checklists.verifyProgress('Camping', 1, 3);
     await expect(tent).toBeEnabled();
 
@@ -149,12 +140,7 @@ test('a second window does not lose items', { tag: '@regression' }, async ({ pag
 // Test Description: an item another window adds while a tick is still being saved is kept, and so is the tick.
 test('keeps a change made elsewhere during a save', { tag: '@regression' }, async ({ page, context, api }) => {
     await seedList(api);
-    let release = () => {};
-    const released = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/checklists/**', async (route) => {
-        await released;
-        await route.continue();
-    });
+    const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const first = new ChecklistsPage(page);
     await first.open();
     const second = new ChecklistsPage(await context.newPage());
@@ -164,7 +150,7 @@ test('keeps a change made elsewhere during a save', { tag: '@regression' }, asyn
     await expect(first.selectors.item('Camping', 'Torch')).toBeDisabled();
     await second.addItem('Camping', 'Stove');
     await second.verifyProgress('Camping', 0, 4);
-    release();
+    held.release();
 
     await first.verifyProgress('Camping', 1, 4);
     await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();

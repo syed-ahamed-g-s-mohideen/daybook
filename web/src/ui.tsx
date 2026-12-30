@@ -29,6 +29,7 @@ import {
     type ButtonHTMLAttributes,
     type FormEvent,
     type ReactNode,
+    type Ref,
 } from 'react';
 import { formatMoney, parseAmount, type Currency } from '../../shared/money';
 import { CATEGORIES, type Account, type BuiltInCategory } from '../../shared/schemas';
@@ -59,9 +60,9 @@ export const ACCOUNT_ICONS: Record<Account['type'], LucideIcon> = {
 };
 
 export const BUTTON =
-    'rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 cursor-pointer aria-disabled:opacity-60';
+    'rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer aria-disabled:opacity-60';
 const QUIET_BASE =
-    'rounded-lg border border-stone-500 text-sm hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer aria-disabled:opacity-60';
+    'rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] text-sm text-[var(--ink)] hover:bg-[var(--paper-left)] cursor-pointer aria-disabled:opacity-60';
 export const QUIET = `${QUIET_BASE} px-3 py-1.5`;
 export const QUIET_COMPACT = `${QUIET_BASE} shrink-0 px-1.5 py-1`;
 
@@ -96,11 +97,15 @@ function useOneAtATime() {
  */
 export function Action({
     onClick,
+    ref,
     ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick: () => Promise<unknown> }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
+    onClick: () => Promise<unknown>;
+    ref?: Ref<HTMLButtonElement>;
+}) {
     const [busy, start] = useOneAtATime();
 
-    return <button type="button" {...rest} aria-disabled={busy} onClick={() => void start(onClick)} />;
+    return <button ref={ref} type="button" {...rest} aria-disabled={busy} onClick={() => void start(onClick)} />;
 }
 
 /**
@@ -118,16 +123,29 @@ export function Money({ value }: { value: number }) {
  * @returns A page.
  */
 export function Page({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
+    const errorBox = useRef<HTMLParagraphElement>(null);
+
+    useEffect(() => {
+        if (error) errorBox.current!.scrollIntoView({ block: 'nearest' });
+    }, [error]);
+
     return (
         <>
+            <title>{`${title} - Daybook`}</title>
             <h1
-                className="mb-6 border-b border-amber-200/80 pb-3 font-serif text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl dark:border-stone-800 dark:text-stone-100"
+                tabIndex={-1}
+                className="mb-5 border-b border-[var(--paper-border)] pb-2.5 font-serif text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl"
                 data-test="title"
             >
                 {title}
             </h1>
             {error && (
-                <p role="alert" data-test="error" className="mb-4 rounded-lg bg-red-100 px-3 py-2 text-red-900">
+                <p
+                    ref={errorBox}
+                    role="alert"
+                    data-test="error"
+                    className="mb-4 rounded-lg bg-[var(--error-bg)] px-3 py-2 text-[var(--error-ink)]"
+                >
                     {error}
                 </p>
             )}
@@ -142,11 +160,8 @@ export function Page({ title, error, children }: { title: string; error?: string
  */
 export function Card({ title, test, children }: { title: string; test: string; children: ReactNode }) {
     return (
-        <section
-            data-test={test}
-            className="mb-4 min-w-0 rounded-xl border border-amber-200/80 bg-white p-3.5 shadow-xs sm:p-5 dark:border-stone-700/80 dark:bg-stone-900"
-        >
-            <h2 className="mb-3 font-semibold">{title}</h2>
+        <section data-test={test} className="journal-card mb-4 min-w-0 rounded-xl p-3.5 sm:p-4">
+            <h2 className="mb-2.5 font-serif text-base font-bold text-[var(--ink)]">{title}</h2>
             {children}
         </section>
     );
@@ -225,8 +240,8 @@ export function Form({
  */
 export function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
     return (
-        <button type="button" className={QUIET_COMPACT} aria-label={`Edit ${label}`} data-test="edit" onClick={onClick}>
-            <Pencil aria-hidden className="size-4" />
+        <button type="button" className="icon-action" aria-label={`Edit ${label}`} data-test="edit" onClick={onClick}>
+            <Pencil aria-hidden className="size-3.5" />
         </button>
     );
 }
@@ -236,9 +251,31 @@ export function EditButton({ label, onClick }: { label: string; onClick: () => v
  * @returns A delete button.
  */
 export function Remove({ label, onClick }: { label: string; onClick: () => Promise<unknown> }) {
+    const button = useRef<HTMLButtonElement>(null);
+
+    /** Runs the delete and keeps keyboard focus on a neighbouring row or the page heading. */
+    const remove = async () => {
+        const item = button.current!.closest('li, [data-test="checklist"]')!;
+        const target =
+            item.nextElementSibling?.querySelector<HTMLButtonElement>('[data-test="delete"]') ??
+            item.previousElementSibling?.querySelector<HTMLButtonElement>('[data-test="delete"]') ??
+            document.querySelector<HTMLElement>('main h1')!;
+
+        await onClick();
+        requestAnimationFrame(() => {
+            if (!item.isConnected) target.focus();
+        });
+    };
+
     return (
-        <Action className={QUIET_COMPACT} aria-label={`Delete ${label}`} data-test="delete" onClick={onClick}>
-            <Trash2 aria-hidden className="size-4" />
+        <Action
+            ref={button}
+            className="icon-action icon-action-danger"
+            aria-label={`Delete ${label}`}
+            data-test="delete"
+            onClick={remove}
+        >
+            <Trash2 aria-hidden className="size-3.5" />
         </Action>
     );
 }
@@ -249,7 +286,7 @@ export function Remove({ label, onClick }: { label: string; onClick: () => Promi
  */
 export function Empty({ children }: { children: ReactNode }) {
     return (
-        <p data-test="empty" className="text-sm text-stone-600 dark:text-stone-400">
+        <p data-test="empty" className="text-sm text-[var(--ink-muted)]">
             {children}
         </p>
     );

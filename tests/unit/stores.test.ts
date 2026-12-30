@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fileStore } from '../../server/fileStore';
@@ -80,6 +80,23 @@ describe('file store', () => {
         fileStore(folder.path).write('one', { ...emptyData(), notes: [note] });
 
         expect(fileStore(folder.path).read('one').notes).toEqual([note]);
+    });
+
+    it('throws when an existing data file is empty instead of opening an empty workspace', () => {
+        writeFileSync(join(folder.path, 'broken.json'), '');
+
+        expect(() => fileStore(folder.path).read('broken')).toThrow('Saved data file is empty');
+    });
+
+    it('leaves the existing file readable when writing the temporary file fails mid-save', () => {
+        const store = fileStore(folder.path);
+        store.write('safe', { ...emptyData(), notes: [note] });
+
+        // Block the sibling temp file path with a directory so writeFileSync fails before rename.
+        mkdirSync(join(folder.path, `.safe.${process.pid}.tmp`));
+
+        expect(() => store.write('safe', emptyData())).toThrow();
+        expect(store.read('safe').notes).toEqual([note]);
     });
 });
 

@@ -230,6 +230,34 @@ describe('Today', () => {
     });
 
     /**
+     * Test Description: Leaves the page open across month-end and verifies that Spent this month resets.
+     */
+    it('Resets monthly spending when the page crosses into a new month', TEST_TAG_REGRESSION, () => {
+        const endOfJanuary = new Date(2026, 0, 31, 12).getTime();
+        const startOfFebruary = new Date(2026, 1, 1, 12).getTime();
+
+        cy.clock().invoke('setSystemTime', endOfJanuary);
+        seedAccount('Bank', 200_000).then(({ id: accountId }) => {
+            seed('transactions', {
+                date: '2026-01-31',
+                kind: 'expense',
+                amount: 125_000,
+                accountId,
+                category: 'food',
+                note: 'Dinner',
+            });
+        });
+
+        todayPage.open();
+        todayPage.verifyTotals('₹1,250.00', '₹0.00');
+
+        cy.clock().invoke('setSystemTime', startOfFebruary);
+        returnToWindow();
+
+        todayPage.verifyTotals('₹0.00', '₹0.00');
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message and that nothing else is shown.
      */
     it('Says why the day cannot be loaded', TEST_TAG_REGRESSION, () => {

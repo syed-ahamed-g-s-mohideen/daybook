@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -32,6 +32,8 @@ jobs:
       - run: npm run typecheck
       - name: openapi.json matches the code
         run: npm run openapi && git diff --exit-code openapi.json
+      - name: USE_CASES.md matches the tests
+        run: npm run check:use-cases
       - run: npm run test:unit
       - name: Unit tests in Asia/Kolkata
         run: TZ=Asia/Kolkata npx vitest run
@@ -128,10 +130,16 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: 0
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
-      - run: npx vite build --outDir ../dist-selenium
-      - run: npx start-server-and-test serve:selenium http://localhost:4340 test:load
+      - run: mkdir -p test-results && npm run test:load
         env:
           DATA_DIR: data/load
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: k6-load-summary
+          path: test-results/k6-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy:
     name: Publish the demo
@@ -165,3 +173,10 @@ jobs:
         run: npx playwright install --with-deps chromium && npx playwright test --project=demo
         env:
           DEMO_URL: ${{ steps.pages.outputs.page_url }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: demo-playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

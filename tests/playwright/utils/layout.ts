@@ -25,24 +25,27 @@ export const verifyNothingOutsideCards = async (page: Page) => {
 
 // An amount moves to the next line as a whole, wherever it is shown; it is not broken in the middle.
 export const verifyAmountsUnbroken = async (page: Page) => {
-    const broken = await page.evaluate(() => {
+    const { broken, checked } = await page.evaluate(() => {
         const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
         const found: string[] = [];
+        let count = 0;
 
         while (texts.nextNode()) {
             const text = texts.currentNode;
 
             for (const match of text.textContent!.matchAll(/-?₹[\d,]+(\.\d+)?/g)) {
+                count += 1;
                 const range = document.createRange();
                 range.setStart(text, match.index);
                 range.setEnd(text, match.index + match[0].length);
                 if (range.getClientRects().length > 1) found.push(match[0]);
             }
         }
-        return found;
+        return { broken: found, checked: count };
     });
 
     expect(broken, 'amounts broken over two lines').toEqual([]);
+    return checked;
 };
 
 // Short words and dates stay whole. Only a name too long for the screen may be broken.

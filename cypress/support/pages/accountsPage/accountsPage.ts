@@ -81,6 +81,14 @@ class AccountsPage {
     verifyError(message: string) {
         cy.get(selectors.error).should('have.text', message);
     }
+
+    verifyDeleteFocused(name: string) {
+        cy.get(selectors.delete(name)).should('be.focused');
+    }
+
+    verifyTitleFocused() {
+        cy.get(selectors.title).should('be.focused');
+    }
 }
 
 export default new AccountsPage();

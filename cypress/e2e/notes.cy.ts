@@ -192,6 +192,94 @@ describe('Notes', () => {
     });
 
     /**
+     * Test Description: Leaves an unchanged note without asking, and asks before discarding unsaved edits.
+     */
+    it('Asks before discarding unsaved edits when cancelling or switching notes', TEST_TAG_REGRESSION, () => {
+        seedNotes();
+        const answers = { discard: false };
+        const confirm = cy.stub().callsFake(() => answers.discard);
+
+        cy.on('window:confirm', confirm);
+        notesPage.open();
+
+        // --- Step 1: Closing an unchanged note asks nothing ---
+        notesPage.press(FIRST_NOTE, 'Edit');
+        notesPage.cancel();
+        notesPage.verifyEditor('New note', '', '');
+        cy.wrap(confirm).should('not.have.been.called');
+
+        // --- Step 2: Dirty title on Cancel — decline keeps editing, accept discards ---
+        notesPage.press(FIRST_NOTE, 'Edit');
+        notesPage.retitle('Draft title');
+        notesPage.cancel();
+        cy.wrap(confirm).should('have.been.calledOnceWith', 'Discard what you typed?');
+        notesPage.verifyEditor('Edit note', 'Draft title', 'Borrow two from the library.');
+
+        cy.then(() => {
+            answers.discard = true;
+        });
+        notesPage.cancel();
+        notesPage.verifyEditor('New note', '', '');
+
+        // --- Step 3: Dirty body when switching notes — decline stays, accept switches ---
+        cy.then(() => {
+            answers.discard = false;
+        });
+        notesPage.press(FIRST_NOTE, 'Edit');
+        notesPage.rebody('Draft body.');
+        notesPage.press(SECOND_NOTE, 'Edit');
+        notesPage.verifyEditor('Edit note', FIRST_NOTE, 'Draft body.');
+
+        cy.then(() => {
+            answers.discard = true;
+        });
+        notesPage.press(SECOND_NOTE, 'Edit');
+        notesPage.verifyEditor('Edit note', SECOND_NOTE, 'Cycle to the lake.');
+
+        // --- Step 4: Dirty text in a new note asks before opening an existing note ---
+        cy.then(() => {
+            answers.discard = false;
+        });
+        notesPage.cancel();
+        notesPage.rebody('Unsaved draft.');
+        notesPage.press(FIRST_NOTE, 'Edit');
+        notesPage.verifyEditor('New note', '', 'Unsaved draft.');
+    });
+
+    /**
+     * Test Description: Deletes the note being edited in another window while unchanged and verifies the editor closes.
+     */
+    it('Closes the editor when an unchanged note is deleted elsewhere', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: FIRST_NOTE, body: 'Borrow two.', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.press(FIRST_NOTE, 'Edit');
+            cy.request('DELETE', `/api/notes/${id}`);
+        });
+        returnToWindow();
+
+        notesPage.verifyNoNotes();
+        notesPage.verifyEditor('New note', '', '');
+        notesPage.verifyNoError();
+    });
+
+    /**
+     * Test Description: Deletes the note being edited in another window while dirty and keeps the typed text as a new note.
+     */
+    it('Keeps typed text as a new note when the edited note is deleted elsewhere', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: FIRST_NOTE, body: 'Borrow two.', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.press(FIRST_NOTE, 'Edit');
+            notesPage.fillForm('Saved draft', 'Keep this text.');
+            cy.request('DELETE', `/api/notes/${id}`);
+        });
+        returnToWindow();
+
+        notesPage.verifyNoNotes();
+        notesPage.verifyEditor('New note', 'Saved draft', 'Keep this text.');
+        notesPage.verifyError('This note was deleted. Your text is kept as a new note.');
+    });
+
+    /**
      * Test Description: Fails the load of the page and verifies the message.
      */
     it('Says why the notes cannot be loaded', TEST_TAG_REGRESSION, () => {

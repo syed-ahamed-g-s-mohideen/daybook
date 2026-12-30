@@ -12,3 +12,4 @@ cypress/videos
 dist-demo
 dist-coverage
 dist-selenium
+dist-load
