@@ -714,3 +714,58 @@ describe('checklist items', () => {
         expect((await send<List[]>('GET', '/checklists')).body[0].items).toHaveLength(200);
     });
 });
+
+describe('cross-origin protection', () => {
+    const note = JSON.stringify({ title: 'Safe', body: '', pinned: false });
+
+    it('refuses a mutating request from another origin and changes nothing', async () => {
+        const app = createApp(memoryStore());
+        const res = await app.request('http://localhost:4310/api/notes', {
+            method: 'POST',
+            headers: { host: 'localhost:4310', origin: 'https://evil.example', 'content-type': 'application/json' },
+            body: note,
+        });
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Cross-origin request refused' });
+        const list = await app.request('http://localhost:4310/api/notes');
+        expect(await list.json()).toEqual([]);
+    });
+
+    it('refuses a mutating request with a malformed Origin header', async () => {
+        const app = createApp(memoryStore());
+        const res = await app.request('http://localhost:4310/api/notes', {
+            method: 'POST',
+            headers: { host: 'localhost:4310', origin: 'not-a-valid-origin', 'content-type': 'application/json' },
+            body: note,
+        });
+
+        expect(res.status).toBe(403);
+    });
+
+    it('accepts a mutating request with a matching Origin host or no Origin header', async () => {
+        const app = createApp(memoryStore());
+        const sameOrigin = await app.request('http://localhost:4310/api/notes', {
+            method: 'POST',
+            headers: { host: 'localhost:4310', origin: 'http://localhost:4310', 'content-type': 'application/json' },
+            body: note,
+        });
+        const noOrigin = await app.request('http://localhost:4310/api/notes', {
+            method: 'POST',
+            headers: { host: 'localhost:4310', 'content-type': 'application/json' },
+            body: note,
+        });
+
+        expect(sameOrigin.status).toBe(201);
+        expect(noOrigin.status).toBe(201);
+    });
+
+    it('still allows read requests with another Origin header', async () => {
+        const app = createApp(memoryStore());
+        const res = await app.request('http://localhost:4310/api/notes', {
+            headers: { host: 'localhost:4310', origin: 'https://other.example' },
+        });
+
+        expect(res.status).toBe(200);
+    });
+});

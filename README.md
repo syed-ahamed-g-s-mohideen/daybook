@@ -55,5 +55,7 @@ pass on `main`, the demo is published to GitHub Pages and tested on the live pag
 ## Limits
 
 - There are no sign-ins. A workspace cookie keeps data apart but does not protect it.
+- To limit cross-site tampering while running locally, the server binds to `localhost` by default (override with `HOST`)
+  and refuses mutating requests whose `Origin` host does not match the `Host` header.
 - Data is a JSON file per workspace, without locking across server processes.
 - Coverage shows which lines ran, not that every behaviour is right.
