@@ -33,6 +33,8 @@ each chapter in turn.
 | Persist task edits, completion, and cleared due date on reload | `tasks.cy.ts`: Persists task edits, completion, and cleared due date across reload |
 | Every one of twelve tasks can be reached                       | `tasks.cy.ts`: Reaches every one of twelve tasks                                   |
 | Filter tasks by open and done                                  | `tasks.cy.ts`: Filters by open and done                                            |
+| Tasks of one priority are ordered by date                      | `tasks.cy.ts`: Orders tasks of one priority by date                                |
+| Every task shows on the back of the notebook too               | `tasks.cy.ts`: Shows every task on the back of the notebook too                    |
 | Today lists what is due, with all tasks behind it              | `tasks.cy.ts`: Shows the due tasks on Today and all of them behind it              |
 | Add a task through the modal                                   | `ui/tasks.spec.ts`: a task can be added                                            |
 | Mark tasks done and reopen them                                | `ui/tasks.spec.ts`: tasks can be marked done and reopened                          |
