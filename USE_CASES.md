@@ -221,6 +221,19 @@ each chapter in turn.
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
+| A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
+| Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
+| The closing cover shows the journal name as typed                       | `motion/book.spec.ts`: the closing cover shows the name as it was typed                                 |
+| Closing the book from the keyboard keeps the focus                      | `navigation.cy.ts`: Closes the book from the keyboard and keeps the focus                               |
+| Closing and opening keep the keyboard focus                             | `motion/book.spec.ts`: the keyboard focus stays in the book                                             |
+| The book fills the height of the screen                                 | `motion/book.spec.ts`: the book fills the height of the screen                                          |
+| The last page rolls over to the back cover                              | `motion/notebook.spec.ts`: the last page rolls over to the back cover                                   |
+| The front cover comes down on the first page                            | `motion/notebook.spec.ts`: the front cover comes down on the first page                                 |
+| A scrolled page keeps its place                                         | `motion/notebook.spec.ts`: a scrolled page keeps its place                                              |
+| The other side shows while the notebook is turned                       | `motion/notebook.spec.ts`: the other side shows while the notebook is turned over                       |
+| A notebook let go too early stays on its side                           | `motion/notebook.spec.ts`: a notebook let go too early stays on its side                                |
+| The rolled page works from the keyboard                                 | `motion/notebook.spec.ts`: the rolled page works from the keyboard                                      |
+| Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
 
 ## Two windows and API rules
 

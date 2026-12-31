@@ -56,6 +56,20 @@ class AppPage {
         cy.get(selectors.peel(dir)).click({ force: true });
     }
 
+    /**
+     * Presses Enter on a page corner, as someone without a mouse does.
+     * @param dir - Direction to turn.
+     */
+    pressPeel(dir: 'prev' | 'next') {
+        cy.get(selectors.peel(dir)).focus();
+        cy.get(selectors.peel(dir)).type('{enter}');
+    }
+
+    /** Checks that the keyboard is on the button that opens the closed book. */
+    verifyCoverHasFocus() {
+        cy.get(selectors.coverAction('front')).should('have.focus');
+    }
+
     /** Drags the left edge of the open desktop book to the right until its front cover has closed. */
     dragCoverShut() {
         const pointer = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 300 };

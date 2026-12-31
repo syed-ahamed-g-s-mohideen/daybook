@@ -99,3 +99,13 @@ test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, a
     await shell.verifyCurrentChapter('Notes');
     await expect(page).toHaveURL(/#\/notes$/);
 });
+
+// Test Description: with reduced motion asked for, nothing slides or fades.
+test('nothing moves when reduced motion is asked for', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/');
+
+    await expect(shell.chapterTab('Money')).toHaveCSS('transition-property', 'none');
+    await expect(shell.selectors.themeToggle).toHaveCSS('transition-property', 'none');
+});
