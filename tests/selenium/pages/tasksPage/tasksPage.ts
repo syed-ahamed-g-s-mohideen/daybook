@@ -3,17 +3,17 @@ import { BASE_URL } from '../../utils/browser';
 import { click, fill, selectBookOption, textsOf, verifyShows, visible, waitGone, withText } from '../../utils/element';
 import selectors from './selectors';
 
-/** Today chapter task modal and row assertions. */
+/** To-do page: task modal and row assertions. */
 export class TasksPage {
     constructor(private readonly driver: WebDriver) {}
 
     async open() {
-        await this.driver.get(`${BASE_URL}/#/`);
-        await visible(this.driver, selectors.tasksCard);
+        await this.driver.get(`${BASE_URL}/#/tasks`);
+        await visible(this.driver, selectors.openTasks);
     }
 
     /**
-     * Adds a task via the Today modal.
+     * Adds a task via the modal.
      * @param title - Task title.
      * @param priority - "low", "normal" or "high".
      */

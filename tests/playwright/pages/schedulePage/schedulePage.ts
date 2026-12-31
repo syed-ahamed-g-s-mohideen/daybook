@@ -35,7 +35,15 @@ export class SchedulePage extends BookShell {
 
     deleteEvent = (title: string, date?: string) => this.selectors.deleteAgenda(title, date).click();
 
+    /**
+     * Checks the dates of an event over all pages of the agenda.
+     * @param title - Title of the event.
+     * @param dates - Expected dates, in order.
+     */
     async verifyDates(title: string, dates: string[]) {
-        await expect(this.selectors.agendaRow(title)).toHaveText(dates.map((date) => new RegExp(date)));
+        await expect(async () => {
+            const rows = await this.readPages(this.selectors.agendaRow(title), 'schedule');
+            expect(rows).toEqual(dates.map((date) => expect.stringContaining(date)));
+        }).toPass({ timeout: 10_000 });
     }
 }

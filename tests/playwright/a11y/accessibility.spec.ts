@@ -1,10 +1,23 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
+
+// Each theme as it is picked, and the one that a device set to dark gets when none is picked.
+const THEMES = [
+    { theme: 'forest', picked: '', colorScheme: 'light' },
+    { theme: 'espresso', picked: 'espresso', colorScheme: 'light' },
+    { theme: 'midnight', picked: '', colorScheme: 'dark' },
+] as const;
+
+const SCREENS = [
+    { screen: 'computer', width: 1280 },
+    { screen: 'phone', width: 375 },
+];
 
 const verifyAccessible = async (page: Page) => {
     const { violations } = await new AxeBuilder({ page })
@@ -19,9 +32,17 @@ const verifyAccessible = async (page: Page) => {
     expect(found).toEqual([]);
 };
 
-for (const colorScheme of ['light', 'dark'] as const) {
-    test.describe(`${colorScheme} theme`, () => {
+for (const { theme, picked, colorScheme } of THEMES) {
+    test.describe(`${theme} theme`, () => {
         test.use({ colorScheme });
+
+        test.beforeEach(({ page }) =>
+            page.addInitScript((id) => {
+                if (id) window.localStorage.setItem('daybook:theme', id);
+            }, picked),
+        );
+
+        test.afterEach(({ page }) => expect(page.locator('html')).toHaveAttribute('data-theme', theme));
 
         for (const route of ROUTES) {
             // Test Description: each chapter with sample data has no WCAG 2.0, 2.1 or 2.2 A or AA violation.
@@ -72,6 +93,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
             await verifyAccessible(page);
         });
+
+        // Test Description: behind the closed cover nothing can take the focus, on a computer and on a phone.
+        for (const { screen, width } of SCREENS) {
+            test(`the closed cover is accessible on a ${screen}`, { tag: '@regression' }, async ({ page, api }) => {
+                await page.setViewportSize({ width, height: 800 });
+                await api.loadSample();
+                await page.goto('./');
+                await expect(new BookShell(page).selectors.closedCoverFront).toBeVisible();
+
+                await verifyAccessible(page);
+            });
+        }
 
         // Test Description: Today at phone width (375×800) has no accessibility violation.
         test('phone width is accessible', { tag: '@regression' }, async ({ page, api }) => {

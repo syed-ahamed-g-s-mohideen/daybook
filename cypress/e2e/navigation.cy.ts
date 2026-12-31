@@ -83,8 +83,13 @@ describe('Navigation & Book Shell', () => {
 
         appPage.clickRibbon('spine');
         appPage.closeCover('front');
+        appPage.verifyCover('front', true);
         appPage.verifyRibbon('closed', false);
-        appPage.goTo('today', 'pc', true);
+        appPage.clickCoverAction('front');
+        appPage.verifyChapter('today', 'Today');
+        appPage.goTo('money');
+        appPage.verifyChapter('money', 'Money');
+        appPage.goTo('today');
         appPage.verifyChapter('today', 'Today');
 
         appPage.clickRibbon('spine');
@@ -123,8 +128,104 @@ describe('Navigation & Book Shell', () => {
         appPage.verifyChapter('schedule', 'Schedule');
 
         appPage.clickReset();
+        appPage.answerQuestion('yes');
         appPage.goTo('today');
         todayPage.verifySection('tasks', { text: 'Renew the bike insurance' });
+    });
+
+    /**
+     * Test Description: Opens an address that does not exist as the first page, and lands on Today.
+     */
+    it('Opens Today when the first address is unknown', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/does-not-exist');
+        appPage.verifyChapter('today', 'Today');
+    });
+
+    /**
+     * Test Description: Bookmarks Notes and verifies that the closed book still opens there after a reload.
+     */
+    it('Remembers the bookmark over a reload', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        appPage.clickCoverAction('front');
+        appPage.goTo('notes');
+        appPage.verifyChapter('notes', 'Notes');
+        appPage.clickRibbon('spine');
+
+        // The first visit of a new browser session, without a chapter in the address, starts at the closed cover.
+        cy.clearAllSessionStorage();
+        cy.visit('/?again');
+        appPage.verifyCover('front', true);
+        appPage.clickRibbon('closed');
+        appPage.verifyChapter('notes', 'Notes');
+    });
+
+    /**
+     * Test Description: Comes back to the plain address in the same browser session, and finds the page that was open last.
+     */
+    it('Opens the last page on a second visit', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        appPage.verifyCover('front', true);
+        appPage.clickCoverAction('front');
+        appPage.goTo('schedule');
+        appPage.verifyChapter('schedule', 'Schedule');
+
+        cy.visit('/?again');
+        appPage.verifyChapter('schedule', 'Schedule');
+    });
+
+    /**
+     * Test Description: Closes the book from the keyboard, and finds the focus on the button that opens it again.
+     */
+    it('Closes the book from the keyboard and keeps the focus', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        appPage.verifyChapter('today', 'Today');
+
+        appPage.pressPeel('prev');
+        appPage.verifyCover('front', true);
+        appPage.verifyCoverHasFocus();
+
+        appPage.pressButton();
+        appPage.verifyChapter('today', 'Today');
+        appPage.verifyTabHasFocus('today');
+    });
+
+    /**
+     * Test Description: Drags the edge of the open book until the front cover is shut.
+     */
+    it('Closes the book by dragging its edge', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/notes');
+        appPage.verifyChapter('notes', 'Notes');
+
+        appPage.dragCoverShut();
+        appPage.verifyCover('front', true);
+    });
+
+    /**
+     * Test Description: Opens the notebook with the cover button, turns pages by the corners and the rolled page on both sides.
+     */
+    it('Turns the tablet notebook by its cover button, corners and rolled page', TEST_TAG_REGRESSION, () => {
+        cy.viewport(768, 1024);
+        appPage.visit();
+        appPage.verifyMode('tablet');
+
+        appPage.clickCoverAction('front');
+        appPage.verifyChapter('today', 'Today', 'pad');
+        appPage.turnByPeel('next');
+        appPage.verifyChapter('dashboard', 'Dashboard', 'pad');
+        appPage.turnByPeel('prev');
+        appPage.verifyChapter('today', 'Today', 'pad');
+
+        appPage.goTo('notes', 'pad');
+        appPage.verifyChapter('notes', 'Pinned Notes', 'pad');
+        appPage.clickRolledPage();
+        appPage.verifyChapter('schedule', 'Routines & Highlights', 'pad');
+
+        appPage.flipPad('right');
+        appPage.verifyPadBack(true, 'Dashboard');
+        appPage.goTo('today', 'pad');
+        appPage.verifyPadBack(true, 'Today');
+        appPage.clickRolledPage();
+        appPage.verifyPadBack(true, 'Dashboard');
     });
 
     /**
@@ -197,4 +298,27 @@ describe('Navigation & Book Shell', () => {
             appPage.verifyRibbon('spine', true);
         },
     );
+
+    /**
+     * Test Description: Opens saved addresses of pages that now belong to another one.
+     */
+    it('Leads old addresses to the page that holds the content', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/money/transactions');
+        appPage.verifyChapter('money', 'Money');
+
+        appPage.visit('/settings');
+        appPage.verifyChapter('today', 'Today');
+        settingsPage.verifyProfile({ menuOpen: true });
+    });
+
+    /**
+     * Test Description: Opens the bookmark that was saved as a number before it was saved as an address.
+     */
+    it('Understands a bookmark saved as a number', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        cy.window().then((win) => win.localStorage.setItem('daybook:bookmark', '3'));
+        cy.reload();
+        appPage.clickRibbon('closed');
+        appPage.verifyChapter('notes', 'Notes');
+    });
 });

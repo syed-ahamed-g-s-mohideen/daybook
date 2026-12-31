@@ -41,9 +41,9 @@ describe('Money Overview Sync', () => {
     });
 
     /**
-     * Test Description: Holds an initial summary request and confirms reloading or switching chapters still settles consistently.
+     * Test Description: Shows the same totals on both pages while one list is still on its way, and after a reload.
      */
-    it('Stays consistent when switching chapters during slow network requests', TEST_TAG_REGRESSION, () => {
+    it('Shows the same totals while one list loads slowly and after a reload', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
             seed('transactions', {
                 date: TODAY,

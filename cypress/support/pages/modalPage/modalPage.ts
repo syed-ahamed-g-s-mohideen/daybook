@@ -30,6 +30,11 @@ class ModalPage {
         cy.get(selectors.cancel).click();
     }
 
+    /** Closes the dialog the way a device does, such as the back button of a phone. */
+    cancelByDevice() {
+        cy.get(selectors.backdrop).trigger('cancel', { force: true, bubbles: false });
+    }
+
     clickBackdrop() {
         cy.get(selectors.backdrop).click('topLeft');
     }
@@ -42,14 +47,31 @@ class ModalPage {
         cy.get(selectors.submit).click();
     }
 
+    submitTwice() {
+        cy.get(selectors.submit).dblclick();
+    }
+
     chooseOption(field: string, value: string) {
         cy.get(selectors.select(field)).click();
         cy.get(selectors.option(field, value)).click();
     }
 
+    toggleMenu(field: string) {
+        cy.get(selectors.select(field)).click();
+    }
+
     openCalendar(field: string) {
         cy.get(selectors.dateBtn(field)).click();
         cy.get(selectors.calendar(field)).should('be.visible');
+    }
+
+    /**
+     * Closes a calendar with the button that opened it.
+     * @param field - Name of the date field.
+     */
+    closeCalendar(field: string) {
+        cy.get(selectors.dateBtn(field)).click();
+        cy.get(selectors.calendar(field)).should('not.exist');
     }
 
     shiftCalendarPrev() {
@@ -172,8 +194,11 @@ class ModalPage {
         category?: string;
         accountId?: string;
         due?: string;
+        end?: string;
+        kind?: 'expense' | 'income';
         customCategoryName?: string;
     }) {
+        if (fields.kind) this.chooseOption('billKind', fields.kind);
         if (fields.title !== undefined) {
             cy.get(selectors.billTitle).clear();
             if (fields.title) cy.get(selectors.billTitle).type(fields.title);
@@ -190,6 +215,7 @@ class ModalPage {
         }
         if (fields.accountId) this.chooseOption('billAccount', fields.accountId);
         if (fields.due) this.pickCalendarDay('due', fields.due);
+        if (fields.end) this.pickCalendarDay('end', fields.end);
     }
 
     /**
@@ -209,13 +235,19 @@ class ModalPage {
      * Fills the Event modal form fields provided.
      * @param fields - Optional event inputs.
      */
-    fillEvent(fields: { title?: string; date?: string; repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' }) {
+    fillEvent(fields: {
+        title?: string;
+        date?: string;
+        repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+        until?: string;
+    }) {
         if (fields.title !== undefined) {
             cy.get(selectors.eventTitle).clear();
             if (fields.title) cy.get(selectors.eventTitle).type(fields.title);
         }
         if (fields.date) this.pickCalendarDay('evDate', fields.date);
         if (fields.repeat) this.chooseOption('repeat', fields.repeat);
+        if (fields.until) this.pickCalendarDay('evEnd', fields.until);
     }
 
     /**
@@ -245,8 +277,25 @@ class ModalPage {
         if (name) cy.get(selectors.profileName).type(name);
     }
 
+    /**
+     * Checks what the note form holds.
+     * @param note - Expected title and text.
+     */
+    verifyNote({ title, body }: { title: string; body: string }) {
+        cy.get(selectors.noteTitle).should('have.value', title);
+        cy.get(selectors.noteBody).should('have.value', body);
+    }
+
     verifyBillAccountSelector(exists: boolean) {
         cy.get(selectors.select('billAccount')).should(exists ? 'exist' : 'not.exist');
+    }
+
+    verifyMenu(field: string, isOpen: boolean) {
+        cy.get(selectors.menu(field)).should(isOpen ? 'be.visible' : 'not.exist');
+    }
+
+    verifyChoice(field: string, text: string) {
+        cy.get(selectors.select(field)).should('contain.text', text);
     }
 
     verifyTaskDueLabel(text: string) {

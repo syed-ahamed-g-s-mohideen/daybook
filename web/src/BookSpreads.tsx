@@ -1,8 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { dueBetween, type Due, type YearSummary } from '../../shared/budget';
-import { addDays, addMonths, monthRange } from '../../shared/dates';
+import { useCallback, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { billList, dueBetween, type Due, type YearSummary } from '../../shared/budget';
+import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
-import type { Account, Event, Note, Recurring, Settings, Todo, Transaction } from '../../shared/schemas';
+import {
+    type Account,
+    type Checklist,
+    type Event,
+    type Note,
+    type Recurring,
+    type Settings,
+    type Todo,
+    type Transaction,
+} from '../../shared/schemas';
 import {
     BookDateField,
     MONTHS_LONG,
@@ -17,7 +27,13 @@ import {
     type DropdownOption,
     type ModalRequest,
 } from './BookModal';
+import { EditIcon, MoveIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
+import { checklistPages } from './checklists';
+import { holdRowFocus, moveInList } from './focus';
+import type { SaveChange } from './forms';
+import { accountPages, monthPages, recurringPages } from './moneyPages';
+import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
     date: string;
@@ -41,86 +57,34 @@ export type BookData = {
     transactions: Transaction[];
     recurring: Recurring[];
     todos: Todo[];
+    checklists: Checklist[];
     events: Event[];
     agenda: AgendaEntry[];
     notes: Note[];
     yearSummary: YearSummary;
 };
 
-export type SubPageKey = 'schedule' | 'pinnedNotes' | 'notes' | 'money';
+/** The parts of the book that load on their own. */
+export type BookPart = Exclude<keyof BookData, 'today'>;
+export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
+
+export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage';
+/** The pages of Today, each with its own address. */
+export const TODAY_PAGES = [
+    { to: '/', label: 'Today' },
+    { to: '/tasks', label: 'To-do' },
+    { to: '/checklists', label: 'Checklists' },
+];
+/** The pages of Money, each with its own address. */
+export const MONEY_PAGES = [
+    { to: '/money', label: 'Money' },
+    { to: '/money/month', label: 'Month' },
+    { to: '/money/recurring', label: 'Recurring' },
+    { to: '/money/accounts', label: 'Accounts' },
+];
 export type SubPagesState = Record<SubPageKey, number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
 export type DashRange = 'month' | '3m' | 'year' | 'all' | 'custom';
-
-/**
- * Pencil edit icon matching the redesign preview.
- * @returns SVG pencil icon.
- */
-function EditIcon() {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-    );
-}
-
-/**
- * Trash delete icon matching the redesign preview.
- * @returns SVG trash icon.
- */
-function TrashIcon() {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            <line x1="10" x2="10" y1="11" y2="17" />
-            <line x1="14" x2="14" y1="11" y2="17" />
-        </svg>
-    );
-}
-
-/**
- * Pushpin icon for sticky notes (solid when pinned, outline when unpinned).
- * @param props - Whether the note is currently pinned.
- * @returns SVG pushpin icon.
- */
-function PinIcon({ pinned }: { pinned: boolean }) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill={pinned ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth={pinned ? '1.8' : '2'}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M12 17v5" />
-            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-        </svg>
-    );
-}
 
 /**
  * Compact sub-page pager (`< 1/2 >`) that triggers realistic paper-curl sub-page turns.
@@ -222,7 +186,7 @@ export function ProfileDropdown({
     onNewProfile: () => void;
     onClearWorkspace: () => void;
 }) {
-    const current = profiles.find((p) => p.id === workspace) ?? profiles[0];
+    const current = profiles.find((p) => p.id === workspace)!;
 
     return (
         <div className="relative min-w-0 max-w-[150px] sm:max-w-[205px]">
@@ -284,7 +248,7 @@ export function ProfileDropdown({
                         <p className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                             Currency
                         </p>
-                        <div className="grid grid-cols-4 gap-1">
+                        <div role="group" aria-describedby="currency-note" className="grid grid-cols-4 gap-1">
                             {CURRENCIES.map((cur) => (
                                 <button
                                     key={cur}
@@ -307,6 +271,9 @@ export function ProfileDropdown({
                                 </button>
                             ))}
                         </div>
+                        <p id="currency-note" className="mt-1 text-[10px] text-[var(--ink-muted)]">
+                            Only the sign changes. Amounts are not converted.
+                        </p>
                     </div>
 
                     <button
@@ -321,7 +288,7 @@ export function ProfileDropdown({
                     <button
                         type="button"
                         data-test="clear-workspace-btn"
-                        className="mt-0.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
+                        className="mt-3 flex w-full cursor-pointer items-center gap-2 border-t border-[var(--paper-border)] px-2.5 pt-2.5 pb-1.5 text-left text-[11.5px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
                         onClick={onClearWorkspace}
                     >
                         <span aria-hidden>🗑️</span>
@@ -346,6 +313,7 @@ function StickyNoteCard({
     onDelete,
     onDragStart,
     onDropOnNote,
+    onMove,
 }: {
     note: Note;
     colorIdx: number;
@@ -354,8 +322,18 @@ function StickyNoteCard({
     onDelete: (id: string) => void;
     onDragStart: (id: string) => void;
     onDropOnNote: (targetId: string, targetPinned: boolean) => void;
+    onMove: (note: Note, step: -1 | 1) => void;
 }) {
     const color = STICKY_COLORS[colorIdx % STICKY_COLORS.length];
+    const [isOpen, setIsOpen] = useState(false);
+    const [isCut, setIsCut] = useState(false);
+
+    // Whether the text is cut depends on the width of the card, which changes with the window.
+    const watchText = useCallback((text: HTMLParagraphElement) => {
+        const watcher = new ResizeObserver(() => setIsCut(text.scrollHeight > text.clientHeight + 1));
+        watcher.observe(text);
+        return () => watcher.disconnect();
+    }, []);
 
     return (
         <article
@@ -383,7 +361,7 @@ function StickyNoteCard({
                 <button
                     type="button"
                     data-test={`pin-note-${note.id}`}
-                    aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+                    aria-label={`Pin ${note.title}`}
                     aria-pressed={note.pinned}
                     title={note.pinned ? 'Pinned — click to unpin' : 'Pin to top'}
                     className={`pin-tack shrink-0 ${note.pinned ? 'is-pinned' : 'is-unpinned'}`}
@@ -392,16 +370,52 @@ function StickyNoteCard({
                     <PinIcon pinned={note.pinned} />
                 </button>
             </div>
-            <p className="sticker-body mb-2 text-xs leading-snug break-words whitespace-pre-line opacity-90">
+            <p
+                key={note.body}
+                ref={watchText}
+                className={`sticker-body text-xs leading-snug break-words whitespace-pre-line opacity-90 ${isOpen ? 'is-open' : ''}`}
+            >
                 {note.body}
             </p>
+            <div className="mb-2">
+                {(isCut || isOpen) && (
+                    <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-label={`${isOpen ? 'Show less of' : 'Read more of'} ${note.title}`}
+                        className="min-h-6 cursor-pointer text-[11px] font-bold underline"
+                        onClick={() => setIsOpen(!isOpen)}
+                    >
+                        {isOpen ? 'Show less' : 'Read more'}
+                    </button>
+                )}
+            </div>
             <div className="mt-auto flex items-center justify-between pt-0.5">
-                <span className="text-[10px] font-medium opacity-60">{note.pinned ? 'Pinned' : 'Drag'}</span>
+                <div className="flex items-center gap-1">
+                    {([-1, 1] as const).map((step) => (
+                        <button
+                            key={step}
+                            type="button"
+                            data-test={`${step < 0 ? 'up' : 'down'}-note-${note.id}`}
+                            aria-label={`Move ${note.title} ${step < 0 ? 'up' : 'down'}`}
+                            title={step < 0 ? 'Move up, or drag the note' : 'Move down, or drag the note'}
+                            className="icon-action-sticky"
+                            onClick={(ev) => {
+                                const keepRow = holdRowFocus();
+                                flushSync(() => onMove(note, step));
+                                ev.currentTarget.focus();
+                                keepRow(); // the note may have gone to another page
+                            }}
+                        >
+                            <MoveIcon isDown={step > 0} />
+                        </button>
+                    ))}
+                </div>
                 <div className="flex items-center gap-1">
                     <button
                         type="button"
                         data-test={`edit-note-${note.id}`}
-                        aria-label="Edit note"
+                        aria-label={`Edit ${note.title}`}
                         title="Edit"
                         className="icon-action-sticky"
                         onClick={() => onEdit(note, colorIdx)}
@@ -411,7 +425,7 @@ function StickyNoteCard({
                     <button
                         type="button"
                         data-test={`del-note-${note.id}`}
-                        aria-label="Delete note"
+                        aria-label={`Delete ${note.title}`}
                         title="Delete"
                         className="icon-action-sticky icon-action-sticky-danger"
                         onClick={() => onDelete(note.id)}
@@ -447,15 +461,30 @@ function MoneyFilterDropdown({
     onPick: (val: string) => void;
 }) {
     const isOpen = openWhich === which;
-    const activeOpt = options.find((o) => o.value === value) ?? options[0];
+    const activeOpt = options.find((o) => o.value === value)!;
     const alignClass = which === 'category' ? 'book-dd-menu-right' : 'book-dd-menu-left';
 
     return (
-        <div className="relative min-w-0 flex-1">
-            <p className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">{label}</p>
+        <div
+            className="relative min-w-0 flex-1"
+            onKeyDown={(ev) => {
+                if (ev.key === 'Escape' && isOpen) {
+                    onToggle(which);
+                    ev.currentTarget.querySelector('button')!.focus();
+                }
+                moveInList(ev, isOpen, () => onToggle(which));
+            }}
+        >
+            <p
+                id={`label-filter-${which}`}
+                className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]"
+            >
+                {label}
+            </p>
             <button
                 type="button"
                 data-test={`money-filter-${which}`}
+                aria-labelledby={`label-filter-${which} value-filter-${which}`}
                 aria-expanded={isOpen}
                 className="book-dd-trigger w-full !rounded-lg !px-2.5 !py-1.5 text-xs"
                 onClick={(ev) => {
@@ -467,7 +496,9 @@ function MoneyFilterDropdown({
                     <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden>
                         {activeOpt.icon}
                     </span>
-                    <span className="truncate">{activeOpt.label}</span>
+                    <span id={`value-filter-${which}`} className="truncate">
+                        {activeOpt.label}
+                    </span>
                 </span>
                 <svg
                     className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -493,6 +524,8 @@ function MoneyFilterDropdown({
                             key={opt.value}
                             type="button"
                             data-test={`money-opt-${which}-${opt.value}`}
+                            data-choice
+                            aria-current={opt.value === value}
                             className={`book-dd-option ${opt.value === value ? 'selected' : ''}`}
                             onClick={() => onPick(opt.value)}
                         >
@@ -515,16 +548,21 @@ export type SpreadProps = {
     tabIndex: number;
     mode: ViewportMode;
     data: BookData;
+    parts: BookParts;
+    onRetry: () => void;
     meta: WorkspaceMeta;
     profileName: string;
     subPages: SubPagesState;
     onSubPageTurn: (key: SubPageKey, delta: number) => void;
+    agendaFrom: string; // empty for today
+    onChangeAgendaFrom: (iso: string) => void;
     onOpenModal: (req: ModalRequest) => void;
     onLoadSample: () => void;
     onMarkBillPaid: (due: Due) => void;
     onDeleteRecurring: (id: string) => void;
     onToggleTask: (todo: Todo) => void;
     onDeleteTask: (id: string) => void;
+    onSave: SaveChange;
     onDeleteEvent: (id: string) => void;
     onToggleNotePin: (note: Note) => void;
     onDeleteNote: (id: string) => void;
@@ -552,10 +590,9 @@ export type SpreadProps = {
 /**
  * Builds the Left Page and Right Page React nodes for any of the 5 chapters, matching the approved preview 1:1.
  * @param props - Active chapter index, viewport mode, workspace data, filters, and CRUD handlers.
- * @returns `{ leftTitle, left, right }` spread fragments.
+ * @returns `{ left, right }` spread fragments.
  */
 export function useChapterSpread(props: SpreadProps): {
-    leftTitle: string;
     left: ReactNode;
     right: ReactNode;
 } {
@@ -563,16 +600,21 @@ export function useChapterSpread(props: SpreadProps): {
         tabIndex,
         mode,
         data,
+        parts,
+        onRetry,
         meta,
         profileName,
         subPages,
         onSubPageTurn,
+        agendaFrom,
+        onChangeAgendaFrom,
         onOpenModal,
         onLoadSample,
         onMarkBillPaid,
         onDeleteRecurring,
         onToggleTask,
         onDeleteTask,
+        onSave,
         onDeleteEvent,
         onToggleNotePin,
         onDeleteNote,
@@ -596,12 +638,43 @@ export function useChapterSpread(props: SpreadProps): {
         onChangeNoteSearch,
     } = props;
 
-    const [openDashDate, setOpenDashDate] = useState<string | null>(null);
+    const [openDate, setOpenDate] = useState<string | null>(null);
     const [openMoneyDd, setOpenMoneyDd] = useState<'type' | 'category' | null>(null);
+    const [todoFilter, setTodoFilter] = useState<TodoFilter>('All');
+    const [renamingList, setRenamingList] = useState<Checklist>();
+    const [overviewMonth, setOverviewMonth] = useState(data.today.slice(0, 7));
+    const [editingAccount, setEditingAccount] = useState<AccountWithBalance>();
     const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
     const currency = data.settings.currency;
-    const fmt = (cents: number) => formatMoney(cents, currency);
+    const isReady = (...needed: BookPart[]) => needed.every((part) => parts[part] === 'ready');
+    // An amount is shown only once everything it is made of is known, and the currency with it.
+    const fmt = (cents: number, ...needed: BookPart[]) =>
+        isReady('settings', ...needed) ? formatMoney(cents, currency) : '…';
+
+    /**
+     * Stands in for a list that is not there yet, so that the page never calls it empty before it knows.
+     * @param needed - Parts of the book that the list is made of.
+     * @returns What to show in its place, or nothing once all of them have loaded.
+     */
+    const waitFor = (...needed: BookPart[]) => {
+        if (isReady(...needed)) return null;
+        if (needed.every((part) => parts[part] !== 'failed')) {
+            return (
+                <p data-test="part-loading" className="py-2 text-center text-xs text-[var(--ink-muted)]">
+                    Loading…
+                </p>
+            );
+        }
+        return (
+            <p data-test="part-failed" className="py-2 text-center text-xs text-[var(--error-ink)]">
+                This could not be loaded.{' '}
+                <button type="button" className="cursor-pointer font-semibold underline" onClick={onRetry}>
+                    Try again
+                </button>
+            </p>
+        );
+    };
     const currentYm = data.today.slice(0, 7);
     const accById = new Map(data.accounts.map((a) => [a.id, a]));
 
@@ -613,51 +686,41 @@ export function useChapterSpread(props: SpreadProps): {
         const catSums = new Map<string, number>();
         for (const tx of monthExp) catSums.set(tx.category, (catSums.get(tx.category) ?? 0) + tx.amount);
         const topCatEntry = [...catSums.entries()].sort((a, b) => b[1] - a[1])[0];
-        const topCatText = topCatEntry ? `${displayLabel(topCatEntry[0])} highest` : 'No expenses yet';
+        const topCatText = topCatEntry
+            ? `${displayLabel(topCatEntry[0])} highest`
+            : isReady('transactions')
+              ? 'No expenses yet'
+              : '…';
         const incCount = data.transactions.filter((t) => t.kind === 'income' && t.date.startsWith(currentYm)).length;
 
-        const windowDues = dueBetween(
-            {
-                settings: data.settings,
-                notes: data.notes,
-                todos: data.todos,
-                checklists: [],
-                events: data.events,
-                accounts: data.accounts,
-                transactions: data.transactions,
-                recurring: data.recurring,
-            },
-            addDays(data.today, -90),
-            addDays(data.today, 35),
-        );
         const recById = new Map(data.recurring.map((r) => [r.id, r]));
-        const paidPairs = new Set(data.transactions.map((t) => `${t.recurringId} ${t.due}`));
-        const allActionBills: Due[] = data.recurring
-            .filter((r) => r.kind === 'expense')
-            .map((r) => {
-                const occs = windowDues.filter((d) => d.recurringId === r.id);
-                const firstUnpaid = occs.find((d) => !d.paid);
-                if (firstUnpaid) return firstUnpaid;
-                const paidThisMonth = [...occs].reverse().find((d) => d.paid && d.due.startsWith(currentYm));
-                if (paidThisMonth) return paidThisMonth;
-                return (
-                    occs[occs.length - 1] ?? {
-                        recurringId: r.id,
-                        name: r.name,
-                        kind: r.kind,
-                        amount: r.amount,
-                        category: r.category,
-                        accountId: r.accountId,
-                        due: r.start,
-                        paid: paidPairs.has(`${r.id} ${r.start}`),
-                    }
-                );
-            });
-        const overdueCount = allActionBills.filter((b) => b.due < data.today && !b.paid).length;
-        const unpaidCount = allActionBills.filter((b) => !b.paid).length;
+        const bills = billList(data, data.today);
+        const overdueCount = bills.filter((b) => b.state === 'overdue').length;
+        const unpaidCount = bills.filter((b) => b.state === 'coming' || b.state === 'later').length;
 
-        const sortedTasks = [...data.todos].sort((a, b) => Number(a.done) - Number(b.done));
-        const visibleTasks = sortedTasks.slice(0, mode === 'pc' ? 5 : 4);
+        const todayHead = (title: string) => (
+            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
+                <InlinePager
+                    pageKey="today"
+                    safePage={subPages.today}
+                    pages={TODAY_PAGES.length}
+                    label="page of Today"
+                    onSubPageTurn={onSubPageTurn}
+                />
+            </div>
+        );
+        const taskActions = {
+            onToggle: onToggleTask,
+            onEdit: (todo: Todo) => onOpenModal({ type: 'task', editing: todo }),
+            onDelete: onDeleteTask,
+        };
+
+        // One that is ticked today stays, so that a wrong tick can be undone on the spot.
+        const dueTasks = tasksInOrder(
+            data.todos.filter(({ due, done }) => due && (done ? due === data.today : due <= data.today)),
+        );
+        const visibleTasks = dueTasks.slice(0, mode === 'pc' ? 5 : 4);
         const todayEvents = data.todayData.events.slice(0, mode === 'pc' ? 4 : 3);
 
         const kpiStrip = (
@@ -671,7 +734,7 @@ export function useChapterSpread(props: SpreadProps): {
                         Spent This Month
                     </p>
                     <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--negative)] sm:text-base">
-                        {fmt(data.todayData.spent)}
+                        {fmt(data.todayData.spent, 'todayData')}
                     </p>
                     <p className="truncate text-[11px] text-[var(--ink-muted)]">{topCatText}</p>
                 </div>
@@ -684,10 +747,10 @@ export function useChapterSpread(props: SpreadProps): {
                         Received
                     </p>
                     <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--positive)] sm:text-base">
-                        {fmt(data.todayData.income)}
+                        {fmt(data.todayData.income, 'todayData')}
                     </p>
                     <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                        {incCount} income {incCount === 1 ? 'entry' : 'entries'}
+                        {isReady('transactions') ? incCount : '…'} income {incCount === 1 ? 'entry' : 'entries'}
                     </p>
                 </div>
             </div>
@@ -698,7 +761,8 @@ export function useChapterSpread(props: SpreadProps): {
                 <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-1.5">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <h3 className="truncate font-serif text-sm font-bold sm:text-base">Bills Needing Action</h3>
-                        {allActionBills.length > 0 &&
+                        {isReady('recurring', 'transactions') &&
+                            bills.length > 0 &&
                             (overdueCount > 0 ? (
                                 <span
                                     className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold"
@@ -732,10 +796,11 @@ export function useChapterSpread(props: SpreadProps): {
                     </button>
                 </div>
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-                    {allActionBills.length > 0 ? (
-                        allActionBills.map((bill) => {
-                            const rule = recById.get(bill.recurringId);
-                            const isOverdue = bill.due < data.today && !bill.paid;
+                    {waitFor('recurring', 'transactions') ? (
+                        waitFor('recurring', 'transactions')
+                    ) : bills.length > 0 ? (
+                        bills.map((bill) => {
+                            const rule = recById.get(bill.recurringId)!;
                             return (
                                 <div
                                     key={`${bill.recurringId}-${bill.due}`}
@@ -745,7 +810,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     <div className="min-w-0">
                                         <div className="flex min-w-0 items-center gap-1.5">
                                             <p className="truncate text-xs font-semibold sm:text-[13px]">{bill.name}</p>
-                                            {isOverdue && (
+                                            {bill.state === 'overdue' && (
                                                 <span
                                                     className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold"
                                                     style={{ color: 'var(--danger-ink)' }}
@@ -755,10 +820,11 @@ export function useChapterSpread(props: SpreadProps): {
                                             )}
                                         </div>
                                         <p className="truncate font-mono text-[10.5px] text-[var(--ink-muted)]">
-                                            Due {bill.due} · {displayLabel(rule?.every ?? 'monthly')}
+                                            {bill.state === 'ended' ? 'Ended' : 'Due'} {bill.due} ·{' '}
+                                            {displayLabel(rule.every)}
                                         </p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-1">
+                                    <div className="flex flex-wrap items-center justify-end gap-1">
                                         <span className="mr-0.5 font-mono text-xs font-bold whitespace-nowrap">
                                             {fmt(bill.amount)}
                                         </span>
@@ -766,10 +832,11 @@ export function useChapterSpread(props: SpreadProps): {
                                             <span data-test="stamp-paid" className="stamp-paid">
                                                 PAID ✓
                                             </span>
-                                        ) : (
+                                        ) : bill.state === 'ended' ? null : (
                                             <button
                                                 type="button"
                                                 data-test={`pay-bill-${bill.recurringId}`}
+                                                aria-label={`Mark Paid: ${bill.name} of ${bill.due}`}
                                                 className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
                                                 style={{ background: 'var(--accent-btn)' }}
                                                 onClick={() => onMarkBillPaid(bill)}
@@ -777,30 +844,26 @@ export function useChapterSpread(props: SpreadProps): {
                                                 Mark Paid
                                             </button>
                                         )}
-                                        {rule && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    data-test={`edit-bill-${rule.id}`}
-                                                    aria-label="Edit recurring payment"
-                                                    title="Edit"
-                                                    className="icon-action"
-                                                    onClick={() => onOpenModal({ type: 'bill', editing: rule })}
-                                                >
-                                                    <EditIcon />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    data-test={`del-bill-${rule.id}`}
-                                                    aria-label="Delete recurring payment"
-                                                    title="Delete"
-                                                    className="icon-action icon-action-danger"
-                                                    onClick={() => onDeleteRecurring(rule.id)}
-                                                >
-                                                    <TrashIcon />
-                                                </button>
-                                            </>
-                                        )}
+                                        <button
+                                            type="button"
+                                            data-test={`edit-bill-${rule.id}`}
+                                            aria-label={`Edit ${bill.name}`}
+                                            title="Edit"
+                                            className="icon-action"
+                                            onClick={() => onOpenModal({ type: 'bill', editing: rule })}
+                                        >
+                                            <EditIcon />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-test={`del-bill-${rule.id}`}
+                                            aria-label={`Delete ${bill.name}`}
+                                            title="Delete"
+                                            className="icon-action icon-action-danger"
+                                            onClick={() => onDeleteRecurring(rule.id)}
+                                        >
+                                            <TrashIcon />
+                                        </button>
                                     </div>
                                 </div>
                             );
@@ -839,68 +902,28 @@ export function useChapterSpread(props: SpreadProps): {
                     </div>
                 </div>
                 <div className="space-y-1.5">
-                    {visibleTasks.length > 0 ? (
-                        visibleTasks.map((tk) => (
-                            <div
-                                key={tk.id}
-                                data-test="task-row"
-                                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
-                            >
-                                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        data-test={`toggle-task-${tk.id}`}
-                                        checked={tk.done}
-                                        onChange={() => onToggleTask(tk)}
-                                        className="h-3.5 w-3.5 shrink-0"
-                                        style={{ accentColor: 'var(--accent)' }}
-                                    />
-                                    <span
-                                        className={`truncate text-xs font-medium sm:text-[13px] ${tk.done ? 'line-through opacity-50' : ''}`}
-                                    >
-                                        {tk.title}
-                                    </span>
-                                </label>
-                                <div className="flex shrink-0 items-center gap-1">
-                                    <span
-                                        className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                                        style={
-                                            tk.priority === 'high'
-                                                ? { background: 'var(--warn-bg)', color: 'var(--warn-ink)' }
-                                                : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
-                                        }
-                                    >
-                                        {displayLabel(tk.priority)}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        data-test={`edit-task-${tk.id}`}
-                                        aria-label="Edit task"
-                                        title="Edit"
-                                        className="icon-action"
-                                        onClick={() => onOpenModal({ type: 'task', editing: tk })}
-                                    >
-                                        <EditIcon />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        data-test={`del-task-${tk.id}`}
-                                        aria-label="Delete task"
-                                        title="Delete"
-                                        className="icon-action icon-action-danger"
-                                        onClick={() => onDeleteTask(tk.id)}
-                                    >
-                                        <TrashIcon />
-                                    </button>
-                                </div>
-                            </div>
+                    {waitFor('todos') ? (
+                        waitFor('todos')
+                    ) : visibleTasks.length > 0 ? (
+                        visibleTasks.map((todo) => (
+                            <TaskRow key={todo.id} todo={todo} today={data.today} {...taskActions} />
                         ))
                     ) : (
                         <p className="py-2 text-center text-xs text-[var(--ink-muted)]">
-                            No open tasks — click + Task.
+                            No open tasks are due — click + Task.
                         </p>
                     )}
                 </div>
+                {data.todos.length > visibleTasks.length && (
+                    <button
+                        type="button"
+                        data-test="see-all-tasks"
+                        className="mt-2 cursor-pointer self-start text-xs font-semibold text-[var(--accent-ink)] underline"
+                        onClick={() => onSubPageTurn('today', 1)}
+                    >
+                        See all {data.todos.length}
+                    </button>
+                )}
             </section>
         );
 
@@ -918,7 +941,9 @@ export function useChapterSpread(props: SpreadProps): {
                     </button>
                 </div>
                 <div className="space-y-1.5">
-                    {todayEvents.length > 0 ? (
+                    {waitFor('todayData') ? (
+                        waitFor('todayData')
+                    ) : todayEvents.length > 0 ? (
                         todayEvents.map((ev) => (
                             <div
                                 key={ev.id}
@@ -942,7 +967,7 @@ export function useChapterSpread(props: SpreadProps): {
                                 <button
                                     type="button"
                                     data-test={`edit-ev-${ev.id}`}
-                                    aria-label="Edit event"
+                                    aria-label={`Edit ${ev.title}`}
                                     title="Edit"
                                     className="icon-action"
                                     onClick={() => onOpenModal({ type: 'ev', editing: ev })}
@@ -952,7 +977,7 @@ export function useChapterSpread(props: SpreadProps): {
                                 <button
                                     type="button"
                                     data-test={`del-ev-${ev.id}`}
-                                    aria-label="Delete event"
+                                    aria-label={`Delete ${ev.title}`}
                                     title="Delete"
                                     className="icon-action icon-action-danger"
                                     onClick={() => onDeleteEvent(ev.id)}
@@ -968,31 +993,96 @@ export function useChapterSpread(props: SpreadProps): {
             </section>
         );
 
-        const emptyBanner = data.todayData.empty ? (
-            <div
-                data-test="empty-banner"
-                className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2"
-            >
-                <span className="text-xs font-medium text-[var(--accent-ink)]">
-                    Fresh journal — add your own entries or load sample pages.
-                </span>
-                <button
-                    type="button"
-                    data-test="load-sample"
-                    className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--accent-btn)' }}
-                    onClick={onLoadSample}
+        const emptyBanner =
+            data.todayData.empty && Object.values(parts).every((state) => state === 'ready') ? (
+                <div
+                    data-test="empty-banner"
+                    className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2"
                 >
-                    Load sample data
-                </button>
-            </div>
-        ) : null;
+                    <span className="text-xs font-medium text-[var(--accent-ink)]">
+                        Fresh journal — add your own entries or load sample pages.
+                    </span>
+                    <button
+                        type="button"
+                        data-test="load-sample"
+                        className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                        style={{ background: 'var(--accent-btn)' }}
+                        onClick={onLoadSample}
+                    >
+                        Load sample data
+                    </button>
+                </div>
+            ) : null;
+
+        if (subPages.today === 1) {
+            const pages = todoPages({
+                todos: data.todos,
+                today: data.today,
+                filter: todoFilter,
+                waiting: waitFor('todos'),
+                filterBar: (
+                    <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                        <div className="flex gap-1">
+                            {TODO_FILTERS.map((name) => (
+                                <button
+                                    key={name}
+                                    type="button"
+                                    data-test={`todo-filter-${name.toLowerCase()}`}
+                                    aria-pressed={todoFilter === name}
+                                    className="min-h-6 cursor-pointer rounded-full border border-[var(--paper-border)] bg-[var(--paper-card)] px-3 py-0.5 text-xs font-semibold aria-pressed:border-[var(--accent-btn)] aria-pressed:bg-[var(--accent-btn)] aria-pressed:text-white"
+                                    onClick={() => setTodoFilter(name)}
+                                >
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            data-test="open-task-modal"
+                            className="cursor-pointer rounded-lg bg-[var(--accent-btn)] px-3 py-1 text-xs font-semibold text-white shadow-xs"
+                            onClick={() => onOpenModal({ type: 'task' })}
+                        >
+                            + Task
+                        </button>
+                    </div>
+                ),
+                ...taskActions,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('To-do')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
+
+        if (subPages.today === 2) {
+            const pages = checklistPages({
+                lists: data.checklists,
+                renaming: renamingList,
+                waiting: waitFor('checklists'),
+                onRename: setRenamingList,
+                onSave,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('Checklists')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
 
         if (mode === 'tablet') {
             return {
-                leftTitle: 'Today · Overview & Bills',
                 left: (
                     <>
+                        {todayHead('Today · Overview & Bills')}
                         {emptyBanner}
                         {kpiStrip}
                         <div className="grid grid-cols-2 items-stretch gap-2.5">
@@ -1006,9 +1096,9 @@ export function useChapterSpread(props: SpreadProps): {
         }
 
         return {
-            leftTitle: 'Today · Overview & Bills',
             left: (
                 <>
+                    {todayHead('Today · Overview & Bills')}
                     {emptyBanner}
                     {kpiStrip}
                     {billsCard}
@@ -1027,10 +1117,16 @@ export function useChapterSpread(props: SpreadProps): {
     // CHAPTER 02: DASHBOARD (Overview & Accounts | Spending Breakdown)
     // -------------------------------------------------------------------------
     if (tabIndex === 1) {
-        const validAccFilter = selectedAccount === 'all' || accById.has(selectedAccount) ? selectedAccount : 'all';
+        const pickedAccount = accById.get(selectedAccount); // none for "all", or once another window has deleted it
+        const validAccFilter = pickedAccount ? selectedAccount : 'all';
         const curMonthBounds = monthRange(currentYm);
         const threeMonthsStart = `${addMonths(`${currentYm}-01`, -2).slice(0, 7)}-01`;
         const yearStr = data.today.slice(0, 4);
+        const billsThisYear = data.recurring.filter(
+            (rule) =>
+                rule.kind === 'expense' &&
+                dueBetween({ recurring: [rule], transactions: [] }, `${yearStr}-01-01`, `${yearStr}-12-31`).length > 0,
+        ).length;
 
         let fromBound = '';
         let toBound = '';
@@ -1077,7 +1173,7 @@ export function useChapterSpread(props: SpreadProps): {
         }
 
         const totalAllBal = data.accounts.reduce((sum, a) => sum + a.balance, 0);
-        const netWorth = validAccFilter === 'all' ? totalAllBal : (accById.get(validAccFilter)?.balance ?? 0);
+        const netWorth = pickedAccount ? pickedAccount.balance : totalAllBal;
         const cashFlow = totalInc - totalExp;
         const cats = [...catTotals.entries()]
             .sort((a, b) => b[1] - a[1])
@@ -1106,11 +1202,10 @@ export function useChapterSpread(props: SpreadProps): {
         ];
 
         return {
-            leftTitle: 'Overview & Accounts',
             left: (
                 <div
                     onClick={() => {
-                        if (openDashDate) setOpenDashDate(null);
+                        if (openDate) setOpenDate(null);
                     }}
                 >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
@@ -1118,6 +1213,7 @@ export function useChapterSpread(props: SpreadProps): {
                             <button
                                 type="button"
                                 data-test="dash-acc-all"
+                                aria-pressed={validAccFilter === 'all'}
                                 className={`min-h-6 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === 'all' ? 'text-white' : ''}`}
                                 style={
                                     validAccFilter === 'all'
@@ -1133,6 +1229,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     key={acc.id}
                                     type="button"
                                     data-test={`dash-acc-${acc.id}`}
+                                    aria-pressed={validAccFilter === acc.id}
                                     className={`min-h-6 max-w-[120px] cursor-pointer truncate rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === acc.id ? 'text-white' : ''}`}
                                     style={
                                         validAccFilter === acc.id
@@ -1151,6 +1248,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     key={r.id}
                                     type="button"
                                     data-test={`dash-range-${r.id}`}
+                                    aria-pressed={dashRange === r.id}
                                     className={`min-h-6 cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${dashRange === r.id ? 'text-white' : ''}`}
                                     style={
                                         dashRange === r.id
@@ -1176,11 +1274,11 @@ export function useChapterSpread(props: SpreadProps): {
                                 label="From"
                                 value={dashFrom}
                                 align="left"
-                                openKey={openDashDate}
-                                onToggle={(k) => setOpenDashDate((cur) => (cur === k ? null : k))}
+                                openKey={openDate}
+                                onToggle={(k) => setOpenDate((cur) => (cur === k ? null : k))}
                                 onPick={(iso) => {
                                     onChangeDashFrom(iso);
-                                    setOpenDashDate(null);
+                                    setOpenDate(null);
                                 }}
                             />
                             <BookDateField
@@ -1188,11 +1286,11 @@ export function useChapterSpread(props: SpreadProps): {
                                 label="To"
                                 value={dashTo}
                                 align="right"
-                                openKey={openDashDate}
-                                onToggle={(k) => setOpenDashDate((cur) => (cur === k ? null : k))}
+                                openKey={openDate}
+                                onToggle={(k) => setOpenDate((cur) => (cur === k ? null : k))}
                                 onPick={(iso) => {
                                     onChangeDashTo(iso);
-                                    setOpenDashDate(null);
+                                    setOpenDate(null);
                                 }}
                             />
                         </div>
@@ -1210,9 +1308,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums sm:text-[13px]"
-                                title={fmt(netWorth)}
+                                title={fmt(netWorth, 'accounts')}
                             >
-                                {fmt(netWorth)}
+                                {fmt(netWorth, 'accounts')}
                             </p>
                         </div>
                         <div
@@ -1225,10 +1323,10 @@ export function useChapterSpread(props: SpreadProps): {
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums sm:text-[13px]"
                                 style={{ color: cashFlow >= 0 ? 'var(--positive)' : 'var(--negative)' }}
-                                title={`${cashFlow >= 0 ? '+' : '-'}${fmt(Math.abs(cashFlow))}`}
+                                title={`${cashFlow >= 0 ? '+' : '-'}${fmt(Math.abs(cashFlow), 'transactions')}`}
                             >
                                 {cashFlow >= 0 ? '+' : '-'}
-                                {fmt(Math.abs(cashFlow))}
+                                {fmt(Math.abs(cashFlow), 'transactions')}
                             </p>
                         </div>
                         <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
@@ -1237,9 +1335,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums text-[var(--positive)] sm:text-[13px]"
-                                title={fmt(totalInc)}
+                                title={fmt(totalInc, 'transactions')}
                             >
-                                {fmt(totalInc)}
+                                {fmt(totalInc, 'transactions')}
                             </p>
                         </div>
                         <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
@@ -1248,9 +1346,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums text-[var(--negative)] sm:text-[13px]"
-                                title={fmt(totalExp)}
+                                title={fmt(totalExp, 'transactions')}
                             >
-                                {fmt(totalExp)}
+                                {fmt(totalExp, 'transactions')}
                             </p>
                         </div>
                     </div>
@@ -1261,7 +1359,9 @@ export function useChapterSpread(props: SpreadProps): {
                             className="journal-card flex min-w-0 flex-col rounded-lg p-2.5"
                         >
                             <h3 className="mb-1.5 font-serif text-[13px] font-bold">Accounts</h3>
-                            {data.accounts.length > 0 ? (
+                            {waitFor('accounts') ? (
+                                waitFor('accounts')
+                            ) : data.accounts.length > 0 ? (
                                 <div className="max-h-[112px] space-y-1.5 overflow-y-auto pr-0.5">
                                     {data.accounts.map((acc) => (
                                         <div
@@ -1297,7 +1397,9 @@ export function useChapterSpread(props: SpreadProps): {
                                 <h3 className="font-serif text-[13px] font-bold">Monthly Trend</h3>
                                 <span className="font-mono text-[10px] text-[var(--ink-muted)]">Last 3 mo</span>
                             </div>
-                            {trend.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : trend.length > 0 ? (
                                 <div className="space-y-1.5">
                                     {trend.map((m) => (
                                         <div key={m.ym} className="flex min-w-0 items-center gap-2 text-[11px]">
@@ -1344,7 +1446,9 @@ export function useChapterSpread(props: SpreadProps): {
                                     {rangeLabel}
                                 </span>
                             </div>
-                            {cats.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : cats.length > 0 ? (
                                 <div className="space-y-2">
                                     {cats.slice(0, 5).map(({ cat, amt, pct }) => (
                                         <div key={cat} className="min-w-0">
@@ -1375,7 +1479,9 @@ export function useChapterSpread(props: SpreadProps): {
 
                         <section className="journal-card flex min-w-0 flex-col rounded-lg p-3">
                             <h3 className="mb-1.5 font-serif text-[13px] font-bold">Top Expenses in Range</h3>
-                            {topExpenses.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : topExpenses.length > 0 ? (
                                 <div className="space-y-1.5">
                                     {topExpenses.map((t) => (
                                         <div
@@ -1414,18 +1520,19 @@ export function useChapterSpread(props: SpreadProps): {
                                 + Recurring
                             </button>
                         </div>
-                        {data.recurring.length > 0 ? (
+                        {waitFor('recurring', 'yearSummary') ? (
+                            waitFor('recurring', 'yearSummary')
+                        ) : billsThisYear > 0 ? (
                             <p className="text-xs leading-snug break-words text-[var(--ink-muted)]">
                                 Recurring payments come to{' '}
                                 <strong className="whitespace-nowrap text-[var(--ink)]">
                                     {fmt(data.yearSummary.recurringPerYear)}
                                 </strong>{' '}
-                                a year (
+                                in {data.yearSummary.year} (
                                 <strong className="whitespace-nowrap text-[var(--ink)]">
                                     {fmt(data.yearSummary.recurringPerMonth)}
                                 </strong>
-                                /mo average across {data.recurring.length}{' '}
-                                {data.recurring.length === 1 ? 'bill' : 'bills'}).
+                                /mo average across {billsThisYear} {billsThisYear === 1 ? 'bill' : 'bills'}).
                             </p>
                         ) : (
                             <p className="text-xs leading-snug text-[var(--ink-muted)]">
@@ -1451,9 +1558,8 @@ export function useChapterSpread(props: SpreadProps): {
         const isTablet = mode === 'tablet';
 
         return {
-            leftTitle: 'Routines & Highlights',
             left: (
-                <div>
+                <div className="flex min-h-0 flex-1 flex-col">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                         <h3 className="font-serif text-base font-bold">Routines &amp; Highlights</h3>
                         <button
@@ -1466,13 +1572,20 @@ export function useChapterSpread(props: SpreadProps): {
                             + New Event
                         </button>
                     </div>
-                    <section data-test="recurring-series-card" className="journal-card rounded-xl p-3">
+                    <section
+                        data-test="recurring-series-card"
+                        className="journal-card flex min-h-0 flex-col rounded-xl p-3"
+                    >
                         <p className="mb-2 text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                             Active Recurring Series
                         </p>
-                        <div className={isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}>
-                            {recurringSeries.length > 0 ? (
-                                recurringSeries.slice(0, mode === 'pc' ? 6 : 3).map((ev) => (
+                        <div
+                            className={`lg:min-h-0 lg:overflow-y-auto ${isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}`}
+                        >
+                            {waitFor('events') ? (
+                                waitFor('events')
+                            ) : recurringSeries.length > 0 ? (
+                                recurringSeries.map((ev) => (
                                     <div
                                         key={ev.id}
                                         data-test="series-row"
@@ -1482,13 +1595,14 @@ export function useChapterSpread(props: SpreadProps): {
                                             <p className="truncate text-[13px] font-semibold">{ev.title}</p>
                                             <p className="font-mono text-[11px] text-[var(--ink-muted)]">
                                                 {formatDisplayTime(ev.time)} · {displayLabel(ev.repeat)}
+                                                {ev.end && ` · until ${ev.end}`}
                                             </p>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-1">
                                             <button
                                                 type="button"
                                                 data-test={`edit-series-${ev.id}`}
-                                                aria-label="Edit event"
+                                                aria-label={`Edit ${ev.title}`}
                                                 title="Edit"
                                                 className="icon-action"
                                                 onClick={() => onOpenModal({ type: 'ev', editing: ev })}
@@ -1498,7 +1612,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`del-series-${ev.id}`}
-                                                aria-label="Delete event"
+                                                aria-label={`Delete ${ev.title}`}
                                                 title="Delete"
                                                 className="icon-action icon-action-danger"
                                                 onClick={() => onDeleteEvent(ev.id)}
@@ -1518,7 +1632,9 @@ export function useChapterSpread(props: SpreadProps): {
             right: (
                 <section data-test="agenda-card" className="journal-card flex flex-1 flex-col rounded-xl p-3.5">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                        <h3 className="font-serif text-base font-bold">Upcoming 30 Days</h3>
+                        <h3 className="font-serif text-base font-bold">
+                            {agendaFrom ? `30 Days from ${formatDisplayDate(agendaFrom)}` : 'Upcoming 30 Days'}
+                        </h3>
                         {pages > 1 ? (
                             <InlinePager
                                 pageKey="schedule"
@@ -1532,12 +1648,29 @@ export function useChapterSpread(props: SpreadProps): {
                                 className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
                                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                             >
-                                {data.agenda.length} events
+                                {isReady('agenda') ? data.agenda.length : '…'} events
                             </span>
                         )}
                     </div>
+                    <div className="mb-2.5 max-w-52">
+                        <BookDateField
+                            key={agendaFrom}
+                            fieldKey="agendaFrom"
+                            label="First day"
+                            value={agendaFrom || data.today}
+                            align="left"
+                            openKey={openDate}
+                            onToggle={(key) => setOpenDate((open) => (open === key ? null : key))}
+                            onPick={(iso) => {
+                                setOpenDate(null);
+                                onChangeAgendaFrom(iso);
+                            }}
+                        />
+                    </div>
                     <div className="space-y-1.5">
-                        {pageItems.length > 0 ? (
+                        {waitFor('agenda') ? (
+                            waitFor('agenda')
+                        ) : pageItems.length > 0 ? (
                             pageItems.map((entry) => {
                                 const rawEv = evById.get(entry.id) ?? entry;
                                 return (
@@ -1569,7 +1702,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`edit-agenda-${entry.id}`}
-                                                aria-label="Edit event"
+                                                aria-label={`Edit ${entry.title}`}
                                                 title="Edit"
                                                 className="icon-action"
                                                 onClick={() => onOpenModal({ type: 'ev', editing: rawEv })}
@@ -1579,7 +1712,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`del-agenda-${entry.id}`}
-                                                aria-label="Delete event"
+                                                aria-label={`Delete ${entry.title}`}
                                                 title="Delete"
                                                 className="icon-action icon-action-danger"
                                                 onClick={() => onDeleteEvent(entry.id)}
@@ -1625,11 +1758,21 @@ export function useChapterSpread(props: SpreadProps): {
         const visiblePinned = pinnedNotes.slice(safeP * pinnedPerPage, (safeP + 1) * pinnedPerPage);
         const visibleOther = otherNotes.slice(safeO * otherPerPage, (safeO + 1) * otherPerPage);
 
-        const colorFor = (note: Note, fallbackIdx: number) =>
-            meta.noteColors[note.id] ?? fallbackIdx % STICKY_COLORS.length;
+        // A note without a chosen color gets one from its id, so it keeps it when it is pinned, moved or searched for.
+        const colorFor = (note: Note) =>
+            meta.noteColors[note.id] ??
+            [...note.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % STICKY_COLORS.length;
+
+        // A note goes in front of the one before it, or the one after it goes in front of this note.
+        const moveNote = (note: Note, step: -1 | 1) => {
+            const zone = note.pinned ? pinnedNotes : otherNotes;
+            const neighbour = zone[zone.indexOf(note) + step] as Note | undefined;
+            if (!neighbour) return;
+            const [first, second] = step < 0 ? [note, neighbour] : [neighbour, note];
+            onReorderNote(first.id, second.id, note.pinned);
+        };
 
         return {
-            leftTitle: 'Pinned Notes',
             left: (
                 <div
                     data-test="pinned-notes-zone"
@@ -1662,19 +1805,22 @@ export function useChapterSpread(props: SpreadProps): {
                             </button>
                         </div>
                     </div>
-                    {visiblePinned.length > 0 ? (
+                    {waitFor('notes') ? (
+                        waitFor('notes')
+                    ) : visiblePinned.length > 0 ? (
                         <div className="grid auto-rows-fr gap-2.5 px-0.5 pt-1 sm:grid-cols-2">
-                            {visiblePinned.map((n, idx) => (
+                            {visiblePinned.map((n) => (
                                 <StickyNoteCard
                                     key={n.id}
                                     note={n}
-                                    colorIdx={colorFor(n, idx)}
+                                    colorIdx={colorFor(n)}
                                     onTogglePin={onToggleNotePin}
                                     onEdit={(item, cIdx) =>
                                         onOpenModal({ type: 'note', editing: item, colorIdx: cIdx })
                                     }
                                     onDelete={onDeleteNote}
                                     onDragStart={setDraggedNoteId}
+                                    onMove={moveNote}
                                     onDropOnNote={(targetId, targetPinned) => {
                                         if (draggedNoteId) onReorderNote(draggedNoteId, targetId, targetPinned);
                                     }}
@@ -1718,19 +1864,22 @@ export function useChapterSpread(props: SpreadProps): {
                             />
                         </div>
                     </div>
-                    {visibleOther.length > 0 ? (
+                    {waitFor('notes') ? (
+                        waitFor('notes')
+                    ) : visibleOther.length > 0 ? (
                         <div className="grid auto-rows-fr gap-2.5 px-0.5 pt-1 sm:grid-cols-2">
-                            {visibleOther.map((n, idx) => (
+                            {visibleOther.map((n) => (
                                 <StickyNoteCard
                                     key={n.id}
                                     note={n}
-                                    colorIdx={colorFor(n, idx + 1)}
+                                    colorIdx={colorFor(n)}
                                     onTogglePin={onToggleNotePin}
                                     onEdit={(item, cIdx) =>
                                         onOpenModal({ type: 'note', editing: item, colorIdx: cIdx })
                                     }
                                     onDelete={onDeleteNote}
                                     onDragStart={setDraggedNoteId}
+                                    onMove={moveNote}
                                     onDropOnNote={(targetId, targetPinned) => {
                                         if (draggedNoteId) onReorderNote(draggedNoteId, targetId, targetPinned);
                                     }}
@@ -1752,6 +1901,73 @@ export function useChapterSpread(props: SpreadProps): {
     // -------------------------------------------------------------------------
     // CHAPTER 05: MONEY (Accounts & Month | Transaction Ledger)
     // -------------------------------------------------------------------------
+    const moneyPager = (
+        <InlinePager
+            pageKey="moneyPage"
+            safePage={subPages.moneyPage}
+            pages={MONEY_PAGES.length}
+            label="page of Money"
+            onSubPageTurn={onSubPageTurn}
+        />
+    );
+    const newRecurring = (
+        <button
+            type="button"
+            data-test="money-new-bill"
+            className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold"
+            onClick={() => onOpenModal({ type: 'bill' })}
+        >
+            + Recurring
+        </button>
+    );
+
+    if (subPages.moneyPage > 0) {
+        const { label } = MONEY_PAGES[subPages.moneyPage];
+        const pages = {
+            Month: () =>
+                monthPages({
+                    data,
+                    month: overviewMonth,
+                    waiting: waitFor('settings', 'transactions', 'recurring'),
+                    onPick: setOverviewMonth,
+                    onPay: onMarkBillPaid,
+                }),
+            Recurring: () =>
+                recurringPages({
+                    data,
+                    meta,
+                    waiting: waitFor('settings', 'transactions', 'recurring'),
+                    onEdit: (rule) => onOpenModal({ type: 'bill', editing: rule }),
+                    onSave,
+                }),
+            Accounts: () =>
+                accountPages({
+                    data,
+                    meta,
+                    editing: editingAccount,
+                    waiting: waitFor('settings', 'accounts'),
+                    onEdit: setEditingAccount,
+                    onSave,
+                }),
+        }[label]!();
+
+        return {
+            left: (
+                <>
+                    <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                        <h2 className="truncate font-serif text-base font-bold tracking-tight">{label}</h2>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            {label === 'Recurring' && newRecurring}
+                            {moneyPager}
+                        </div>
+                    </div>
+                    {pages.left}
+                </>
+            ),
+            right: pages.right,
+        };
+    }
+
     const byMonth =
         moneyMonth === 'all' ? data.transactions : data.transactions.filter((t) => t.date.startsWith(moneyMonth));
     const monthInc = byMonth.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amount, 0);
@@ -1765,7 +1981,7 @@ export function useChapterSpread(props: SpreadProps): {
             ? [...TYPE_CATEGORIES.expense, ...TYPE_CATEGORIES.income]
             : TYPE_CATEGORIES[moneyKind as Transaction['kind']];
     const catChoices = [...new Set([...baseCats, ...dynamicCats])];
-    const validCat = moneyCategory === 'all' || catChoices.includes(moneyCategory) ? moneyCategory : 'all';
+    const validCat = catChoices.includes(moneyCategory) ? moneyCategory : 'all';
     const filtered = (validCat === 'all' ? byType : byType.filter((t) => t.category === validCat))
         .slice()
         .sort((a, b) => b.date.localeCompare(a.date));
@@ -1792,7 +2008,6 @@ export function useChapterSpread(props: SpreadProps): {
     const isTabletMoney = mode === 'tablet';
 
     return {
-        leftTitle: 'Accounts & Filters',
         left: (
             <div
                 onClick={() => {
@@ -1800,16 +2015,12 @@ export function useChapterSpread(props: SpreadProps): {
                 }}
             >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-                    <h3 className="font-serif text-base font-bold">Accounts &amp; Month</h3>
+                    <div className="flex items-center gap-2">
+                        <h3 className="font-serif text-base font-bold">Accounts &amp; Month</h3>
+                        {moneyPager}
+                    </div>
                     <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            data-test="money-new-bill"
-                            className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold"
-                            onClick={() => onOpenModal({ type: 'bill' })}
-                        >
-                            + Recurring
-                        </button>
+                        {newRecurring}
                         <button
                             type="button"
                             data-test="money-new-tx"
@@ -1853,6 +2064,7 @@ export function useChapterSpread(props: SpreadProps): {
                         <button
                             type="button"
                             data-test="money-month-current"
+                            aria-pressed={moneyMonth === currentYm}
                             className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === currentYm ? 'text-white' : ''}`}
                             style={
                                 moneyMonth === currentYm
@@ -1870,6 +2082,7 @@ export function useChapterSpread(props: SpreadProps): {
                         <button
                             type="button"
                             data-test="money-month-all"
+                            aria-pressed={moneyMonth === 'all'}
                             className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === 'all' ? 'text-white' : ''}`}
                             style={
                                 moneyMonth === 'all'
@@ -1940,6 +2153,7 @@ export function useChapterSpread(props: SpreadProps): {
                             data-test="money-accounts-grid"
                             className="grid max-h-[108px] auto-rows-fr grid-cols-2 gap-2 overflow-y-auto pr-0.5"
                         >
+                            {waitFor('accounts')}
                             {data.accounts.map((acc) => (
                                 <div
                                     key={acc.id}
@@ -1967,9 +2181,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums text-[var(--positive)] sm:mt-0.5"
-                                title={`+${fmt(monthInc)}`}
+                                title={`+${fmt(monthInc, 'transactions')}`}
                             >
-                                +{fmt(monthInc)}
+                                +{fmt(monthInc, 'transactions')}
                             </p>
                         </div>
                         <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:block sm:px-2 sm:py-0">
@@ -1978,9 +2192,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums text-[var(--negative)] sm:mt-0.5"
-                                title={`-${fmt(monthExp)}`}
+                                title={`-${fmt(monthExp, 'transactions')}`}
                             >
-                                -{fmt(monthExp)}
+                                -{fmt(monthExp, 'transactions')}
                             </p>
                         </div>
                         <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:block sm:px-2 sm:py-0">
@@ -1989,10 +2203,10 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums sm:mt-0.5"
-                                title={`${monthNet >= 0 ? '+' : '-'}${fmt(Math.abs(monthNet))}`}
+                                title={`${monthNet >= 0 ? '+' : '-'}${fmt(Math.abs(monthNet), 'transactions')}`}
                             >
                                 {monthNet >= 0 ? '+' : '-'}
-                                {fmt(Math.abs(monthNet))}
+                                {fmt(Math.abs(monthNet), 'transactions')}
                             </p>
                         </div>
                     </div>
@@ -2012,11 +2226,15 @@ export function useChapterSpread(props: SpreadProps): {
                             onSubPageTurn={onSubPageTurn}
                         />
                     ) : (
-                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">{filtered.length} entries</span>
+                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                            {isReady('transactions') ? filtered.length : '…'} entries
+                        </span>
                     )}
                 </div>
                 <div className="space-y-1.5">
-                    {visibleTx.length > 0 ? (
+                    {waitFor('transactions') ? (
+                        waitFor('transactions')
+                    ) : visibleTx.length > 0 ? (
                         visibleTx.map((t) => {
                             const sign = t.kind === 'income' ? '+' : t.kind === 'expense' ? '-' : '';
                             const color =
@@ -2065,7 +2283,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`edit-tx-${t.id}`}
-                                            aria-label="Edit transaction"
+                                            aria-label={`Edit ${t.note || displayLabel(t.category)}`}
                                             title="Edit"
                                             className="icon-action"
                                             onClick={() => onOpenModal({ type: 'tx', editing: t })}
@@ -2075,7 +2293,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`del-tx-${t.id}`}
-                                            aria-label="Delete transaction"
+                                            aria-label={`Delete ${t.note || displayLabel(t.category)}`}
                                             title="Delete"
                                             className="icon-action icon-action-danger"
                                             onClick={() => onDeleteTransaction(t.id)}

@@ -82,6 +82,14 @@ describe('Money: Months, Filters & Pagination', () => {
         transactionsPage.clickOutsideFilterMenu();
         transactionsPage.verifyLedger({ typeMenuOpen: false, resetVisible: false });
 
+        transactionsPage.toggleTypeMenu();
+        transactionsPage.toggleTypeMenu();
+        transactionsPage.verifyLedger({ typeMenuOpen: false });
+        transactionsPage.toggleCategoryMenu();
+        transactionsPage.verifyLedger({ categoryMenuOpen: true });
+        transactionsPage.toggleCategoryMenu();
+        transactionsPage.verifyLedger({ categoryMenuOpen: false });
+
         transactionsPage.filter({ type: 'expense' });
         transactionsPage.verifyLedger({ resetVisible: true, count: 2 });
 
@@ -129,6 +137,7 @@ describe('Money: Months, Filters & Pagination', () => {
         transactionsPage.turnPage('next');
         transactionsPage.verifyLedger({ text: ['Winter Coat', 'Meal 8'] });
         transactionsPage.turnPage('prev');
+        transactionsPage.switchMonth('current');
 
         cy.viewport(768, 1024);
         appPage.verifyMode('tablet');

@@ -1,35 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import type { Due, YearSummary } from '../../shared/budget';
-import { addDays, addMonths, localDate } from '../../shared/dates';
+import type { Due } from '../../shared/budget';
+import { addMonths, localDate } from '../../shared/dates';
 import type { Currency } from '../../shared/money';
-import type { Event, Note, Recurring, Settings, Todo, Transaction } from '../../shared/schemas';
 import { api } from './api';
 import { BookModal, type ModalRequest } from './BookModal';
+import { ConfirmDialog, type Question } from './ConfirmDialog';
 import {
     bindInteractiveBookGestures,
     flushActiveTurnCleanup,
-    pcHalfPageStackShadow,
     runChapterTurnAnimation,
     runCoverCloseAnimation,
     runCoverOpenAnimation,
+    runPadCoverCloseAnimation,
     runPadFlipAnimation,
     runSubPageTurnAnimation,
+    type BookMoves,
     type ChapterMeta,
 } from './bookPhysics';
 import {
     ProfileDropdown,
+    MONEY_PAGES,
+    TODAY_PAGES,
     useChapterSpread,
-    type AccountWithBalance,
-    type AgendaEntry,
-    type BookData,
     type DashRange,
     type SubPageKey,
     type SubPagesState,
-    type TodayData,
     type ViewportMode,
 } from './BookSpreads';
+import { pcHalfPageStackShadow } from './foldGeometry';
+import { holdRowFocus } from './focus';
+import { useBook } from './useBook';
 import {
     loadProfiles,
     loadWorkspaceMeta,
@@ -50,6 +52,36 @@ export const CHAPTERS: ChapterMeta[] = [
     { to: '/money', label: 'Money', num: '05', icon: '💳', tabVar: 'var(--tab-4)' },
 ];
 
+/** Chapters with pages that have their own address, by where the chapter is in the book. */
+const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to: string; label: string }[] }> = {
+    0: { key: 'today', pages: TODAY_PAGES },
+    4: { key: 'moneyPage', pages: MONEY_PAGES },
+};
+
+/**
+ * Finds the page an address belongs to.
+ * @param path - Address after the "#".
+ * @returns Position of the chapter, or -1 when there is none, and which of its pages it is.
+ */
+function placeOf(path: string) {
+    for (const [idx, { key, pages }] of Object.entries(ADDRESSED)) {
+        const page = pages.findIndex(({ to }) => to === path);
+        if (page >= 0) return { idx: Number(idx), sub: { [key]: page } };
+    }
+    return { idx: CHAPTERS.findIndex(({ to }) => to === path), sub: {} };
+}
+
+/**
+ * Finds which page of a chapter is open.
+ * @param idx - Position of the chapter.
+ * @param subPages - The page that each chapter was left at.
+ * @returns Its address and label.
+ */
+function pageAt(idx: number, subPages: SubPagesState) {
+    const place = ADDRESSED[idx];
+    return place ? place.pages[subPages[place.key]] : CHAPTERS[idx];
+}
+
 type BookTheme = 'forest' | 'espresso' | 'midnight';
 type CoverState = 'front' | 'open' | 'back';
 
@@ -61,54 +93,17 @@ const THEME_CYCLE: { id: BookTheme; label: string; icon: string }[] = [
 
 const THEME_KEY = 'daybook:theme';
 const BOOKMARK_KEY = 'daybook:bookmark';
-
-let lastDragEndAt = -Infinity;
-const markDragged = () => {
-    lastDragEndAt = performance.now();
-};
-const wasRecentlyDragged = () => performance.now() - lastDragEndAt < 260;
+const LAST_PAGE_KEY = 'daybook:last-page';
 
 /**
- * Fetches all workspace collections in parallel so turning chapters is instantaneous.
- * @returns Complete BookData snapshot for today.
- */
-async function fetchBookData(): Promise<BookData> {
-    const nowToday = localDate(new Date());
-    const [settings, todayData, accounts, transactions, recurring, todos, events, agenda, notes, yearSummary] =
-        await Promise.all([
-            api<Settings>('/settings'),
-            api<TodayData>(`/today?date=${nowToday}`),
-            api<AccountWithBalance[]>('/accounts'),
-            api<Transaction[]>('/transactions'),
-            api<Recurring[]>('/recurring'),
-            api<Todo[]>('/todos'),
-            api<Event[]>('/events'),
-            api<AgendaEntry[]>(`/agenda?from=${nowToday}&to=${addDays(nowToday, 30)}`),
-            api<Note[]>('/notes'),
-            api<YearSummary>(`/summary/year?year=${nowToday.slice(0, 4)}`),
-        ]);
-    return {
-        today: nowToday,
-        settings,
-        todayData,
-        accounts,
-        transactions,
-        recurring,
-        todos,
-        events,
-        agenda,
-        notes,
-        yearSummary,
-    };
-}
-
-/**
- * Loads the persisted leather/paper theme from localStorage.
+ * Loads the theme that was picked, or the one that suits the device.
  * @returns Valid book theme id.
  */
 function loadTheme(): BookTheme {
     const saved = localStorage.getItem(THEME_KEY);
-    return saved === 'espresso' || saved === 'midnight' ? saved : 'forest';
+    const picked = THEME_CYCLE.find(({ id }) => id === saved);
+    // Until the person picks one, the book is dark where the device is.
+    return picked?.id ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'forest');
 }
 
 /**
@@ -119,8 +114,19 @@ function loadBookmark(): number | null {
     const raw = localStorage.getItem(BOOKMARK_KEY);
     if (raw === null) return 0;
     if (raw === 'none') return null;
-    const idx = Number(raw);
-    return idx >= 0 && idx < CHAPTERS.length ? idx : 0;
+    // It was a number before it was an address.
+    const idx = CHAPTERS.findIndex(({ to }, index) => raw === to || raw === String(index));
+    return Math.max(0, idx);
+}
+
+/**
+ * Says whether a form lets the person choose an account. Without the list it would offer to make a new one, so it opens
+ * once the accounts are there.
+ * @param request - What was asked for.
+ * @returns Whether it waits for the accounts.
+ */
+function needsAccounts(request: ModalRequest): boolean {
+    return request.type === 'tx' || request.type === 'bill';
 }
 
 /**
@@ -130,46 +136,6 @@ function loadBookmark(): number | null {
 function detectViewportMode(): ViewportMode {
     if (window.innerWidth >= 1024) return 'pc';
     return window.innerWidth >= 640 ? 'tablet' : 'phone';
-}
-
-/**
- * Creates a synchronous empty fallback BookData while the initial workspace fetch completes.
- * @param today - Current ISO date string.
- * @returns Initial empty BookData snapshot.
- */
-function createInitialBookData(today: string): BookData {
-    const year = today.slice(0, 4);
-    return {
-        today,
-        settings: { currency: 'INR' },
-        todayData: {
-            date: today,
-            empty: false,
-            tasks: [],
-            events: [],
-            payments: [],
-            overdue: [],
-            spent: 0,
-            income: 0,
-        },
-        accounts: [],
-        transactions: [],
-        recurring: [],
-        todos: [],
-        events: [],
-        agenda: [],
-        notes: [],
-        yearSummary: {
-            year,
-            months: [],
-            income: 0,
-            expense: 0,
-            net: 0,
-            stillToPay: 0,
-            recurringPerYear: 0,
-            recurringPerMonth: 0,
-        },
-    };
 }
 
 /**
@@ -256,14 +222,26 @@ function BookShell({
     const [padBackIdx, setPadBackIdx] = useState(0);
 
     const today = localDate(new Date());
-    const [data, setData] = useState<BookData>(() => createInitialBookData(today));
-    const [error, setError] = useState('');
+    const { data, parts, error, setError, refresh, showAgendaFrom } = useBook();
+    const [agendaFrom, setAgendaFrom] = useState('');
+    const errorRef = useRef<HTMLDivElement | null>(null);
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
-    const [openProfileDd, setOpenProfileDd] = useState(false);
+    const [openProfileDd, setOpenProfileDd] = useState(location.state === 'settings'); // the profile menu holds them
     const [modalReq, setModalReq] = useState<ModalRequest | null>(null);
+    const [question, setQuestion] = useState<Question | null>(null);
+    const [notice, setNotice] = useState('');
+    const runningRef = useRef(new Set<string>());
 
     // Chapter filter & sub-page states
-    const [subPages, setSubPages] = useState<SubPagesState>({ schedule: 0, pinnedNotes: 0, notes: 0, money: 0 });
+    const [subPages, setSubPages] = useState<SubPagesState>(() => ({
+        today: 0,
+        schedule: 0,
+        pinnedNotes: 0,
+        notes: 0,
+        money: 0,
+        moneyPage: 0,
+        ...placeOf(location.pathname).sub,
+    }));
     const [selectedAccount, setSelectedAccount] = useState('all');
     const [dashRange, setDashRange] = useState<DashRange>('month');
     const [dashFrom, setDashFrom] = useState(() => `${addMonths(today, -1).slice(0, 7)}-01`);
@@ -284,23 +262,21 @@ function BookShell({
 
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
-    const [syncRouteIdx, setSyncRouteIdx] = useState<number>(() => {
-        const idx = CHAPTERS.findIndex((c) => c.to === location.pathname);
-        return idx >= 0 ? idx : 0;
-    });
+    const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
     const [lastPathname, setLastPathname] = useState(location.pathname);
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
-        const idx = CHAPTERS.findIndex((c) => c.to === location.pathname);
+        const { idx, sub } = placeOf(location.pathname);
         if (idx >= 0) setSyncRouteIdx(idx);
+        setSubPages((prev) => ({ ...prev, ...sub }));
     }
     const frontIdx = syncRouteIdx;
     const padTurnedCount = coverState === 'back' ? CHAPTERS.length : coverState === 'front' ? 0 : frontIdx;
     const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
     const displayedIdx = !isPc && padSide === 'back' ? safeBackIdx : frontIdx;
 
-    const activeProfile = profiles.find((p) => p.id === workspace) ?? profiles[0];
-    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme) ?? THEME_CYCLE[0];
+    const activeProfile = profiles.find((p) => p.id === workspace)!;
+    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
     const nextAnimToken = () => {
@@ -309,36 +285,6 @@ function BookShell({
         const tok = animTokenRef.current;
         return () => animTokenRef.current === tok;
     };
-
-    /**
-     * Fetches all workspace collections in parallel so turning chapters is instantaneous.
-     */
-    const refreshData = async () => {
-        try {
-            const next = await fetchBookData();
-            setError('');
-            setData(next);
-        } catch (err) {
-            setError((err as Error).message);
-        }
-    };
-
-    useEffect(() => {
-        let cancelled = false;
-        fetchBookData()
-            .then((next) => {
-                if (!cancelled) {
-                    setError('');
-                    setData(next);
-                }
-            })
-            .catch((err: unknown) => {
-                if (!cancelled) setError((err as Error).message);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [workspace]);
 
     useEffect(() => {
         const onResize = () => setMode(detectViewportMode());
@@ -362,9 +308,12 @@ function BookShell({
     }, [theme]);
 
     useEffect(() => {
-        const ch = CHAPTERS[displayedIdx];
-        document.title = coverState === 'open' ? `${ch.label} · Daybook` : 'Daybook';
-    }, [displayedIdx, coverState]);
+        document.title = coverState === 'open' ? `${pageAt(displayedIdx, subPages).label} · Daybook` : 'Daybook';
+    }, [displayedIdx, coverState, subPages]);
+
+    useEffect(() => {
+        if (coverState === 'open') sessionStorage.setItem(LAST_PAGE_KEY, location.pathname);
+    }, [coverState, location.pathname]);
 
     const updateMeta = (updater: (prev: WorkspaceMeta) => WorkspaceMeta) => {
         setMeta((prev) => {
@@ -382,10 +331,10 @@ function BookShell({
 
     const saveBookmark = (next: number | null) => {
         setBookmarkedIdx(next);
-        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : String(next));
+        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : CHAPTERS[next].to);
     };
 
-    const navigateSync = (targetIdx: number) => {
+    const showChapter = (targetIdx: number) => {
         const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx));
         flushSync(() => {
             setCoverState('open');
@@ -395,7 +344,36 @@ function BookShell({
                 setSyncRouteIdx(clamped);
             }
         });
-        if (isPc || padSide !== 'back') void navigate(CHAPTERS[clamped].to);
+    };
+
+    const addressOf = (idx: number) => pageAt(idx, subPages).to;
+
+    /**
+     * Shows a chapter and gives it its address.
+     * @param idx - Position of the chapter.
+     * @param isSameTurn - Whether it is a further page of one turn, which is one step for the Back button.
+     */
+    const navigateSync = (idx: number, isSameTurn?: boolean) => {
+        showChapter(idx);
+        if (isPc || padSide !== 'back') void navigate(addressOf(idx), { replace: isSameTurn });
+    };
+
+    const showCover = (state: CoverState) => {
+        flushSync(() => {
+            setPadSide('front');
+            setCoverState(state);
+        });
+    };
+
+    // A control that has gone, such as the tab of a turned page, leaves the focus nowhere. The open tab or the button
+    // of the closed cover takes it.
+    const isKeyboardUsed = useRef(false);
+    const keepFocus = () => {
+        if (!isKeyboardUsed.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
+        // A closed book shows its tabs as well, so its button is looked for first.
+        const next = ['[data-cover-action]:not(.curl-layer *)', '[data-tab][aria-current="page"]'];
+        const found = next.map((selector) => stageRef.current!.querySelector<HTMLElement>(selector));
+        found.find(Boolean)!.focus({ preventScroll: true });
     };
 
     const openFromCover = (targetIdx?: number, startDeg = 0) => {
@@ -413,6 +391,7 @@ function BookShell({
             closedSpRibbonEl: closedSpRibbonRef.current,
             closedTailVisEl: closedTailVisRef.current,
             turnLayerEl: turnLayerRef.current,
+            chapters: CHAPTERS,
             nextToken: nextAnimToken,
             navigateSync: (idx) => {
                 flushSync(() => {
@@ -420,7 +399,7 @@ function BookShell({
                     setCoverState('open');
                     setSyncRouteIdx(idx);
                 });
-                void navigate(CHAPTERS[idx].to);
+                void navigate(addressOf(idx));
             },
         });
     };
@@ -428,7 +407,7 @@ function BookShell({
     const closeToCover = (which: 'front' | 'back') => {
         flushActiveTurnCleanup();
         setOpenProfileDd(false);
-        if (isPc && coverState === 'open' && paperShellRef.current) {
+        if (isPc) {
             runCoverCloseAnimation({
                 paperShellEl: paperShellRef.current,
                 which,
@@ -440,21 +419,21 @@ function BookShell({
                 isBm: bookmarkedIdx === frontIdx,
                 chapters: CHAPTERS,
                 nextToken: nextAnimToken,
-                commitClose: () => {
-                    flushSync(() => {
-                        setPadSide('front');
-                        setCoverState(which);
-                    });
-                },
+                commitClose: () => showCover(which),
             });
             return;
         }
-        setPadSide('front');
-        setCoverState(which);
+        runPadCoverCloseAnimation({
+            stageEl: stageRef.current,
+            which,
+            activeIdx: frontIdx,
+            chapters: CHAPTERS,
+            nextToken: nextAnimToken,
+            commitClose: () => showCover(which),
+        });
     };
 
     const selectChapter = (nextIdx: number) => {
-        if (wasRecentlyDragged()) return;
         setOpenProfileDd(false);
         if (coverState !== 'open') {
             openFromCover(nextIdx);
@@ -471,7 +450,7 @@ function BookShell({
                         flushSync(() => {
                             setPadSide('front');
                             setCoverState('open');
-                            void navigate(CHAPTERS[nextIdx].to);
+                            void navigate(addressOf(nextIdx));
                         });
                     },
                 });
@@ -489,6 +468,7 @@ function BookShell({
                 navEl: padNavRef.current,
                 nextToken: nextAnimToken,
                 navigateSync,
+                onTurned: keepFocus,
             });
             return;
         }
@@ -505,28 +485,25 @@ function BookShell({
             navEl: padNavRef.current,
             nextToken: nextAnimToken,
             navigateSync,
+            onTurned: keepFocus,
         });
     };
 
-    const flipPadOver = (dir: number, startDeg = 0) => {
+    const showOtherPadSide = () => {
+        flushSync(() => {
+            setPadSide(padSide === 'front' ? 'back' : 'front');
+            if (padSide === 'front' && padTurnedCount > 0) setPadBackIdx(padTurnedCount - 1);
+        });
+    };
+
+    const flipPadOver = (dir: number) => {
         setOpenProfileDd(false);
         runPadFlipAnimation({
             stageEl: stageRef.current,
             dir,
-            startDeg,
             bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
             nextToken: nextAnimToken,
-            applyState: () => {
-                flushSync(() => {
-                    setPadSide((prev) => {
-                        const next = prev === 'front' ? 'back' : 'front';
-                        if (next === 'back' && padTurnedCount > 0) {
-                            setPadBackIdx(padTurnedCount - 1);
-                        }
-                        return next;
-                    });
-                });
-            },
+            applyState: showOtherPadSide,
         });
     };
 
@@ -542,82 +519,155 @@ function BookShell({
             turnLayerEl: turnLayerRef.current,
             nextToken: nextAnimToken,
             applySubPage: () => {
+                const page = Math.max(0, subPages[key] + delta);
                 flushSync(() => {
-                    setSubPages((prev) => ({ ...prev, [key]: Math.max(0, prev[key] + delta) }));
+                    setSubPages((prev) => ({ ...prev, [key]: page }));
                 });
+                // A page on the back of the pad has no address, since the address belongs to the front.
+                if (key === ADDRESSED[displayedIdx]?.key && (isPc || padSide === 'front')) {
+                    void navigate(pageAt(displayedIdx, { ...subPages, [key]: page }).to);
+                }
             },
         });
     };
 
-    useEffect(() => {
-        return bindInteractiveBookGestures({
-            stageEl: stageRef.current,
-            paperShellEl: paperShellRef.current,
-            turnLayerEl: turnLayerRef.current,
-            navEl: padNavRef.current,
-            closedBoardEl: closedBoardRef.current,
-            closedSpRibbonEl: closedSpRibbonRef.current,
-            closedTailVisEl: closedTailVisRef.current,
+    // What a drag calls. It is read at that moment, so the drag handlers need not be put on again at every render.
+    const book = useRef<BookMoves>(null!);
+    useLayoutEffect(() => {
+        book.current = {
+            nextToken: nextAnimToken,
+            navigateSync,
+            onShowChapter: showChapter,
+            onOpenCover: openFromCover,
+            onCoverState: (state) => {
+                setOpenProfileDd(false);
+                showCover(state);
+            },
+            onCloseCover: closeToCover,
+            onTurnPadOver: showOtherPadSide,
+            onToggleBookmark: saveBookmark,
+        };
+    });
+
+    const { name: profileName, icon: profileIcon } = activeProfile;
+    const { label: themeLabel, icon: themeIcon } = curThemeObj;
+    useEffect(
+        () =>
+            bindInteractiveBookGestures({
+                stageEl: stageRef.current,
+                paperShellEl: paperShellRef.current,
+                turnLayerEl: turnLayerRef.current,
+                navEl: padNavRef.current,
+                closedBoardEl: closedBoardRef.current,
+                closedSpRibbonEl: closedSpRibbonRef.current,
+                closedTailVisEl: closedTailVisRef.current,
+                isPc,
+                coverState,
+                padSide,
+                activeIdx: displayedIdx,
+                padTurnedCount,
+                bookmarkedIdx,
+                chapters: CHAPTERS,
+                book,
+                profileName,
+                profileIcon,
+                themeLabel,
+                themeIcon,
+            }),
+        [
             isPc,
             coverState,
             padSide,
-            activeIdx: displayedIdx,
+            displayedIdx,
             padTurnedCount,
             bookmarkedIdx,
-            chapters: CHAPTERS,
-            nextToken: nextAnimToken,
-            navigateSync,
-            onOpenCover: openFromCover,
-            onCloseCover: (which) => {
-                setOpenProfileDd(false);
-                flushSync(() => {
-                    setPadSide('front');
-                    setCoverState(which);
-                });
-            },
-            onFlipPadSide: flipPadOver,
-            onToggleBookmark: saveBookmark,
-            onMarkDragged: markDragged,
-            profileName: activeProfile.name,
-            profileIcon: activeProfile.icon,
-            themeLabel: curThemeObj.label,
-            themeIcon: curThemeObj.icon,
+            profileName,
+            profileIcon,
+            themeLabel,
+            themeIcon,
+        ],
+    );
+
+    // A page that is turned to starts at its top.
+    useLayoutEffect(() => {
+        stageRef.current!.querySelectorAll('#pc-left, #pc-right, #pad-live').forEach((page) => {
+            page.scrollTop = 0;
         });
-    });
+    }, [displayedIdx, padSide, subPages]);
+
+    // A failure is told at the top of the page, which can be scrolled away.
+    useEffect(() => {
+        if (error) errorRef.current!.scrollIntoView({ block: 'nearest' });
+    }, [error]);
+
+    const wasMoved = useRef(false);
+    useEffect(() => {
+        if (wasMoved.current) keepFocus();
+        wasMoved.current = true;
+    }, [coverState, padSide]);
 
     // CRUD action handlers
-    const runAction = async (fn: () => Promise<void>) => {
+    /**
+     * Saves a change and loads the pages again, also when it was refused, since another window may have been first.
+     * A second press on the same thing is ignored until that is done.
+     * @param key - What is being changed.
+     * @param change - Sends the change.
+     * @param done - What to say afterwards.
+     * @returns Whether it was saved.
+     */
+    const runAction = async (key: string, change: () => Promise<unknown>, done = '') => {
+        if (runningRef.current.has(key)) return false;
+        runningRef.current.add(key);
+        setNotice('');
+        const keepRow = holdRowFocus();
+        let failure = '';
         try {
-            await fn();
-            await refreshData();
+            await change();
         } catch (err) {
-            setError((err as Error).message);
+            failure = (err as Error).message;
         }
+        await refresh(failure);
+        // Drawn at once, because the focus can move only to what is there.
+        flushSync(() => setNotice(failure ? '' : done));
+        if (isKeyboardUsed.current) keepRow();
+        runningRef.current.delete(key);
+        return !failure;
+    };
+
+    const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
+
+    // Without "replace" the server refuses when another window has added something in the meantime.
+    const handleLoadSample = () => {
+        void runAction('data', () => api(sampleDataPath(), 'POST'));
     };
 
     const handleResetSample = () => {
-        void runAction(async () => {
-            await api(`/data/sample?date=${localDate(new Date())}&replace=true`, 'POST');
+        setQuestion({
+            text: 'Replace everything in this journal with sample data?',
+            yes: 'Replace everything',
+            no: 'Cancel',
+            onYes: () => void runAction('data', () => api(`${sampleDataPath()}&replace=true`, 'POST')),
         });
     };
 
     const handleClearWorkspace = () => {
         setOpenProfileDd(false);
-        void runAction(async () => {
-            await api('/data', 'DELETE');
+        setQuestion({
+            text: `Delete everything in ${activeProfile.name}?`,
+            yes: 'Delete everything',
+            no: 'Cancel',
+            onYes: () => void runAction('data', () => api('/data', 'DELETE'), 'Everything was deleted'),
         });
     };
 
     const handleChangeCurrency = (currency: Currency) => {
         setOpenProfileDd(false);
-        void runAction(async () => {
-            await api('/settings', 'PUT', { currency });
-        });
+        void runAction('currency', () => api('/settings', 'PUT', { currency }));
     };
 
     const handleMarkBillPaid = (bill: Due) => {
-        void runAction(async () => {
-            await api('/transactions', 'POST', {
+        void runAction(`pay ${bill.recurringId} ${bill.due}`, () =>
+            api('/transactions', 'POST', {
                 date: localDate(new Date()),
                 kind: bill.kind,
                 amount: bill.amount,
@@ -626,8 +676,8 @@ function BookShell({
                 note: bill.name,
                 recurringId: bill.recurringId,
                 due: bill.due,
-            });
-        });
+            }),
+        );
     };
 
     const handleReorderNote = (draggedId: string, targetId: string | null, targetPinned: boolean) => {
@@ -645,9 +695,7 @@ function BookShell({
         }
         updateMeta((m) => ({ ...m, noteOrder: ids }));
         if (dragged.pinned !== targetPinned) {
-            void runAction(async () => {
-                await api(`/notes/${dragged.id}`, 'PATCH', { pinned: targetPinned });
-            });
+            void runAction(`pin ${dragged.id}`, () => api(`/notes/${dragged.id}`, 'PATCH', { pinned: targetPinned }));
         }
     };
 
@@ -655,24 +703,40 @@ function BookShell({
         tabIndex: displayedIdx,
         mode,
         data,
+        parts,
+        onRetry: () => void refresh(),
         meta,
         profileName: activeProfile.name,
         subPages,
         onSubPageTurn: handleSubPageTurn,
+        agendaFrom,
+        onChangeAgendaFrom: (iso) => {
+            const from = iso === today ? '' : iso;
+            setAgendaFrom(from);
+            setSubPages((prev) => ({ ...prev, schedule: 0 }));
+            showAgendaFrom(from);
+        },
         onOpenModal: (req) => {
             setOpenProfileDd(false);
+            if (needsAccounts(req) && parts.accounts === 'failed') {
+                setError('Your accounts could not be loaded. Press Retry, then try again.');
+                return;
+            }
             setModalReq(req);
         },
-        onLoadSample: handleResetSample,
+        onLoadSample: handleLoadSample,
         onMarkBillPaid: handleMarkBillPaid,
-        onDeleteRecurring: (id) => void runAction(() => api(`/recurring/${id}`, 'DELETE')),
-        onToggleTask: (todo) => void runAction(() => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
-        onDeleteTask: (id) => void runAction(() => api(`/todos/${id}`, 'DELETE')),
-        onDeleteEvent: (id) => void runAction(() => api(`/events/${id}`, 'DELETE')),
-        onToggleNotePin: (note) => void runAction(() => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
-        onDeleteNote: (id) => void runAction(() => api(`/notes/${id}`, 'DELETE')),
+        onDeleteRecurring: (id) => void runAction(`delete ${id}`, () => api(`/recurring/${id}`, 'DELETE')),
+        onToggleTask: (todo) =>
+            void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
+        onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
+        onSave: runAction,
+        onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
+        onToggleNotePin: (note) =>
+            void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
+        onDeleteNote: (id) => void runAction(`delete ${id}`, () => api(`/notes/${id}`, 'DELETE')),
         onReorderNote: handleReorderNote,
-        onDeleteTransaction: (id) => void runAction(() => api(`/transactions/${id}`, 'DELETE')),
+        onDeleteTransaction: (id) => void runAction(`delete ${id}`, () => api(`/transactions/${id}`, 'DELETE')),
         selectedAccount,
         onSelectAccount: setSelectedAccount,
         dashRange,
@@ -753,8 +817,23 @@ function BookShell({
         />
     );
 
+    const noticeLine = (
+        <p
+            role="status"
+            data-test="status"
+            className={
+                notice
+                    ? 'mb-2.5 rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)]'
+                    : ''
+            }
+        >
+            {notice}
+        </p>
+    );
+
     const errorBanner = error ? (
         <div
+            ref={errorRef}
             role="alert"
             data-test="error"
             className="mb-2.5 flex items-center justify-between gap-2 rounded-xl bg-[var(--error-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--error-ink)]"
@@ -764,7 +843,7 @@ function BookShell({
                 type="button"
                 data-test="retry-load"
                 className="shrink-0 cursor-pointer underline"
-                onClick={() => void refreshData()}
+                onClick={() => void refresh()}
             >
                 Try again
             </button>
@@ -828,10 +907,8 @@ function BookShell({
                     {interactive ? profileDropdown : renderStaticProfilePill()}
                 </div>
             </div>
+            {interactive && noticeLine}
             {interactive && errorBanner}
-            {displayedIdx === 0 && (
-                <h2 className="mb-2.5 shrink-0 font-serif text-base font-bold tracking-tight">{spread.leftTitle}</h2>
-            )}
             <div className="flex min-h-0 flex-1 flex-col">{spread.left}</div>
         </>
     );
@@ -896,7 +973,6 @@ function BookShell({
                                     aria-label={`Pull crimson silk bookmark ribbon to open ${bmCh.label}`}
                                     title={`Pull or click silk bookmark to open ${bmCh.label}`}
                                     onClick={() => {
-                                        if (wasRecentlyDragged()) return;
                                         // eslint-disable-next-line react-hooks/refs -- event handler reads DOM refs only on click
                                         openFromCover(bookmarkedIdx!);
                                     }}
@@ -953,6 +1029,7 @@ function BookShell({
 
                         <div
                             aria-hidden
+                            inert
                             className={`closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}`}
                         >
                             <div className="relative h-full w-full">
@@ -982,11 +1059,7 @@ function BookShell({
                             <div className="closed-face-front">
                                 <div
                                     className={`closed-cover-board ${isFront ? 'closed-cover-front' : 'closed-cover-back'}`}
-                                    onClick={(ev) => {
-                                        if (wasRecentlyDragged()) return;
-                                        if ((ev.target as HTMLElement).closest('[data-test="theme-toggle"]')) return;
-                                        openFromCover();
-                                    }}
+                                    onClick={() => openFromCover()}
                                 >
                                     {isFront ? (
                                         <>
@@ -1053,6 +1126,7 @@ function BookShell({
                                                 <div className="mt-7">
                                                     <button
                                                         type="button"
+                                                        data-cover-action
                                                         data-test="open-journal-btn"
                                                         className="cover-action-btn"
                                                         onClick={(ev) => {
@@ -1123,6 +1197,7 @@ function BookShell({
                                                 <div className="mt-7">
                                                     <button
                                                         type="button"
+                                                        data-cover-action
                                                         data-test="reopen-journal-btn"
                                                         className="cover-action-btn"
                                                         onClick={(ev) => {
@@ -1149,6 +1224,7 @@ function BookShell({
 
                             <div
                                 aria-hidden
+                                inert
                                 className={`closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}`}
                             >
                                 <div className="relative h-full w-full">
@@ -1196,6 +1272,17 @@ function BookShell({
         const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
         const underClosedFront = padSide === 'front' && coverState === 'front';
 
+        // The rolled page at the top and the corner under it do the same.
+        const pullTopDown = () => {
+            if (padSide === 'front') {
+                if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
+                else if (frontIdx > 0) selectChapter(frontIdx - 1);
+                else closeToCover('front');
+            } else if (safeBackIdx + 1 < padTurnedCount) {
+                selectChapter(safeBackIdx + 1);
+            }
+        };
+
         const renderPadClosedBoard = (which: 'front' | 'back', withOverhang: boolean) => {
             const isFrontBoard = which === 'front';
             const topLabel = isFrontBoard
@@ -1215,7 +1302,6 @@ function BookShell({
                   : 'Pull Last Page Down ↓';
 
             const handleBoardClick = () => {
-                if (wasRecentlyDragged()) return;
                 if (isFrontBoard) openFromCover(0);
                 else if (padSide === 'back') flipPadOver(1);
                 else openFromCover(CHAPTERS.length - 1);
@@ -1271,6 +1357,7 @@ function BookShell({
                         <div className="mt-5">
                             <button
                                 type="button"
+                                data-cover-action
                                 data-test={isFrontBoard ? 'open-journal-btn' : 'pad-cover-action'}
                                 className="cover-action-btn"
                                 onClick={(ev) => {
@@ -1297,44 +1384,39 @@ function BookShell({
             <main className="pad-3d-stage mx-auto max-w-[860px] pt-2">
                 <div id="pad-3d-flipper" className="pad-3d-flipper">
                     <div className="pad-3d-live">
-                        <div
-                            data-peel={padCanPullDown && hasRolledTop ? 'prev' : undefined}
-                            role={padCanPullDown && hasRolledTop ? 'button' : undefined}
-                            tabIndex={padCanPullDown && hasRolledTop ? 0 : undefined}
-                            aria-label={padCanPullDown && hasRolledTop ? 'Pull rolled page down' : undefined}
-                            aria-hidden={!(padCanPullDown && hasRolledTop)}
-                            className={`turned-back-wrap ${padCanPullDown && hasRolledTop ? '' : 'pointer-events-none'}`}
-                            onClick={() => {
-                                if (!padCanPullDown || !hasRolledTop) return;
-                                if (padSide === 'front') {
-                                    if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
-                                    else if (frontIdx > 0) selectChapter(frontIdx - 1);
-                                } else {
-                                    selectChapter(safeBackIdx + 1);
-                                }
-                            }}
+                        <button
+                            type="button"
+                            data-peel={hasRolledTop ? 'prev' : undefined}
+                            data-test="rolled-page"
+                            disabled={!hasRolledTop}
+                            aria-label="Pull rolled page down"
+                            aria-hidden={!hasRolledTop}
+                            className={`turned-back-wrap block w-auto ${hasRolledTop ? '' : 'pointer-events-none'}`}
+                            onClick={pullTopDown}
                         >
-                            {hasRolledTop && <div className="turned-back-page" />}
-                        </div>
+                            {hasRolledTop && <span className="turned-back-page" />}
+                        </button>
 
                         <div className="book-cover rounded-2xl px-3.5 pt-2 pb-3 sm:rounded-3xl sm:px-5 sm:pt-2.5 sm:pb-4">
-                            <div
+                            <button
+                                type="button"
+                                aria-label="Turn the notebook over by its left edge"
                                 className="pad-side-drag-strip pad-side-drag-left"
                                 data-pad-side-drag="1"
                                 data-test="pad-flip-left"
                                 title="Drag or click left leather rim to turn notebook over"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     flipPadOver(1);
                                 }}
                             />
-                            <div
+                            <button
+                                type="button"
+                                aria-label="Turn the notebook over by its right edge"
                                 className="pad-side-drag-strip pad-side-drag-right"
                                 data-pad-side-drag="-1"
                                 data-test="pad-flip-right"
                                 title="Drag or click right leather rim to turn notebook over"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     flipPadOver(-1);
                                 }}
                             />
@@ -1362,7 +1444,7 @@ function BookShell({
                                         ) : (
                                             <section
                                                 id="pad-live"
-                                                className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'}`}
+                                                className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
                                             >
                                                 <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-1 border-b border-[var(--paper-border)] pb-2">
                                                     <div className="flex min-w-0 shrink-0 items-center gap-1.5">
@@ -1390,6 +1472,7 @@ function BookShell({
                                                         {profileDropdown}
                                                     </div>
                                                 </div>
+                                                {noticeLine}
                                                 {errorBanner}
                                                 <div
                                                     className={`flex min-h-0 flex-1 flex-col ${isPhone ? 'gap-3' : 'gap-4'}`}
@@ -1397,6 +1480,8 @@ function BookShell({
                                                     <div className="flex shrink-0 flex-col">{spread.left}</div>
                                                     <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--paper-border)] pt-3">
                                                         {spread.right}
+                                                        {/* Keeps the last row clear of the page corner, also when the page scrolls. */}
+                                                        <div className="h-9 shrink-0" />
                                                     </div>
                                                 </div>
                                             </section>
@@ -1406,7 +1491,7 @@ function BookShell({
                                     ) : (
                                         <section
                                             id="pad-live"
-                                            className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'}`}
+                                            className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
                                         >
                                             <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-1 border-b border-[var(--paper-border)] pb-2">
                                                 <div className="flex min-w-0 shrink-0 items-center gap-1.5">
@@ -1454,6 +1539,7 @@ function BookShell({
                                                     ← Open on Front
                                                 </button>
                                             </div>
+                                            {noticeLine}
                                             {errorBanner}
                                             <div
                                                 className={`flex min-h-0 flex-1 flex-col ${isPhone ? 'gap-3' : 'gap-4'}`}
@@ -1461,6 +1547,8 @@ function BookShell({
                                                 <div className="flex shrink-0 flex-col">{spread.left}</div>
                                                 <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--paper-border)] pt-3">
                                                     {spread.right}
+                                                    {/* Keeps the last row clear of the page corner, also when the page scrolls. */}
+                                                    <div className="h-9 shrink-0" />
                                                 </div>
                                             </div>
                                         </section>
@@ -1473,16 +1561,7 @@ function BookShell({
                                             data-test="peel-prev"
                                             aria-label="Pull down from top"
                                             className="corner-peel corner-peel-pad-top"
-                                            onClick={() => {
-                                                if (wasRecentlyDragged()) return;
-                                                if (padSide === 'front') {
-                                                    if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
-                                                    else if (frontIdx > 0) selectChapter(frontIdx - 1);
-                                                    else closeToCover('front');
-                                                } else if (safeBackIdx + 1 < padTurnedCount) {
-                                                    selectChapter(safeBackIdx + 1);
-                                                }
-                                            }}
+                                            onClick={pullTopDown}
                                         />
                                     )}
                                     {padCanPullUp && (
@@ -1494,7 +1573,6 @@ function BookShell({
                                             className={`corner-peel corner-peel-pad-bottom ${showingBoard ? 'corner-peel-cover-only' : ''}`}
                                             style={underClosedFront ? { zIndex: 34 } : undefined}
                                             onClick={() => {
-                                                if (wasRecentlyDragged()) return;
                                                 if (padSide === 'front') {
                                                     if (coverState === 'front') openFromCover(0);
                                                     else if (frontIdx < CHAPTERS.length - 1)
@@ -1506,7 +1584,13 @@ function BookShell({
                                             }}
                                         />
                                     )}
-                                    <div ref={turnLayerRef} id="turn-layer" className="curl-layer curl-pad-layer" />
+                                    <div
+                                        ref={turnLayerRef}
+                                        id="turn-layer"
+                                        aria-hidden
+                                        inert
+                                        className="curl-layer curl-pad-layer"
+                                    />
                                 </div>
 
                                 <nav
@@ -1534,7 +1618,6 @@ function BookShell({
                                                 className={`bottom-bookmark ${isActive ? 'active' : ''} ${onThisSide ? '' : 'is-hidden-slot'}`}
                                                 style={{ ['--tab-ink' as string]: ch.tabVar }}
                                                 onClick={() => {
-                                                    if (wasRecentlyDragged()) return;
                                                     selectChapter(idx);
                                                 }}
                                             >
@@ -1549,7 +1632,7 @@ function BookShell({
                             </div>
                         </div>
                     </div>
-                    <div className="pad-3d-rig pointer-events-none" aria-hidden />
+                    <div className="pad-3d-rig pointer-events-none" aria-hidden inert />
                 </div>
             </main>
         );
@@ -1563,13 +1646,19 @@ function BookShell({
         <div
             ref={stageRef}
             id="book-stage"
+            onKeyDownCapture={() => {
+                isKeyboardUsed.current = true;
+            }}
+            onPointerDownCapture={() => {
+                isKeyboardUsed.current = false;
+            }}
             data-theme={theme}
             className="desk-surface min-h-screen px-2 py-3 sm:px-5 sm:py-6"
             onClick={() => {
                 if (openProfileDd) setOpenProfileDd(false);
             }}
         >
-            <div id="device-frame" data-mode={mode} className="mx-auto max-w-[1380px]">
+            <div id="device-frame" data-mode={mode} className="mx-auto max-w-[max(1380px,150dvh)]">
                 {isPc ? (
                     coverState === 'front' || coverState === 'back' ? (
                         renderPcClosedStage(coverState)
@@ -1582,7 +1671,6 @@ function BookShell({
                                 className="cover-close-strip cover-close-strip-left"
                                 title="Drag right or click to close front cover"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     closeToCover('front');
                                 }}
                             />
@@ -1593,7 +1681,6 @@ function BookShell({
                                 className="cover-close-strip cover-close-strip-right"
                                 title="Drag left or click to close back cover"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     closeToCover('back');
                                 }}
                             />
@@ -1601,7 +1688,7 @@ function BookShell({
                                 <div
                                     ref={paperShellRef}
                                     id="pc-shell"
-                                    className="pc-book-shell relative z-20 grid h-[640px] min-w-0 flex-1 grid-cols-2 overflow-visible rounded-lg"
+                                    className="pc-book-shell relative z-20 grid h-[var(--book-height)] min-w-0 flex-1 grid-cols-2 overflow-visible rounded-lg"
                                 >
                                     <PcSideTabs side="left" highlightIdx={frontIdx} onSelectTab={selectChapter} />
                                     <PcSideTabs side="right" highlightIdx={frontIdx} onSelectTab={selectChapter} />
@@ -1623,7 +1710,6 @@ function BookShell({
                                                 : `Click or pull down to bookmark ${activeCh.label}`
                                         }
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             saveBookmark(isLaidBookmark ? null : frontIdx);
                                         }}
                                     />
@@ -1658,7 +1744,6 @@ function BookShell({
                                         title={canPrev ? 'Previous chapter' : 'Close front cover'}
                                         className={`corner-peel corner-peel-pc-left ${canPrev ? '' : 'corner-peel-cover-only'}`}
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             if (canPrev) selectChapter(frontIdx - 1);
                                             else closeToCover('front');
                                         }}
@@ -1671,13 +1756,18 @@ function BookShell({
                                         title={canNext ? 'Next chapter' : 'Close back cover'}
                                         className={`corner-peel corner-peel-pc-right ${canNext ? '' : 'corner-peel-cover-only'}`}
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             if (canNext) selectChapter(frontIdx + 1);
                                             else closeToCover('back');
                                         }}
                                     />
 
-                                    <div ref={turnLayerRef} id="turn-layer" className="curl-layer curl-pc-layer" />
+                                    <div
+                                        ref={turnLayerRef}
+                                        id="turn-layer"
+                                        aria-hidden
+                                        inert
+                                        className="curl-layer curl-pc-layer"
+                                    />
                                 </div>
                             </div>
                         </main>
@@ -1688,7 +1778,7 @@ function BookShell({
                 )}
             </div>
 
-            {modalReq && (
+            {modalReq && (parts.accounts === 'ready' || !needsAccounts(modalReq)) && (
                 <BookModal
                     request={modalReq}
                     accounts={data.accounts}
@@ -1698,13 +1788,23 @@ function BookShell({
                     onCreateProfile={onCreateProfile}
                     onSaved={async (createdDate) => {
                         if (createdDate) setMoneyMonth(createdDate.slice(0, 7));
-                        await refreshData();
+                        await refresh();
                     }}
                     onClose={() => setModalReq(null)}
                 />
             )}
+            {question && <ConfirmDialog question={question} onClose={() => setQuestion(null)} />}
         </div>
     );
+}
+
+/**
+ * The cover is for the first visit of a browser session. A later visit without a page in its address goes on where the
+ * last one was.
+ */
+function reopenLastPage() {
+    const last = sessionStorage.getItem(LAST_PAGE_KEY);
+    if (last && window.location.hash.length < 2) window.history.replaceState(null, '', `#${last}`);
 }
 
 /**
@@ -1712,6 +1812,7 @@ function BookShell({
  * @returns Daybook React root tree.
  */
 export function App() {
+    useState(reopenLastPage);
     const [workspace, setWorkspace] = useState(readWorkspace);
     const [profiles, setProfiles] = useState(() => loadProfiles(workspace));
 
@@ -1734,10 +1835,10 @@ export function App() {
     return (
         <HashRouter>
             <Routes>
-                {CHAPTERS.map((ch) => (
+                {[...CHAPTERS.slice(1), ...TODAY_PAGES, ...MONEY_PAGES.slice(1)].map(({ to }) => (
                     <Route
-                        key={ch.to}
-                        path={ch.to}
+                        key={to}
+                        path={to}
                         element={
                             <BookShell
                                 key={workspace}
@@ -1749,6 +1850,9 @@ export function App() {
                         }
                     />
                 ))}
+                {/* Addresses of pages that now belong to another one. */}
+                <Route path="/money/transactions" element={<Navigate to="/money" replace />} />
+                <Route path="/settings" element={<Navigate to="/" replace state="settings" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </HashRouter>

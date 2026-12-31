@@ -31,15 +31,16 @@ dates as `YYYY-MM-DD`. A `workspace` cookie separates data, so tests can run in 
 
 ## Tests
 
-| Level                    | Tool              | What it checks                                              | Command                                               |
-| ------------------------ | ----------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
-| Unit                     | Vitest            | rules and API, 100% coverage of `shared` and `server`       | `npm run test:unit`                                   |
-| API and contract         | Playwright        | API responses against `openapi.json`                        | `npm run test:api`                                    |
-| End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size | `npm run test:e2e`                                    |
-| Accessibility            | axe in Playwright | WCAG 2.0, 2.1 and 2.2 AA on every page, light and dark      | `npm run test:e2e`                                    |
-| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src`                    | `npm run test:cypress`, then `npm run coverage:check` |
-| Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes         | `npm run test:selenium`                               |
-| Load                     | k6                | latency and error rate limits on the API                    | `npm run test:load`                                   |
+| Level                    | Tool              | What it checks                                                                                | Command                                               |
+| ------------------------ | ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Unit                     | Vitest            | rules, API and the page fold, 100% coverage                                                   | `npm run test:unit`                                   |
+| API and contract         | Playwright        | API responses against `openapi.json`                                                          | `npm run test:api`                                    |
+| End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size                                   | `npm run test:e2e`                                    |
+| Page turns               | Playwright        | drags and covers with motion on and the clock stopped                                         | `npm run test:e2e`                                    |
+| Accessibility            | axe in Playwright | WCAG 2.0, 2.1 and 2.2 AA on every page, in every theme                                        | `npm run test:e2e`                                    |
+| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src` without `bookPhysics.ts`, which the page turns cover | `npm run test:cypress`, then `npm run coverage:check` |
+| Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes                                           | `npm run test:selenium`                               |
+| Load                     | k6                | latency and error rate limits on the API                                                      | `npm run test:load`                                   |
 
 Playwright needs its browsers once: `npx playwright install`. The load test needs k6 installed.
 

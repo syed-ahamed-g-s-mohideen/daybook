@@ -19,9 +19,9 @@ const selectors = (page: Page) => ({
     rows: page.locator('[data-test="ledger-row"]'), // visible transaction rows
     row: (text: string) => page.locator('[data-test="ledger-row"]', { hasText: text }), // one transaction row
     editButton: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Edit transaction' }), // opens Edit modal
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Edit ${text}` }), // opens Edit modal
     deleteButton: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Delete transaction' }), // deletes transaction
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Delete ${text}` }), // deletes transaction
     pager: page.locator('[data-test="pager-money"]'), // ledger pagination bar
     prevPage: page.locator('[data-test="subpage-prev-money"]'), // previous ledger page
     nextPage: page.locator('[data-test="subpage-next-money"]'), // next ledger page

@@ -58,6 +58,11 @@ const description = z.looseObject({
     paths: z.looseObject({}),
 });
 
+type Operation = { responses: object };
+type Path = { parameters?: object[] } & Partial<Record<'get' | 'post' | 'put' | 'patch' | 'delete', Operation>>;
+
+const workspaceName = { type: 'string', pattern: '^[a-z0-9-]{1,64}$' };
+
 const COLLECTIONS = {
     notes: [schemas.noteInput, schemas.note],
     todos: [schemas.todoInput, schemas.todo],
@@ -167,6 +172,52 @@ export function openApi() {
         get: { parameters, responses: { ...answer(200, 'The result', schema), ...bad } },
     });
 
+    const paths = {
+        ...(Object.fromEntries(collections) as Record<string, Path>),
+        ...items,
+        '/api/settings': {
+            get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
+            put: {
+                requestBody: json(schemas.settingsInput),
+                responses: { ...answer(200, 'Saved', schemas.settingsInput), ...bad },
+            },
+        },
+        '/api/agenda': read(
+            [query('from', schemas.date), query('to', schemas.date)],
+            z.array(schemas.event.extend({ on: schemas.date })),
+        ),
+        '/api/summary/month': read([query('month', schemas.month)], monthSummary),
+        '/api/summary/year': read([query('year', schemas.year)], yearSummary),
+        '/api/today': read([query('date', schemas.date)], today),
+        '/api/data': { delete: { responses: { ...answer(204, 'Everything was removed'), ...bad } } },
+        '/api/data/sample': {
+            post: {
+                parameters: [
+                    query('date', schemas.date),
+                    { name: 'replace', in: 'query', required: false, schema: { type: 'string', enum: ['true'] } },
+                ],
+                responses: {
+                    ...answer(204, 'Sample data loaded'),
+                    ...bad,
+                    ...answer(409, 'The workspace already has data', failure),
+                },
+            },
+        },
+        '/api/openapi.json': read([], description),
+    } as Record<string, Path>;
+
+    // Every request belongs to a workspace, and a change that another site sends is refused.
+    for (const path of Object.values(paths)) {
+        path.parameters = [
+            { $ref: '#/components/parameters/workspace' },
+            { $ref: '#/components/parameters/pageWorkspace' },
+            ...(path.parameters ?? []),
+        ];
+        for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+            Object.assign(path[method]?.responses ?? {}, answer(403, 'Sent by another site', failure));
+        }
+    }
+
     return {
         openapi: '3.1.0',
         info: { title: 'Daybook API', version: '1.0.0' },
@@ -177,42 +228,17 @@ export function openApi() {
                     in: 'cookie',
                     required: false,
                     description: 'Workspace identifier isolating one profile from another.',
-                    schema: { type: 'string', pattern: '^[a-z0-9-]{1,64}$' },
+                    schema: workspaceName,
+                },
+                pageWorkspace: {
+                    name: 'X-Workspace',
+                    in: 'header',
+                    required: false,
+                    description: 'The same, and used before the cookie. All windows of a browser share its cookies.',
+                    schema: workspaceName,
                 },
             },
         },
-        paths: {
-            ...(Object.fromEntries(collections) as Record<string, object>),
-            ...items,
-            '/api/settings': {
-                get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
-                put: {
-                    requestBody: json(schemas.settingsInput),
-                    responses: { ...answer(200, 'Saved', schemas.settingsInput), ...bad },
-                },
-            },
-            '/api/agenda': read(
-                [query('from', schemas.date), query('to', schemas.date)],
-                z.array(schemas.event.extend({ on: schemas.date })),
-            ),
-            '/api/summary/month': read([query('month', schemas.month)], monthSummary),
-            '/api/summary/year': read([query('year', schemas.year)], yearSummary),
-            '/api/today': read([query('date', schemas.date)], today),
-            '/api/data': { delete: { responses: { ...answer(204, 'Everything was removed'), ...bad } } },
-            '/api/data/sample': {
-                post: {
-                    parameters: [
-                        query('date', schemas.date),
-                        { name: 'replace', in: 'query', required: false, schema: { type: 'string', enum: ['true'] } },
-                    ],
-                    responses: {
-                        ...answer(204, 'Sample data loaded'),
-                        ...bad,
-                        ...answer(409, 'The workspace already has data', failure),
-                    },
-                },
-            },
-            '/api/openapi.json': read([], description),
-        },
+        paths,
     };
 }

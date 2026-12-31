@@ -1,4 +1,15 @@
 import { send } from '#transport';
+import { readWorkspace } from './profiles';
+
+/** A refusal or failure that the server answered with. */
+export class ApiError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+    ) {
+        super(message);
+    }
+}
 
 /**
  * Calls the API and returns what it answered.
@@ -10,7 +21,7 @@ import { send } from '#transport';
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const response = await send(`/api${path}`, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(readWorkspace()) },
         body: JSON.stringify(body),
     }).catch(() => {
         throw new Error('Cannot reach the server. Check your connection and try again.');
@@ -20,6 +31,8 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
     // A proxy or a server that is starting may answer with a page instead of JSON.
     const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
-    if (!response.ok || !answer) throw new Error(answer?.error ?? `The server could not answer (${response.status})`);
+    if (!response.ok || !answer) {
+        throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);
+    }
     return answer;
 }

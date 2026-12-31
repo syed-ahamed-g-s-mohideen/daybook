@@ -76,14 +76,14 @@ const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: nev
             );
         }
         if (item.recurringId && item.due) {
+            if (item.kind === 'transfer') throw new Refusal(400, 'kind: a transfer cannot pay a recurring payment');
+            const bill = data.recurring.find((entry) => entry.id === item.recurringId);
+            if (bill && bill.kind !== item.kind) throw new Refusal(400, 'kind: does not match the recurring payment');
+
+            // The amount may differ from the bill's. A payment can still be edited after its bill was removed or moved.
             const unchangedBill = previous?.recurringId === item.recurringId && previous.due === item.due;
             if (!unchangedBill) {
-                if (item.kind === 'transfer') {
-                    throw new Refusal(400, 'kind: a transfer cannot pay a recurring payment');
-                }
-                const bill = data.recurring.find((entry) => entry.id === item.recurringId);
                 if (!bill) throw new Refusal(400, 'recurringId: no such recurring payment');
-                if (bill.kind !== item.kind) throw new Refusal(400, 'kind: does not match the recurring payment');
                 const valid = occurrences({ start: bill.start, end: bill.end, repeat: bill.every }, item.due, item.due);
                 if (!valid.includes(item.due)) {
                     throw new Refusal(400, 'due: is not a due date of this recurring payment');
@@ -153,7 +153,8 @@ export function createApp(store: Store) {
     });
 
     app.use(async (c, next) => {
-        const workspace = getCookie(c, 'workspace') ?? 'default';
+        // The page names its workspace itself, because all windows of a browser share the cookie.
+        const workspace = c.req.header('x-workspace') ?? getCookie(c, 'workspace') ?? 'default';
 
         if (!/^[a-z0-9-]{1,64}$/.test(workspace)) throw new Refusal(400, 'workspace: is not a valid name');
         c.set('workspace', workspace);

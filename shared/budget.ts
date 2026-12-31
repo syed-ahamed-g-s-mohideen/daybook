@@ -1,4 +1,4 @@
-import { monthRange } from './dates';
+import { addDays, monthRange } from './dates';
 import { occurrences } from './recurrence';
 import type { Account, Category, Data, Recurring, Transaction } from './schemas';
 
@@ -32,7 +32,11 @@ export function balance(account: Account, transactions: Transaction[]) {
  * @param to - Last date wanted.
  * @returns Each date a recurring payment falls on in the range, oldest first.
  */
-export function dueBetween({ recurring, transactions }: Data, from: string, to: string): Due[] {
+export function dueBetween(
+    { recurring, transactions }: Pick<Data, 'recurring' | 'transactions'>,
+    from: string,
+    to: string,
+): Due[] {
     const paid = new Set(transactions.map((item) => `${item.recurringId} ${item.due}`));
 
     return recurring
@@ -49,6 +53,48 @@ export function dueBetween({ recurring, transactions }: Data, from: string, to: 
             })),
         )
         .sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
+}
+
+const BILL_STATES = ['overdue', 'coming', 'later', 'paid', 'ended'] as const; // in the order the list shows them
+
+/** One row of the bills list. "coming" is due within a week, "later" is the next date after that. */
+export type Bill = Due & { state: (typeof BILL_STATES)[number] };
+
+/**
+ * Lists every recurring expense by what it needs: a row for each unpaid date in the last 90 days and one for the
+ * next date within a week, or else one row that says it is paid, when it is due next, or that it has ended.
+ * @param data - Everything the person has.
+ * @param today - Current date.
+ * @returns The rows, late ones first.
+ */
+export function billList(data: Data, today: string): Bill[] {
+    const thisMonth = monthRange(today.slice(0, 7)).from;
+
+    return data.recurring
+        .filter((rule) => rule.kind === 'expense')
+        .flatMap((rule): Bill[] => {
+            const one = { ...data, recurring: [rule] };
+            const near = dueBetween(one, addDays(today, -90), addDays(today, 7));
+            const coming = near.find((item) => !item.paid && item.due >= today); // a weekly one can have two dates in it
+            const unpaid = near.filter((item) => !item.paid && (item.due < today || item === coming));
+            if (unpaid.length) {
+                return unpaid.map((item) => ({ ...item, state: item.due < today ? 'overdue' : 'coming' }));
+            }
+
+            const settled = near.findLast((item) => item.due >= thisMonth);
+            if (settled) return [{ ...settled, state: 'paid' }];
+
+            const ahead = dueBetween(one, addDays(today, 8), addDays(today, 366));
+            const next = ahead.find((item) => !item.paid);
+            if (next) return [{ ...next, state: 'later' }];
+            if (ahead.length) return [{ ...ahead[0], state: 'paid' }];
+
+            const { id, name, kind, amount, category, accountId, start, end } = rule;
+            const row = { recurringId: id, name, kind, amount, category, accountId, paid: false };
+            // Without a date in the coming year it starts after that, or it has an end that has passed.
+            return [start > today ? { ...row, due: start, state: 'later' } : { ...row, due: end!, state: 'ended' }];
+        })
+        .sort((a, b) => BILL_STATES.indexOf(a.state) - BILL_STATES.indexOf(b.state) || a.due.localeCompare(b.due));
 }
 
 function sum(items: { amount: number }[]) {

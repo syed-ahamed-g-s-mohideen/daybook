@@ -2,6 +2,7 @@ import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import { seed } from '@support/utils/api';
+import { returnToWindow } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 04: Notes', () => {
@@ -105,6 +106,26 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
+     * Test Description: Deletes a note in another window while it is being dragged, and verifies that dropping it changes nothing.
+     */
+    it('Ignores the drop of a note that another window has deleted', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'Stays', body: 'First', pinned: false });
+        seed('notes', { title: 'Goes', body: 'Second', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.pickUpNote(id);
+            cy.request('DELETE', `/api/notes/${id}`);
+            returnToWindow();
+            notesPage.verifyZone('all', { titles: ['Stays'] });
+
+            notesPage.dropWithoutDrag('pinned');
+        });
+
+        notesPage.verifyZone('pinned', { titles: [] });
+        notesPage.verifyZone('all', { titles: ['Stays'] });
+        appPage.verifyError();
+    });
+
+    /**
      * Test Description: Paginates both Pinned Notes and All Notes across PC, tablet, and phone viewports.
      */
     it('Paginates pinned and unpinned sticky notes across viewports', TEST_TAG_REGRESSION, () => {
@@ -133,5 +154,88 @@ describe('Chapter 04: Notes', () => {
         cy.viewport(390, 844);
         appPage.verifyMode('phone');
         notesPage.verifyZone('pinned', { pager: '1/5' });
+    });
+
+    /**
+     * Test Description: Uses the order that was saved before the book had its new look, until the notes are moved again.
+     */
+    it('Keeps the order from before the new look', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
+            seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
+                cy.getCookie('workspace').then((cookie) => {
+                    notesPage.open();
+                    notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+                    cy.window().then((win) => {
+                        win.localStorage.setItem(
+                            `daybook:note-order:${cookie!.value}`,
+                            JSON.stringify([second, first]),
+                        );
+                    });
+                });
+            });
+        });
+        cy.reload();
+        notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+
+        cy.request('/api/notes').then(({ body }) => {
+            const idOf = (title: string) => body.find((note: { title: string }) => note.title === title).id;
+            notesPage.dragNote(idOf('First'), idOf('Second'));
+        });
+        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+        cy.reload();
+        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+    });
+
+    /**
+     * Test Description: Saves the text of a note while another window has changed its title. Both changes are kept.
+     */
+    it('Keeps what another window changed in a field left alone', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'Plan', body: 'Old text', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.editNote(id);
+            cy.request('PATCH', `/api/notes/${id}`, { title: 'Better plan' });
+
+            modalPage.fillNote({ body: 'New text' });
+            modalPage.submit();
+
+            modalPage.verifyClosed();
+            notesPage.verifyZone('all', { titles: ['Better plan'], text: 'New text' });
+        });
+    });
+
+    /**
+     * Test Description: A note keeps its color when another note before it is pinned.
+     */
+    it('Keeps the color of a note when others move', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
+            seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
+                notesPage.open();
+                notesPage.colorOf(second).then((color) => {
+                    notesPage.togglePin(first);
+                    notesPage.verifyZone('all', { titles: ['Second'] });
+                    notesPage.colorOf(second).should('equal', color);
+                });
+            });
+        });
+    });
+
+    /**
+     * Test Description: Reads all twenty lines of a note without opening the editor, and folds it again.
+     */
+    it('Shows the whole of a long note', TEST_TAG_REGRESSION, () => {
+        const body = Array.from({ length: 20 }, (_, index) => `Line ${index + 1}`).join('\n');
+        seed('notes', { title: 'Long', body, pinned: false });
+
+        notesPage.open();
+        notesPage.verifyWholeText(false);
+        notesPage.verifyReadButton('Read more');
+        notesPage.toggleWholeText();
+        notesPage.verifyWholeText(true);
+        notesPage.verifyReadButton('Show less');
+        notesPage.toggleWholeText();
+        notesPage.verifyWholeText(false);
+
+        notesPage.search('nothing');
+        notesPage.verifyReadButton(null);
     });
 });

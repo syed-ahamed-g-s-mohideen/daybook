@@ -1,5 +1,6 @@
 const selectors = {
     closedFront: '[data-test="closed-cover-front"]',
+    coverBoard: '.closed-cover-board',
     closedBack: '[data-test="closed-cover-back"]',
     openJournal: '[data-test="open-journal-btn"]',
     reopenJournal: '[data-test="reopen-journal-btn"]',

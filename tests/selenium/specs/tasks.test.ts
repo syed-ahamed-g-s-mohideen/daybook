@@ -1,16 +1,18 @@
+import { localDate } from '../../../shared/dates';
 import { TasksPage } from '../pages/tasksPage/tasksPage';
 import { useBrowser } from '../utils/hooks';
 
-describe('Today tasks', () => {
+describe('To-do page', () => {
     const browser = useBrowser();
 
-    // Test Description: tasks added via the Today modal keep priority badges, move below open tasks when
+    // Test Description: tasks added via the modal keep priority badges, move below open tasks when
     // ticked, persist across reload, and can be edited, reopened and deleted without affecting other tasks.
     it('adds, edits, ticks, reopens and deletes tasks', async () => {
         const tasks = new TasksPage(browser());
-        const bill = 'Pay the electricity bill High';
-        const plants = 'Water the plants Low';
-        const balcony = 'Water the balcony plants Normal';
+        const today = localDate(new Date()); // what the form offers
+        const bill = `Pay the electricity bill Due ${today} High`;
+        const plants = `Water the plants Due ${today} Low`;
+        const balcony = `Water the balcony plants Due ${today} Normal`;
 
         await tasks.open();
         await tasks.addTask('Pay the electricity bill', 'high');

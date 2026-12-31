@@ -34,6 +34,15 @@ describe('openapi.json', () => {
         const validate = ajv.compile(todoPatch);
         expect(validate({ due: null })).toBe(true);
         expect(validate({ title: 'Updated' })).toBe(true);
-        expect(spec.components.parameters.workspace).toBeDefined();
+    });
+
+    it('tells for every request which workspace it belongs to, and that a change from another site is refused', () => {
+        for (const [path, { parameters, ...operations }] of Object.entries(openApi().paths)) {
+            expect(parameters, path).toContainEqual({ $ref: '#/components/parameters/workspace' });
+
+            for (const [method, { responses }] of Object.entries(operations)) {
+                expect(Object.keys(responses).includes('403'), `${method} ${path}`).toBe(method !== 'get');
+            }
+        }
     });
 });

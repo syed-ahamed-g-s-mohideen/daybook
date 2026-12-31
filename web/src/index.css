@@ -353,6 +353,7 @@ main {
 /* 3D cylindrical paper roll turned over to the back of the spiral pad (pages 2+) */
 .turned-back-wrap {
     position: relative;
+    width: calc(100% - 28px);
     height: 26px;
     margin: 0 14px -12px 14px;
     z-index: 22;
@@ -362,6 +363,7 @@ main {
 
 @media (min-width: 640px) {
     .turned-back-wrap {
+        width: calc(100% - 40px);
         height: 32px;
         margin: 0 20px -14px 20px;
     }
@@ -610,14 +612,6 @@ main {
 .side-bookmark:hover {
     background-color: var(--paper-left);
     z-index: 26 !important;
-}
-
-.closed-under-shell .side-bookmark-right:hover {
-    transform: translateX(22px);
-}
-
-.closed-under-shell .side-bookmark-left:hover {
-    transform: translateX(-22px);
 }
 
 .side-bookmark-right.active {
@@ -1259,6 +1253,10 @@ main {
     }
 }
 
+.sticker-body.is-open {
+    display: block;
+}
+
 .sticker::after {
     content: '';
     position: absolute;
@@ -1421,7 +1419,7 @@ main {
     display: flex;
     align-items: stretch;
     width: 50%;
-    height: 668px;
+    height: calc(var(--book-height) + 28px); /* the cover goes 14px past the pages */
 }
 
 .closed-cover-flipper {
@@ -2072,8 +2070,8 @@ main {
 .pad-side-drag-strip {
     position: absolute;
     top: 24px;
-    bottom: 40px;
     width: 14px;
+    height: calc(100% - 64px);
     z-index: 34;
     cursor: grab;
     touch-action: none;
@@ -2168,28 +2166,6 @@ main {
     transform: translateY(-1px);
 }
 
-.cover-drag-edge {
-    position: absolute;
-    top: 24px;
-    bottom: 24px;
-    width: 56px;
-    z-index: 30;
-    cursor: grab;
-    touch-action: none;
-}
-
-.cover-drag-edge:active {
-    cursor: grabbing;
-}
-
-.cover-drag-edge-right {
-    right: 0;
-}
-
-.cover-drag-edge-left {
-    left: 0;
-}
-
 .pc-close-stage {
     position: absolute;
     inset: 0;
@@ -2197,51 +2173,20 @@ main {
     pointer-events: none;
 }
 
-.pc-close-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 60;
-    pointer-events: none;
-    overflow: visible;
-}
-
-.pc-hardcover-flap {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 50%;
-    transform-style: preserve-3d;
-    will-change: transform;
-    pointer-events: none;
-}
-
-.pc-hardcover-flap-front {
-    left: 50%;
-    transform-origin: left center;
-}
-
-.pc-hardcover-flap-back {
-    left: 0;
-    transform-origin: right center;
-}
-
-.pc-hardcover-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-}
-
-.pc-hardcover-face-cover {
-    z-index: 2;
-}
-
-.pc-hardcover-face-page {
-    transform: rotateY(180deg);
-    z-index: 1;
-    box-shadow: 0 22px 48px -14px rgb(15 23 42 / 0.42);
-}
-
 .bar {
     transition: width 0.4s ease-out;
+}
+
+/* The open book on a computer. 76px are the desk and the cover above and below the pages. */
+:root {
+    --book-height: max(640px, calc(100dvh - 76px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
 }

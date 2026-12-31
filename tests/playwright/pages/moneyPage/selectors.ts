@@ -22,12 +22,17 @@ const selectors = (page: Page) => ({
     ledgerRows: page.locator('[data-test="ledger-row"]'),
     ledgerRow: (text: string) => page.locator('[data-test="ledger-row"]', { hasText: text }),
     editTx: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Edit transaction' }),
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Edit ${text}` }),
     deleteTx: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Delete transaction' }),
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Delete ${text}` }),
     pager: page.locator('[data-test="pager-money"]'),
     prevPage: page.locator('[data-test="subpage-prev-money"]'),
     nextPage: page.locator('[data-test="subpage-next-money"]'),
+    // Month page
+    due: (name: string) => page.locator('[data-test="due-row"]', { hasText: name }), // one payment of the month
+    monthTotal: (name: 'income' | 'expense' | 'net' | 'to-pay') => page.locator(`[data-test="month-${name}"]`),
+    yearRow: (month: string) => page.locator('[data-test="year-row"]', { hasText: month }), // one month, such as "Jun"
+    nextMonth: page.getByRole('button', { name: 'Next month', exact: true }),
     // Modal fields
     txAmountInput: page.locator('[data-test="tx-amount"]'),
     txNoteInput: page.locator('[data-test="tx-note"]'),

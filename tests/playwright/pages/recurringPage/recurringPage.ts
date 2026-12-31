@@ -92,6 +92,11 @@ export class RecurringPage extends BookShell {
         await expect(this.selectors.row(name)).toContainText(`Due ${date}`);
     }
 
+    async verifyPaid(name: string, date: string) {
+        await this.verifyDue(name, date);
+        await expect(this.selectors.stampPaid(name)).toHaveText('PAID ✓');
+    }
+
     async verifySchedule(name: string, schedule: string) {
         await expect(this.selectors.row(name)).toContainText(schedule);
     }

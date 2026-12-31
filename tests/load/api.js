@@ -156,6 +156,14 @@ export function heavyReads({ heavyWorkspace, year, today }) {
 }
 
 /**
+ * Removes what was put into the heavy workspace.
+ * @param data - Setup output with heavy workspace id.
+ */
+export function teardown({ heavyWorkspace }) {
+    http.del(`${BASE_URL}/api/data`, null, { cookies: { workspace: heavyWorkspace } });
+}
+
+/**
  * Saves the k6 summary as JSON so CI can upload it as an artifact.
  * @param data - k6 end-of-test summary object.
  * @returns Map of output filenames to content.

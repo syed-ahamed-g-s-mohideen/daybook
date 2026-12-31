@@ -1,5 +1,7 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
+import { clampToCircle, clipHalfPlane, pcHalfPageStackShadow, toClipPath } from './foldGeometry';
+
 export type ChapterMeta = {
     to: string;
     label: string;
@@ -48,24 +50,47 @@ function stripSnapshotIds(html: string): string {
 }
 
 /**
- * Computes realistic per-half stacked paper edge box-shadow (0 left sheets on Chapter 1, 0 right sheets on Chapter 5).
- * @param side - Left or right half of the open book spread.
- * @param activeIdx - Zero-based active chapter index.
- * @param total - Total number of chapters in the book.
- * @returns CSS box-shadow value for that half-sheet.
+ * Copies a page as it looks now. How far it is scrolled is written into the copy, first for the page itself.
+ * @param page - The page, if it is there.
+ * @returns HTML of its content, without names that tests look for.
  */
-export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number, total: number): string {
-    const sheets = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
-    const sign = side === 'left' ? -1 : 1;
-    const parts: string[] = [];
-    for (let index = 1; index <= sheets; index++) {
-        const px = index * 2;
-        parts.push(
-            `${sign * px}px ${px}px 0 0 var(--page-edge)`,
-            `${sign * (px + 1)}px ${px + 1}px 0 0 var(--page-edge-line)`,
-        );
+function takePage(page: HTMLElement | null | undefined): string {
+    if (!page) return '';
+    const copy = page.cloneNode(true) as HTMLElement;
+    const copies = copy.querySelectorAll<HTMLElement>('*');
+    page.querySelectorAll('*').forEach((element, index) => {
+        if (element.scrollTop > 0) copies[index].dataset.scroll = `${element.scrollTop}`;
+    });
+    return stripSnapshotIds(`<!--scroll ${page.scrollTop}-->${copy.innerHTML}`);
+}
+
+/**
+ * Scrolls copied pages to where the real ones were. A copy can be scrolled only once it is in the document.
+ * @param root - What holds the copies.
+ */
+function scrollCopies(root: HTMLElement): void {
+    root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((element) => {
+        element.scrollTop = Number(element.dataset.scroll);
+    });
+    const comments = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+    while (comments.nextNode()) {
+        const [, top] = /^scroll (.+)$/.exec(comments.currentNode.nodeValue!) ?? [];
+        if (Number(top) > 0) comments.currentNode.parentElement!.scrollTop = Number(top);
     }
-    return parts.length ? parts.join(', ') : 'none';
+}
+
+/**
+ * Remembers how far the pages are scrolled, for a drag that is let go.
+ * @param shell - What holds the pages.
+ * @returns Puts them back once the same pages are shown again.
+ */
+function rememberScroll(shell: HTMLElement): () => void {
+    const tops = [...shell.querySelectorAll('*')].map((element) => element.scrollTop);
+    return () => {
+        shell.querySelectorAll('*').forEach((element, index) => {
+            if (tops[index] > 0) element.scrollTop = tops[index];
+        });
+    };
 }
 
 /**
@@ -74,78 +99,6 @@ export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number,
  */
 export function prefersReducedMotion(): boolean {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/**
- * Clips a 2D polygon against a half-plane nx*x + ny*y <= d (or >= d) via Sutherland-Hodgman clipping.
- * @param poly - Input polygon vertices.
- * @param nx - Unit normal X.
- * @param ny - Unit normal Y.
- * @param d - Signed offset of the fold crease line.
- * @param keepLe - Keep <= d side when true, >= d side when false.
- * @returns Clipped polygon vertices.
- */
-function clipHalfPlane(
-    poly: [number, number][],
-    nx: number,
-    ny: number,
-    d: number,
-    keepLe: boolean,
-): [number, number][] {
-    const out: [number, number][] = [];
-    const count = poly.length;
-    if (!count) return out;
-    const evalPt = ([x, y]: [number, number]) => nx * x + ny * y - d;
-    const inside = (val: number) => (keepLe ? val <= 1e-4 : val >= -1e-4);
-
-    for (let index = 0; index < count; index++) {
-        const a = poly[index];
-        const b = poly[(index + 1) % count];
-        const da = evalPt(a);
-        const db = evalPt(b);
-        const ina = inside(da);
-        const inb = inside(db);
-        if (ina && inb) {
-            out.push(b);
-        } else if (ina && !inb) {
-            const t = da / (da - db);
-            out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-        } else if (!ina && inb) {
-            const t = da / (da - db);
-            out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-            out.push(b);
-        }
-    }
-    return out;
-}
-
-/**
- * Formats a 2D polygon into a CSS clip-path polygon string relative to an origin offset.
- * @param poly - Polygon vertices.
- * @param ox - Origin X offset.
- * @param oy - Origin Y offset.
- * @returns CSS polygon() string.
- */
-function toClipPath(poly: [number, number][], ox = 0, oy = 0): string {
-    if (poly.length < 3) return 'polygon(0 0, 0 0, 0 0)';
-    return `polygon(${poly.map(([x, y]) => `${(x - ox).toFixed(1)}px ${(y - oy).toFixed(1)}px`).join(', ')})`;
-}
-
-/**
- * Clamps a 2D point inside a circle of radius r centered at (cx, cy) to enforce spine binding distance.
- * @param px - Candidate X.
- * @param py - Candidate Y.
- * @param cx - Circle center X.
- * @param cy - Circle center Y.
- * @param r - Maximum radius.
- * @returns Clamped [x, y] point.
- */
-function clampToCircle(px: number, py: number, cx: number, cy: number, r: number): [number, number] {
-    const dx = px - cx;
-    const dy = py - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= r || dist === 0) return [px, py];
-    return [cx + (dx / dist) * r, cy + (dy / dist) * r];
 }
 
 /**
@@ -301,14 +254,14 @@ export function createPcPaperCurlSession(opts: {
         staticHalfEl.style.width = `${half}px`;
         staticHalfEl.style.zIndex = '10';
         staticHalfEl.style.pointerEvents = 'none';
-        staticHalfEl.innerHTML = stripSnapshotIds(oldOppositeHalfHtml);
+        staticHalfEl.innerHTML = oldOppositeHalfHtml;
     }
 
     const frontEl = document.createElement('div');
     frontEl.className = `curl-front-sheet flex flex-col overflow-hidden p-5 xl:p-6 ${forward ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}`;
     frontEl.style.left = forward ? `${half}px` : '0px';
     frontEl.style.width = `${half}px`;
-    frontEl.innerHTML = stripSnapshotIds(oldHalfHtml);
+    frontEl.innerHTML = oldHalfHtml;
 
     const shadowClip = document.createElement('div');
     shadowClip.className = 'curl-shadow-clip';
@@ -327,7 +280,7 @@ export function createPcPaperCurlSession(opts: {
     const flapInner = document.createElement('div');
     flapInner.className = 'flex min-h-0 flex-1 flex-col';
     flapInner.style.transform = 'scaleX(-1)';
-    flapInner.innerHTML = stripSnapshotIds(newOppositeHalfHtml);
+    flapInner.innerHTML = newOppositeHalfHtml;
     flapPage.appendChild(flapInner);
     flapOuter.appendChild(flapPage);
 
@@ -417,6 +370,7 @@ export function createPcPaperCurlSession(opts: {
     if (frontTabEl) turnLayer.appendChild(frontTabEl);
     turnLayer.appendChild(flapOuter);
     turnLayer.appendChild(bendClip);
+    scrollCopies(turnLayer);
 
     const cx = forward ? W : 0;
     const nearTab = anchorY !== null && anchorY >= tabTop - 32 && anchorY <= tabTop + tabH + 32;
@@ -508,6 +462,8 @@ export function createPcPaperCurlSession(opts: {
     return { W, H, cx, cy, update, cleanup };
 }
 
+const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7'); // as the live page of the pad has it
+
 /**
  * Mounts the unified Tablet & Phone top-spiral cylindrical roll session (page + die-cut bottom tab curling together as one continuous piece).
  * @param opts - Turn layer, curling sheet HTML, lifted tab indices, chapter list, and roll parameters.
@@ -544,7 +500,6 @@ export function mountUnifiedPadSheetRoll(opts: {
     const W = rect.width;
     const H = rect.height;
     const isPhone = window.innerWidth < 640;
-    const padCls = isPhone ? 'p-3 pt-6' : 'p-4 pt-7';
     const wrapEl = shellEl.closest('.pad-3d-flipper')?.querySelector<HTMLElement>('.turned-back-wrap');
     const rollVisualEl = wrapEl?.querySelector<HTMLElement>('.turned-back-page') ?? null;
     const rollShadowEl = shellEl.querySelector<HTMLElement>('.pad-top-curl-shadow');
@@ -564,8 +519,8 @@ export function mountUnifiedPadSheetRoll(opts: {
     const rollFinalBottom = rollFinalTop + rollFinalH;
 
     const frontEl = document.createElement('div');
-    frontEl.className = `curl-front-sheet paper-sheet-single flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl ${padCls}`;
-    frontEl.innerHTML = stripSnapshotIds(curlingHtml);
+    frontEl.className = `curl-front-sheet paper-sheet-single flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl ${padPageCls()}`;
+    frontEl.innerHTML = curlingHtml;
 
     const tabH = isPhone ? 34 : 38;
     const totalH = H + tabH;
@@ -652,6 +607,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     turnLayer.appendChild(frontEl);
     frontTabs.forEach(({ el }) => turnLayer.appendChild(el));
     turnLayer.appendChild(flapOuter);
+    scrollCopies(turnLayer);
 
     const isDarkTheme = () => {
         const t = document.documentElement.dataset.theme;
@@ -972,11 +928,12 @@ export function animatePadFrontCoverHinge(opts: {
     turnLayer: HTMLElement | null;
     coverHtml: string;
     opening: boolean;
+    pageHtml?: string; // page that the cover comes down on
     startProgress?: number;
     checkToken: () => boolean;
     onDone: () => void;
 }): void {
-    const { turnLayer, coverHtml, opening, checkToken, onDone } = opts;
+    const { turnLayer, coverHtml, opening, pageHtml, checkToken, onDone } = opts;
     flushActiveTurnCleanup();
     if (!turnLayer || prefersReducedMotion()) {
         onDone();
@@ -1000,8 +957,15 @@ export function animatePadFrontCoverHinge(opts: {
         <div class="pad-cover-hinge-lip"></div>
     `;
     stageEl.appendChild(boardEl);
+    if (pageHtml !== undefined) {
+        const pageEl = document.createElement('div');
+        pageEl.className = `curl-front-sheet paper-sheet-single flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl ${padPageCls()}`;
+        pageEl.innerHTML = pageHtml;
+        turnLayer.appendChild(pageEl);
+    }
     turnLayer.appendChild(castShadow);
     turnLayer.appendChild(stageEl);
+    scrollCopies(turnLayer);
 
     const finishHinge = registerTurnCleanup(() => {
         turnLayer.innerHTML = '';
@@ -1045,12 +1009,14 @@ export function runCoverOpenAnimation(opts: {
     closedSpRibbonEl: HTMLElement | null;
     closedTailVisEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
+    chapters: ChapterMeta[];
     nextToken: () => () => boolean;
     navigateSync: (idx: number) => void;
 }): void {
     const {
         isPc,
         coverState,
+        chapters,
         isBm,
         resolvedIdx,
         startDeg,
@@ -1095,6 +1061,91 @@ export function runCoverOpenAnimation(opts: {
         return;
     }
     navigateSync(resolvedIdx);
+    if (!isPc && coverState === 'back' && !prefersReducedMotion()) {
+        rollPadPage({ stageEl, activeIdx: resolvedIdx, chapters, forward: false, checkToken: checkTok });
+    }
+}
+
+/**
+ * Rolls one page of the pad over its top edge, to the inside of the back cover or from there.
+ * @param opts - Stage, the page's chapter, its picture when it is no longer shown, direction and token check.
+ */
+function rollPadPage(opts: {
+    stageEl: HTMLElement | null;
+    activeIdx: number;
+    chapters: ChapterMeta[];
+    pageHtml?: string;
+    forward: boolean;
+    checkToken: () => boolean;
+}): void {
+    const { stageEl, activeIdx, chapters, forward, checkToken } = opts;
+    const shellEl = stageEl?.querySelector<HTMLElement>('.pad-shell');
+    const turnLayer = stageEl?.querySelector<HTMLElement>('.curl-layer');
+    if (!shellEl || !turnLayer) return;
+    const roll = mountUnifiedPadSheetRoll({
+        turnLayer,
+        shellEl,
+        navEl: stageEl?.querySelector<HTMLElement>('.pad-bottom-tabs') ?? null,
+        curlingHtml: opts.pageHtml ?? takePage(shellEl.querySelector<HTMLElement>('#pad-live')),
+        liftedIndices: chapters.map((_, idx) => idx).filter((idx) => idx >= activeIdx),
+        topCurlingIdx: activeIdx,
+        chapters,
+        fromHasRoll: true,
+        toHasRoll: true,
+    });
+    const { W, H } = roll;
+    const down: [number, number] = [W * 0.5, H - 4];
+    const up: [number, number] = [W * 0.5, -H * 1.02];
+    animateCornerArc(
+        roll.session,
+        forward ? down : up,
+        [W * 0.5, H * 0.08],
+        forward ? up : down,
+        420,
+        checkToken,
+        roll.cleanup,
+    );
+}
+
+/**
+ * Closes the pad: the front cover comes down on the page, or the last page rolls away from the back cover.
+ * @param opts - Stage, which cover, the open chapter, token factory and the change of state.
+ */
+export function runPadCoverCloseAnimation(opts: {
+    stageEl: HTMLElement | null;
+    which: 'front' | 'back';
+    activeIdx: number;
+    chapters: ChapterMeta[];
+    nextToken: () => () => boolean;
+    commitClose: () => void;
+}): void {
+    const { stageEl, which, activeIdx, chapters, nextToken, commitClose } = opts;
+    const pageEl = stageEl?.querySelector<HTMLElement>('#pad-live');
+    if (!stageEl || !pageEl || prefersReducedMotion()) {
+        commitClose();
+        return;
+    }
+    const checkToken = nextToken();
+    const pageHtml = takePage(pageEl);
+    commitClose();
+    if (which === 'back') {
+        rollPadPage({ stageEl, activeIdx, chapters, pageHtml, forward: true, checkToken });
+        return;
+    }
+    const coverEl = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');
+    if (!coverEl) return;
+    const coverHtml = coverEl.outerHTML;
+    coverEl.style.opacity = '0'; // the moving copy stands in for it, and the button can still take the focus
+    animatePadFrontCoverHinge({
+        turnLayer: stageEl.querySelector<HTMLElement>('.curl-layer'),
+        coverHtml,
+        opening: false,
+        pageHtml,
+        checkToken,
+        onDone: () => {
+            coverEl.style.opacity = '';
+        },
+    });
 }
 
 /**
@@ -1112,7 +1163,8 @@ export function runChapterTurnAnimation(opts: {
     turnLayerEl: HTMLElement | null;
     navEl: HTMLElement | null;
     nextToken: () => () => boolean;
-    navigateSync: (idx: number) => void;
+    navigateSync: (idx: number, isSameTurn?: boolean) => void;
+    onTurned: () => void;
 }): void {
     const {
         isPc,
@@ -1126,9 +1178,11 @@ export function runChapterTurnAnimation(opts: {
         navEl,
         nextToken,
         navigateSync,
+        onTurned,
     } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         navigateSync(nextIdx);
+        onTurned();
         return;
     }
     const checkTok = nextToken();
@@ -1146,12 +1200,12 @@ export function runChapterTurnAnimation(opts: {
         if (isPc) {
             const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
             const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const oldHalfHtml = (forward ? pcRight : pcLeft)?.innerHTML ?? '';
-            const oldOppositeHalfHtml = (forward ? pcLeft : pcRight)?.innerHTML ?? '';
-            navigateSync(toT);
+            const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
+            const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+            navigateSync(toT, stepIdx > 0);
             const nextLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
             const nextRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const newOppositeHalfHtml = (forward ? nextLeft : nextRight)?.innerHTML ?? '';
+            const newOppositeHalfHtml = takePage(forward ? nextLeft : nextRight);
 
             const session = createPcPaperCurlSession({
                 turnLayer: turnLayerEl,
@@ -1178,7 +1232,8 @@ export function runChapterTurnAnimation(opts: {
                 checkTok,
                 () => {
                     session.cleanup();
-                    if (!isLast) runStep(toT, stepIdx + 1);
+                    if (isLast) onTurned();
+                    else runStep(toT, stepIdx + 1);
                 },
                 easeMode,
             );
@@ -1186,9 +1241,9 @@ export function runChapterTurnAnimation(opts: {
         }
 
         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
-        const outgoingHtml = padLive.innerHTML;
-        navigateSync(toT);
-        const incomingHtml = (paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl).innerHTML;
+        const outgoingHtml = takePage(padLive);
+        navigateSync(toT, stepIdx > 0);
+        const incomingHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl);
         const liftedIdx = padSide === 'back' ? Math.max(fromT, toT) : Math.min(fromT, toT);
         const padRoll = mountUnifiedPadSheetRoll({
             turnLayer: turnLayerEl,
@@ -1214,7 +1269,8 @@ export function runChapterTurnAnimation(opts: {
             checkTok,
             () => {
                 padRoll.cleanup();
-                if (!isLast) runStep(toT, stepIdx + 1);
+                if (isLast) onTurned();
+                else runStep(toT, stepIdx + 1);
             },
             easeMode,
         );
@@ -1247,14 +1303,12 @@ export function runSubPageTurnAnimation(opts: {
     if (isPc) {
         const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
         const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-        const oldHalfHtml = (forward ? pcRight : pcLeft)?.innerHTML ?? '';
-        const oldOppositeHalfHtml = (forward ? pcLeft : pcRight)?.innerHTML ?? '';
+        const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
+        const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
         applySubPage();
-        const newOppositeHalfHtml =
-            (forward
-                ? paperShellEl.querySelector<HTMLElement>('#pc-left')
-                : paperShellEl.querySelector<HTMLElement>('#pc-right')
-            )?.innerHTML ?? '';
+        const newOppositeHalfHtml = takePage(
+            paperShellEl.querySelector<HTMLElement>(forward ? '#pc-left' : '#pc-right'),
+        );
         const session = createPcPaperCurlSession({
             turnLayer: turnLayerEl,
             shellEl: paperShellEl,
@@ -1277,9 +1331,9 @@ export function runSubPageTurnAnimation(opts: {
     }
 
     const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
-    const oldPadHtml = padLive.innerHTML;
+    const oldPadHtml = takePage(padLive);
     applySubPage();
-    const newPadHtml = (paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl).innerHTML;
+    const newPadHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl);
     const padRoll = mountUnifiedPadSheetRoll({
         turnLayer: turnLayerEl,
         shellEl: paperShellEl,
@@ -1330,8 +1384,8 @@ export function createPcCloseCoverSession(opts: {
     const frameEl = coverEl.parentElement ?? coverEl;
     const isFront = which === 'front';
     const openDeg = isFront ? -180 : 180;
-    const leftHtml = stripSnapshotIds(paperShellEl.querySelector<HTMLElement>('#pc-left')?.innerHTML ?? '');
-    const rightHtml = stripSnapshotIds(paperShellEl.querySelector<HTMLElement>('#pc-right')?.innerHTML ?? '');
+    const leftHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pc-left'));
+    const rightHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pc-right'));
     const total = Math.max(1, chapters.length || 5);
     const underSide: 'left' | 'right' = isFront ? 'right' : 'left';
     const swingSide: 'left' | 'right' = isFront ? 'left' : 'right';
@@ -1392,7 +1446,7 @@ export function createPcCloseCoverSession(opts: {
                                     <p class="mt-2 font-mono text-xs uppercase tracking-[0.24em]" style="color: var(--cover-emboss-muted)">Ledger · Schedule · Sticky Notes</p>
                                     <div class="mx-auto my-6 h-px w-24" style="background: var(--cover-stitch)"></div>
                                     <div class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold" style="border-color: var(--cover-stitch); background: rgba(0,0,0,0.14); color: var(--cover-emboss)">
-                                        <span>${profileIcon}</span><span>${profileName}</span>
+                                        <span data-profile="icon"></span><span data-profile="name"></span>
                                     </div>
                                     <div class="mt-7">
                                         <span class="cover-action-btn"><span>Open Journal</span><span>→</span></span>
@@ -1411,7 +1465,7 @@ export function createPcCloseCoverSession(opts: {
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.06); color: var(--cover-emboss)">D</div>
-                                    <p class="font-serif text-2xl font-bold tracking-tight" style="color: var(--cover-emboss)">${profileName}</p>
+                                    <p class="font-serif text-2xl font-bold tracking-tight" style="color: var(--cover-emboss)" data-profile="name"></p>
                                     <p class="mt-1.5 font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--cover-emboss-muted)">End of Chapters · 2026</p>
                                     <div class="mt-7">
                                         <span class="cover-action-btn"><span>←</span><span>Reopen Journal</span></span>
@@ -1438,8 +1492,14 @@ export function createPcCloseCoverSession(opts: {
         </div>
     `;
 
+    stage.querySelectorAll<HTMLElement>('[data-profile]').forEach((element) => {
+        element.textContent = element.dataset.profile === 'icon' ? profileIcon : profileName;
+    });
+    stage.inert = true;
+    stage.ariaHidden = 'true';
     frameEl.style.position = 'relative';
     frameEl.appendChild(stage);
+    scrollCopies(stage);
     const flap = stage.querySelector<HTMLElement>('.closed-cover-flipper')!;
     const ribbonEl = stage.querySelector<HTMLElement>('.pc-close-ribbon');
 
@@ -1515,60 +1575,74 @@ export function runCoverCloseAnimation(opts: {
         checkTok,
         (p) => sess.update(p),
         () => {
-            commitClose();
+            // The book is put back first, since a button of a hidden book cannot take the focus.
             sess.cleanup();
+            commitClose();
         },
         () => sess.cleanup(),
     );
 }
 
 /**
- * Orchestrates the 18px concentric rounded 3D spiral-pad 180° flip animation before applying the new side state.
- * @param opts - Stage element, direction, optional start angle, whether both faces have a top roll, token factory, and state commit callback.
+ * Gets the pad ready to be turned over, with a picture of this side in front and of the other side at the back.
+ * @param stageEl - Stage element.
+ * @param bothHaveRoll - Whether both sides have a rolled page at the top.
+ * @param showOtherSide - Shows the other side, so that its picture can be taken.
+ * @returns Turns the pad to an angle, and ends with the live side that shows by then. Nothing when there is no pad.
+ */
+function createPadFlip(stageEl: HTMLElement | null, bothHaveRoll: boolean, showOtherSide: () => void) {
+    const flipper = stageEl?.querySelector<HTMLElement>('#pad-3d-flipper');
+    const liveEl = flipper?.querySelector<HTMLElement>('.pad-3d-live');
+    const rigEl = flipper?.querySelector<HTMLElement>('.pad-3d-rig');
+    if (!flipper || !liveEl || !rigEl) return null;
+    const thisSide = takePage(liveEl);
+    showOtherSide();
+    mountPad3DFlipLayers(rigEl, thisSide, takePage(liveEl), bothHaveRoll);
+    liveEl.style.visibility = 'hidden';
+    scrollCopies(rigEl);
+
+    return {
+        update: (deg: number) => syncPad3DFlipAngle(flipper, deg),
+        end: registerTurnCleanup(() => {
+            flipper.style.transform = '';
+            rigEl.innerHTML = '';
+            liveEl.style.visibility = '';
+        }),
+    };
+}
+
+/**
+ * Turns the spiral pad over in 3D.
+ * @param opts - Stage element, direction, whether both faces have a top roll, token factory, and the change of side.
  */
 export function runPadFlipAnimation(opts: {
     stageEl: HTMLElement | null;
     dir: number;
-    startDeg?: number;
     bothHaveRoll: boolean;
     nextToken: () => () => boolean;
     applyState: () => void;
 }): void {
-    const { stageEl, dir, startDeg = 0, bothHaveRoll, nextToken, applyState } = opts;
-    flushActiveTurnCleanup();
-    const flipper = stageEl?.querySelector<HTMLElement>('#pad-3d-flipper');
-    const liveEl = flipper?.querySelector<HTMLElement>('.pad-3d-live');
-    const rigEl = flipper?.querySelector<HTMLElement>('.pad-3d-rig');
-    if (!flipper || !liveEl || !rigEl || prefersReducedMotion()) {
+    const { stageEl, dir, bothHaveRoll, nextToken, applyState } = opts;
+    const checkTok = nextToken();
+    const flip = prefersReducedMotion() ? null : createPadFlip(stageEl, bothHaveRoll, applyState);
+    if (!flip) {
         applyState();
         return;
     }
-    flipper.style.transform = '';
-    rigEl.innerHTML = '';
-    liveEl.style.visibility = '';
-
-    const checkTok = nextToken();
-    const frontSnap = stripSnapshotIds(liveEl.innerHTML);
-    liveEl.style.visibility = 'hidden';
-    mountPad3DFlipLayers(rigEl, frontSnap, frontSnap, bothHaveRoll);
-    const endDeg = dir >= 0 ? 180 : -180;
-    const rem = Math.max(0.18, Math.abs(endDeg - startDeg) / 180);
-    const finish = registerTurnCleanup(() => {
-        flipper.style.transform = '';
-        rigEl.innerHTML = '';
-        liveEl.style.visibility = '';
-        applyState();
-    });
-    animateScalar(
-        startDeg,
-        endDeg,
-        Math.round(460 * rem),
-        checkTok,
-        (deg) => syncPad3DFlipAngle(flipper, deg),
-        finish,
-        finish,
-    );
+    animateScalar(0, dir >= 0 ? 180 : -180, 460, checkTok, flip.update, flip.end, flip.end);
 }
+
+/** What the book can be told to do. */
+export type BookMoves = {
+    nextToken: () => () => boolean;
+    navigateSync: (idx: number) => void;
+    onShowChapter: (idx: number) => void; // while a page is held, so without a new address
+    onOpenCover: (targetIdx?: number, startDeg?: number) => void;
+    onCoverState: (state: 'front' | 'open' | 'back') => void;
+    onCloseCover: (which: 'front' | 'back') => void;
+    onTurnPadOver: () => void;
+    onToggleBookmark: (next: number | null) => void;
+};
 
 /**
  * Binds pointer drag gestures for closed/open covers, chapter tabs, page corners/edges, silk bookmark ribbon, and 3D pad flips.
@@ -1576,6 +1650,7 @@ export function runPadFlipAnimation(opts: {
  * @returns Cleanup function removing pointerdown listeners.
  */
 export function bindInteractiveBookGestures(opts: {
+    book: { current: BookMoves }; // read at the moment of a drag, so it is always the latest
     stageEl: HTMLElement | null;
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
@@ -1590,13 +1665,6 @@ export function bindInteractiveBookGestures(opts: {
     padTurnedCount: number;
     bookmarkedIdx: number | null;
     chapters: ChapterMeta[];
-    nextToken: () => () => boolean;
-    navigateSync: (idx: number) => void;
-    onOpenCover: (targetIdx?: number, startDeg?: number) => void;
-    onCloseCover: (which: 'front' | 'back') => void;
-    onFlipPadSide: (dir: number, startDeg?: number) => void;
-    onToggleBookmark: (next: number | null) => void;
-    onMarkDragged?: () => void;
     profileName?: string;
     profileIcon?: string;
     themeLabel?: string;
@@ -1617,13 +1685,7 @@ export function bindInteractiveBookGestures(opts: {
         padTurnedCount,
         bookmarkedIdx,
         chapters,
-        nextToken,
-        navigateSync,
-        onOpenCover,
-        onCloseCover,
-        onFlipPadSide,
-        onToggleBookmark,
-        onMarkDragged,
+        book,
         profileName = 'Personal Journal',
         profileIcon = '📔',
         themeLabel = 'Forest',
@@ -1640,7 +1702,6 @@ export function bindInteractiveBookGestures(opts: {
     };
 
     const suppressNextClick = () => {
-        onMarkDragged?.();
         const swallow = (ev: Event) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -1737,9 +1798,9 @@ export function bindInteractiveBookGestures(opts: {
                     suppressNextClick();
                     const flickOpen = isFront ? -vx > 0.25 : vx > 0.25;
                     if (Math.abs(curDeg) > 26 || flickOpen) {
-                        onOpenCover(resolvedIdx, curDeg);
+                        book.current.onOpenCover(resolvedIdx, curDeg);
                     } else {
-                        const checkTok = nextToken();
+                        const checkTok = book.current.nextToken();
                         animateScalar(
                             curDeg,
                             0,
@@ -1814,7 +1875,7 @@ export function bindInteractiveBookGestures(opts: {
                     }
                     if (!moved) return;
                     suppressNextClick();
-                    onOpenCover(bookmarkedIdx);
+                    book.current.onOpenCover(bookmarkedIdx);
                 };
                 window.addEventListener('pointermove', onMove);
                 window.addEventListener('pointerup', onUp);
@@ -1851,7 +1912,7 @@ export function bindInteractiveBookGestures(opts: {
                         } catch {
                             /* ignore */
                         }
-                        checkTok = nextToken();
+                        checkTok = book.current.nextToken();
                         closeSess = createPcCloseCoverSession({
                             paperShellEl,
                             which,
@@ -1894,7 +1955,7 @@ export function bindInteractiveBookGestures(opts: {
                         checkTok,
                         (p) => activeClose.update(p),
                         () => {
-                            if (commit) onCloseCover(which);
+                            if (commit) book.current.onCoverState(which);
                             activeClose.cleanup();
                         },
                         () => activeClose.cleanup(),
@@ -1926,7 +1987,7 @@ export function bindInteractiveBookGestures(opts: {
                     if (dy > 28 && !moved) {
                         moved = true;
                         suppressNextClick();
-                        onOpenCover(0);
+                        book.current.onOpenCover(0);
                         onUp();
                     }
                 };
@@ -2001,8 +2062,8 @@ export function bindInteractiveBookGestures(opts: {
                 window.removeEventListener('pointercancel', onUp);
                 if (!moved) return;
                 suppressNextClick();
-                if (!isLaid && lastDy > 55) onToggleBookmark(activeIdx);
-                else if (isLaid && -lastDy > 75) onToggleBookmark(null);
+                if (!isLaid && lastDy > 55) book.current.onToggleBookmark(activeIdx);
+                else if (isLaid && -lastDy > 75) book.current.onToggleBookmark(null);
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
@@ -2018,36 +2079,35 @@ export function bindInteractiveBookGestures(opts: {
                 const pid = startEv.pointerId;
                 const dir = Number(strip.dataset.padSideDrag) || -1;
                 const startX = startEv.clientX;
-                const flipper = stageEl.querySelector<HTMLElement>('#pad-3d-flipper');
-                const liveEl = flipper?.querySelector<HTMLElement>('.pad-3d-live');
-                const rigEl = flipper?.querySelector<HTMLElement>('.pad-3d-rig');
-                const box = (flipper ?? stageEl).getBoundingClientRect();
+                const box = (stageEl.querySelector('#pad-3d-flipper') ?? stageEl).getBoundingClientRect();
+                let flip: ReturnType<typeof createPadFlip> = null;
+                let checkTok: () => boolean = () => false;
                 let moved = false;
                 let captured = false;
                 let curDeg = 0;
                 let released = false;
 
                 const onMove = (ev: PointerEvent) => {
-                    if (released || !flipper || !liveEl || !rigEl) return;
+                    if (released) return;
                     const dx = ev.clientX - startX;
                     if (!moved && Math.abs(dx) > 6) {
                         moved = true;
-                        flushActiveTurnCleanup();
                         try {
                             stageEl.setPointerCapture(pid);
                             captured = true;
                         } catch {
                             /* ignore */
                         }
-                        const snapHtml = stripSnapshotIds(liveEl.innerHTML);
-                        liveEl.style.visibility = 'hidden';
-                        mountPad3DFlipLayers(rigEl, snapHtml, snapHtml, padTurnedCount > 0);
+                        checkTok = book.current.nextToken();
+                        flip = createPadFlip(stageEl, padTurnedCount > 0 && padTurnedCount < chapters.length, () =>
+                            book.current.onTurnPadOver(),
+                        );
                     }
                     if (!moved) return;
                     const signed = dir > 0 ? Math.max(0, dx) : Math.max(0, -dx);
                     const frac = Math.min(1, signed / (box.width * 0.85));
                     curDeg = (dir > 0 ? 1 : -1) * frac * 180;
-                    syncPad3DFlipAngle(flipper, curDeg);
+                    flip?.update(curDeg);
                 };
 
                 const onUp = () => {
@@ -2063,16 +2123,25 @@ export function bindInteractiveBookGestures(opts: {
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
                     window.removeEventListener('pointercancel', onUp);
-                    if (!moved) return;
+                    if (!moved || !flip) return;
                     suppressNextClick();
-                    if (flipper && liveEl && rigEl) {
-                        flipper.style.transform = '';
-                        rigEl.innerHTML = '';
-                        liveEl.style.visibility = '';
-                    }
-                    if (Math.abs(curDeg) > 36) {
-                        onFlipPadSide(dir, curDeg);
-                    }
+                    const { update, end } = flip;
+                    const commit = Math.abs(curDeg) > 36;
+                    const toDeg = commit ? dir * 180 : 0;
+                    const finish = registerTurnCleanup(() => {
+                        if (!commit) book.current.onTurnPadOver();
+                        end();
+                    });
+                    const left = Math.abs(toDeg - curDeg) / 180;
+                    animateScalar(
+                        curDeg,
+                        toDeg,
+                        Math.round(460 * Math.max(0.3, left)),
+                        checkTok,
+                        update,
+                        finish,
+                        finish,
+                    );
                 };
                 window.addEventListener('pointermove', onMove);
                 window.addEventListener('pointerup', onUp);
@@ -2083,6 +2152,8 @@ export function bindInteractiveBookGestures(opts: {
 
     // 4. Interactive Page & Tab Dragging (PC diagonal 2D fold + Pad unified sheet+tab roll)
     const attachPageOrTabDrag = (handle: HTMLElement, forward: boolean, targetIdx: number, isTabGrab: boolean) => {
+        // The back of the pad holds only the pages that are turned.
+        if (!isPc && padSide === 'back' && (targetIdx < 0 || targetIdx >= padTurnedCount)) return;
         listen(handle, (startEv) => {
             if (startEv.button !== 0 || prefersReducedMotion()) return;
             startEv.preventDefault();
@@ -2104,6 +2175,13 @@ export function bindInteractiveBookGestures(opts: {
             let checkTok: () => boolean = () => false;
             let released = false;
             const origIdx = activeIdx;
+            const isLastPadPage = !isPc && targetIdx >= chapters.length;
+            let putScrollBack = () => {};
+            // Shows the page that comes, or the one that was there, while nothing is decided.
+            const show = (idx: number) => {
+                if (isLastPadPage) book.current.onCoverState(idx === origIdx ? 'open' : 'back');
+                else book.current.onShowChapter(idx);
+            };
 
             if (!paperShellEl || !turnLayerEl) return;
             const box = paperShellEl.getBoundingClientRect();
@@ -2146,11 +2224,19 @@ export function bindInteractiveBookGestures(opts: {
                         /* ignore */
                     }
                     if (coverState !== 'open') {
-                        onOpenCover(Math.max(0, Math.min(chapters.length - 1, targetIdx)));
+                        // The cover opens where a click opens it, and a tab at its own chapter.
+                        book.current.onOpenCover(isTabGrab ? targetIdx : undefined);
                         onUp();
                         return;
                     }
-                    checkTok = nextToken();
+                    if (!isPc && targetIdx < 0) {
+                        suppressNextClick();
+                        book.current.onCloseCover('front');
+                        onUp();
+                        return;
+                    }
+                    checkTok = book.current.nextToken();
+                    if (!isClosingCover) putScrollBack = rememberScroll(paperShellEl);
                     if (isClosingCover) {
                         closeSess = createPcCloseCoverSession({
                             paperShellEl,
@@ -2167,14 +2253,12 @@ export function bindInteractiveBookGestures(opts: {
                     } else if (isPc) {
                         const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
                         const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-                        const oldHalfHtml = (forward ? pcRight : pcLeft)?.innerHTML ?? '';
-                        const oldOppositeHalfHtml = (forward ? pcLeft : pcRight)?.innerHTML ?? '';
-                        navigateSync(targetIdx);
-                        const newOppositeHalfHtml =
-                            (forward
-                                ? paperShellEl.querySelector<HTMLElement>('#pc-left')
-                                : paperShellEl.querySelector<HTMLElement>('#pc-right')
-                            )?.innerHTML ?? '';
+                        const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
+                        const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+                        show(targetIdx);
+                        const newOppositeHalfHtml = takePage(
+                            paperShellEl.querySelector<HTMLElement>(forward ? '#pc-left' : '#pc-right'),
+                        );
                         session = createPcPaperCurlSession({
                             turnLayer: turnLayerEl,
                             shellEl: paperShellEl,
@@ -2193,10 +2277,11 @@ export function bindInteractiveBookGestures(opts: {
                         renderPt = [session.cx, session.cy];
                     } else {
                         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
-                        const outgoingHtml = padLive.innerHTML;
-                        navigateSync(targetIdx);
-                        const incomingHtml = (paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl)
-                            .innerHTML;
+                        const outgoingHtml = takePage(padLive);
+                        show(targetIdx);
+                        const incomingHtml = takePage(
+                            paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl,
+                        );
                         const lo = Math.min(origIdx, targetIdx);
                         const hi = Math.max(origIdx, targetIdx);
                         const liftedIndices: number[] = [];
@@ -2217,7 +2302,8 @@ export function bindInteractiveBookGestures(opts: {
                             toHasRoll: padSide === 'back' ? targetIdx < chapters.length - 1 : targetIdx > 0,
                         });
                         if (!forward) {
-                            navigateSync(origIdx);
+                            show(origIdx);
+                            putScrollBack();
                         }
                         session = padRoll.session;
                         const init: [number, number] = forward
@@ -2293,7 +2379,7 @@ export function bindInteractiveBookGestures(opts: {
                         checkTok,
                         (p) => activeClose.update(p),
                         () => {
-                            if (commit) onCloseCover(closeTarget);
+                            if (commit) book.current.onCoverState(closeTarget);
                             activeClose.cleanup();
                         },
                         () => activeClose.cleanup(),
@@ -2327,6 +2413,16 @@ export function bindInteractiveBookGestures(opts: {
                     ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
                 }
                 const activeSess = session;
+                // It also runs when something else starts before the page has settled.
+                const settle = registerTurnCleanup(() => {
+                    if (!commit) {
+                        show(origIdx);
+                        putScrollBack();
+                    } else if (!isLastPadPage) {
+                        book.current.navigateSync(targetIdx);
+                    }
+                    activeSess.cleanup();
+                });
                 animateCornerArc(
                     { ...activeSess, update: (x, y) => activeSess.update(x, y, grabAnchorX) },
                     curPt,
@@ -2334,11 +2430,7 @@ export function bindInteractiveBookGestures(opts: {
                     endPt,
                     360,
                     checkTok,
-                    () => {
-                        if (commit) navigateSync(targetIdx);
-                        else navigateSync(origIdx);
-                        activeSess.cleanup();
-                    },
+                    settle,
                     'out',
                 );
             };

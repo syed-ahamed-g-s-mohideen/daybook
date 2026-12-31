@@ -1,4 +1,5 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
+import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { SettingsPage } from '@pw/pages/settingsPage/settingsPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { expect, test } from '@pw/fixtures/test';
@@ -80,4 +81,36 @@ test('clear workspace empties all data', { tag: '@smoke' }, async ({ page, api }
     await expect(today.selectors.emptyBanner).toBeVisible();
     expect(await api.list('notes')).toEqual([]);
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'INR' });
+});
+
+// Test Description: two windows work in different profiles, and each one saves into its own.
+test('a window keeps its profile when another one switches', { tag: '@smoke' }, async ({ page, context, api }) => {
+    const notes = new NotesPage(page);
+    await notes.open();
+    const secondWindow = new SettingsPage(await context.newPage());
+    await secondWindow.open();
+    await secondWindow.createProfile('Business');
+    await expect(secondWindow.selectors.profileTrigger).toContainText('Business');
+
+    await notes.addNote('Private', '');
+
+    await notes.verifyAllTitles(['Private']);
+    expect((await api.list('notes')).map((note) => note.title)).toEqual(['Private']);
+});
+
+// Test Description: the last profile opens again after the browser was closed, which ends its session cookies.
+test('the last profile is open after the browser was closed', { tag: '@regression' }, async ({ page, browser }) => {
+    const settings = new SettingsPage(page);
+    await settings.open();
+    await settings.createProfile('Business');
+    await expect(settings.selectors.profileTrigger).toContainText('Business');
+
+    const { cookies, origins } = await page.context().storageState();
+    const kept = { cookies: cookies.filter(({ expires }) => expires > 0), origins };
+    const reopened = await browser.newContext({ storageState: kept, baseURL: new URL('/', page.url()).href });
+    const again = new SettingsPage(await reopened.newPage());
+    await again.open();
+
+    await expect(again.selectors.profileTrigger).toContainText('Business');
+    await reopened.close();
 });

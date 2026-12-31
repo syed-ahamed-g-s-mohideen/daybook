@@ -14,13 +14,9 @@ const selectors = (page: Page) => ({
     payBill: (name: string) =>
         page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: 'Mark Paid' }),
     editBill: (name: string) =>
-        page
-            .locator('[data-test="bill-row"]', { hasText: name })
-            .getByRole('button', { name: 'Edit recurring payment' }),
+        page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: `Edit ${name}` }),
     deleteBill: (name: string) =>
-        page
-            .locator('[data-test="bill-row"]', { hasText: name })
-            .getByRole('button', { name: 'Delete recurring payment' }),
+        page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: `Delete ${name}` }),
     tasksCard: page.locator('[data-test="tasks-card"]'), // Due Tasks section
     taskRows: page.locator('[data-test="task-row"]'), // visible task rows
     taskRow: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }), // one task row
@@ -28,17 +24,21 @@ const selectors = (page: Page) => ({
     openTaskModal: page.locator('[data-test="open-task-modal"]'), // + Task button
     openTxModal: page.locator('[data-test="open-tx-modal"]'), // + Tx button
     editTask: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Edit task' }),
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Edit ${title}` }),
     deleteTask: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Delete task' }),
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Delete ${title}` }),
     scheduleCard: page.locator('[data-test="today-schedule-card"]'), // On Today's Schedule section
     eventRows: page.locator('[data-test="today-event-row"]'), // today's event rows
     eventRow: (title: string) => page.locator('[data-test="today-event-row"]', { hasText: title }),
     openEventModal: page.locator('[data-test="open-ev-modal"]'), // + Event button
     editEvent: (title: string) =>
-        page.locator('[data-test="today-event-row"]', { hasText: title }).getByRole('button', { name: 'Edit event' }),
+        page
+            .locator('[data-test="today-event-row"]', { hasText: title })
+            .getByRole('button', { name: `Edit ${title}` }),
     deleteEvent: (title: string) =>
-        page.locator('[data-test="today-event-row"]', { hasText: title }).getByRole('button', { name: 'Delete event' }),
+        page
+            .locator('[data-test="today-event-row"]', { hasText: title })
+            .getByRole('button', { name: `Delete ${title}` }),
     // Modal fields accessible from Today
     taskTitleInput: page.locator('[data-test="task-title"]'),
     billTitleInput: page.locator('[data-test="bill-title"]'),

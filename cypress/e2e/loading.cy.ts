@@ -1,9 +1,22 @@
+import accountsPage from '@support/pages/accountsPage/accountsPage';
 import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
+import overviewPage from '@support/pages/overviewPage/overviewPage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
+import tasksPage from '@support/pages/tasksPage/tasksPage';
 import todayPage from '@support/pages/todayPage/todayPage';
-import { failRequest, holdRequest, verifyOneRequestHeld } from '@support/utils/network';
-import { TEST_TAG_REGRESSION } from '@support/utils/tags';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
+import { seed, seedAccount } from '@support/utils/api';
+import { NEXT_DAY, NOW, TODAY } from '@support/utils/dates';
+import {
+    failOnce,
+    failRequest,
+    holdFirst,
+    holdRequest,
+    returnToWindow,
+    verifyOneRequestHeld,
+} from '@support/utils/network';
+import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Loading & API Errors', () => {
     /**
@@ -53,6 +66,7 @@ describe('Loading & API Errors', () => {
         modalPage.submit();
         modalPage.verifyError('Cannot create');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
     });
 
@@ -69,5 +83,288 @@ describe('Loading & API Errors', () => {
 
         verifyOneRequestHeld();
         todayPage.verifyEmptyBanner(true);
+    });
+});
+
+const LISTS = [
+    { name: 'tasks', path: '/', address: '/api/todos', empty: 'No open tasks' },
+    { name: 'to-do page', path: '/tasks', address: '/api/todos', empty: 'No open tasks' },
+    { name: 'checklists', path: '/checklists', address: '/api/checklists', empty: 'No checklists yet' },
+    { name: 'bills', path: '/', address: '/api/recurring', empty: 'No recurring bills' },
+    { name: 'accounts', path: '/dashboard', address: '/api/accounts', empty: 'No accounts yet' },
+    { name: 'coming events', path: '/schedule', address: '/api/agenda', empty: 'No upcoming events' },
+    { name: 'repeating events', path: '/schedule', address: '/api/events', empty: 'No recurring events' },
+    { name: 'notes', path: '/notes', address: '/api/notes', empty: 'All your notes are pinned' },
+    { name: 'ledger', path: '/money', address: '/api/transactions', empty: 'No entries' },
+];
+
+describe('Lists that have not loaded', () => {
+    LISTS.forEach(({ name, path, address, empty }) => {
+        /**
+         * Test Description: Holds one list back and verifies that the page does not call it empty before it knows.
+         */
+        it(`Does not call the ${name} empty before they have loaded`, TEST_TAG_REGRESSION, () => {
+            const release = holdRequest('GET', address);
+            appPage.visit(path);
+
+            appPage.verifyPart('loading');
+            appPage.verifyText(empty, false);
+            release();
+
+            appPage.verifyText(empty, true);
+            appPage.verifyPart('ready');
+        });
+
+        /**
+         * Test Description: Fails one list and verifies that the page says so, does not call it empty, and loads it on retry.
+         */
+        it(`Does not call the ${name} empty when they cannot be loaded`, TEST_TAG_REGRESSION, () => {
+            failOnce('GET', address, 'Out of order');
+            appPage.visit(path);
+
+            appPage.verifyPart('failed');
+            appPage.verifyError('Out of order');
+            appPage.verifyText(empty, false);
+            appPage.retryPart();
+
+            appPage.verifyText(empty, true);
+            appPage.verifyError();
+        });
+    });
+
+    /**
+     * Test Description: Fails the notes and verifies that the tasks and the totals of Today still show.
+     */
+    it('Shows everything else when one list fails', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Still here', due: TODAY, priority: 'normal', done: false });
+        failRequest('GET', '/api/notes', 'Notes unavailable');
+        todayPage.open();
+
+        appPage.verifyError('Notes unavailable');
+        todayPage.verifySection('tasks', { count: 1, text: 'Still here' });
+        todayPage.verifyKpis({ spent: '₹0.00', received: '₹0.00' });
+    });
+
+    /**
+     * Test Description: Holds the notes back in an empty journal and verifies that sample data is offered only once everything has loaded.
+     */
+    it('Offers sample data only once everything has loaded', TEST_TAG_REGRESSION, () => {
+        const release = holdRequest('GET', '/api/notes');
+        todayPage.open();
+        todayPage.verifySection('tasks', { text: 'No open tasks' });
+        todayPage.verifyEmptyBanner(false);
+
+        release();
+        todayPage.verifyEmptyBanner(true);
+    });
+
+    /**
+     * Test Description: Holds the events back and verifies that the coming dates, which load on their own, are listed.
+     */
+    it('Lists what is coming before the events themselves have loaded', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Dentist', start: TODAY, repeat: 'none' });
+        const release = holdRequest('GET', '/api/events');
+        appPage.visit('/schedule');
+
+        appPage.verifyText('Dentist', true);
+        release();
+        appPage.verifyPart('ready');
+    });
+
+    /**
+     * Test Description: Holds the saved currency back and verifies that no amount is shown in another one.
+     */
+    it('Shows amounts only once the currency is known', TEST_TAG_REGRESSION, () => {
+        cy.request('PUT', '/api/settings', { currency: 'USD' });
+        seedAccount('Bank', 100_000);
+        const release = holdRequest('GET', '/api/settings');
+        accountsPage.open();
+
+        accountsPage.verifyAccounts({ count: 1, text: 'Bank' });
+        appPage.verifyText('₹', false);
+        release();
+        accountsPage.verifyAccounts({ text: '$1,000.00' });
+    });
+
+    /**
+     * Test Description: Holds the accounts back and verifies that the transaction form waits for them, since it would offer to make a new one.
+     */
+    it('Opens the transaction form once the accounts have loaded', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
+        const release = holdRequest('GET', '/api/accounts');
+        transactionsPage.open();
+        transactionsPage.openModal('tx');
+        modalPage.verifyClosed();
+
+        release();
+        modalPage.verifyOpen('New Transaction');
+        modalPage.verifyChoice('account', 'Bank');
+    });
+
+    /**
+     * Test Description: Fails the accounts and verifies that the transaction form says why it does not open.
+     */
+    it('Does not open the transaction form without the accounts', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
+        failOnce('GET', '/api/accounts', 'Accounts unavailable');
+        transactionsPage.open();
+        appPage.verifyError('Accounts unavailable');
+
+        transactionsPage.openModal('tx');
+        appPage.verifyError('Your accounts could not be loaded. Press Retry, then try again.');
+        modalPage.verifyClosed();
+
+        appPage.clickRetry();
+        accountsPage.verifyAccounts({ count: 1 });
+        transactionsPage.openModal('tx');
+        modalPage.verifyOpen('New Transaction');
+    });
+
+    /**
+     * Test Description: Holds the accounts back and verifies that a transfer is listed before their names are known.
+     */
+    it('Lists a transfer before the names of its accounts are known', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: accountId }) => {
+            seedAccount('Wallet').then(({ id: toAccountId }) => {
+                const entry = { date: TODAY, kind: 'transfer', amount: 5_000, category: 'other', note: 'Cash' };
+                seed('transactions', { ...entry, accountId, toAccountId });
+            });
+        });
+        const release = holdRequest('GET', '/api/accounts');
+        transactionsPage.open();
+
+        transactionsPage.verifyLedger({ count: 1, text: 'Account → Account' });
+        release();
+        transactionsPage.verifyLedger({ text: 'Bank → Wallet' });
+    });
+});
+
+describe('Data that has changed since it was loaded', () => {
+    /**
+     * Test Description: Lets the reload after a first change arrive after the reload of a second one and verifies that the old list does not come back.
+     */
+    it('Ignores an answer that is older than the last one', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'First', priority: 'high', done: false }).then((first) => {
+            seed('todos', { title: 'Second', priority: 'low', done: false }).then((second) => {
+                tasksPage.open();
+                tasksPage.verifyTasks({ count: 2 });
+                const releaseOld = holdFirst('GET', '/api/todos', { statusCode: 200, body: [second] });
+
+                tasksPage.delete(first.id);
+                tasksPage.delete(second.id);
+                tasksPage.verifyTasks({ count: 0 });
+                releaseOld();
+
+                tasksPage.verifyTasks({ count: 0 });
+            });
+        });
+    });
+
+    /**
+     * Test Description: Lets the reload after a first change fail after a second one has succeeded, and verifies that no error shows.
+     */
+    it('Ignores a failure that is older than the last answer', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'First', priority: 'high', done: false }).then((first) => {
+            seed('todos', { title: 'Second', priority: 'low', done: false }).then((second) => {
+                tasksPage.open();
+                tasksPage.verifyTasks({ count: 2 });
+                const releaseOld = holdFirst('GET', '/api/todos', { statusCode: 500, body: { error: 'Too late' } });
+
+                tasksPage.delete(first.id);
+                tasksPage.delete(second.id);
+                tasksPage.verifyTasks({ count: 0 });
+                releaseOld();
+
+                appPage.verifyError();
+                tasksPage.verifyTasks({ count: 0 });
+            });
+        });
+    });
+
+    /**
+     * Test Description: Fails a later load and verifies that what was there before stays on the page.
+     */
+    it('Keeps what has loaded when a later load fails', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Still here', priority: 'normal', done: false });
+        tasksPage.open();
+        tasksPage.verifyTasks({ count: 1 });
+        failOnce('GET', '/api/todos', 'Out of order');
+
+        returnToWindow();
+
+        appPage.verifyError('Out of order');
+        tasksPage.verifyTasks({ count: 1, text: 'Still here' });
+    });
+
+    /**
+     * Test Description: Deletes accounts that are in use as a filter and as a choice in a form, in another window, and verifies that the page moves on.
+     */
+    it('Notices that another window has deleted the chosen account', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
+        seedAccount('Old wallet', 5_000).then(({ id }) => {
+            overviewPage.open();
+            overviewPage.filterAccount(id);
+            overviewPage.verifySummary({ netWorth: '₹50.00' });
+            cy.request('DELETE', `/api/accounts/${id}`);
+            returnToWindow();
+            overviewPage.verifySummary({ netWorth: '₹1,000.00' });
+        });
+
+        seedAccount('Old card', 5_000).then(({ id }) => {
+            returnToWindow();
+            overviewPage.verifySummary({ accounts: ['Old card'] });
+            appPage.goTo('money');
+            transactionsPage.openModal('tx');
+            modalPage.chooseOption('account', id);
+            modalPage.verifyChoice('account', 'Old card');
+            cy.request('DELETE', `/api/accounts/${id}`);
+            returnToWindow();
+            modalPage.verifyChoice('account', 'Choose one');
+        });
+    });
+
+    /**
+     * Test Description: Adds a task in another window and verifies that it shows when the person comes back to this one.
+     */
+    it('Loads again when the person comes back to the window', TEST_TAG_SMOKE, () => {
+        tasksPage.open();
+        tasksPage.verifyTasks({ text: 'No open tasks' });
+        seed('todos', { title: 'From the other window', priority: 'normal', done: false });
+
+        returnToWindow();
+
+        tasksPage.verifyTasks({ count: 1, text: 'From the other window' });
+    });
+
+    /**
+     * Test Description: Deletes a task that another window has deleted already and verifies that it leaves the list and the page says why.
+     */
+    it('Loads again after a refused change', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Gone already', priority: 'normal', done: false }).then(({ id }) => {
+            tasksPage.open();
+            tasksPage.verifyTasks({ count: 1 });
+            cy.request('DELETE', `/api/todos/${id}`);
+
+            tasksPage.delete(id);
+        });
+
+        appPage.verifyError('No such item');
+        tasksPage.verifyTasks({ count: 0 });
+    });
+
+    /**
+     * Test Description: Leaves the page open over midnight and verifies that it shows the events of the new day by itself.
+     */
+    it('Turns to the new day when the page stays open overnight', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Tomorrow only', start: '2026-01-16', repeat: 'none' });
+        cy.clock().invoke('restore');
+        cy.clock(NOW, ['Date', 'setInterval', 'clearInterval']);
+        todayPage.open();
+        todayPage.verifySection('schedule', { text: 'No events scheduled.' });
+
+        cy.clock().invoke('setSystemTime', NEXT_DAY);
+        cy.tick(60_000);
+
+        todayPage.verifySection('schedule', { text: 'Tomorrow only' });
     });
 });

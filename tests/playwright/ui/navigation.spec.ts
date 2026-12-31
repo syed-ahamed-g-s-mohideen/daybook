@@ -23,7 +23,7 @@ test('the chapter tabs reach all five chapters', { tag: '@smoke' }, async ({ pag
     const shell = new BookShell(page);
     await page.goto('./#/');
 
-    for (const { name, ready } of ROUTES) {
+    for (const { name, ready } of ROUTES.filter((route) => !route.chapter)) {
         await shell.goTo(name);
         await expect(ready(page).first()).toBeVisible();
         await shell.verifyCurrentChapter(name);
@@ -39,15 +39,16 @@ for (const route of ROUTES) {
 
         await expect(shell.selectors.closedCoverFront).toBeHidden();
         await expect(route.ready(page).first()).toBeVisible();
-        await shell.verifyCurrentChapter(route.name);
+        await shell.verifyCurrentChapter(route.chapter ?? route.name);
+        await expect(page).toHaveTitle(`${route.name} · Daybook`);
     });
 }
 
-// Test Description: legacy removed routes redirect cleanly back to Today.
+// Test Description: an address without a page leads to Today.
 test('unknown routes redirect to Today', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const shell = new BookShell(page);
-    await page.goto('./#/checklists');
+    await page.goto('./#/does-not-exist');
 
     await expect(page).toHaveURL(/#\/$/);
     await shell.verifyCurrentChapter('Today');
@@ -81,6 +82,18 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
     await shell.verifyCurrentChapter('Today');
 });
 
+// Test Description: the tabs of a closed book are under its cover, so the keyboard passes them by.
+test('tabs under the closed cover cannot take the focus', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookShell(page);
+    // Only the book of a computer has these tabs.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('./');
+    await expect(book.selectors.closedCoverFront).toBeVisible();
+
+    await book.selectors.pcTab('money').focus();
+    await expect(book.selectors.pcTab('money')).not.toBeFocused();
+});
+
 // Test Description: spine bookmark ribbon places a bookmark and reopening from the closed cover returns to it.
 test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, async ({ page, api }, testInfo) => {
     // eslint-disable-next-line playwright/no-skipped-test -- spine silk ribbon is a desktop hardcover control
@@ -98,4 +111,14 @@ test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, a
     await shell.selectors.closedRibbon.click();
     await shell.verifyCurrentChapter('Notes');
     await expect(page).toHaveURL(/#\/notes$/);
+});
+
+// Test Description: with reduced motion asked for, nothing slides or fades.
+test('nothing moves when reduced motion is asked for', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/');
+
+    await expect(shell.chapterTab('Money')).toHaveCSS('transition-property', 'none');
+    await expect(shell.selectors.themeToggle).toHaveCSS('transition-property', 'none');
 });
