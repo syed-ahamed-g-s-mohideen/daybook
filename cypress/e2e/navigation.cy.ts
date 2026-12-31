@@ -192,6 +192,26 @@ describe('Navigation & Book Shell', () => {
         appPage.checkBook({ cover: { front: true } });
     });
 
+    /**
+     * Test Description: A page dragged by its corner turns when pulled far or flicked, and lies back when barely pulled.
+     */
+    it('Turns a page by dragging its corner', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        appPage.checkChapter('today', 'Today');
+
+        appPage.turnBook({ drag: { corner: 'next', reach: 40, restMs: 900 } });
+        appPage.checkChapter('today', 'Today');
+
+        appPage.turnBook({ drag: { corner: 'next', reach: 600, restMs: 900 } });
+        appPage.checkChapter('dashboard', 'Dashboard');
+
+        appPage.turnBook({ drag: { corner: 'prev', reach: 600, restMs: 60 } });
+        appPage.checkChapter('today', 'Today');
+    });
+
+    /**
+     * Test Description: Opens the notebook with the cover button, turns pages by the corners and the rolled page on both sides.
+     */
     it('Turns the tablet notebook by its cover button, corners and rolled page', TEST_TAG_REGRESSION, () => {
         cy.viewport(768, 1024);
         appPage.visit();
