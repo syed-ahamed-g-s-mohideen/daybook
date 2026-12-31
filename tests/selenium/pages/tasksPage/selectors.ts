@@ -1,5 +1,5 @@
 const selectors = {
-    tasksCard: '[data-test="tasks-card"]',
+    openTasks: '[data-test="todo-open"]',
     openModal: '[data-test="open-task-modal"]',
     task: '[data-test="task-row"]',
     checkbox: 'input[type="checkbox"]',

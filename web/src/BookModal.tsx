@@ -18,7 +18,7 @@ export type ModalRequest =
     | { type: 'bill'; editing?: Recurring }
     | { type: 'task'; editing?: Todo }
     | { type: 'ev'; editing?: Event }
-    | { type: 'note'; editing?: Note; colorIdx?: number }
+    | { type: 'note'; editing?: Note; colorIdx: number }
     | { type: 'profile' };
 
 export type DropdownOption = {
@@ -132,7 +132,7 @@ export function iconForCategory(cat: string, meta: WorkspaceMeta): string {
  * @returns Matching emoji icon.
  */
 export function iconForAccount(account: Account, meta: WorkspaceMeta): string {
-    return meta.accountIcons[account.id] ?? BASE_ACCOUNT_ICONS[account.type] ?? '🏛️';
+    return meta.accountIcons[account.id] ?? BASE_ACCOUNT_ICONS[account.type];
 }
 
 /**
@@ -158,7 +158,7 @@ function BookSelectField({
     onPick: (val: string) => void;
 }) {
     const isOpen = openKey === fieldKey;
-    const activeOpt = options.find((opt) => opt.value === value) ?? options[0];
+    const activeOpt = options.find((opt) => opt.value === value) ?? { icon: '', label: 'Choose one' }; // it may be deleted by now
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
@@ -235,7 +235,7 @@ export function BookDateField({
     fieldKey,
     label,
     value,
-    align = 'left',
+    align,
     allowClear = false,
     openKey,
     onToggle,
@@ -244,7 +244,7 @@ export function BookDateField({
     fieldKey: string;
     label: string;
     value: string;
-    align?: 'left' | 'right';
+    align: 'left' | 'right';
     allowClear?: boolean;
     openKey: string | null;
     onToggle: (key: string) => void;
@@ -655,7 +655,7 @@ export function BookModal({
     const noteEdit = request.type === 'note' ? request.editing : undefined;
     const [noteTitle, setNoteTitle] = useState(noteEdit?.title ?? '');
     const [noteBody, setNoteBody] = useState(noteEdit?.body ?? '');
-    const [noteColorIdx, setNoteColorIdx] = useState(request.type === 'note' ? (request.colorIdx ?? 0) : 0);
+    const [noteColorIdx, setNoteColorIdx] = useState(request.type === 'note' ? request.colorIdx : 0);
 
     // Profile draft state
     const [profName, setProfName] = useState('');

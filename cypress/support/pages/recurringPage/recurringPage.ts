@@ -45,6 +45,15 @@ class RecurringPage {
     }
 
     /**
+     * Checks whether a recurring bill can be marked as paid.
+     * @param id - Id of the recurring bill.
+     * @param isShown - Whether the button should be there.
+     */
+    verifyCanPay(id: string, isShown: boolean) {
+        cy.get(selectors.pay(id)).should(isShown ? 'be.visible' : 'not.exist');
+    }
+
+    /**
      * Checks the number of bills, paid stamps, or visible text in the bills card.
      * @param expected - Number of bills and paid stamps, and text to find. Only what is given is checked.
      */

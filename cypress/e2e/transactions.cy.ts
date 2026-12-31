@@ -2,6 +2,7 @@ import accountsPage from '@support/pages/accountsPage/accountsPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Transactions', () => {
@@ -102,6 +103,59 @@ describe('Transactions', () => {
         transactionsPage.verifyLedger({ text: 'Pets' });
         accountsPage.verifyAccounts({ text: 'Primary Bank' });
         accountsPage.verifyAccounts({ text: 'Emergency Fund' });
+    });
+
+    /**
+     * Test Description: Changes the amount and the target of a transfer, and closes an open list by clicking elsewhere in the form.
+     */
+    it('Edits a transfer', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: accountId }) => {
+            seedAccount('Wallet').then(({ id: toAccountId }) => {
+                seedAccount('Safe').then(({ id: safeId }) => {
+                    seed('transactions', {
+                        date: TODAY,
+                        kind: 'transfer',
+                        amount: 5_000,
+                        accountId,
+                        toAccountId,
+                        category: 'other',
+                        note: 'Cash',
+                    }).then(({ id }) => {
+                        transactionsPage.open();
+                        transactionsPage.edit(id);
+                        modalPage.toggleMenu('toAccount');
+                        modalPage.verifyMenu('toAccount', true);
+                        modalPage.clickPanelHeading();
+                        modalPage.verifyMenu('toAccount', false);
+
+                        modalPage.fillTransaction({ amount: '75', toAccount: safeId });
+                        modalPage.submit();
+                    });
+                });
+            });
+        });
+
+        transactionsPage.verifyLedger({ count: 1, text: ['Bank → Safe', '₹75.00'] });
+        accountsPage.verifyAccounts({ text: ['₹925.00', '₹0.00', '₹75.00'] });
+    });
+
+    /**
+     * Test Description: Shows a category that was made on another device, which has no icon on this one.
+     */
+    it('Shows a label icon for a category without one', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: accountId }) => {
+            seed('transactions', {
+                date: TODAY,
+                kind: 'expense',
+                amount: 5_000,
+                accountId,
+                category: 'pottery',
+                note: '',
+            });
+        });
+        transactionsPage.open();
+
+        transactionsPage.verifyLedger({ count: 1, text: '🏷️ Pottery' });
     });
 
     /**

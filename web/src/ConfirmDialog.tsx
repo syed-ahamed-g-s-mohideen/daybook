@@ -29,9 +29,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question; onClo
             data-test="confirm-dialog"
             aria-labelledby="confirm-text"
             className="modal-panel m-auto w-[calc(100%-1.5rem)] max-w-sm rounded-2xl p-4 backdrop:bg-slate-950/55 sm:p-5"
-            onClose={() => {
-                if (!dialog.current?.open) onClose();
-            }}
+            onCancel={onClose}
         >
             <p id="confirm-text" className="font-serif text-base font-bold">
                 {question.text}

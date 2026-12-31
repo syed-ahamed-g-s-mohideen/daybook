@@ -69,12 +69,6 @@ const THEME_CYCLE: { id: BookTheme; label: string; icon: string }[] = [
 const THEME_KEY = 'daybook:theme';
 const BOOKMARK_KEY = 'daybook:bookmark';
 
-let lastDragEndAt = -Infinity;
-const markDragged = () => {
-    lastDragEndAt = performance.now();
-};
-const wasRecentlyDragged = () => performance.now() - lastDragEndAt < 260;
-
 /**
  * Loads the persisted leather/paper theme from localStorage.
  * @returns Valid book theme id.
@@ -94,6 +88,16 @@ function loadBookmark(): number | null {
     if (raw === 'none') return null;
     const idx = Number(raw);
     return idx >= 0 && idx < CHAPTERS.length ? idx : 0;
+}
+
+/**
+ * Says whether a form lets the person choose an account. Without the list it would offer to make a new one, so it opens
+ * once the accounts are there.
+ * @param request - What was asked for.
+ * @returns Whether it waits for the accounts.
+ */
+function needsAccounts(request: ModalRequest): boolean {
+    return request.type === 'tx' || request.type === 'bill';
 }
 
 /**
@@ -241,8 +245,8 @@ function BookShell({
     const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
     const displayedIdx = !isPc && padSide === 'back' ? safeBackIdx : frontIdx;
 
-    const activeProfile = profiles.find((p) => p.id === workspace) ?? profiles[0];
-    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme) ?? THEME_CYCLE[0];
+    const activeProfile = profiles.find((p) => p.id === workspace)!;
+    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
     const nextAnimToken = () => {
@@ -366,7 +370,6 @@ function BookShell({
     };
 
     const selectChapter = (nextIdx: number) => {
-        if (wasRecentlyDragged()) return;
         setOpenProfileDd(false);
         if (coverState !== 'open') {
             openFromCover(nextIdx);
@@ -492,7 +495,6 @@ function BookShell({
             },
             onFlipPadSide: flipPadOver,
             onToggleBookmark: saveBookmark,
-            onMarkDragged: markDragged,
             profileName: activeProfile.name,
             profileIcon: activeProfile.icon,
             themeLabel: curThemeObj.label,
@@ -600,9 +602,8 @@ function BookShell({
         onSubPageTurn: handleSubPageTurn,
         onOpenModal: (req) => {
             setOpenProfileDd(false);
-            // Without the accounts the form would offer to make a new one.
-            if ((req.type === 'tx' || req.type === 'bill') && parts.accounts !== 'ready') {
-                setError('Your accounts have not loaded yet. Try again in a moment.');
+            if (needsAccounts(req) && parts.accounts === 'failed') {
+                setError('Your accounts could not be loaded. Press Retry, then try again.');
                 return;
             }
             setModalReq(req);
@@ -854,7 +855,6 @@ function BookShell({
                                     aria-label={`Pull crimson silk bookmark ribbon to open ${bmCh.label}`}
                                     title={`Pull or click silk bookmark to open ${bmCh.label}`}
                                     onClick={() => {
-                                        if (wasRecentlyDragged()) return;
                                         // eslint-disable-next-line react-hooks/refs -- event handler reads DOM refs only on click
                                         openFromCover(bookmarkedIdx!);
                                     }}
@@ -940,11 +940,7 @@ function BookShell({
                             <div className="closed-face-front">
                                 <div
                                     className={`closed-cover-board ${isFront ? 'closed-cover-front' : 'closed-cover-back'}`}
-                                    onClick={(ev) => {
-                                        if (wasRecentlyDragged()) return;
-                                        if ((ev.target as HTMLElement).closest('[data-test="theme-toggle"]')) return;
-                                        openFromCover();
-                                    }}
+                                    onClick={() => openFromCover()}
                                 >
                                     {isFront ? (
                                         <>
@@ -1154,6 +1150,17 @@ function BookShell({
         const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
         const underClosedFront = padSide === 'front' && coverState === 'front';
 
+        // The rolled page at the top and the corner under it do the same.
+        const pullTopDown = () => {
+            if (padSide === 'front') {
+                if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
+                else if (frontIdx > 0) selectChapter(frontIdx - 1);
+                else closeToCover('front');
+            } else if (safeBackIdx + 1 < padTurnedCount) {
+                selectChapter(safeBackIdx + 1);
+            }
+        };
+
         const renderPadClosedBoard = (which: 'front' | 'back', withOverhang: boolean) => {
             const isFrontBoard = which === 'front';
             const topLabel = isFrontBoard
@@ -1173,7 +1180,6 @@ function BookShell({
                   : 'Pull Last Page Down ↓';
 
             const handleBoardClick = () => {
-                if (wasRecentlyDragged()) return;
                 if (isFrontBoard) openFromCover(0);
                 else if (padSide === 'back') flipPadOver(1);
                 else openFromCover(CHAPTERS.length - 1);
@@ -1256,21 +1262,14 @@ function BookShell({
                 <div id="pad-3d-flipper" className="pad-3d-flipper">
                     <div className="pad-3d-live">
                         <div
-                            data-peel={padCanPullDown && hasRolledTop ? 'prev' : undefined}
-                            role={padCanPullDown && hasRolledTop ? 'button' : undefined}
-                            tabIndex={padCanPullDown && hasRolledTop ? 0 : undefined}
-                            aria-label={padCanPullDown && hasRolledTop ? 'Pull rolled page down' : undefined}
-                            aria-hidden={!(padCanPullDown && hasRolledTop)}
-                            className={`turned-back-wrap ${padCanPullDown && hasRolledTop ? '' : 'pointer-events-none'}`}
-                            onClick={() => {
-                                if (!padCanPullDown || !hasRolledTop) return;
-                                if (padSide === 'front') {
-                                    if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
-                                    else if (frontIdx > 0) selectChapter(frontIdx - 1);
-                                } else {
-                                    selectChapter(safeBackIdx + 1);
-                                }
-                            }}
+                            data-peel={hasRolledTop ? 'prev' : undefined}
+                            data-test="rolled-page"
+                            role={hasRolledTop ? 'button' : undefined}
+                            tabIndex={hasRolledTop ? 0 : undefined}
+                            aria-label={hasRolledTop ? 'Pull rolled page down' : undefined}
+                            aria-hidden={!hasRolledTop}
+                            className={`turned-back-wrap ${hasRolledTop ? '' : 'pointer-events-none'}`}
+                            onClick={pullTopDown}
                         >
                             {hasRolledTop && <div className="turned-back-page" />}
                         </div>
@@ -1282,7 +1281,6 @@ function BookShell({
                                 data-test="pad-flip-left"
                                 title="Drag or click left leather rim to turn notebook over"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     flipPadOver(1);
                                 }}
                             />
@@ -1292,7 +1290,6 @@ function BookShell({
                                 data-test="pad-flip-right"
                                 title="Drag or click right leather rim to turn notebook over"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     flipPadOver(-1);
                                 }}
                             />
@@ -1433,16 +1430,7 @@ function BookShell({
                                             data-test="peel-prev"
                                             aria-label="Pull down from top"
                                             className="corner-peel corner-peel-pad-top"
-                                            onClick={() => {
-                                                if (wasRecentlyDragged()) return;
-                                                if (padSide === 'front') {
-                                                    if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
-                                                    else if (frontIdx > 0) selectChapter(frontIdx - 1);
-                                                    else closeToCover('front');
-                                                } else if (safeBackIdx + 1 < padTurnedCount) {
-                                                    selectChapter(safeBackIdx + 1);
-                                                }
-                                            }}
+                                            onClick={pullTopDown}
                                         />
                                     )}
                                     {padCanPullUp && (
@@ -1454,7 +1442,6 @@ function BookShell({
                                             className={`corner-peel corner-peel-pad-bottom ${showingBoard ? 'corner-peel-cover-only' : ''}`}
                                             style={underClosedFront ? { zIndex: 34 } : undefined}
                                             onClick={() => {
-                                                if (wasRecentlyDragged()) return;
                                                 if (padSide === 'front') {
                                                     if (coverState === 'front') openFromCover(0);
                                                     else if (frontIdx < CHAPTERS.length - 1)
@@ -1494,7 +1481,6 @@ function BookShell({
                                                 className={`bottom-bookmark ${isActive ? 'active' : ''} ${onThisSide ? '' : 'is-hidden-slot'}`}
                                                 style={{ ['--tab-ink' as string]: ch.tabVar }}
                                                 onClick={() => {
-                                                    if (wasRecentlyDragged()) return;
                                                     selectChapter(idx);
                                                 }}
                                             >
@@ -1542,7 +1528,6 @@ function BookShell({
                                 className="cover-close-strip cover-close-strip-left"
                                 title="Drag right or click to close front cover"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     closeToCover('front');
                                 }}
                             />
@@ -1553,7 +1538,6 @@ function BookShell({
                                 className="cover-close-strip cover-close-strip-right"
                                 title="Drag left or click to close back cover"
                                 onClick={() => {
-                                    if (wasRecentlyDragged()) return;
                                     closeToCover('back');
                                 }}
                             />
@@ -1583,7 +1567,6 @@ function BookShell({
                                                 : `Click or pull down to bookmark ${activeCh.label}`
                                         }
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             saveBookmark(isLaidBookmark ? null : frontIdx);
                                         }}
                                     />
@@ -1618,7 +1601,6 @@ function BookShell({
                                         title={canPrev ? 'Previous chapter' : 'Close front cover'}
                                         className={`corner-peel corner-peel-pc-left ${canPrev ? '' : 'corner-peel-cover-only'}`}
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             if (canPrev) selectChapter(frontIdx - 1);
                                             else closeToCover('front');
                                         }}
@@ -1631,7 +1613,6 @@ function BookShell({
                                         title={canNext ? 'Next chapter' : 'Close back cover'}
                                         className={`corner-peel corner-peel-pc-right ${canNext ? '' : 'corner-peel-cover-only'}`}
                                         onClick={() => {
-                                            if (wasRecentlyDragged()) return;
                                             if (canNext) selectChapter(frontIdx + 1);
                                             else closeToCover('back');
                                         }}
@@ -1648,7 +1629,7 @@ function BookShell({
                 )}
             </div>
 
-            {modalReq && (
+            {modalReq && (parts.accounts === 'ready' || !needsAccounts(modalReq)) && (
                 <BookModal
                     request={modalReq}
                     accounts={data.accounts}

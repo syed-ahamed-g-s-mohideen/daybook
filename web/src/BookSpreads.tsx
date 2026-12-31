@@ -3,7 +3,6 @@ import { billList, type Due, type YearSummary } from '../../shared/budget';
 import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
 import {
-    PRIORITIES,
     type Account,
     type Event,
     type Note,
@@ -28,7 +27,7 @@ import {
 } from './BookModal';
 import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
-import { TaskRow, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
+import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
     date: string;
@@ -172,7 +171,7 @@ export function ProfileDropdown({
     onNewProfile: () => void;
     onClearWorkspace: () => void;
 }) {
-    const current = profiles.find((p) => p.id === workspace) ?? profiles[0];
+    const current = profiles.find((p) => p.id === workspace)!;
 
     return (
         <div className="relative min-w-0 max-w-[150px] sm:max-w-[205px]">
@@ -397,7 +396,7 @@ function MoneyFilterDropdown({
     onPick: (val: string) => void;
 }) {
     const isOpen = openWhich === which;
-    const activeOpt = options.find((o) => o.value === value) ?? options[0];
+    const activeOpt = options.find((o) => o.value === value)!;
     const alignClass = which === 'category' ? 'book-dd-menu-right' : 'book-dd-menu-left';
 
     return (
@@ -624,11 +623,11 @@ export function useChapterSpread(props: SpreadProps): {
             onDelete: onDeleteTask,
         };
 
-        const sortedTasks = [...data.todos].sort(
-            (a, b) =>
-                Number(a.done) - Number(b.done) || PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority),
+        // One that is ticked today stays, so that a wrong tick can be undone on the spot.
+        const dueTasks = tasksInOrder(
+            data.todos.filter(({ due, done }) => due && (done ? due === data.today : due <= data.today)),
         );
-        const visibleTasks = sortedTasks.slice(0, mode === 'pc' ? 5 : 4);
+        const visibleTasks = dueTasks.slice(0, mode === 'pc' ? 5 : 4);
         const todayEvents = data.todayData.events.slice(0, mode === 'pc' ? 4 : 3);
 
         const kpiStrip = (
@@ -708,7 +707,7 @@ export function useChapterSpread(props: SpreadProps): {
                         waitFor('recurring', 'transactions')
                     ) : bills.length > 0 ? (
                         bills.map((bill) => {
-                            const rule = recById.get(bill.recurringId);
+                            const rule = recById.get(bill.recurringId)!;
                             return (
                                 <div
                                     key={`${bill.recurringId}-${bill.due}`}
@@ -729,7 +728,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         </div>
                                         <p className="truncate font-mono text-[10.5px] text-[var(--ink-muted)]">
                                             {bill.state === 'ended' ? 'Ended' : 'Due'} {bill.due} ·{' '}
-                                            {displayLabel(rule?.every ?? 'monthly')}
+                                            {displayLabel(rule.every)}
                                         </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">
@@ -751,30 +750,26 @@ export function useChapterSpread(props: SpreadProps): {
                                                 Mark Paid
                                             </button>
                                         )}
-                                        {rule && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    data-test={`edit-bill-${rule.id}`}
-                                                    aria-label="Edit recurring payment"
-                                                    title="Edit"
-                                                    className="icon-action"
-                                                    onClick={() => onOpenModal({ type: 'bill', editing: rule })}
-                                                >
-                                                    <EditIcon />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    data-test={`del-bill-${rule.id}`}
-                                                    aria-label="Delete recurring payment"
-                                                    title="Delete"
-                                                    className="icon-action icon-action-danger"
-                                                    onClick={() => onDeleteRecurring(rule.id)}
-                                                >
-                                                    <TrashIcon />
-                                                </button>
-                                            </>
-                                        )}
+                                        <button
+                                            type="button"
+                                            data-test={`edit-bill-${rule.id}`}
+                                            aria-label="Edit recurring payment"
+                                            title="Edit"
+                                            className="icon-action"
+                                            onClick={() => onOpenModal({ type: 'bill', editing: rule })}
+                                        >
+                                            <EditIcon />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-test={`del-bill-${rule.id}`}
+                                            aria-label="Delete recurring payment"
+                                            title="Delete"
+                                            className="icon-action icon-action-danger"
+                                            onClick={() => onDeleteRecurring(rule.id)}
+                                        >
+                                            <TrashIcon />
+                                        </button>
                                     </div>
                                 </div>
                             );
@@ -821,7 +816,7 @@ export function useChapterSpread(props: SpreadProps): {
                         ))
                     ) : (
                         <p className="py-2 text-center text-xs text-[var(--ink-muted)]">
-                            No open tasks — click + Task.
+                            No open tasks are due — click + Task.
                         </p>
                     )}
                 </div>
@@ -1009,7 +1004,8 @@ export function useChapterSpread(props: SpreadProps): {
     // CHAPTER 02: DASHBOARD (Overview & Accounts | Spending Breakdown)
     // -------------------------------------------------------------------------
     if (tabIndex === 1) {
-        const validAccFilter = selectedAccount === 'all' || accById.has(selectedAccount) ? selectedAccount : 'all';
+        const pickedAccount = accById.get(selectedAccount); // none for "all", or once another window has deleted it
+        const validAccFilter = pickedAccount ? selectedAccount : 'all';
         const curMonthBounds = monthRange(currentYm);
         const threeMonthsStart = `${addMonths(`${currentYm}-01`, -2).slice(0, 7)}-01`;
         const yearStr = data.today.slice(0, 4);
@@ -1059,7 +1055,7 @@ export function useChapterSpread(props: SpreadProps): {
         }
 
         const totalAllBal = data.accounts.reduce((sum, a) => sum + a.balance, 0);
-        const netWorth = validAccFilter === 'all' ? totalAllBal : (accById.get(validAccFilter)?.balance ?? 0);
+        const netWorth = pickedAccount ? pickedAccount.balance : totalAllBal;
         const cashFlow = totalInc - totalExp;
         const cats = [...catTotals.entries()]
             .sort((a, b) => b[1] - a[1])
@@ -1762,7 +1758,7 @@ export function useChapterSpread(props: SpreadProps): {
             ? [...TYPE_CATEGORIES.expense, ...TYPE_CATEGORIES.income]
             : TYPE_CATEGORIES[moneyKind as Transaction['kind']];
     const catChoices = [...new Set([...baseCats, ...dynamicCats])];
-    const validCat = moneyCategory === 'all' || catChoices.includes(moneyCategory) ? moneyCategory : 'all';
+    const validCat = catChoices.includes(moneyCategory) ? moneyCategory : 'all';
     const filtered = (validCat === 'all' ? byType : byType.filter((t) => t.category === validCat))
         .slice()
         .sort((a, b) => b.date.localeCompare(a.date));

@@ -39,7 +39,7 @@ for (const route of ROUTES) {
 
         await expect(shell.selectors.closedCoverFront).toBeHidden();
         await expect(route.ready(page).first()).toBeVisible();
-        await shell.verifyCurrentChapter(route.name);
+        await shell.verifyCurrentChapter(route.chapter ?? route.name);
     });
 }
 

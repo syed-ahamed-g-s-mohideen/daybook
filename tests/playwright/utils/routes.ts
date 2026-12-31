@@ -8,14 +8,21 @@ import today from '@pw/pages/todayPage/selectors';
 export type ChapterName = 'Today' | 'Dashboard' | 'Schedule' | 'Notes' | 'Money';
 
 export type RouteInfo = {
-    name: ChapterName;
+    name: ChapterName | 'To-do';
+    chapter?: ChapterName; // for a page behind the first one of a chapter
     path: string;
     ready: (page: Page) => ReturnType<Page['locator']>;
 };
 
-// The exact 5 chapters of the Open-Book UI, each with an element visible once sample data has arrived.
+// The 5 chapters of the Open-Book UI and the pages behind them, each with an element visible once sample data has arrived.
 export const ROUTES: RouteInfo[] = [
     { name: 'Today', path: './#/', ready: (page: Page) => today(page).taskRow('Renew the bike insurance') },
+    {
+        name: 'To-do',
+        chapter: 'Today',
+        path: './#/tasks',
+        ready: (page: Page) => today(page).taskRow('Call the plumber'),
+    },
     { name: 'Dashboard', path: './#/dashboard', ready: (page: Page) => dashboard(page).accountRow('Bank') },
     { name: 'Schedule', path: './#/schedule', ready: (page: Page) => schedule(page).agendaRow('Team stand-up') },
     { name: 'Notes', path: './#/notes', ready: (page: Page) => notes(page).note('Book list') },

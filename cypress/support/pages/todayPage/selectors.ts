@@ -12,6 +12,7 @@ const selectors = {
     stampPaid: '[data-test="stamp-paid"]',
     tasksCard: '[data-test="tasks-card"]',
     taskRow: '[data-test="task-row"]',
+    seeAllTasks: '[data-test="see-all-tasks"]',
     openTaskModal: '[data-test="open-task-modal"]',
     openTxModal: '[data-test="open-tx-modal"]',
     toggleTask: (id: string) => `[data-test="toggle-task-${id}"]`,
