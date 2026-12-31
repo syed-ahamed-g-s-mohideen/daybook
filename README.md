@@ -33,7 +33,7 @@ dates as `YYYY-MM-DD`. A `workspace` cookie separates data, so tests can run in 
 
 | Level                    | Tool              | What it checks                                                                                | Command                                               |
 | ------------------------ | ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Unit                     | Vitest            | rules, API and the page fold, 100% coverage                                                   | `npm run test:unit`                                   |
+| Unit                     | Vitest            | rules, API and the page fold, 100% coverage, with made-up dates and amounts from fast-check   | `npm run test:unit`                                   |
 | API and contract         | Playwright        | API responses against `openapi.json`                                                          | `npm run test:api`                                    |
 | End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size                                   | `npm run test:e2e`                                    |
 | Page turns               | Playwright        | drags and covers with motion on and the clock stopped                                         | `npm run test:e2e`                                    |
