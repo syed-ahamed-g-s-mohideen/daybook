@@ -24,8 +24,8 @@ toy examples.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
-  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind it, `Money` with `Month`, `Recurring` and `Accounts`, `Dashboard`,
-  `Schedule`, `Notes` and `Money`.
+  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
+  it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it.
 - **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
   objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
   `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds

@@ -184,7 +184,7 @@ export function monthPages({
                 <h3 className={HEADING}>Year {year.year}</h3>
                 {/* Large amounts scroll inside the card instead of being broken in the middle. */}
                 <div tabIndex={0} role="region" aria-label={`Months of ${year.year}`} className="overflow-x-auto">
-                    <table className="w-full text-right text-xs whitespace-nowrap [&_td]:py-1 [&_td+td]:pl-3 [&_th+th]:pl-3">
+                    <table className="w-full text-right text-xs whitespace-nowrap [&_td]:py-1 sm:[&_td+td]:pl-3 sm:[&_th+th]:pl-3 [&_td+td]:pl-2 [&_th+th]:pl-2">
                         <thead className="text-[10px] tracking-wide uppercase text-[var(--ink-muted)]">
                             <tr>
                                 <th className="text-left">Month</th>
