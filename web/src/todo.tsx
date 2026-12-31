@@ -122,12 +122,12 @@ export function todoPages({
     const card = (title: 'Open' | 'Done', tasks: Todo[], empty: string) => (
         <section
             data-test={`todo-${title.toLowerCase()}`}
-            className="journal-card flex min-h-0 flex-1 flex-col rounded-xl p-3"
+            className="journal-card flex flex-col rounded-xl p-3 lg:min-h-0 lg:flex-1"
         >
             <h3 className="mb-2 shrink-0 font-serif text-sm font-bold sm:text-base">
                 {title} {!waiting && <span className="font-mono text-xs text-[var(--ink-muted)]">{tasks.length}</span>}
             </h3>
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="space-y-1.5 pr-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 {waiting ??
                     (tasks.length > 0 ? (
                         tasks.map((todo) => <TaskRow key={todo.id} todo={todo} today={today} {...actions} />)

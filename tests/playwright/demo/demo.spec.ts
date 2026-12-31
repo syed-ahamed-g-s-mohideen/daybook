@@ -98,6 +98,7 @@ test('keeps the chosen currency', { tag: '@regression' }, async ({ page }) => {
     await today.verifyMonth('₹2,750.00', '₹60,000.00');
 
     await today.chooseCurrency('EUR');
+    await today.verifyMonth('€2,750.00', '€60,000.00'); // it shows once it is saved
     await page.reload();
 
     await today.verifyMonth('€2,750.00', '€60,000.00');

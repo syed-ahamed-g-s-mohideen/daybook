@@ -33,6 +33,8 @@ each chapter in turn.
 | Persist task edits, completion, and cleared due date on reload | `tasks.cy.ts`: Persists task edits, completion, and cleared due date across reload |
 | Every one of twelve tasks can be reached                       | `tasks.cy.ts`: Reaches every one of twelve tasks                                   |
 | Filter tasks by open and done                                  | `tasks.cy.ts`: Filters by open and done                                            |
+| Tasks of one priority are ordered by date                      | `tasks.cy.ts`: Orders tasks of one priority by date                                |
+| Every task shows on the back of the notebook too               | `tasks.cy.ts`: Shows every task on the back of the notebook too                    |
 | Today lists what is due, with all tasks behind it              | `tasks.cy.ts`: Shows the due tasks on Today and all of them behind it              |
 | Add a task through the modal                                   | `ui/tasks.spec.ts`: a task can be added                                            |
 | Mark tasks done and reopen them                                | `ui/tasks.spec.ts`: tasks can be marked done and reopened                          |
@@ -187,6 +189,7 @@ each chapter in turn.
 | The ledger are not called empty when they fail to load              | `loading.cy.ts`: Does not call the ledger empty when they cannot be loaded                                   |
 | One list that fails does not hide the others                        | `loading.cy.ts`: Shows everything else when one list fails                                                   |
 | Sample data is offered only once everything has loaded              | `loading.cy.ts`: Offers sample data only once everything has loaded                                          |
+| Coming dates show before the events have loaded                     | `loading.cy.ts`: Lists what is coming before the events themselves have loaded                               |
 | No amount is shown in the wrong currency                            | `loading.cy.ts`: Shows amounts only once the currency is known                                               |
 | The transaction form waits for the accounts                         | `loading.cy.ts`: Opens the transaction form once the accounts have loaded                                    |
 | The transaction form does not open without the accounts             | `loading.cy.ts`: Does not open the transaction form without the accounts                                     |
