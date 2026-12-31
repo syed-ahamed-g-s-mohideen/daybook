@@ -25,13 +25,13 @@ export function InlinePager({
 }) {
     if (pages <= 1) return null;
     return (
-        <div data-test={`pager-${pageKey}`} className="inline-flex shrink-0 items-center gap-1 ink-box px-1 py-0.5">
+        <div data-test={`pager-${pageKey}`} className="mr-2 inline-flex shrink-0 items-center gap-1 ink-box px-1 py-0.5">
             <button
                 type="button"
                 data-test={`subpage-prev-${pageKey}`}
                 disabled={safePage === 0}
                 aria-label={`Previous ${label}`}
-                className="cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-bold disabled:opacity-35"
+                className="min-h-6 min-w-6 cursor-pointer rounded text-[12px] font-bold disabled:opacity-35"
                 onClick={() => onSubPageTurn(pageKey, -1)}
             >
                 ‹
@@ -44,7 +44,7 @@ export function InlinePager({
                 data-test={`subpage-next-${pageKey}`}
                 disabled={safePage + 1 >= pages}
                 aria-label={`Next ${label}`}
-                className="cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-bold disabled:opacity-35"
+                className="min-h-6 min-w-6 cursor-pointer rounded text-[12px] font-bold disabled:opacity-35"
                 onClick={() => onSubPageTurn(pageKey, 1)}
             >
                 ›

@@ -14,7 +14,7 @@ const NOTES = [
     ['Podcast list', 'History on Monday, science on Friday.'],
     ['Wifi at home', 'The guest network is printed under the router.'],
     ['Running goals', 'Five kilometres without stopping by spring.'],
-    ['Desk setup', 'A lamp on the left, less cable on the floor.'],
+    ['Desk setup', 'A lamp by the window, less cable on the floor.'],
     ['Birthday plan', 'Small dinner, one cake, no speeches.'],
     ['Plant care', 'The fern likes shade, the cactus does not.'],
     ['Spare keys', 'One with the neighbour, one in the hall drawer.'],
@@ -98,11 +98,11 @@ const EVENTS = [
 const ACCOUNTS = [
     ['Savings', 'savings', 2_500_000],
     ['Travel card', 'card', 300_000],
-    ['Wallet', 'cash', 300_000],
+    ['Coin jar', 'cash', 300_000],
     ['Emergency fund', 'savings', 1_200_000],
 ] as const;
 const SPENDING = [
-    ['Bus pass', 'transport', 90_000, 0, 'a1'],
+    ['Metro card', 'transport', 90_000, 0, 'a1'],
     ['Coffee beans', 'food', 38_000, 0, 'a2'],
     ['Electric bulbs', 'shopping', 26_000, 0, 'a5'],
     ['Pharmacy', 'health', 54_000, 1, 'a1'],
