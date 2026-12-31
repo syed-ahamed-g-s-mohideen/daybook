@@ -13,7 +13,7 @@ export function categoriesCard(chapter: Chapter, figures: Figures) {
     const { rangeLabel, cats } = figures;
     return (
         <section data-test="dash-categories" className="journal-card flex min-w-0 flex-col rounded-lg p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <h3 className="font-serif text-[13px] font-bold">Spending by Category</h3>
                 <span className="truncate rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold fill-accent-soft">
                     {rangeLabel}
