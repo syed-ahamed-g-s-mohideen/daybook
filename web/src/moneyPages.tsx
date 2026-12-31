@@ -71,7 +71,7 @@ function MonthPicker({ month, onPick }: { month: string; onPick: (month: string)
     );
 
     return (
-        <div className="mb-2 flex shrink-0 items-center gap-1.5">
+        <div className="mb-2 flex shrink-0 items-center gap-1.5 lg:pl-3">
             {arrow(-1, 'Previous month', '‹')}
             <input
                 type="month"
@@ -163,7 +163,7 @@ export function monthPages({
                                             ) : (
                                                 <button
                                                     type="button"
-                                                    aria-label={`Mark ${item.name} of ${item.due} paid`}
+                                                    aria-label={`Mark Paid: ${item.name} of ${item.due}`}
                                                     className="cursor-pointer rounded-lg bg-[var(--accent-btn)] px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
                                                     onClick={() => onPay(item)}
                                                 >
