@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import checklists from '@pw/pages/checklistsPage/selectors';
 import dashboard from '@pw/pages/dashboardPage/selectors';
 import money from '@pw/pages/moneyPage/selectors';
 import notes from '@pw/pages/notesPage/selectors';
@@ -8,7 +9,7 @@ import today from '@pw/pages/todayPage/selectors';
 export type ChapterName = 'Today' | 'Dashboard' | 'Schedule' | 'Notes' | 'Money';
 
 export type RouteInfo = {
-    name: ChapterName | 'To-do';
+    name: ChapterName | 'To-do' | 'Checklists';
     chapter?: ChapterName; // for a page behind the first one of a chapter
     path: string;
     ready: (page: Page) => ReturnType<Page['locator']>;
@@ -22,6 +23,12 @@ export const ROUTES: RouteInfo[] = [
         chapter: 'Today',
         path: './#/tasks',
         ready: (page: Page) => today(page).taskRow('Call the plumber'),
+    },
+    {
+        name: 'Checklists',
+        chapter: 'Today',
+        path: './#/checklists',
+        ready: (page: Page) => checklists(page).card('Packing'),
     },
     { name: 'Dashboard', path: './#/dashboard', ready: (page: Page) => dashboard(page).accountRow('Bank') },
     { name: 'Schedule', path: './#/schedule', ready: (page: Page) => schedule(page).agendaRow('Team stand-up') },

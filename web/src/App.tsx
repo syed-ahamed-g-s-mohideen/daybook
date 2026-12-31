@@ -506,9 +506,10 @@ function BookShell({
      * @param key - What is being changed.
      * @param change - Sends the change.
      * @param done - What to say afterwards.
+     * @returns Whether it was saved.
      */
     const runAction = async (key: string, change: () => Promise<unknown>, done = '') => {
-        if (runningRef.current.has(key)) return;
+        if (runningRef.current.has(key)) return false;
         runningRef.current.add(key);
         setNotice('');
         let failure = '';
@@ -520,6 +521,7 @@ function BookShell({
         await refresh(failure);
         if (!failure) setNotice(done);
         runningRef.current.delete(key);
+        return !failure;
     };
 
     const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
@@ -611,6 +613,7 @@ function BookShell({
         onToggleTask: (todo) =>
             void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
         onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
+        onSaveChecklist: runAction,
         onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
         onToggleNotePin: (note) =>
             void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),

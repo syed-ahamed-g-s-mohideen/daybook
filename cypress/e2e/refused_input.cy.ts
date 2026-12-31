@@ -1,4 +1,5 @@
 import appPage from '@support/pages/appPage/appPage';
+import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
@@ -6,7 +7,7 @@ import schedulePage from '@support/pages/schedulePage/schedulePage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
-import { seedAccount } from '@support/utils/api';
+import { seed, seedAccount } from '@support/utils/api';
 import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
 describe('Refused Input & Modal Validation', () => {
@@ -121,5 +122,21 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.cancel();
         appPage.answerQuestion('yes');
         modalPage.verifyClosed();
+    });
+
+    /**
+     * Test Description: Sends a checklist and an item named with spaces, and verifies the reason and that nothing was added.
+     */
+    it('Refuses a checklist and an item of spaces', TEST_TAG_REGRESSION, () => {
+        checklistsPage.open();
+        checklistsPage.submitList('   ');
+        checklistsPage.verifyError('name: Too small');
+        checklistsPage.verifyNoLists();
+
+        seed('checklists', { name: 'Packing', items: [] });
+        cy.reload();
+        checklistsPage.submitItem('Packing', '   ');
+        checklistsPage.verifyError('text: Too small');
+        checklistsPage.verifyProgress('Packing', 0, 0);
     });
 });
