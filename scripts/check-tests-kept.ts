@@ -90,19 +90,28 @@ function nameShortcut(node: ts.Node): string | undefined {
 
 /**
  * Lists the comments that tell a tool to look away.
- * @param text - Code of a file.
+ * @param source - The parsed file.
  * @returns The name of each.
  */
-function findIgnoreComments(text: string): string[] {
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.JSX, text);
-    const comments: string[] = [];
+function findIgnoreComments(source: ts.SourceFile): string[] {
+    const text = source.text;
+    const comments = new Map<number, string>();
 
-    for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
-        if (kind === ts.SyntaxKind.SingleLineCommentTrivia || kind === ts.SyntaxKind.MultiLineCommentTrivia) {
-            comments.push(scanner.getTokenText());
+    /**
+     * Collects the comments before each token. Text inside strings and between tags has none.
+     * @param node - The part of the code to look in.
+     */
+    const visit = (node: ts.Node): void => {
+        const parts = node.getChildren(source);
+        if (parts.length === 0 && !ts.isJsxText(node)) {
+            const ranges = [ts.getTrailingCommentRanges(text, node.pos), ts.getLeadingCommentRanges(text, node.pos)];
+            for (const { pos, end } of ranges.flatMap((range) => range ?? [])) comments.set(pos, text.slice(pos, end));
         }
-    }
-    return comments.flatMap(
+        parts.forEach(visit);
+    };
+
+    visit(source);
+    return [...comments.values()].flatMap(
         (comment) =>
             comment.match(/(?:istanbul|c8|v8) ignore|eslint-disable|@ts-(?:ignore|expect-error|nocheck)/g) ?? [],
     );
@@ -115,6 +124,7 @@ function findIgnoreComments(text: string): string[] {
  * @returns The counts.
  */
 export function measure(path: string, text: string): Measures {
+    const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
     const found: Measures = { tests: 0, shortcuts: new Map(), exact: 0, loose: 0 };
     const add = (name: string) => found.shortcuts.set(name, (found.shortcuts.get(name) ?? 0) + 1);
 
@@ -139,8 +149,8 @@ export function measure(path: string, text: string): Measures {
         ts.forEachChild(node, visit);
     };
 
-    visit(ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true));
-    findIgnoreComments(text).forEach(add);
+    visit(source);
+    findIgnoreComments(source).forEach(add);
     return found;
 }
 
