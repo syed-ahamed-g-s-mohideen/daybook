@@ -26,7 +26,9 @@ import {
     type DropdownOption,
     type ModalRequest,
 } from './BookModal';
+import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
+import { TaskRow, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
     date: string;
@@ -60,80 +62,15 @@ export type BookData = {
 export type BookPart = Exclude<keyof BookData, 'today'>;
 export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
 
-export type SubPageKey = 'schedule' | 'pinnedNotes' | 'notes' | 'money';
+export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money';
+/** The pages of Today, each with its own address. */
+export const TODAY_PAGES = [
+    { to: '/', label: 'Today' },
+    { to: '/tasks', label: 'To-do' },
+];
 export type SubPagesState = Record<SubPageKey, number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
 export type DashRange = 'month' | '3m' | 'year' | 'all' | 'custom';
-
-/**
- * Pencil edit icon matching the redesign preview.
- * @returns SVG pencil icon.
- */
-function EditIcon() {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-    );
-}
-
-/**
- * Trash delete icon matching the redesign preview.
- * @returns SVG trash icon.
- */
-function TrashIcon() {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            <line x1="10" x2="10" y1="11" y2="17" />
-            <line x1="14" x2="14" y1="11" y2="17" />
-        </svg>
-    );
-}
-
-/**
- * Pushpin icon for sticky notes (solid when pinned, outline when unpinned).
- * @param props - Whether the note is currently pinned.
- * @returns SVG pushpin icon.
- */
-function PinIcon({ pinned }: { pinned: boolean }) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill={pinned ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth={pinned ? '1.8' : '2'}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-        >
-            <path d="M12 17v5" />
-            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-        </svg>
-    );
-}
 
 /**
  * Compact sub-page pager (`< 1/2 >`) that triggers realistic paper-curl sub-page turns.
@@ -567,10 +504,9 @@ export type SpreadProps = {
 /**
  * Builds the Left Page and Right Page React nodes for any of the 5 chapters, matching the approved preview 1:1.
  * @param props - Active chapter index, viewport mode, workspace data, filters, and CRUD handlers.
- * @returns `{ leftTitle, left, right }` spread fragments.
+ * @returns `{ left, right }` spread fragments.
  */
 export function useChapterSpread(props: SpreadProps): {
-    leftTitle: string;
     left: ReactNode;
     right: ReactNode;
 } {
@@ -615,6 +551,7 @@ export function useChapterSpread(props: SpreadProps): {
 
     const [openDashDate, setOpenDashDate] = useState<string | null>(null);
     const [openMoneyDd, setOpenMoneyDd] = useState<'type' | 'category' | null>(null);
+    const [todoFilter, setTodoFilter] = useState<TodoFilter>('All');
     const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
     const currency = data.settings.currency;
@@ -668,6 +605,24 @@ export function useChapterSpread(props: SpreadProps): {
         const bills = billList({ ...data, checklists: [] }, data.today);
         const overdueCount = bills.filter((b) => b.state === 'overdue').length;
         const unpaidCount = bills.filter((b) => b.state === 'coming' || b.state === 'later').length;
+
+        const todayHead = (title: string) => (
+            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
+                <InlinePager
+                    pageKey="today"
+                    safePage={subPages.today}
+                    pages={TODAY_PAGES.length}
+                    label="page of Today"
+                    onSubPageTurn={onSubPageTurn}
+                />
+            </div>
+        );
+        const taskActions = {
+            onToggle: onToggleTask,
+            onEdit: (todo: Todo) => onOpenModal({ type: 'task', editing: todo }),
+            onDelete: onDeleteTask,
+        };
 
         const sortedTasks = [...data.todos].sort(
             (a, b) =>
@@ -861,60 +816,8 @@ export function useChapterSpread(props: SpreadProps): {
                     {waitFor('todos') ? (
                         waitFor('todos')
                     ) : visibleTasks.length > 0 ? (
-                        visibleTasks.map((tk) => (
-                            <div
-                                key={tk.id}
-                                data-test="task-row"
-                                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
-                            >
-                                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        data-test={`toggle-task-${tk.id}`}
-                                        checked={tk.done}
-                                        onChange={() => onToggleTask(tk)}
-                                        className="h-3.5 w-3.5 shrink-0"
-                                        style={{ accentColor: 'var(--accent)' }}
-                                    />
-                                    <span
-                                        className={`truncate text-xs font-medium sm:text-[13px] ${tk.done ? 'line-through opacity-50' : ''}`}
-                                    >
-                                        {tk.title}
-                                    </span>
-                                </label>
-                                <div className="flex shrink-0 items-center gap-1">
-                                    <span
-                                        className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                                        style={
-                                            tk.priority === 'high'
-                                                ? { background: 'var(--warn-bg)', color: 'var(--warn-ink)' }
-                                                : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
-                                        }
-                                    >
-                                        {displayLabel(tk.priority)}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        data-test={`edit-task-${tk.id}`}
-                                        aria-label="Edit task"
-                                        title="Edit"
-                                        className="icon-action"
-                                        onClick={() => onOpenModal({ type: 'task', editing: tk })}
-                                    >
-                                        <EditIcon />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        data-test={`del-task-${tk.id}`}
-                                        aria-label="Delete task"
-                                        title="Delete"
-                                        className="icon-action icon-action-danger"
-                                        onClick={() => onDeleteTask(tk.id)}
-                                    >
-                                        <TrashIcon />
-                                    </button>
-                                </div>
-                            </div>
+                        visibleTasks.map((todo) => (
+                            <TaskRow key={todo.id} todo={todo} today={data.today} {...taskActions} />
                         ))
                     ) : (
                         <p className="py-2 text-center text-xs text-[var(--ink-muted)]">
@@ -922,6 +825,16 @@ export function useChapterSpread(props: SpreadProps): {
                         </p>
                     )}
                 </div>
+                {data.todos.length > visibleTasks.length && (
+                    <button
+                        type="button"
+                        data-test="see-all-tasks"
+                        className="mt-2 cursor-pointer self-start text-xs font-semibold text-[var(--accent-ink)] underline"
+                        onClick={() => onSubPageTurn('today', 1)}
+                    >
+                        See all {data.todos.length}
+                    </button>
+                )}
             </section>
         );
 
@@ -1012,11 +925,56 @@ export function useChapterSpread(props: SpreadProps): {
                 </div>
             ) : null;
 
-        if (mode === 'tablet') {
+        if (subPages.today === 1) {
+            const pages = todoPages({
+                todos: data.todos,
+                today: data.today,
+                filter: todoFilter,
+                waiting: waitFor('todos'),
+                filterBar: (
+                    <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                        <div className="flex gap-1">
+                            {TODO_FILTERS.map((name) => (
+                                <button
+                                    key={name}
+                                    type="button"
+                                    data-test={`todo-filter-${name.toLowerCase()}`}
+                                    aria-pressed={todoFilter === name}
+                                    className="min-h-6 cursor-pointer rounded-full border border-[var(--paper-border)] bg-[var(--paper-card)] px-3 py-0.5 text-xs font-semibold aria-pressed:border-[var(--accent-btn)] aria-pressed:bg-[var(--accent-btn)] aria-pressed:text-white"
+                                    onClick={() => setTodoFilter(name)}
+                                >
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            data-test="open-task-modal"
+                            className="cursor-pointer rounded-lg bg-[var(--accent-btn)] px-3 py-1 text-xs font-semibold text-white shadow-xs"
+                            onClick={() => onOpenModal({ type: 'task' })}
+                        >
+                            + Task
+                        </button>
+                    </div>
+                ),
+                ...taskActions,
+            });
             return {
-                leftTitle: 'Today · Overview & Bills',
                 left: (
                     <>
+                        {todayHead('To-do')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
+
+        if (mode === 'tablet') {
+            return {
+                left: (
+                    <>
+                        {todayHead('Today · Overview & Bills')}
                         {emptyBanner}
                         {kpiStrip}
                         <div className="grid grid-cols-2 items-stretch gap-2.5">
@@ -1030,9 +988,9 @@ export function useChapterSpread(props: SpreadProps): {
         }
 
         return {
-            leftTitle: 'Today · Overview & Bills',
             left: (
                 <>
+                    {todayHead('Today · Overview & Bills')}
                     {emptyBanner}
                     {kpiStrip}
                     {billsCard}
@@ -1130,7 +1088,6 @@ export function useChapterSpread(props: SpreadProps): {
         ];
 
         return {
-            leftTitle: 'Overview & Accounts',
             left: (
                 <div
                     onClick={() => {
@@ -1485,7 +1442,6 @@ export function useChapterSpread(props: SpreadProps): {
         const isTablet = mode === 'tablet';
 
         return {
-            leftTitle: 'Routines & Highlights',
             left: (
                 <div>
                     <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -1667,7 +1623,6 @@ export function useChapterSpread(props: SpreadProps): {
             meta.noteColors[note.id] ?? fallbackIdx % STICKY_COLORS.length;
 
         return {
-            leftTitle: 'Pinned Notes',
             left: (
                 <div
                     data-test="pinned-notes-zone"
@@ -1834,7 +1789,6 @@ export function useChapterSpread(props: SpreadProps): {
     const isTabletMoney = mode === 'tablet';
 
     return {
-        leftTitle: 'Accounts & Filters',
         left: (
             <div
                 onClick={() => {

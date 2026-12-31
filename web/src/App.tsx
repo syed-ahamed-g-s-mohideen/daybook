@@ -20,6 +20,7 @@ import {
 } from './bookPhysics';
 import {
     ProfileDropdown,
+    TODAY_PAGES,
     useChapterSpread,
     type DashRange,
     type SubPageKey,
@@ -46,6 +47,15 @@ export const CHAPTERS: ChapterMeta[] = [
     { to: '/notes', label: 'Notes', num: '04', icon: '📌', tabVar: 'var(--tab-3)' },
     { to: '/money', label: 'Money', num: '05', icon: '💳', tabVar: 'var(--tab-4)' },
 ];
+
+const todayPageOf = (path: string) => TODAY_PAGES.findIndex((page) => page.to === path);
+
+/**
+ * Finds the chapter an address belongs to.
+ * @param path - Address after the "#".
+ * @returns Position of the chapter, or -1 when there is none.
+ */
+const chapterOf = (path: string) => (todayPageOf(path) >= 0 ? 0 : CHAPTERS.findIndex((chapter) => chapter.to === path));
 
 type BookTheme = 'forest' | 'espresso' | 'midnight';
 type CoverState = 'front' | 'open' | 'back';
@@ -188,7 +198,13 @@ function BookShell({
     const runningRef = useRef(new Set<string>());
 
     // Chapter filter & sub-page states
-    const [subPages, setSubPages] = useState<SubPagesState>({ schedule: 0, pinnedNotes: 0, notes: 0, money: 0 });
+    const [subPages, setSubPages] = useState<SubPagesState>(() => ({
+        today: Math.max(0, todayPageOf(location.pathname)),
+        schedule: 0,
+        pinnedNotes: 0,
+        notes: 0,
+        money: 0,
+    }));
     const [selectedAccount, setSelectedAccount] = useState('all');
     const [dashRange, setDashRange] = useState<DashRange>('month');
     const [dashFrom, setDashFrom] = useState(() => `${addMonths(today, -1).slice(0, 7)}-01`);
@@ -210,14 +226,15 @@ function BookShell({
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
     const [syncRouteIdx, setSyncRouteIdx] = useState<number>(() => {
-        const idx = CHAPTERS.findIndex((c) => c.to === location.pathname);
+        const idx = chapterOf(location.pathname);
         return idx >= 0 ? idx : 0;
     });
     const [lastPathname, setLastPathname] = useState(location.pathname);
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
-        const idx = CHAPTERS.findIndex((c) => c.to === location.pathname);
+        const idx = chapterOf(location.pathname);
         if (idx >= 0) setSyncRouteIdx(idx);
+        if (idx === 0) setSubPages((prev) => ({ ...prev, today: todayPageOf(location.pathname) }));
     }
     const frontIdx = syncRouteIdx;
     const padTurnedCount = coverState === 'back' ? CHAPTERS.length : coverState === 'front' ? 0 : frontIdx;
@@ -257,9 +274,9 @@ function BookShell({
     }, [theme]);
 
     useEffect(() => {
-        const ch = CHAPTERS[displayedIdx];
-        document.title = coverState === 'open' ? `${ch.label} · Daybook` : 'Daybook';
-    }, [displayedIdx, coverState]);
+        const { label } = displayedIdx === 0 ? TODAY_PAGES[subPages.today] : CHAPTERS[displayedIdx];
+        document.title = coverState === 'open' ? `${label} · Daybook` : 'Daybook';
+    }, [displayedIdx, coverState, subPages.today]);
 
     const updateMeta = (updater: (prev: WorkspaceMeta) => WorkspaceMeta) => {
         setMeta((prev) => {
@@ -437,9 +454,12 @@ function BookShell({
             turnLayerEl: turnLayerRef.current,
             nextToken: nextAnimToken,
             applySubPage: () => {
+                const page = Math.max(0, subPages[key] + delta);
                 flushSync(() => {
-                    setSubPages((prev) => ({ ...prev, [key]: Math.max(0, prev[key] + delta) }));
+                    setSubPages((prev) => ({ ...prev, [key]: page }));
                 });
+                // A page on the back of the pad has no address, since the address belongs to the front.
+                if (key === 'today' && (isPc || padSide === 'front')) void navigate(TODAY_PAGES[page].to);
             },
         });
     };
@@ -770,9 +790,6 @@ function BookShell({
             </div>
             {interactive && noticeLine}
             {interactive && errorBanner}
-            {displayedIdx === 0 && (
-                <h2 className="mb-2.5 shrink-0 font-serif text-base font-bold tracking-tight">{spread.leftTitle}</h2>
-            )}
             <div className="flex min-h-0 flex-1 flex-col">{spread.left}</div>
         </>
     );
@@ -1678,10 +1695,10 @@ export function App() {
     return (
         <HashRouter>
             <Routes>
-                {CHAPTERS.map((ch) => (
+                {[...CHAPTERS.slice(1), ...TODAY_PAGES].map(({ to }) => (
                     <Route
-                        key={ch.to}
-                        path={ch.to}
+                        key={to}
+                        path={to}
                         element={
                             <BookShell
                                 key={workspace}
