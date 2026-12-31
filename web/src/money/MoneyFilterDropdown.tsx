@@ -40,7 +40,7 @@ export function MoneyFilterDropdown({
         >
             <p
                 id={`label-filter-${which}`}
-                className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]"
+                className="mb-1 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]"
             >
                 {label}
             </p>

@@ -20,22 +20,22 @@ export function kpiStripOf(chapter: Chapter) {
     return (
         <div className="mb-2.5 grid auto-rows-fr grid-cols-2 gap-2.5">
             <div data-test="kpi-spent" className="journal-card min-w-0 rounded-xl border-l-4 p-2.5 edge-negative">
-                <p className="truncate text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Spent This Month
                 </p>
                 <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--negative)] sm:text-base">
                     {fmt(data.todayData.spent, 'todayData')}
                 </p>
-                <p className="truncate text-[11px] text-[var(--ink-muted)]">{topCatText}</p>
+                <p className="truncate text-[12px] text-[var(--ink-muted)]">{topCatText}</p>
             </div>
             <div data-test="kpi-received" className="journal-card min-w-0 rounded-xl border-l-4 p-2.5 edge-positive">
-                <p className="truncate text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Received
                 </p>
                 <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--positive)] sm:text-base">
                     {fmt(data.todayData.income, 'todayData')}
                 </p>
-                <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] text-[var(--ink-muted)]">
                     {isReady('transactions') ? incCount : '…'} income {incCount === 1 ? 'entry' : 'entries'}
                 </p>
             </div>

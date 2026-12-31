@@ -22,7 +22,7 @@ export function monthBar(chapter: Chapter) {
                 </button>
                 <span
                     data-test="money-month-label"
-                    className="min-w-[96px] text-center font-serif text-[11.5px] font-bold sm:min-w-[112px] sm:text-xs"
+                    className="min-w-[96px] text-center font-serif text-[12px] font-bold sm:min-w-[112px] sm:text-xs"
                 >
                     {formatMonthLabel(moneyMonth)}
                 </span>
@@ -41,7 +41,7 @@ export function monthBar(chapter: Chapter) {
                     type="button"
                     data-test="money-month-current"
                     aria-pressed={moneyMonth === currentYm}
-                    className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === currentYm ? 'text-white' : ''}`}
+                    className={`cursor-pointer rounded-md border px-2 py-0.5 text-[12px] font-semibold ${moneyMonth === currentYm ? 'text-white' : ''}`}
                     style={
                         moneyMonth === currentYm
                             ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }
@@ -59,7 +59,7 @@ export function monthBar(chapter: Chapter) {
                     type="button"
                     data-test="money-month-all"
                     aria-pressed={moneyMonth === 'all'}
-                    className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === 'all' ? 'text-white' : ''}`}
+                    className={`cursor-pointer rounded-md border px-2 py-0.5 text-[12px] font-semibold ${moneyMonth === 'all' ? 'text-white' : ''}`}
                     style={
                         moneyMonth === 'all'
                             ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }

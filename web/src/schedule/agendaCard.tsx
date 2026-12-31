@@ -44,7 +44,7 @@ export function agendaCard(chapter: Chapter) {
                         onSubPageTurn={onSubPageTurn}
                     />
                 ) : (
-                    <span className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold fill-accent-soft">
+                    <span className="rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold fill-accent-soft">
                         {isReady('agenda') ? data.agenda.length : '…'} events
                     </span>
                 )}
@@ -78,11 +78,11 @@ export function agendaCard(chapter: Chapter) {
                             >
                                 <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
                                     <div className="flex shrink-0 items-center gap-1.5">
-                                        <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap text-[var(--ink-muted)] sm:text-[11px]">
+                                        <span className="font-mono text-[12px] font-semibold whitespace-nowrap text-[var(--ink-muted)]">
                                             {entry.on}
                                         </span>
                                         <span
-                                            className="rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold whitespace-nowrap sm:text-[11px]"
+                                            className="rounded px-1.5 py-0.5 font-mono text-[12px] font-bold whitespace-nowrap"
                                             style={{
                                                 background: 'var(--accent-soft)',
                                                 color: 'var(--accent-ink)',

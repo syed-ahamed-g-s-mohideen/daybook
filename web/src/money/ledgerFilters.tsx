@@ -14,14 +14,14 @@ export function ledgerFilters(chapter: Chapter, figures: LedgerFigures) {
     return (
         <section className="journal-card relative z-20 flex flex-col justify-center rounded-xl p-2.5">
             <div className="mb-1.5 flex items-center justify-between">
-                <p className="text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Filter Ledger
                 </p>
                 {(moneyKind !== 'all' || validCat !== 'all') && (
                     <button
                         type="button"
                         data-test="money-filter-reset"
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--accent-ink)]"
+                        className="cursor-pointer text-[12px] font-semibold text-[var(--accent-ink)]"
                         onClick={() => {
                             onChangeMoneyKind('all');
                             onChangeMoneyCategory('all');

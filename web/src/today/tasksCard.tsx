@@ -23,7 +23,7 @@ export function tasksCardOf(chapter: Chapter, taskActions: TaskActions) {
                     <button
                         type="button"
                         data-test="open-task-modal"
-                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[11px] font-semibold"
+                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
                         onClick={() => onOpenModal({ type: 'task' })}
                     >
                         + Task
@@ -31,7 +31,7 @@ export function tasksCardOf(chapter: Chapter, taskActions: TaskActions) {
                     <button
                         type="button"
                         data-test="open-tx-modal"
-                        className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs fill-accent"
+                        className="cursor-pointer rounded-lg px-2 py-0.5 text-[12px] font-semibold text-white shadow-xs fill-accent"
                         onClick={() => onOpenModal({ type: 'tx' })}
                     >
                         + Tx

@@ -86,7 +86,7 @@ export function ProfileDropdown({
                     ))}
 
                     <div className="mt-1 border-t border-[var(--paper-border)] px-2 pt-2 pb-1">
-                        <p className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                        <p className="mb-1 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                             Currency
                         </p>
                         <div role="group" aria-describedby="currency-note" className="grid grid-cols-4 gap-1">
@@ -96,7 +96,7 @@ export function ProfileDropdown({
                                     type="button"
                                     data-test={`currency-${cur}`}
                                     aria-pressed={currency === cur}
-                                    className={`cursor-pointer rounded-md border py-1 font-mono text-[10.5px] font-bold ${currency === cur ? 'text-white' : ''}`}
+                                    className={`cursor-pointer rounded-md border py-1 font-mono text-[12px] font-bold ${currency === cur ? 'text-white' : ''}`}
                                     style={
                                         currency === cur
                                             ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }
@@ -112,7 +112,7 @@ export function ProfileDropdown({
                                 </button>
                             ))}
                         </div>
-                        <p id="currency-note" className="mt-1 text-[10px] text-[var(--ink-muted)]">
+                        <p id="currency-note" className="mt-1 text-[12px] text-[var(--ink-muted)]">
                             Only the sign changes. Amounts are not converted.
                         </p>
                     </div>
@@ -129,7 +129,7 @@ export function ProfileDropdown({
                     <button
                         type="button"
                         data-test="clear-workspace-btn"
-                        className="mt-3 flex w-full cursor-pointer items-center gap-2 border-t border-[var(--paper-border)] px-2.5 pt-2.5 pb-1.5 text-left text-[11.5px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
+                        className="mt-3 flex w-full cursor-pointer items-center gap-2 border-t border-[var(--paper-border)] px-2.5 pt-2.5 pb-1.5 text-left text-[12px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
                         onClick={onClearWorkspace}
                     >
                         <span aria-hidden>🗑️</span>

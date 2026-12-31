@@ -23,7 +23,7 @@ export function renderPcLeftHalf(view: BookView, interactive: boolean) {
                     ) : (
                         <span className="font-serif text-base font-bold tracking-tight">Daybook</span>
                     )}
-                    <span className="font-mono text-[11px] tracking-widest uppercase opacity-60">
+                    <span className="font-mono text-[12px] tracking-widest uppercase opacity-60">
                         · Ch {activeCh.num}
                     </span>
                 </div>
@@ -49,7 +49,7 @@ export function renderPcRightHalf(view: BookView, interactive: boolean) {
     return (
         <>
             <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-[var(--paper-border)] pb-2">
-                <span className="truncate font-mono text-[11px] tracking-widest uppercase text-[var(--ink-muted)]">
+                <span className="truncate font-mono text-[12px] tracking-widest uppercase text-[var(--ink-muted)]">
                     {activeCh.label} · {activeProfile.name}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -57,7 +57,7 @@ export function renderPcRightHalf(view: BookView, interactive: boolean) {
                         ? themeButton
                         : renderStaticPill(curThemeObj.icon, curThemeObj.label, 'whitespace-nowrap sm:min-w-[118px]')}
                     {interactive ? resetButton : renderStaticPill('↺', 'Reset')}
-                    <span className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-[var(--ink-muted)]">
+                    <span className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[12px] whitespace-nowrap text-[var(--ink-muted)]">
                         p. {Number(activeCh.num) * 2 - 1}–{Number(activeCh.num) * 2}
                     </span>
                 </div>

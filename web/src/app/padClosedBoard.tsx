@@ -40,11 +40,11 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
             onClick={handleBoardClick}
         >
             <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10.5px] tracking-[0.2em] uppercase ink-emboss-muted">{topLabel}</span>
+                <span className="font-mono text-[12px] tracking-[0.2em] uppercase ink-emboss-muted">{topLabel}</span>
                 <button
                     type="button"
                     data-test="theme-toggle"
-                    className="cover-action-btn !px-2.5 !py-1 !text-[11px]"
+                    className="cover-action-btn !px-2.5 !py-1 !text-[12px]"
                     onClick={(ev) => {
                         ev.stopPropagation();
                         cycleTheme();
@@ -58,7 +58,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                     D
                 </div>
                 <h1 className="font-serif text-3xl font-bold tracking-tight">Daybook</h1>
-                <p className="mt-1.5 font-mono text-[11px] tracking-[0.2em] uppercase ink-emboss-muted">
+                <p className="mt-1.5 font-mono text-[12px] tracking-[0.2em] uppercase ink-emboss-muted">
                     {activeProfile.icon} {activeProfile.name}
                 </p>
                 <p className="mt-4 text-xs ink-emboss-muted">{subHint}</p>
@@ -77,7 +77,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                     </button>
                 </div>
             </div>
-            <div className="flex items-center justify-between font-mono text-[10.5px] ink-emboss-muted">
+            <div className="flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
                 <span>5 Chapters</span>
                 <span>Drag side rim to turn pad over</span>
             </div>

@@ -20,7 +20,7 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
                 <div className="leading-tight">
                     <h1 className="inline font-serif text-sm font-bold tracking-tight sm:text-base">Daybook</h1>
                     {!isPhone && (
-                        <span className="ml-1.5 font-mono text-[10.5px] text-[var(--ink-muted)]">
+                        <span className="ml-1.5 font-mono text-[12px] text-[var(--ink-muted)]">
                             {chapterPrefix + activeCh.label}
                         </span>
                     )}

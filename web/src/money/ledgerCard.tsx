@@ -28,7 +28,7 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
                         onSubPageTurn={onSubPageTurn}
                     />
                 ) : (
-                    <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                    <span className="font-mono text-[12px] text-[var(--ink-muted)]">
                         {isReady('transactions') ? filtered.length : '…'} entries
                     </span>
                 )}
@@ -61,7 +61,7 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
                                             {t.note || displayLabel(t.category)}
                                         </p>
                                         <span
-                                            className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                                            className="shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-medium"
                                             style={{
                                                 background: 'var(--accent-soft)',
                                                 color: 'var(--accent-ink)',
@@ -70,7 +70,7 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
                                             {iconForCategory(t.category, meta)} {displayLabel(t.category)}
                                         </span>
                                     </div>
-                                    <p className="truncate text-[10.5px] text-[var(--ink-muted)]">{detail}</p>
+                                    <p className="truncate text-[12px] text-[var(--ink-muted)]">{detail}</p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1.5">
                                     <span

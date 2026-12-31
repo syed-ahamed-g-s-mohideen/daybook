@@ -11,7 +11,7 @@ export function pcCoverFront(view: BookView) {
         <>
             <div className="cover-spine-ridge cover-spine-ridge-left" aria-hidden />
             <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
+                <span className="font-mono text-[12px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
                     Est. 2026 · Hardcover
                 </span>
                 <button
@@ -57,7 +57,7 @@ export function pcCoverFront(view: BookView) {
                     </button>
                 </div>
             </div>
-            <div className="relative z-10 flex items-center justify-between font-mono text-[11px] ink-emboss-muted">
+            <div className="relative z-10 flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
                 <span>5 Chapters · 10 Pages</span>
                 <span>Drag right edge or click cover</span>
             </div>

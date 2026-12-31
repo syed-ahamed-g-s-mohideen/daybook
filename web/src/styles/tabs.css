@@ -41,7 +41,7 @@
     background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
     background-size: 18px 18px;
     border: 1px solid var(--paper-border);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--ink);
@@ -90,7 +90,7 @@
 
 .side-bookmark .tab-icon {
     writing-mode: horizontal-tb;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1;
 }
 
@@ -158,7 +158,7 @@
     justify-content: center;
     writing-mode: vertical-rl;
     text-orientation: mixed;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--ink);
@@ -179,7 +179,7 @@
 
 .curl-attached-tab .tab-icon {
     writing-mode: horizontal-tb;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1;
 }
 
@@ -223,7 +223,7 @@
     border: 1px solid var(--paper-border);
     border-top: none;
     border-bottom: 3px solid var(--tab-ink);
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.01em;
     line-height: 1.1;
@@ -257,7 +257,7 @@
         padding: 8px 6px 8px;
         border-radius: 0 0 10px 10px;
         border-bottom-width: 3.5px;
-        font-size: 0.74rem;
+        font-size: 0.75rem;
         letter-spacing: 0.02em;
     }
 }

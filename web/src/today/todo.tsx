@@ -43,7 +43,7 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
                     {todo.due && (
                         <span
                             data-test="task-due"
-                            className={`block font-mono text-[10.5px] ${isLate ? 'font-semibold text-[var(--danger-ink)]' : 'text-[var(--ink-muted)]'}`}
+                            className={`block font-mono text-[12px] ${isLate ? 'font-semibold text-[var(--danger-ink)]' : 'text-[var(--ink-muted)]'}`}
                         >
                             {isLate ? 'Late, due' : 'Due'} {todo.due}
                         </span>
@@ -52,7 +52,7 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
             </label>
             <div className="flex shrink-0 items-center gap-1">
                 <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${
                         todo.priority === 'high'
                             ? 'bg-[var(--warn-bg)] text-[var(--warn-ink)]'
                             : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'

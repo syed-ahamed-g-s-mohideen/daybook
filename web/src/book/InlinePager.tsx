@@ -29,12 +29,12 @@ export function InlinePager({
                 data-test={`subpage-prev-${pageKey}`}
                 disabled={safePage === 0}
                 aria-label={`Previous ${label}`}
-                className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-bold disabled:opacity-35"
+                className="cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-bold disabled:opacity-35"
                 onClick={() => onSubPageTurn(pageKey, -1)}
             >
                 ‹
             </button>
-            <span className="font-mono text-[10.5px] font-semibold text-[var(--ink-muted)]">
+            <span className="font-mono text-[12px] font-semibold text-[var(--ink-muted)]">
                 {safePage + 1}/{pages}
             </span>
             <button
@@ -42,7 +42,7 @@ export function InlinePager({
                 data-test={`subpage-next-${pageKey}`}
                 disabled={safePage + 1 >= pages}
                 aria-label={`Next ${label}`}
-                className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-bold disabled:opacity-35"
+                className="cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-bold disabled:opacity-35"
                 onClick={() => onSubPageTurn(pageKey, 1)}
             >
                 ›

@@ -37,7 +37,7 @@ export function BookTimeField({
     };
 
     return (
-        <div className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+        <div className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
             <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
@@ -81,7 +81,7 @@ export function BookTimeField({
                                         key={per}
                                         type="button"
                                         data-test={`time-period-${per}`}
-                                        className={`cursor-pointer rounded-md border px-2.5 py-0.5 text-[11px] font-bold ${curPeriod === per ? 'text-white' : ''}`}
+                                        className={`cursor-pointer rounded-md border px-2.5 py-0.5 text-[12px] font-bold ${curPeriod === per ? 'text-white' : ''}`}
                                         style={
                                             curPeriod === per
                                                 ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }
@@ -98,7 +98,7 @@ export function BookTimeField({
                                 ))}
                             </div>
                         </div>
-                        <p className="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--ink-muted)]">
+                        <p className="mb-1.5 text-[12px] font-bold tracking-wider uppercase text-[var(--ink-muted)]">
                             Hour
                         </p>
                         <div className="mb-3 grid grid-cols-6 gap-1.5">
@@ -115,7 +115,7 @@ export function BookTimeField({
                                 </button>
                             ))}
                         </div>
-                        <p className="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--ink-muted)]">
+                        <p className="mb-1.5 text-[12px] font-bold tracking-wider uppercase text-[var(--ink-muted)]">
                             Minute
                         </p>
                         <div className="grid grid-cols-4 gap-1.5">

@@ -25,7 +25,7 @@ export function topExpensesCard(chapter: Chapter, figures: Figures) {
                         >
                             <div className="min-w-0 flex-1 truncate">
                                 <span className="font-semibold">{t.note || displayLabel(t.category)}</span>
-                                <span className="ml-1 font-mono text-[10px] text-[var(--ink-muted)]">{t.date}</span>
+                                <span className="ml-1 font-mono text-[12px] text-[var(--ink-muted)]">{t.date}</span>
                             </div>
                             <span className="shrink-0 font-mono text-xs font-bold whitespace-nowrap text-[var(--negative)]">
                                 -{fmt(t.amount)}
@@ -34,7 +34,7 @@ export function topExpensesCard(chapter: Chapter, figures: Figures) {
                     ))}
                 </div>
             ) : (
-                <p className="text-[11px] text-[var(--ink-muted)]">No expenses in this period.</p>
+                <p className="text-[12px] text-[var(--ink-muted)]">No expenses in this period.</p>
             )}
         </section>
     );

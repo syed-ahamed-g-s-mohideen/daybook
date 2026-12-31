@@ -14,7 +14,7 @@ export function seriesCard(chapter: Chapter) {
     const isTablet = mode === 'tablet';
     return (
         <section data-test="recurring-series-card" className="journal-card flex min-h-0 flex-col rounded-xl p-3">
-            <p className="mb-2 text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+            <p className="mb-2 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                 Active Recurring Series
             </p>
             <div className={`lg:min-h-0 lg:overflow-y-auto ${isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}`}>
@@ -29,7 +29,7 @@ export function seriesCard(chapter: Chapter) {
                         >
                             <div className="min-w-0">
                                 <p className="truncate text-[13px] font-semibold">{ev.title}</p>
-                                <p className="font-mono text-[11px] text-[var(--ink-muted)]">
+                                <p className="font-mono text-[12px] text-[var(--ink-muted)]">
                                     {formatDisplayTime(ev.time)} · {displayLabel(ev.repeat)}
                                     {ev.end && ` · until ${ev.end}`}
                                 </p>
