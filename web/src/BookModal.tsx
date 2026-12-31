@@ -604,6 +604,7 @@ export function BookModal({
     const [openDd, setOpenDd] = useState<string | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const isSaving = useRef(false); // known at once, while "busy" is known only after the next drawing
     const [asking, setAsking] = useState(false);
     // The entry was deleted in another window while it was being edited, so it can only be saved as a new one.
     const [isGone, setIsGone] = useState(false);
@@ -704,7 +705,8 @@ export function BookModal({
      */
     const submit = async (ev: FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
-        if (busy) return;
+        if (isSaving.current) return;
+        isSaving.current = true;
         setBusy(true);
         setError('');
         try {
@@ -895,6 +897,7 @@ export function BookModal({
                 setError((err as Error).message);
             }
         } finally {
+            isSaving.current = false;
             setBusy(false);
         }
     };

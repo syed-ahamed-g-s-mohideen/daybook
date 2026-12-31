@@ -29,7 +29,7 @@ describe('Nothing is lost without a question', () => {
 
         appPage.clickReset();
         appPage.answerQuestion('yes');
-        notesPage.verifyZone('all', { titles: ['Ideas for the weekend'] });
+        notesPage.verifyZone('all', { titles: ['Book list'] });
     });
 
     /**
