@@ -74,8 +74,6 @@ class AppPage {
         });
     }
 
-    pressEnter() {
-        cy.press(Cypress.Keyboard.Keys.ENTER);
     /** Presses the button that has the focus. Cypress sends Enter without a click, so this is the space bar. */
     pressButton() {
         cy.press(Cypress.Keyboard.Keys.SPACE);
