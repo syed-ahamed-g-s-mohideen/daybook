@@ -1,64 +1,125 @@
 import { expect, type Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
+import type { EntryOptions, TaskForm } from '../../../forms';
 import selectors from './selectors';
 
-type NewTask = { title: string; priority?: 'high' | 'normal' | 'low'; due?: string };
-type TaskUpdates = { title?: string; priority?: 'high' | 'normal' | 'low'; due?: string };
+type TaskActions = { tick?: string[]; untick?: string[]; remove?: string[] };
+type TaskExpectations = { count?: number; order?: string[]; dues?: string[]; text?: string | string[] };
 
-/** Feature POM — the To-do page behind Today: tasks modal and row actions. */
+type RowExpectations = { done?: boolean; priority?: 'High' | 'Normal' | 'Low'; due?: string | null };
+
+/**
+ * Page object of tasks and their rows on Today.
+ */
 export class TasksPage extends BookShell {
     override readonly selectors: ReturnType<typeof selectors>;
 
+    /**
+     * Binds the tasks page to a browser page.
+     * @param page - Page that shows the book.
+     */
     constructor(page: Page) {
         super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/tasks');
-
     /**
-     * Opens the + Task modal, fills task fields, and submits.
-     * @param task - Task details.
+     * Adds a task.
+     * @param config - The task, as ModalPage.configureTask takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await tasksPage.addTask({ title: 'Pack' });
      */
-    async addTask({ title, priority, due }: NewTask) {
+    async addTask(config: TaskForm, { submit = {} }: EntryOptions = {}) {
         await this.selectors.openModal.click();
-        await this.selectors.titleInput.fill(title);
-        if (priority) await this.pickSelect('priority', priority);
-        if (due !== undefined) await this.pickDate('taskDue', due);
-        await this.selectors.modalSubmit.click();
+        await this.modal.configureTask(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Opens the Edit Task modal for an existing row, updates given fields, and submits.
-     * @param title - Current task title identifying the row.
-     * @param updates - New field values to apply.
+     * Opens a task and changes it.
+     * @param title - Title of the task.
+     * @param config - What to change.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await tasksPage.editTask('Pack', { priority: 'high' });
      */
-    async editTask(title: string, { title: nextTitle, priority, due }: TaskUpdates) {
+    async editTask(title: string, config: TaskForm, { submit = {} }: EntryOptions = {}) {
         await this.selectors.editButton(title).click();
-        await expect(this.selectors.modalHeading).toHaveText('Edit Task');
-        if (nextTitle !== undefined) await this.selectors.titleInput.fill(nextTitle);
-        if (priority) await this.pickSelect('priority', priority);
-        if (due !== undefined) await this.pickDate('taskDue', due);
-        await this.selectors.modalSubmit.click();
+        await this.modal.checkDialog({ heading: 'Edit Task' });
+        await this.modal.checkTaskForm({ title });
+        await this.modal.configureTask(config);
+        if (submit) await this.modal.submit(submit);
     }
 
-    toggle = (title: string) => this.selectors.checkbox(title).click();
-
-    deleteTask = (title: string) => this.selectors.deleteButton(title).click();
-
-    async verifyPriority(title: string, label: string) {
-        await expect(this.selectors.row(title)).toContainText(label);
+    /**
+     * Ticks, reopens and deletes tasks.
+     * @param actions - What to do, in this order.
+     * @param actions.tick - Titles of tasks to mark as done.
+     * @param actions.untick - Titles of tasks to reopen.
+     * @param actions.remove - Titles of tasks to delete.
+     * @example await tasksPage.configureTasks({ tick: ['Pack'] });
+     */
+    async configureTasks({ tick = [], untick = [], remove = [] }: TaskActions) {
+        for (const title of tick) await this.setDone(title, true);
+        for (const title of untick) await this.setDone(title, false);
+        for (const title of remove) {
+            await this.selectors.deleteButton(title).click();
+            await expect(this.selectors.deleteButton(title)).toHaveCount(0);
+        }
     }
 
-    async verifyChecked(title: string, checked = true) {
-        await expect(this.selectors.checkbox(title)).toBeChecked({ checked });
+    /**
+     * Checks task count, exact order of titles, or visible text on the page.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of tasks.
+     * @param expected.order - Titles from the top down.
+     * @param expected.dues - Due lines from the top down.
+     * @param expected.text - Text to find on the page.
+     * @example await tasks.checkTasks({ order: ['Open high', 'Done item'] });
+     */
+    async checkTasks({ count, order, dues, text }: TaskExpectations) {
+        if (count !== undefined) await expect(this.selectors.rows).toHaveCount(count);
+        if (order) await expect(this.selectors.rows.locator(this.selectors.title)).toHaveText(order);
+        if (dues) await expect(this.selectors.rows.locator(this.selectors.due)).toHaveText(dues);
+        for (const item of [text ?? []].flat()) await expect(this.selectors.page).toContainText([item]);
     }
 
-    async verifyEmpty() {
-        await expect(this.selectors.openTasks).toContainText('No open tasks');
+    /**
+     * Checks one task.
+     * @param title - Text of the task.
+     * @param expected - Only what is given is checked.
+     * @param expected.done - Whether it is ticked.
+     * @param expected.priority - Name of its priority.
+     * @param expected.due - Due line, or null for none.
+     * @example await tasks.checkTask('Call dentist', { priority: 'Normal', due: null });
+     */
+    async checkTask(title: string, { done, priority, due }: RowExpectations) {
+        const row = this.selectors.row(title);
+
+        await expect(row.locator(this.selectors.title)).toHaveText(title);
+        if (done !== undefined) await expect(row.locator(this.selectors.checkbox)).toBeChecked({ checked: done });
+        if (priority !== undefined) await expect(row.locator(this.selectors.priority)).toHaveText(priority);
+        switch (due) {
+            case undefined:
+                break;
+            case null:
+                await expect(row.locator(this.selectors.due)).toHaveCount(0);
+                break;
+            default:
+                await expect(row.locator(this.selectors.due)).toHaveText(due);
+        }
     }
 
-    async verifyCount(count: number) {
-        await expect(this.selectors.rows).toHaveCount(count);
+    /**
+     * Ticks or reopens a task and waits for its box to follow.
+     * @param title - Title of the task.
+     * @param isDone - Whether it should be done afterwards.
+     */
+    private async setDone(title: string, isDone: boolean) {
+        const box = this.selectors.row(title).locator(this.selectors.checkbox);
+        await expect(box).toBeChecked({ checked: !isDone });
+        await box.click();
+        await this.checkTask(title, { done: isDone });
     }
 }

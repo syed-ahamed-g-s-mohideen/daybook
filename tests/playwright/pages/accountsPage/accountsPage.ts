@@ -2,44 +2,155 @@ import { expect, type Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
 
-/** Feature POM — Money account tiles and inline custom account creation inside BookModal. */
+type AccountForm = { name?: string; type?: 'cash' | 'bank' | 'card' | 'savings'; opening?: string };
+
+type AccountListExpectations = {
+    count?: number;
+    total?: string;
+    accounts?: { name: string; type?: string; balance?: string }[];
+    text?: string;
+};
+
+type TileExpectations = { count?: number; accounts?: { name: string; balance?: string; icon?: string }[] };
+
+type EditOptions = { isSaved?: boolean; isCancelled?: boolean; opensWith?: AccountForm };
+
+/**
+ * Page object of the accounts.
+ */
 export class AccountsPage extends BookShell {
     override readonly selectors: ReturnType<typeof selectors>;
 
+    /**
+     * Binds the accounts page to a browser page.
+     * @param page - Page that shows the book.
+     */
     constructor(page: Page) {
         super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/money');
+    /**
+     * Fills the account form and checks it.
+     * @param config - Field values.
+     * @param config.name - Name of the account.
+     * @param config.type - Kind of account.
+     * @param config.opening - Opening balance as typed.
+     * @example await accounts.configureAccount({ name: 'Cash box', type: 'cash', opening: '250.50' });
+     */
+    async configureAccount(config: AccountForm) {
+        if (config.name !== undefined) await this.selectors.name.fill(config.name);
+        if (config.type !== undefined) await this.selectors.type.selectOption(config.type);
+        if (config.opening !== undefined) await this.selectors.opening.fill(config.opening);
+        await this.checkAccountForm(config);
+    }
 
     /**
-     * Selects the inline custom account option inside an open transaction modal and enters the name/icon.
-     * @param name - New account name.
-     * @param icon - Optional emoji icon to pick.
+     * Checks what the account form holds. Only what is given is checked.
+     * @param expected - What the fields should hold.
+     * @param expected.name - Name of the account.
+     * @param expected.type - Kind of account.
+     * @param expected.opening - Opening balance.
+     * @param expected.isNameFocused - Whether the keyboard is in the name field.
+     * @example await accounts.checkAccountForm({ name: 'Wallet', type: 'bank', opening: '100.00' });
      */
-    async fillCustomAccount(name: string, icon?: string) {
-        await this.pickSelect('account', '__custom_acc__');
-        if (icon) await this.selectors.accountIcon(icon).click();
-        await this.selectors.customAccountName.fill(name);
+    async checkAccountForm({ name, type, opening, isNameFocused }: AccountForm & { isNameFocused?: boolean }) {
+        if (name !== undefined) await expect(this.selectors.name).toHaveValue(name);
+        if (type !== undefined) await expect(this.selectors.type).toHaveValue(type);
+        if (opening !== undefined) await expect(this.selectors.opening).toHaveValue(opening);
+        if (isNameFocused) await expect(this.selectors.name).toBeFocused();
     }
 
     /**
-     * Selects the inline custom destination account option inside an open transfer modal and enters the name/icon.
-     * @param name - New destination account name.
-     * @param icon - Optional emoji icon to pick.
+     * Fills the form that adds an account, saves it and waits for the emptied form.
+     * @param config - The account.
+     * @param config.name - Name of the account.
+     * @param config.type - Kind of account.
+     * @param config.opening - Opening balance as typed.
+     * @param options - What to expect.
+     * @param options.isSaved - False when a refusal is expected.
+     * @example await accountsPage.addAccount({ name: 'Purse', type: 'cash' });
      */
-    async fillCustomToAccount(name: string, icon?: string) {
-        await this.pickSelect('toAccount', '__custom_acc__');
-        if (icon) await this.selectors.toAccountIcon(icon).click();
-        await this.selectors.customToAccountName.fill(name);
+    async addAccount(config: AccountForm, { isSaved = true }: { isSaved?: boolean } = {}) {
+        await this.configureAccount(config);
+        await this.selectors.save.click();
+        await this.checkAccountForm(isSaved ? { name: '' } : config);
     }
 
-    async verifyBalance(name: string, balance: string) {
-        await expect(this.selectors.tile(name)).toContainText(balance);
+    /**
+     * Edits an account, saving or cancelling.
+     * @param name - Name of the account.
+     * @param config - What to change, as addAccount takes it.
+     * @param options - How to finish.
+     * @param options.isSaved - False when the app is expected to refuse the change.
+     * @param options.isCancelled - Presses "Cancel" instead of saving.
+     * @param options.opensWith - Other fields expected on opening.
+     * @example await accountsPage.editAccount('Wallet', { opening: '-300' });
+     */
+    async editAccount(
+        name: string,
+        config: AccountForm,
+        { isSaved = true, isCancelled = false, opensWith = {} }: EditOptions = {},
+    ) {
+        await this.selectors.action('Edit', name).click();
+        await this.checkAccountForm({ ...opensWith, name, isNameFocused: true });
+        await this.configureAccount(config);
+        await (isCancelled ? this.selectors.cancel : this.selectors.save).click();
+        await this.checkAccountForm(isSaved || isCancelled ? { name: '' } : config);
     }
 
-    async verifyCount(count: number) {
-        await expect(this.selectors.tiles).toHaveCount(count);
+    /**
+     * Presses the delete button of an account.
+     * @param name - Name of the account.
+     * @param options - What to expect.
+     * @param options.isDeleted - False for an account in use.
+     */
+    async deleteAccount(name: string, { isDeleted = true }: { isDeleted?: boolean } = {}) {
+        await this.selectors.action('Delete', name).click();
+        await expect(this.selectors.action('Delete', name)).toHaveCount(isDeleted ? 0 : 1);
+    }
+
+    /**
+     * Checks the page where accounts are kept.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of accounts listed.
+     * @param expected.total - Sum of their balances.
+     * @param expected.accounts - Name, and the kind and balance shown beside it.
+     * @param expected.text - A message on the page.
+     * @example await accounts.checkAccountList({ count: 1, accounts: [{ name: 'Purse', balance: '₹0.00' }] });
+     */
+    async checkAccountList({ count, total, accounts, text }: AccountListExpectations) {
+        if (count !== undefined) await expect(this.selectors.rows).toHaveCount(count);
+        if (total !== undefined) await expect(this.selectors.total).toHaveText(total);
+        for (const { name, type, balance } of accounts ?? []) {
+            const row = this.selectors.row(name);
+
+            await expect(row).toContainText(name);
+            if (type !== undefined) await expect(row.locator(this.selectors.rowType)).toHaveText(type);
+            if (balance !== undefined) await expect(row.locator(this.selectors.rowBalance)).toHaveText(balance);
+        }
+        if (text !== undefined) await expect(this.selectors.card).toContainText(text);
+    }
+
+    /**
+     * Checks the account tiles of Money, each balance on the tile of its own account.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of tiles.
+     * @param expected.accounts - Name, balance and emoji of each tile.
+     * @example await accounts.checkAccounts({ count: 1, accounts: [{ name: 'Bank', balance: '₹750.00' }] });
+     */
+    async checkAccounts({ count, accounts }: TileExpectations) {
+        if (count !== undefined) await expect(this.selectors.tiles).toHaveCount(count);
+        for (const { name, balance, icon } of accounts ?? []) {
+            const tile = this.selectors.tile(name);
+
+            await expect(tile).toHaveCount(1);
+            if (icon !== undefined) {
+                await expect(tile.locator(this.selectors.tileTitle)).toHaveText(`${icon} ${name}`);
+            }
+            if (balance !== undefined) {
+                await expect(tile.locator(this.selectors.tileBalance)).toHaveText(balance);
+            }
+        }
     }
 }

@@ -6,12 +6,28 @@ import { browserStore, memoryStore, parseData, type Store } from '../../server/s
 import { emptyData, type Data } from '../../shared/schemas';
 import { tempFolder } from './helpers';
 
+/**
+ * Makes text storage in memory, like the one of a browser.
+ * @returns Its getter and setter.
+ */
 const fakeStorage = () => {
     const saved = new Map<string, string>();
 
     return {
+        /**
+         * Reads an entry.
+         * @param key - Entry name.
+         * @returns Its text, or null.
+         */
         getItem: (key: string) => saved.get(key) ?? null,
-        setItem: (key: string, value: string) => void saved.set(key, value),
+        /**
+         * Keeps an entry.
+         * @param key - Entry name.
+         * @param value - Text to keep.
+         */
+        setItem: (key: string, value: string) => {
+            saved.set(key, value);
+        },
     };
 };
 

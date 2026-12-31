@@ -52,7 +52,7 @@ function readString(node: ts.Expression, scope: Scope): string | undefined {
 }
 
 /**
- * Evaluates a test title expression (string literal or template literal) within the active scope.
+ * Evaluates a test title expression in its scope.
  * @param node - Title argument AST node.
  * @param sf - Source file containing the node.
  * @param scope - Active loop and constant bindings.
@@ -86,7 +86,7 @@ function evaluateTitle(node: ts.Expression, sf: ts.SourceFile, scope: Scope): st
 }
 
 /**
- * Expands printf-style placeholders (%s, %j, %d) in an it.each / test.each title template.
+ * Fills the placeholders of an `each` title.
  * @param template - Title template string.
  * @param row - Values for a single table row.
  * @returns Expanded test title.
@@ -125,7 +125,7 @@ function extractEachRows(arrayNode: ts.ArrayLiteralExpression, scope: Scope): st
 }
 
 /**
- * Builds child variable bindings for one iteration of a destructuring or identifier loop parameter.
+ * Binds the variables of one loop iteration.
  * @param binding - Parameter name or binding pattern.
  * @param element - Array element AST node for this iteration.
  * @param scope - Parent scope.
@@ -171,7 +171,7 @@ function bindIteration(binding: ts.BindingName, element: ts.Expression, scope: S
 }
 
 /**
- * Checks whether a call expression registers a test (it, test, or their modifiers).
+ * Checks whether a call registers a test.
  * @param callee - Callee expression of a CallExpression.
  * @returns True when the callee is a test registration function.
  */
@@ -195,7 +195,7 @@ function isOff(callee: ts.Expression): boolean {
 }
 
 /**
- * Resolves an expression to an ArrayLiteralExpression when it is an inline array or known local variable.
+ * Resolves an expression to an inline or local array.
  * @param expr - Array expression or identifier.
  * @param scope - Active scope holding array variable declarations.
  * @returns The array literal AST node, or undefined if unresolved.
@@ -209,9 +209,9 @@ function resolveArray(expr: ts.Expression, scope: Scope): ts.ArrayLiteralExpress
 }
 
 /**
- * Extracts all static and loop-expanded test titles declared in a TypeScript test file.
+ * Extracts every test title of a file, loops expanded.
  * @param filePath - Path to the test file.
- * @returns Every title in the file, and those of tests that are skipped or expected to fail.
+ * @returns All titles, and the skipped or failing ones.
  */
 function extractTestTitles(filePath: string): { titles: Set<string>; notRun: Set<string> } {
     const source = readFileSync(filePath, 'utf8');
@@ -220,7 +220,7 @@ function extractTestTitles(filePath: string): { titles: Set<string>; notRun: Set
     const notRun = new Set<string>();
 
     /**
-     * Walks a statement list or AST subtree, tracking local array/string bindings and expanding loops.
+     * Walks a subtree, tracking local bindings and expanding loops.
      * @param node - Current AST node.
      * @param scope - Active lexical bindings.
      */
@@ -343,7 +343,7 @@ function extractTestTitles(filePath: string): { titles: Set<string>; notRun: Set
 }
 
 /**
- * Parses USE_CASES.md and extracts every documented test reference outside "## Not tested".
+ * Extracts the test references of USE_CASES.md.
  * @param markdownPath - Path to USE_CASES.md.
  * @returns List of parsed rows and any malformed table rows.
  */
@@ -398,7 +398,7 @@ function resolveTestFile(fileRef: string): string | undefined {
 }
 
 /**
- * Verifies every test reference in USE_CASES.md against the actual test files and exits non-zero on drift.
+ * Exits non-zero when USE_CASES.md and the tests differ.
  */
 function main(): void {
     const { rows, errors } = parseUseCases('USE_CASES.md');

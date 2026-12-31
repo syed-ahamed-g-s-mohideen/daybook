@@ -16,6 +16,10 @@ import { expect, test } from '@pw/fixtures/test';
 const LONG = 'w'.repeat(120);
 const MOST = 1_000_000_000_000;
 
+/**
+ * Fills a workspace with the longest names and largest amounts.
+ * @param api - The API of the workspace.
+ */
 const seedLongest = async (api: Api) => {
     const { id: accountId } = await api.add('accounts', { name: LONG, type: 'bank', opening: MOST });
     const money = { accountId, amount: MOST, category: 'entertainment' };
@@ -40,6 +44,11 @@ const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money', 'Month', 'Recurrin
 
 const ROW_ROUTES = new Set(['Today', 'To-do', 'Schedule']);
 
+/**
+ * Waits for the data of a page.
+ * @param page - The page.
+ * @returns A wait for each route.
+ */
 const readyFor = (page: Page) =>
     page
         .locator(
@@ -62,7 +71,7 @@ const readyFor = (page: Page) =>
         .first();
 
 for (const route of ROUTES) {
-    // Test Description: the longest names and largest amounts wrap inside the chapter and its cards.
+    // Test Description: long names and large amounts wrap inside.
     test(`${route.name} holds the longest names and amounts`, { tag: '@regression' }, async ({ page, api }) => {
         await seedLongest(api);
         await page.goto(route.path);
@@ -95,7 +104,7 @@ for (const route of ROUTES) {
         await verifyColumnsApart(page);
     });
 
-    // Test Description: with everyday data on a narrow phone, short words stay whole and rows stay on one line.
+    // Test Description: short words stay whole on a narrow phone.
     test(
         `${route.name} keeps everyday rows tidy at 375 pixels`,
         { tag: '@regression' },

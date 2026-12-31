@@ -8,8 +8,7 @@ test('the served description matches openapi.json', { tag: '@regression' }, asyn
     expect(await api.verifyCall('GET', '/api/openapi.json', 200)).toEqual(committed);
 });
 
-// Test Description: an unknown address answers like any other refusal. It is no operation, so openapi.json
-// does not describe it.
+// Test Description: an unknown address is refused in the same shape.
 test('an unknown address is a 404', { tag: '@regression' }, async ({ request }) => {
     const response = await request.get('/api/nothing');
 
@@ -17,7 +16,7 @@ test('an unknown address is a 404', { tag: '@regression' }, async ({ request }) 
     expect(await response.json()).toEqual({ error: 'No such address' });
 });
 
-// Test Description: loading sample data needs a date; without one the reason names it and nothing is added.
+// Test Description: sample data needs a date.
 test('sample data is refused without a date', { tag: '@regression' }, async ({ api }) => {
     const answer = await api.verifyCall<{ error: string }>('POST', '/api/data/sample', 400);
 

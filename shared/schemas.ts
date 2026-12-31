@@ -114,7 +114,9 @@ export type Transaction = z.infer<typeof transaction>;
 export type Recurring = z.infer<typeof recurring>;
 export type Settings = z.infer<typeof settingsInput>;
 
-/** Everything one person has. */
+/**
+ * Everything one person has.
+ */
 export type Data = {
     settings: Settings;
     notes: Note[];
@@ -127,6 +129,7 @@ export type Data = {
 };
 
 /**
+ * Makes the data that a new workspace starts with.
  * @returns A person's data before anything is added.
  */
 export function emptyData(): Data {

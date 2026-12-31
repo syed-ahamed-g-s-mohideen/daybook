@@ -1,23 +1,36 @@
 const selectors = {
     newEvent: '[data-test="schedule-new-event"]',
-    seriesCard: '[data-test="recurring-series-card"]',
     seriesRow: '[data-test="series-row"]',
-    editSeries: '[data-test^="edit-series-"]',
-    deleteSeries: '[data-test^="del-series-"]',
     agendaCard: '[data-test="agenda-card"]',
     agendaRow: '[data-test="agenda-row"]',
-    editAgenda: '[data-test^="edit-agenda-"]',
-    deleteAgenda: '[data-test^="del-agenda-"]',
-    modalBackdrop: '[data-test="modal-backdrop"]',
-    modalForm: '[data-test="modal-form"]',
-    modalSubmit: '[data-test="modal-submit"]',
-    eventTitle: '[data-test="event-title"]',
-    timeTrigger: '[data-test="time-evTime"]',
-    timePeriod: (period: 'AM' | 'PM') => `[data-test="time-period-${period}"]`,
-    timeHour: (hour: number) => `[data-test="time-hour-${hour}"]`,
-    timeMin: (min: number) => `[data-test="time-min-${min}"]`,
-    timeClear: '[data-test="time-clear"]',
-    timeDone: '[data-test="time-done"]',
+    edit: {
+        /**
+         * Finds the edit button of a repeating event.
+         * @param title - Its title, as shown.
+         * @returns The selector.
+         */
+        series: (title: string) => `[data-test="series-row"] [aria-label="Edit ${title}"]`,
+        /**
+         * Finds the edit button of an event in the agenda.
+         * @param title - Its title, as shown.
+         * @returns The selector.
+         */
+        agenda: (title: string) => `[data-test="agenda-row"] [aria-label="Edit ${title}"]`,
+    },
+    remove: {
+        /**
+         * Finds the delete button of a repeating event.
+         * @param title - Its title, as shown.
+         * @returns The selector.
+         */
+        series: (title: string) => `[data-test="series-row"] [aria-label="Delete ${title}"]`,
+        /**
+         * Finds the delete button of an event in the agenda.
+         * @param title - Its title, as shown.
+         * @returns The selector.
+         */
+        agenda: (title: string) => `[data-test="agenda-row"] [aria-label="Delete ${title}"]`,
+    },
 };
 
 export default selectors;

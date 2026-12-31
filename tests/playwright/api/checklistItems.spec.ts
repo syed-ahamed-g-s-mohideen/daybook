@@ -7,9 +7,14 @@ type Checklist = {
     items: { id: string; text: string; done: boolean }[];
 };
 
+/**
+ * Adds an empty checklist.
+ * @param api - The API of the workspace.
+ * @returns The saved list.
+ */
 const createList = (api: Api) => api.add('checklists', { name: 'Packing', items: [] }) as Promise<Checklist>;
 
-// Test Description: adds, toggles, toggles all and removes items through the nested checklist item endpoints.
+// Test Description: the nested checklist item endpoints work.
 test('checklist item endpoints manage items', { tag: '@regression' }, async ({ api }) => {
     const list = await createList(api);
 
@@ -41,7 +46,7 @@ test('checklist item endpoints manage items', { tag: '@regression' }, async ({ a
     expect((after.items as { text: string }[]).map((item) => item.text)).toEqual(['Charger']);
 });
 
-// Test Description: invalid bodies return 400 on every checklist item endpoint that accepts a body.
+// Test Description: invalid item bodies return 400.
 test('checklist item endpoints reject invalid bodies', { tag: '@regression' }, async ({ api }) => {
     const list = await createList(api);
     const added = await api.verifyCall<Checklist>('POST', `/api/checklists/${list.id}/items`, 201, {
@@ -55,7 +60,7 @@ test('checklist item endpoints reject invalid bodies', { tag: '@regression' }, a
     await api.verifyCall('PATCH', `/api/checklists/${list.id}/items/${itemId}`, 400, { done: 'yes' });
 });
 
-// Test Description: unknown checklist or item ids return 404 on every checklist item endpoint.
+// Test Description: unknown list or item ids return 404.
 test('checklist item endpoints return 404 for unknown ids', { tag: '@regression' }, async ({ api }) => {
     const list = await createList(api);
 

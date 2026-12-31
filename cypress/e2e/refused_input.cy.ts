@@ -12,131 +12,104 @@ import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
 describe('Refused Input & Modal Validation', () => {
     /**
-     * Test Description: Rejects invalid amounts and blank custom account, destination, and category names, and dismisses modal on backdrop click.
+     * Test Description: Refuses bad amounts and blank names.
      */
     it(
         'Rejects invalid transaction amounts and blank custom fields and dismisses on backdrop',
         TEST_TAG_REGRESSION,
         () => {
-            transactionsPage.open();
+            appPage.visit('/money');
 
-            transactionsPage.openModal('tx');
-            modalPage.fillTransaction({ amount: '0', customAccountName: 'Checking' });
-            modalPage.submit();
-            modalPage.verifyError('Enter a valid positive amount.');
+            transactionsPage.addTransaction(
+                { amount: '0', newAccount: { name: 'Checking' } },
+                { submit: { error: 'Enter a valid positive amount.' } },
+            );
+            modalPage.checkTransactionForm({ amount: '0', newAccount: { name: 'Checking' } });
 
-            modalPage.clickBackdrop();
-            appPage.answerQuestion('yes');
-            modalPage.verifyClosed();
+            modalPage.dismiss({ by: 'backdrop', discard: true });
 
-            transactionsPage.openModal('tx');
-            modalPage.fillTransaction({
-                kind: 'transfer',
-                amount: '500',
-                customAccountName: '   ',
-                customAccountIcon: '💳',
-                customToAccountName: 'Emergency Fund',
-                customToAccountIcon: '🏦',
+            transactionsPage.addTransaction(
+                {
+                    kind: 'transfer',
+                    amount: '500',
+                    newAccount: { name: '   ', icon: '💳' },
+                    newToAccount: { name: 'Emergency Fund', icon: '🏦' },
+                },
+                { submit: { error: 'Enter a custom account name.' } },
+            );
+
+            modalPage.configureTransaction({ newAccount: { name: 'Primary Bank' }, newToAccount: { name: '   ' } });
+            modalPage.submit({ error: 'Enter a custom destination account name.' });
+
+            modalPage.configureTransaction({
+                newToAccount: { name: 'Emergency Fund' },
+                newCategory: { name: '   ', icon: '🐾' },
             });
-            modalPage.submit();
-            modalPage.verifyError('Enter a custom account name.');
-
-            modalPage.fillTransaction({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
-            modalPage.submit();
-            modalPage.verifyError('Enter a custom destination account name.');
-
-            modalPage.fillTransaction({
-                customToAccountName: 'Emergency Fund',
-                category: '__custom__',
-                customCategoryName: '   ',
-                customCategoryIcon: '🐾',
-            });
-            modalPage.submit();
-            modalPage.verifyError('Enter a custom category name.');
-            modalPage.cancel();
-            appPage.answerQuestion('yes');
-            modalPage.verifyClosed();
+            modalPage.submit({ error: 'Enter a custom category name.' });
+            modalPage.dismiss({ by: 'cancel', discard: true });
+            transactionsPage.checkLedger({ count: 0 });
         },
     );
 
-    /**
-     * Test Description: Rejects blank profile names, invalid recurring bill amounts, and blank custom bill categories.
-     */
     it('Rejects blank profile names and invalid recurring bill inputs', TEST_TAG_REGRESSION, () => {
         seedAccount('Primary Bank', 100_000);
-        transactionsPage.open();
+        appPage.visit('/money');
 
-        settingsPage.openNewProfileModal();
-        modalPage.verifyOpen('New Journal Profile');
-        modalPage.fillProfile('   ', '💼');
-        modalPage.submit();
-        modalPage.verifyError('Enter a profile name.');
-        modalPage.close();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        settingsPage.addProfile({}, { submit: false });
+        modalPage.checkDialog({ heading: 'New Journal Profile' });
+        modalPage.configureProfile({ name: '   ', icon: '💼' });
+        modalPage.submit({ error: 'Enter a profile name.' });
+        modalPage.dismiss({ discard: true });
+        modalPage.checkDialog({ isOpen: false });
+        settingsPage.checkProfile({ label: 'Personal Journal' });
 
-        recurringPage.openModal('money');
-        modalPage.verifyOpen('New Recurring Payment');
-        modalPage.fillBill({ title: 'Hosting', amount: 'abc' });
-        modalPage.submit();
-        modalPage.verifyError('Enter a valid positive amount.');
+        recurringPage.addBill(
+            { title: 'Hosting', amount: 'abc' },
+            { from: 'money', submit: { heading: 'New Recurring Payment', error: 'Enter a valid positive amount.' } },
+        );
 
-        modalPage.fillBill({ amount: '299', category: '__custom__', customCategoryName: '   ' });
-        modalPage.submit();
-        modalPage.verifyError('Enter a custom category name.');
-        modalPage.cancel();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        modalPage.configureBill({ amount: '299', newCategory: { name: '   ' } });
+        modalPage.submit({ error: 'Enter a custom category name.' });
+        modalPage.dismiss({ by: 'cancel', discard: true });
+        appPage.visit('/money/recurring');
+        recurringPage.checkNothingListed();
     });
 
-    /**
-     * Test Description: Keeps task, event, and note modals open with an error when whitespace-only titles are rejected by the server.
-     */
     it('Keeps task, event, and note modals open with an error on blank titles', TEST_TAG_REGRESSION, () => {
-        tasksPage.open();
-        tasksPage.openModal();
-        modalPage.fillTask({ title: '   ' });
-        modalPage.submit();
-        modalPage.verifyOpen('New Task');
-        modalPage.verifyError('title');
-        modalPage.cancel();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        appPage.visit('/tasks');
+        tasksPage.addTask({ title: '   ' }, { submit: { heading: 'New Task', error: 'title' } });
+        modalPage.checkTaskForm({ title: '   ' });
+        modalPage.dismiss({ by: 'cancel', discard: true });
+        tasksPage.checkTasks({ count: 0 });
 
-        schedulePage.open();
-        schedulePage.openNewEventModal();
-        modalPage.fillEvent({ title: '   ' });
-        modalPage.submit();
-        modalPage.verifyOpen('New Event');
-        modalPage.verifyError('title');
-        modalPage.cancel();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        appPage.visit('/schedule');
+        schedulePage.addEvent({ title: '   ' }, { submit: { heading: 'New Event', error: 'title' } });
+        modalPage.checkEventForm({ title: '   ' });
+        modalPage.dismiss({ by: 'cancel', discard: true });
+        schedulePage.checkAgenda({ count: 0 });
 
-        notesPage.open();
-        notesPage.openNewNoteModal();
-        modalPage.fillNote({ title: '   ', body: 'Body text' });
-        modalPage.submit();
-        modalPage.verifyOpen('Stick New Note');
-        modalPage.verifyError('title');
-        modalPage.cancel();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        appPage.visit('/notes');
+        notesPage.addNote(
+            { title: '   ', body: 'Body text' },
+            { submit: { heading: 'Stick New Note', error: 'title' } },
+        );
+        modalPage.checkNoteForm({ title: '   ', body: 'Body text' });
+        modalPage.dismiss({ by: 'cancel', discard: true });
+        notesPage.checkZone('all', { titles: [] });
     });
 
     /**
-     * Test Description: Sends a checklist and an item named with spaces, and verifies the reason and that nothing was added.
+     * Test Description: Names of only spaces are refused.
      */
     it('Refuses a checklist and an item of spaces', TEST_TAG_REGRESSION, () => {
-        checklistsPage.open();
-        checklistsPage.submitList('   ');
-        checklistsPage.verifyError('name: Too small');
-        checklistsPage.verifyNoLists();
+        appPage.visit('/checklists');
+        checklistsPage.addList('   ', [], { isSaved: false });
+        checklistsPage.checkLists({ error: 'name: Too small', names: [], typedName: '   ' });
 
         seed('checklists', { name: 'Packing', items: [] });
         cy.reload();
-        checklistsPage.submitItem('Packing', '   ');
-        checklistsPage.verifyError('text: Too small');
-        checklistsPage.verifyProgress('Packing', 0, 0);
+        checklistsPage.configureList('Packing', { add: ['   '], isSaved: false });
+        checklistsPage.checkLists({ error: 'text: Too small' });
+        checklistsPage.checkList('Packing', { items: [], typedItem: '   ' });
     });
 });

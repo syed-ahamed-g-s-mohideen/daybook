@@ -1,18 +1,29 @@
 const selectors = {
     billsCard: '[data-test="bills-card"]',
-    openFromToday: '[data-test="open-bill-modal"]',
-    openFromMoney: '[data-test="money-new-bill"]',
-    openFromDashboard: '[data-test="dash-new-bill"]',
-    payment: '[data-test="bill-row"]',
-    pay: '[data-test^="pay-bill-"]',
-    stampPaid: '[data-test="stamp-paid"]',
-    edit: '[data-test^="edit-bill-"]',
-    remove: '[data-test^="del-bill-"]',
-    modalBackdrop: '[data-test="modal-backdrop"]',
-    modalForm: '[data-test="modal-form"]',
-    modalSubmit: '[data-test="modal-submit"]',
-    title: '[data-test="bill-title"]',
-    amount: '[data-test="bill-amount"]',
+    openFrom: {
+        today: '[data-test="open-bill-modal"]',
+        dashboard: '[data-test="dash-new-bill"]',
+        money: '[data-test="money-new-bill"]',
+    },
+    row: '[data-test="bill-row"]',
+    parts: {
+        detail: 'div:first-child > div + p', // Due line
+        amount: 'div:last-child > span:first-child', // Amount of one payment
+        stamp: '[data-test="stamp-paid"]', // PAID stamp
+        pay: '[aria-label^="Mark Paid: "]', // Button that marks it paid
+    },
+    /**
+     * Finds the button that marks a due payment as paid.
+     * @param name - Its name, as shown.
+     * @returns The selector.
+     */
+    pay: (name: string) => `[aria-label^="Mark Paid: ${name} of "]`,
+    /**
+     * Finds the delete button of a payment.
+     * @param name - Its name, as shown.
+     * @returns The selector.
+     */
+    remove: (name: string) => `[aria-label="Delete ${name}"]`,
 };
 
 export default selectors;

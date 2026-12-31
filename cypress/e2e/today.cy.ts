@@ -1,33 +1,35 @@
 import appPage from '@support/pages/appPage/appPage';
-import modalPage from '@support/pages/modalPage/modalPage';
 import todayPage from '@support/pages/todayPage/todayPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+import recurringPage from '@support/pages/recurringPage/recurringPage';
+import schedulePage from '@support/pages/schedulePage/schedulePage';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
+import { SAMPLE, sampleTotals } from '../../tests/sample';
 
 describe('Chapter 01: Today', () => {
-    /**
-     * Test Description: Shows fresh empty states, loads sample data, and updates KPIs and cards on Today.
-     */
     it('Shows empty states and loads sample data with updated KPIs', TEST_TAG_SMOKE, () => {
-        todayPage.open();
-        todayPage.verifyEmptyBanner(true);
-        todayPage.verifyKpis({ spent: '₹0.00', received: '₹0.00' });
-        todayPage.verifyKpis({ spentNote: 'No expenses yet' });
-        todayPage.verifyKpis({ receivedNote: '0 income entries' });
-        todayPage.verifySection('bills', { text: 'No recurring bills' });
-        todayPage.verifySection('tasks', { text: 'No open tasks' });
-        todayPage.verifySection('schedule', { text: 'No events scheduled.' });
+        appPage.visit('/');
+        todayPage.checkToday({ isEmpty: true });
+        todayPage.checkToday({
+            spent: '₹0.00',
+            received: '₹0.00',
+            spentNote: 'No expenses yet',
+            receivedNote: '0 income entries',
+        });
+        todayPage.checkSection('bills', { count: 0, text: 'No recurring bills' });
+        todayPage.checkSection('tasks', { count: 0, text: 'No open tasks' });
+        todayPage.checkSection('schedule', { count: 0, text: 'No events scheduled.' });
 
-        todayPage.loadSample();
-        todayPage.verifyEmptyBanner(false);
-        todayPage.verifyKpis({ spent: '₹2,750.00', received: '₹60,000.00' });
-        todayPage.verifyKpis({ receivedNote: '1 income entry' });
-        todayPage.verifySection('bills', { text: '1 Overdue' });
+        todayPage.configureToday({ sample: true });
+        todayPage.checkToday({ isEmpty: false });
+        todayPage.checkToday({ ...sampleTotals(), receivedNote: '1 income entry' });
+        todayPage.checkSection('bills', { text: SAMPLE.overdue });
     });
 
     /**
-     * Test Description: Covers overdue bills, paid-this-month fallback, and future-start recurring bill overview on Today.
+     * Test Description: Overdue, paid and future bills on Today.
      */
     it('Displays overdue, paid, and out-of-window recurring bills overview', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -71,54 +73,39 @@ describe('Chapter 01: Today', () => {
             });
         });
 
-        todayPage.open();
-        todayPage.verifySection('bills', { text: 'Overdue' });
-        todayPage.verifySection('bills', { count: 3 });
-        todayPage.verifySection('bills', { paidCount: 1 });
+        appPage.visit('/');
+        todayPage.checkSection('bills', { count: 3, paidCount: 1, text: 'Overdue' });
     });
 
     /**
-     * Test Description: Adds events, transactions, and bills directly from Today modals, handles event edit/delete, and renders tablet layout cleanly.
+     * Test Description: Adds from Today, also on a tablet.
      */
     it('Supports quick-add modals on Today and renders tablet spread cleanly', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
         seed('events', { title: 'Stand-up', start: TODAY, time: '09:30', repeat: 'daily' });
         seed('events', { title: 'Holiday', start: TODAY, repeat: 'none' });
 
-        todayPage.open();
-        todayPage.verifySection('schedule', { text: 'Stand-up' });
-        todayPage.verifySection('schedule', { text: 'Daily' });
-        todayPage.verifySection('schedule', { text: 'All Day' });
+        appPage.visit('/');
+        todayPage.checkSection('schedule', { count: 2 });
+        todayPage.checkEvent({ title: 'Stand-up', time: '09:30', repeat: 'daily' });
+        todayPage.checkEvent({ title: 'Holiday', time: '', repeat: 'none' });
 
-        todayPage.openModal('event');
-        modalPage.fillEvent({ title: 'Midnight Deploy', repeat: 'none' });
-        modalPage.pickTime('evTime', 'AM', 12, 5);
-        modalPage.verifyEventTimeLabel('12:05 AM');
-        modalPage.submit();
-        todayPage.verifySection('schedule', { text: 'Midnight Deploy' });
+        schedulePage.addEvent({ title: 'Midnight Deploy', time: '00:05', repeat: 'none' }, { from: 'today' });
+        todayPage.checkEvent({ title: 'Midnight Deploy', time: '00:05', repeat: 'none' });
 
-        todayPage.openModal('tx');
-        modalPage.fillTransaction({ amount: '150', category: 'food', note: 'Lunch' });
-        modalPage.submit();
-        todayPage.verifyKpis({ spent: '₹150.00', received: '₹0.00' });
+        transactionsPage.addTransaction({ amount: '150', category: 'food', note: 'Lunch' }, { from: 'today' });
+        todayPage.checkToday({ spent: '₹150.00', received: '₹0.00' });
 
-        todayPage.openModal('bill');
-        modalPage.fillBill({ title: 'Fiber Net', amount: '999', every: 'monthly', category: 'utilities' });
-        modalPage.submit();
-        todayPage.verifySection('bills', { text: 'Fiber Net' });
+        recurringPage.addBill({ title: 'Fiber Net', amount: '999', every: 'monthly', category: 'utilities' });
+        todayPage.checkSection('bills', { count: 1, text: 'Fiber Net' });
 
-        cy.request('/api/events').then(({ body }) => {
-            const ev = body.find((e: { title: string }) => e.title === 'Midnight Deploy');
-            todayPage.editEvent(ev.id);
-            modalPage.fillEvent({ title: 'Deploy Done' });
-            modalPage.clearTime('evTime');
-            modalPage.submit();
-            todayPage.verifySection('schedule', { text: 'Deploy Done' });
-            todayPage.deleteEvent(ev.id);
-        });
+        todayPage.editEvent('Midnight Deploy', { title: 'Deploy Done', time: '' });
+        todayPage.checkEvent({ title: 'Deploy Done', time: '', repeat: 'none' });
+        todayPage.deleteEvent('Deploy Done');
+        todayPage.checkSection('schedule', { count: 2 });
 
         cy.viewport(768, 1024);
-        appPage.verifyMode('tablet');
-        todayPage.verifySection('bills', { text: 'Fiber Net' });
+        appPage.checkBook({ mode: 'tablet' });
+        todayPage.checkSection('bills', { text: 'Fiber Net' });
     });
 });

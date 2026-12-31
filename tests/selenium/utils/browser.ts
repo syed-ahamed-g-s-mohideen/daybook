@@ -9,6 +9,7 @@ export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4340';
 const SCREENSHOTS = 'test-results/selenium';
 
 /**
+ * Starts the browser that the tests drive.
  * @returns A headless Chrome, or Firefox when BROWSER=firefox.
  */
 export function startBrowser(): Promise<WebDriver> {
@@ -37,8 +38,7 @@ export async function openWorkspace(driver: WebDriver) {
 }
 
 /**
- * Reads the browser's current local calendar day so assertions match the browser's clock and timezone
- * instead of a date frozen at module load.
+ * Reads today's date from the browser.
  * @param driver - The running browser.
  * @returns Date as YYYY-MM-DD in the browser's local timezone.
  */
@@ -53,6 +53,7 @@ export function readBrowserLocalDay(driver: WebDriver): Promise<string> {
 }
 
 /**
+ * Keeps a picture of the page for a failed test.
  * @param driver - The browser.
  * @param title - Name of the test, used for the file name.
  */

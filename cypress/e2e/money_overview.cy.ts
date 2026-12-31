@@ -7,9 +7,6 @@ import { holdFirst, watchRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Money Overview Sync', () => {
-    /**
-     * Test Description: Keeps Dashboard overview totals and account/range filters synchronized with Money ledger entries.
-     */
     it('Keeps overview totals and account/range filters synced with Money', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
             seed('transactions', {
@@ -30,19 +27,21 @@ describe('Money Overview Sync', () => {
             });
         });
 
-        transactionsPage.open();
-        transactionsPage.verifyLedger({ summary: ['+₹3,000.00', '-₹500.00', '+₹2,500.00'] });
+        appPage.visit('/money');
+        transactionsPage.checkLedger({ summary: ['+₹3,000.00', '-₹500.00', '+₹2,500.00'] });
 
         appPage.goTo('dashboard');
-        appPage.verifyChapter('dashboard', 'Dashboard');
-        overviewPage.verifySummary({ netWorth: '₹3,500.00', cashFlow: '+₹2,500.00' });
-        overviewPage.selectRange('year');
-        overviewPage.verifySummary({ cashFlow: '+₹2,500.00' });
+        appPage.checkChapter('dashboard', 'Dashboard');
+        overviewPage.checkSummary({
+            netWorth: '₹3,500.00',
+            cashFlow: '+₹2,500.00',
+            accounts: [{ name: 'Bank', balance: '₹3,500.00' }],
+            categories: [{ name: 'Food', amount: '₹500.00' }],
+        });
+        overviewPage.configureOverview({ range: 'year' });
+        overviewPage.checkSummary({ cashFlow: '+₹2,500.00' });
     });
 
-    /**
-     * Test Description: Shows the same totals on both pages while one list is still on its way, and after a reload.
-     */
     it('Shows the same totals while one list loads slowly and after a reload', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
             seed('transactions', {
@@ -58,19 +57,19 @@ describe('Money Overview Sync', () => {
         const waitOverviewSummary = watchRequest('GET', '/api/summary/year', 'yearSummary');
         const releaseFirst = holdFirst('GET', '/api/transactions');
 
-        overviewPage.open();
+        appPage.visit('/dashboard');
         waitOverviewSummary();
         appPage.goTo('money');
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
         releaseFirst();
 
-        transactionsPage.verifyLedger({ summary: '+₹2,000.00' });
+        transactionsPage.checkLedger({ summary: '+₹2,000.00' });
         appPage.goTo('dashboard');
-        overviewPage.verifySummary({ netWorth: '₹3,000.00', cashFlow: '+₹2,000.00' });
+        overviewPage.checkSummary({ netWorth: '₹3,000.00', cashFlow: '+₹2,000.00' });
 
         const waitReloadSummary = watchRequest('GET', '/api/summary/year', 'reloadSummary');
         cy.reload();
         waitReloadSummary();
-        overviewPage.verifySummary({ netWorth: '₹3,000.00', cashFlow: '+₹2,000.00' });
+        overviewPage.checkSummary({ netWorth: '₹3,000.00', cashFlow: '+₹2,000.00' });
     });
 });

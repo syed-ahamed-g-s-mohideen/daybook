@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 
-// Prints the results of one run as JSON, to be published beside the reports: `results.ts <reports folder>`.
-// The folder holds what the Playwright, Cypress and mutation jobs uploaded.
+// Prints one run's results as JSON: `results.ts <reports folder>`.
+/**
+ * Reads one report of a test run.
+ * @param file - Name of the file in the folder of results.
+ * @returns The parsed content.
+ */
 const read = (file: string) => JSON.parse(readFileSync(`${process.argv[2]}/${file}`, 'utf8'));
 
 const { stats } = read('playwright-report/test-results/playwright.json') as {

@@ -10,7 +10,10 @@ import { client, tempFolder } from './helpers';
 
 afterEach(() => vi.restoreAllMocks());
 
-// An app with two accounts, which payments need.
+/**
+ * Makes an app with two accounts, which payments need.
+ * @returns The client, the ids and an item of each kind that uses an account.
+ */
 const withAccounts = async () => {
     const api = client();
     const bank = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 10_000 });
@@ -36,6 +39,11 @@ const withAccounts = async () => {
     return { ...api, bank, cash, purchase, rent };
 };
 
+/**
+ * Reads what every account holds.
+ * @param api - The client.
+ * @returns The balances by account name.
+ */
 const balances = async (api: ReturnType<typeof client>) => {
     const { body } = await api.send<{ name: string; balance: number }[]>('GET', '/accounts');
 
@@ -53,11 +61,18 @@ describe.each<[string, (setup: Setup) => Record<string, unknown>, Record<string,
     ['transactions', (setup) => setup.purchase, { amount: 750 }],
     ['recurring', (setup) => setup.rent, { every: 'yearly' }],
 ])('/api/%s', (collection, build, change) => {
-    // An app holding one item of this collection, and a way to find it in the list.
+    /**
+     * Makes an app with one item and a way to find it.
+     * @returns The client, the item and the finder.
+     */
     const withItem = async () => {
         const setup = await withAccounts();
         const sent = build(setup);
         const added = await setup.send<{ id: string }>('POST', `/${collection}`, sent);
+        /**
+         * Finds the item in the list.
+         * @returns The item, or nothing.
+         */
         const find = async () => {
             const { body } = await setup.send<{ id: string }[]>('GET', `/${collection}`);
             return body.find((item) => item.id === added.body.id);
@@ -644,9 +659,15 @@ describe('when something breaks', () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         const failure = new Error('disk is full');
         const app = createApp({
+            /**
+             * Fails, as a disk without room does.
+             */
             read: () => {
                 throw failure;
             },
+            /**
+             * Keeps nothing, as the request never gets this far.
+             */
             write: () => {},
         });
 
@@ -656,7 +677,18 @@ describe('when something breaks', () => {
 
     it('does not blame the request for saved data that cannot be read', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        const app = createApp(browserStore({ getItem: () => '{damaged', setItem: () => {} }));
+        const damaged = {
+            /**
+             * Gives text that is not JSON.
+             * @returns The damaged text.
+             */
+            getItem: () => '{damaged',
+            /**
+             * Keeps nothing, as nothing is saved in this test.
+             */
+            setItem: () => {},
+        };
+        const app = createApp(browserStore(damaged));
 
         expect(await client(app).send('GET', '/notes')).toEqual({ status: 500, body: broken });
     });
@@ -665,7 +697,10 @@ describe('when something breaks', () => {
 describe('checklist items', () => {
     type List = { items: { id: string; text: string; done: boolean }[] };
 
-    // A list with two items, and a way to see them as they are saved.
+    /**
+     * Makes a list with two items, and a way to see them as they are saved.
+     * @returns The client, the items and the reader.
+     */
     const withList = async () => {
         const api = client();
         const items = [
@@ -673,6 +708,10 @@ describe('checklist items', () => {
             { id: 'b', text: 'Torch', done: true },
         ];
         const path = `/checklists/${await api.add('checklists', { name: 'Camping', items })}/items`;
+        /**
+         * Reads the items as they are saved.
+         * @returns The items of the list.
+         */
         const saved = async () => (await api.send<List[]>('GET', '/checklists')).body[0].items;
 
         return { ...api, items, path, saved };
@@ -841,6 +880,10 @@ describe('cross-origin protection', () => {
 });
 
 describe('recurring payment and checklist item integrity', () => {
+    /**
+     * Makes two accounts, a recurring payment and what the tests of this group need.
+     * @returns The client and the ids.
+     */
     const setupBill = async () => {
         const api = client();
         const accountId = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 100_000 });

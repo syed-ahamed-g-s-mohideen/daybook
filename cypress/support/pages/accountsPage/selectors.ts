@@ -10,6 +10,15 @@ const selectors = {
     card: '[data-test="accounts-card"]',
     total: '[data-test="accounts-total"]',
     balance: '[data-test="balance"]',
+    rowType: 'div > p:nth-child(2)', // Kind of account, under its name
+    tileTitle: 'p:first-child', // Emoji and name of an account tile
+    tileBalance: 'p:last-child', // Balance of an account tile
+    /**
+     * Finds the edit or delete button of an account.
+     * @param action - "Edit" or "Delete".
+     * @param name - Its name, as shown.
+     * @returns The selector.
+     */
     action: (action: 'Edit' | 'Delete', name: string) => `[aria-label="${action} ${name}"]`,
     newTx: '[data-test="money-new-tx"]',
 };

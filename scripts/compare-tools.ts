@@ -3,8 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import cypress from 'cypress';
 
 /**
- * Runs the same ten journeys in Playwright, Cypress and Selenium against a server that is already running, and prints a
- * Markdown table: `REPEAT=50 npm run test:compare`. The tools take turns, each in one process with one browser at a time.
+ * Times the same ten journeys in three tools: `REPEAT=50 npm run test:compare`.
  */
 const URL = process.env.BASE_URL ?? 'http://localhost:4360';
 const FOLDER = 'test-results/compare';
@@ -14,17 +13,33 @@ const STARTS = 3; // how often the ten journeys are run once, from a cold start
 type Outcome = { passed: number; failed: number; errors: string[] };
 type Tool = { name: string; file: string; run: (repeat: number) => Promise<Outcome> };
 
+/**
+ * Runs a tool through npx and waits until it ends, however it ends.
+ * @param args - The tool and its arguments.
+ * @param env - Variables added for this run.
+ * @returns Resolves when the process is gone.
+ */
 const start = (args: string[], env: Record<string, string>) =>
     new Promise<void>((resolve) => {
         const child = spawn('npx', args, { env: { ...process.env, BASE_URL: URL, ...env }, stdio: 'inherit' });
         child.on('close', () => resolve()); // a failed test is counted from the report
     });
+/**
+ * Reads a report that a tool wrote.
+ * @param file - Path of the JSON file.
+ * @returns The parsed content.
+ */
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
 const TOOLS: Tool[] = [
     {
         name: 'Playwright',
         file: 'tests/playwright/compare/journeys.spec.ts',
+        /**
+         * Runs the journeys with Playwright.
+         * @param repeat - How often each journey runs.
+         * @returns What passed and failed.
+         */
         async run(repeat) {
             const report = `${process.cwd()}/${FOLDER}/playwright.json`;
             const config = 'tests/playwright/compare/playwright.config.ts';
@@ -38,6 +53,11 @@ const TOOLS: Tool[] = [
     {
         name: 'Cypress',
         file: 'cypress/compare/journeys.cy.ts',
+        /**
+         * Runs the journeys with Cypress.
+         * @param repeat - How often each journey runs.
+         * @returns What passed and failed.
+         */
         async run(repeat) {
             process.env.REPEAT = String(repeat); // read by the config
             const results = await cypress.run({
@@ -53,6 +73,11 @@ const TOOLS: Tool[] = [
     {
         name: 'Selenium',
         file: 'tests/selenium/compare/journeys.test.ts',
+        /**
+         * Runs the journeys with Selenium.
+         * @param repeat - How often each journey runs.
+         * @returns What passed and failed.
+         */
         async run(repeat) {
             const report = `${FOLDER}/selenium.json`;
             const options = ['--no-config', '--node-option', 'import=tsx', '--timeout', '60000', '--reporter', 'json'];
@@ -70,6 +95,7 @@ const TOOLS: Tool[] = [
 ];
 
 /**
+ * Measures how long a piece of work takes.
  * @param work - What to time.
  * @returns Its answer and the seconds it took.
  */
@@ -79,6 +105,11 @@ async function timed<T>(work: () => Promise<T>) {
     return { answer, seconds: (performance.now() - started) / 1000 };
 }
 
+/**
+ * Counts the lines of a file that are neither blank nor comment.
+ * @param file - Path of the file.
+ * @returns Number of lines.
+ */
 const codeLines = (file: string) =>
     readFileSync(file, 'utf8')
         .split('\n')
@@ -89,8 +120,9 @@ mkdirSync(FOLDER, { recursive: true });
 
 const starts = new Map(TOOLS.map(({ name }) => [name, [] as number[]]));
 for (let round = 0; round < STARTS; round += 1) {
-    for (const { name, run } of TOOLS.map((tool) => ({ name: tool.name, run: () => tool.run(1) }))) {
-        const { answer, seconds } = await timed(run);
+    for (const tool of TOOLS) {
+        const { name } = tool;
+        const { answer, seconds } = await timed(() => tool.run(1));
         if (answer.failed || answer.passed !== JOURNEYS) throw new Error(`${name}: ${JSON.stringify(answer)}`);
         starts.get(name)!.push(seconds);
     }

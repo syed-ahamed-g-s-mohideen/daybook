@@ -1,11 +1,9 @@
 const selectors = {
     netWorth: '[data-test="dash-net-worth"]',
-    cashFlow: '[data-test="dash-cash-flow"]',
-    accounts: '[data-test="dash-accounts"]',
-    categories: '[data-test="dash-categories"]',
-    accountFilterAll: '[data-test="dash-acc-all"]',
-    accountFilter: '[data-test^="dash-acc-"]',
-    range: (id: string) => `[data-test="dash-range-${id}"]`,
+    netWorthFigure: '[data-test="dash-net-worth"] p:last-child',
+    cashFlowFigure: '[data-test="dash-cash-flow"] p:last-child',
+    accountLines: '[data-test="dash-accounts"] div.flex.justify-between', // One account with its balance
+    categoryLines: '[data-test="dash-categories"] div.flex.justify-between', // One category with its amount
 };
 
 export default selectors;
