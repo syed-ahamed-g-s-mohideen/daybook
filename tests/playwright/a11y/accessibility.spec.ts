@@ -7,6 +7,11 @@ import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
+const SCREENS = [
+    { screen: 'computer', width: 1280 },
+    { screen: 'phone', width: 375 },
+];
+
 const verifyAccessible = async (page: Page) => {
     const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -75,8 +80,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         });
 
         // Test Description: behind the closed cover nothing can take the focus, on a computer and on a phone.
-        for (const width of [1280, 375]) {
-            test(`the closed cover is accessible at ${width} pixels`, { tag: '@regression' }, async ({ page, api }) => {
+        for (const { screen, width } of SCREENS) {
+            test(`the closed cover is accessible on a ${screen}`, { tag: '@regression' }, async ({ page, api }) => {
                 await page.setViewportSize({ width, height: 800 });
                 await api.loadSample();
                 await page.goto('./');

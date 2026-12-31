@@ -259,7 +259,8 @@ each chapter in turn.
 | A bookmark saved as a number still works                                | `navigation.cy.ts`: Understands a bookmark saved as a number                                            |
 | The yearly line counts only the bills of this year                      | `dashboard.cy.ts`: Counts only the bills of this year                                                   |
 | The currency menu says that amounts stay the same                       | `settings.cy.ts`: Says that amounts are not converted                                                   |
-| Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible at <width> pixels                          |
+| Nothing behind the closed cover can be reached (phone)                  | `a11y/accessibility.spec.ts`: the closed cover is accessible on a phone                                 |
+| Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
 | The closing cover shows the journal name as typed                       | `motion/book.spec.ts`: the closing cover shows the name as it was typed                                 |
