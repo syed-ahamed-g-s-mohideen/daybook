@@ -65,6 +65,18 @@ class AppPage {
         cy.press(Cypress.Keyboard.Keys.ENTER);
     }
 
+    pressEnter() {
+        cy.press(Cypress.Keyboard.Keys.ENTER);
+    }
+
+    /**
+     * Checks that the keyboard is on the tab of a chapter.
+     * @param chapter - Name of the tab.
+     */
+    verifyTabHasFocus(chapter: string) {
+        cy.get(`[data-test="pc-tab-${chapter}"]`).should('have.focus');
+    }
+
     /** Checks that the keyboard is on the button that opens the closed book. */
     verifyCoverHasFocus() {
         cy.get(selectors.coverAction('front')).should('have.focus');
