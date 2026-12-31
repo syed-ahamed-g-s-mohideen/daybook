@@ -79,6 +79,51 @@ class AppPage {
     }
 
     /**
+     * Presses a key where the focus is.
+     * @param key - Name of the key.
+     */
+    pressKey(key: 'DOWN' | 'UP' | 'HOME' | 'END' | 'ESC') {
+        cy.press(Cypress.Keyboard.Keys[key]);
+    }
+
+    /**
+     * Puts the focus on a control, as Tab does.
+     * @param test - Its data-test name.
+     */
+    focusOn(test: string) {
+        cy.get(`[data-test="${test}"]`).focus();
+    }
+
+    /**
+     * Checks which control has the focus.
+     * @param test - Its data-test name.
+     */
+    verifyFocusOn(test: string) {
+        cy.get(`[data-test="${test}"]`).should('have.focus');
+    }
+
+    typeText(text: string) {
+        cy.focused().type(text);
+    }
+
+    verifyFocusedText(text: string) {
+        cy.focused().should('have.text', text);
+    }
+
+    /**
+     * Opens Today on a device that is set to dark.
+     */
+    visitOnDarkDevice() {
+        cy.visit('/#/', {
+            onBeforeLoad: (win) => {
+                const ask = win.matchMedia.bind(win);
+                win.matchMedia = (query) =>
+                    query.includes('prefers-color-scheme') ? ({ matches: true } as MediaQueryList) : ask(query);
+            },
+        });
+    }
+
+    /**
      * Checks that the keyboard is on the tab of a chapter.
      * @param chapter - Name of the tab.
      */

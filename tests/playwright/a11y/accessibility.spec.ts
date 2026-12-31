@@ -7,6 +7,13 @@ import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
+// Each theme as it is picked, and the one that a device set to dark gets when none is picked.
+const THEMES = [
+    { theme: 'forest', picked: '', colorScheme: 'light' },
+    { theme: 'espresso', picked: 'espresso', colorScheme: 'light' },
+    { theme: 'midnight', picked: '', colorScheme: 'dark' },
+] as const;
+
 const SCREENS = [
     { screen: 'computer', width: 1280 },
     { screen: 'phone', width: 375 },
@@ -25,9 +32,17 @@ const verifyAccessible = async (page: Page) => {
     expect(found).toEqual([]);
 };
 
-for (const colorScheme of ['light', 'dark'] as const) {
-    test.describe(`${colorScheme} theme`, () => {
+for (const { theme, picked, colorScheme } of THEMES) {
+    test.describe(`${theme} theme`, () => {
         test.use({ colorScheme });
+
+        test.beforeEach(({ page }) =>
+            page.addInitScript((id) => {
+                if (id) window.localStorage.setItem('daybook:theme', id);
+            }, picked),
+        );
+
+        test.afterEach(({ page }) => expect(page.locator('html')).toHaveAttribute('data-theme', theme));
 
         for (const route of ROUTES) {
             // Test Description: each chapter with sample data has no WCAG 2.0, 2.1 or 2.2 A or AA violation.

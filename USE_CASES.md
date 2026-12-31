@@ -255,6 +255,13 @@ each chapter in turn.
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
+| A task can be added with the keyboard alone                             | `keyboard.cy.ts`: Adds a task with the keyboard alone                                                   |
+| Escape closes one thing at a time                                       | `keyboard.cy.ts`: Closes one thing at a time with Escape                                                |
+| The ledger can be filtered with the arrow keys                          | `keyboard.cy.ts`: Filters the ledger with the arrow keys                                                |
+| After a delete the focus moves to the next row                          | `keyboard.cy.ts`: Moves the focus to the next row after a delete                                        |
+| After a delete the focus moves to the next item                         | `keyboard.cy.ts`: Moves the focus to the next item of a checklist after a delete                        |
+| The focus stays on the page when a button goes away                     | `keyboard.cy.ts`: Keeps the focus on the page when a button goes away                                   |
+| A dark device gets the dark theme until one is picked                   | `settings.cy.ts`: Follows a dark device until a theme is picked                                         |
 | Old addresses lead to the page with the content                         | `navigation.cy.ts`: Leads old addresses to the page that holds the content                              |
 | A bookmark saved as a number still works                                | `navigation.cy.ts`: Understands a bookmark saved as a number                                            |
 | The yearly line counts only the bills of this year                      | `dashboard.cy.ts`: Counts only the bills of this year                                                   |

@@ -30,6 +30,7 @@ import {
     type ViewportMode,
 } from './BookSpreads';
 import { pcHalfPageStackShadow } from './foldGeometry';
+import { holdRowFocus } from './focus';
 import { useBook } from './useBook';
 import {
     loadProfiles,
@@ -94,12 +95,14 @@ const THEME_KEY = 'daybook:theme';
 const BOOKMARK_KEY = 'daybook:bookmark';
 
 /**
- * Loads the persisted leather/paper theme from localStorage.
+ * Loads the theme that was picked, or the one that suits the device.
  * @returns Valid book theme id.
  */
 function loadTheme(): BookTheme {
     const saved = localStorage.getItem(THEME_KEY);
-    return saved === 'espresso' || saved === 'midnight' ? saved : 'forest';
+    const picked = THEME_CYCLE.find(({ id }) => id === saved);
+    // Until the person picks one, the book is dark where the device is.
+    return picked?.id ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'forest');
 }
 
 /**
@@ -611,6 +614,7 @@ function BookShell({
         if (runningRef.current.has(key)) return false;
         runningRef.current.add(key);
         setNotice('');
+        const keepRow = holdRowFocus();
         let failure = '';
         try {
             await change();
@@ -618,7 +622,9 @@ function BookShell({
             failure = (err as Error).message;
         }
         await refresh(failure);
-        if (!failure) setNotice(done);
+        // Drawn at once, because the focus can move only to what is there.
+        flushSync(() => setNotice(failure ? '' : done));
+        if (isKeyboardUsed.current) keepRow();
         runningRef.current.delete(key);
         return !failure;
     };

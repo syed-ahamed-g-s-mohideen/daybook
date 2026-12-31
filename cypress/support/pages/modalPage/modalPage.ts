@@ -30,6 +30,11 @@ class ModalPage {
         cy.get(selectors.cancel).click();
     }
 
+    /** Closes the dialog the way a device does, such as the back button of a phone. */
+    cancelByDevice() {
+        cy.get(selectors.backdrop).trigger('cancel', { force: true, bubbles: false });
+    }
+
     clickBackdrop() {
         cy.get(selectors.backdrop).click('topLeft');
     }

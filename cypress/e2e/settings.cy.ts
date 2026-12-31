@@ -92,4 +92,17 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
 
         settingsPage.verifyCurrencyNote('Amounts are not converted.');
     });
+
+    /**
+     * Test Description: A device that is set to dark gets the dark theme, until another one is picked.
+     */
+    it('Follows a dark device until a theme is picked', TEST_TAG_REGRESSION, () => {
+        appPage.visitOnDarkDevice();
+        settingsPage.verifyTheme('midnight', 'Midnight');
+
+        settingsPage.clickThemeToggle();
+        settingsPage.verifyTheme('forest', 'Forest');
+        appPage.visitOnDarkDevice();
+        settingsPage.verifyTheme('forest', 'Forest');
+    });
 });

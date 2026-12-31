@@ -22,9 +22,9 @@ const selectors = (page: Page) => ({
     ledgerRows: page.locator('[data-test="ledger-row"]'),
     ledgerRow: (text: string) => page.locator('[data-test="ledger-row"]', { hasText: text }),
     editTx: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Edit transaction' }),
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Edit ${text}` }),
     deleteTx: (text: string) =>
-        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: 'Delete transaction' }),
+        page.locator('[data-test="ledger-row"]', { hasText: text }).getByRole('button', { name: `Delete ${text}` }),
     pager: page.locator('[data-test="pager-money"]'),
     prevPage: page.locator('[data-test="subpage-prev-money"]'),
     nextPage: page.locator('[data-test="subpage-next-money"]'),

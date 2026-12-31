@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { localDate } from '../../shared/dates';
 import { parseAmount } from '../../shared/money';
 import type { Account, Event, Note, Recurring, Todo, Transaction } from '../../shared/schemas';
 import { api, ApiError } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { moveInList } from './focus';
 import {
     ACCOUNT_ICON_CHOICES,
     BASE_ACCOUNT_ICONS,
@@ -162,11 +163,15 @@ function BookSelectField({
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
-            <div className="relative mt-1 normal-case">
+            <span id={`label-${fieldKey}`}>{label}</span>
+            <div
+                className="relative mt-1 normal-case"
+                onKeyDown={(ev) => moveInList(ev, isOpen, () => onToggle(fieldKey))}
+            >
                 <button
                     type="button"
                     data-test={`select-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -178,7 +183,9 @@ function BookSelectField({
                         <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden>
                             {activeOpt.icon}
                         </span>
-                        <span className="truncate">{activeOpt.label}</span>
+                        <span id={`value-${fieldKey}`} className="truncate">
+                            {activeOpt.label}
+                        </span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -203,6 +210,8 @@ function BookSelectField({
                                 key={opt.value}
                                 type="button"
                                 data-test={`option-${fieldKey}-${opt.value}`}
+                                data-choice
+                                aria-current={opt.value === value}
                                 className={
                                     opt.isAction
                                         ? 'book-dd-add'
@@ -278,11 +287,12 @@ export function BookDateField({
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
+            <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
                     type="button"
                     data-test={`date-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -292,7 +302,9 @@ export function BookDateField({
                 >
                     <span className="flex items-center gap-1.5 truncate">
                         <span aria-hidden>📅</span>
-                        <span className="truncate">{formatDisplayDate(value)}</span>
+                        <span id={`value-${fieldKey}`} className="truncate">
+                            {formatDisplayDate(value)}
+                        </span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -445,11 +457,12 @@ function BookTimeField({
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
+            <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
                     type="button"
                     data-test={`time-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -459,7 +472,7 @@ function BookTimeField({
                 >
                     <span className="flex items-center gap-1.5 truncate">
                         <span aria-hidden>🕒</span>
-                        <span>{formatDisplayTime(value)}</span>
+                        <span id={`value-${fieldKey}`}>{formatDisplayTime(value)}</span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -676,6 +689,30 @@ export function BookModal({
     const askToClose = () => {
         if (isGone || fields !== firstFields) setAsking(true);
         else onClose();
+    };
+
+    const dialog = useRef<HTMLDialogElement>(null);
+    const opener = useRef<HTMLElement>(null); // button of the list or calendar that is open, or was open last
+
+    // The browser keeps the focus inside, and gives it back to the button that opened the dialog.
+    useLayoutEffect(() => {
+        const element = dialog.current!;
+        element.showModal();
+        element.querySelector<HTMLElement>('form input, form textarea')!.focus();
+        return () => element.close();
+    }, []);
+
+    // A choice that was pressed is gone with its list, so the button of the list takes the focus.
+    useLayoutEffect(() => {
+        if (openDd) opener.current = dialog.current!.querySelector('form [aria-expanded="true"]');
+        else if (document.activeElement!.matches('body, dialog')) opener.current!.focus();
+    }, [openDd]);
+
+    const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.key !== 'Escape' || asking) return;
+        ev.preventDefault();
+        if (openDd) setOpenDd(null);
+        else askToClose();
     };
 
     const toggleDd = (key: string) => setOpenDd((cur) => (cur === key ? null : key));
@@ -928,12 +965,16 @@ export function BookModal({
     ];
 
     return (
-        <div
+        <dialog
+            ref={dialog}
             data-test="modal-backdrop"
-            role="dialog"
-            aria-modal="true"
             aria-label={modalHeading}
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/55 p-3 py-6 backdrop-blur-xs sm:items-center sm:p-4"
+            className="fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none items-start justify-center overflow-y-auto bg-slate-950/55 p-3 py-6 text-[var(--ink)] backdrop-blur-xs sm:items-center sm:p-4"
+            onKeyDown={onKeyDown}
+            onCancel={(ev) => {
+                ev.preventDefault();
+                askToClose();
+            }}
             onClick={(ev) => {
                 if (ev.target === ev.currentTarget) askToClose();
             }}
@@ -1658,6 +1699,6 @@ export function BookModal({
                     onClose={() => setAsking(false)}
                 />
             )}
-        </div>
+        </dialog>
     );
 }

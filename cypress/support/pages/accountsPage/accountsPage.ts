@@ -49,6 +49,20 @@ class AccountsPage {
         cy.get(selectors.action(action, name)).click();
     }
 
+    /**
+     * Presses a button of the list with Enter.
+     * @param action - What to press.
+     * @param name - Name of the account.
+     */
+    pressByKeyboard(action: 'Edit' | 'Delete', name: string) {
+        cy.get(selectors.action(action, name)).focus();
+        cy.press(Cypress.Keyboard.Keys.ENTER);
+    }
+
+    verifyHasFocus(action: 'Edit' | 'Delete', name: string) {
+        cy.get(selectors.action(action, name)).should('have.focus');
+    }
+
     verifyListed(name: string, type: string, balance: string) {
         cy.contains(selectors.row, name).should('contain.text', type);
         cy.contains(selectors.row, name).find(selectors.balance).should('have.text', balance);

@@ -29,6 +29,7 @@ import {
 import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
 import { checklistPages } from './checklists';
+import { moveInList } from './focus';
 import type { SaveChange } from './forms';
 import { accountPages, monthPages, recurringPages } from './moneyPages';
 import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
@@ -357,7 +358,7 @@ function StickyNoteCard({
                 <button
                     type="button"
                     data-test={`pin-note-${note.id}`}
-                    aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+                    aria-label={`Pin ${note.title}`}
                     aria-pressed={note.pinned}
                     title={note.pinned ? 'Pinned — click to unpin' : 'Pin to top'}
                     className={`pin-tack shrink-0 ${note.pinned ? 'is-pinned' : 'is-unpinned'}`}
@@ -392,7 +393,7 @@ function StickyNoteCard({
                     <button
                         type="button"
                         data-test={`edit-note-${note.id}`}
-                        aria-label="Edit note"
+                        aria-label={`Edit ${note.title}`}
                         title="Edit"
                         className="icon-action-sticky"
                         onClick={() => onEdit(note, colorIdx)}
@@ -402,7 +403,7 @@ function StickyNoteCard({
                     <button
                         type="button"
                         data-test={`del-note-${note.id}`}
-                        aria-label="Delete note"
+                        aria-label={`Delete ${note.title}`}
                         title="Delete"
                         className="icon-action-sticky icon-action-sticky-danger"
                         onClick={() => onDelete(note.id)}
@@ -442,11 +443,26 @@ function MoneyFilterDropdown({
     const alignClass = which === 'category' ? 'book-dd-menu-right' : 'book-dd-menu-left';
 
     return (
-        <div className="relative min-w-0 flex-1">
-            <p className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">{label}</p>
+        <div
+            className="relative min-w-0 flex-1"
+            onKeyDown={(ev) => {
+                if (ev.key === 'Escape' && isOpen) {
+                    onToggle(which);
+                    ev.currentTarget.querySelector('button')!.focus();
+                }
+                moveInList(ev, isOpen, () => onToggle(which));
+            }}
+        >
+            <p
+                id={`label-filter-${which}`}
+                className="mb-1 text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]"
+            >
+                {label}
+            </p>
             <button
                 type="button"
                 data-test={`money-filter-${which}`}
+                aria-labelledby={`label-filter-${which} value-filter-${which}`}
                 aria-expanded={isOpen}
                 className="book-dd-trigger w-full !rounded-lg !px-2.5 !py-1.5 text-xs"
                 onClick={(ev) => {
@@ -458,7 +474,9 @@ function MoneyFilterDropdown({
                     <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden>
                         {activeOpt.icon}
                     </span>
-                    <span className="truncate">{activeOpt.label}</span>
+                    <span id={`value-filter-${which}`} className="truncate">
+                        {activeOpt.label}
+                    </span>
                 </span>
                 <svg
                     className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -484,6 +502,8 @@ function MoneyFilterDropdown({
                             key={opt.value}
                             type="button"
                             data-test={`money-opt-${which}-${opt.value}`}
+                            data-choice
+                            aria-current={opt.value === value}
                             className={`book-dd-option ${opt.value === value ? 'selected' : ''}`}
                             onClick={() => onPick(opt.value)}
                         >
@@ -794,6 +814,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`pay-bill-${bill.recurringId}`}
+                                                aria-label={`Mark Paid: ${bill.name} of ${bill.due}`}
                                                 className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
                                                 style={{ background: 'var(--accent-btn)' }}
                                                 onClick={() => onMarkBillPaid(bill)}
@@ -804,7 +825,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`edit-bill-${rule.id}`}
-                                            aria-label="Edit recurring payment"
+                                            aria-label={`Edit ${bill.name}`}
                                             title="Edit"
                                             className="icon-action"
                                             onClick={() => onOpenModal({ type: 'bill', editing: rule })}
@@ -814,7 +835,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`del-bill-${rule.id}`}
-                                            aria-label="Delete recurring payment"
+                                            aria-label={`Delete ${bill.name}`}
                                             title="Delete"
                                             className="icon-action icon-action-danger"
                                             onClick={() => onDeleteRecurring(rule.id)}
@@ -924,7 +945,7 @@ export function useChapterSpread(props: SpreadProps): {
                                 <button
                                     type="button"
                                     data-test={`edit-ev-${ev.id}`}
-                                    aria-label="Edit event"
+                                    aria-label={`Edit ${ev.title}`}
                                     title="Edit"
                                     className="icon-action"
                                     onClick={() => onOpenModal({ type: 'ev', editing: ev })}
@@ -934,7 +955,7 @@ export function useChapterSpread(props: SpreadProps): {
                                 <button
                                     type="button"
                                     data-test={`del-ev-${ev.id}`}
-                                    aria-label="Delete event"
+                                    aria-label={`Delete ${ev.title}`}
                                     title="Delete"
                                     className="icon-action icon-action-danger"
                                     onClick={() => onDeleteEvent(ev.id)}
@@ -1170,6 +1191,7 @@ export function useChapterSpread(props: SpreadProps): {
                             <button
                                 type="button"
                                 data-test="dash-acc-all"
+                                aria-pressed={validAccFilter === 'all'}
                                 className={`min-h-6 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === 'all' ? 'text-white' : ''}`}
                                 style={
                                     validAccFilter === 'all'
@@ -1185,6 +1207,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     key={acc.id}
                                     type="button"
                                     data-test={`dash-acc-${acc.id}`}
+                                    aria-pressed={validAccFilter === acc.id}
                                     className={`min-h-6 max-w-[120px] cursor-pointer truncate rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === acc.id ? 'text-white' : ''}`}
                                     style={
                                         validAccFilter === acc.id
@@ -1203,6 +1226,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     key={r.id}
                                     type="button"
                                     data-test={`dash-range-${r.id}`}
+                                    aria-pressed={dashRange === r.id}
                                     className={`min-h-6 cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${dashRange === r.id ? 'text-white' : ''}`}
                                     style={
                                         dashRange === r.id
@@ -1556,7 +1580,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`edit-series-${ev.id}`}
-                                                aria-label="Edit event"
+                                                aria-label={`Edit ${ev.title}`}
                                                 title="Edit"
                                                 className="icon-action"
                                                 onClick={() => onOpenModal({ type: 'ev', editing: ev })}
@@ -1566,7 +1590,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`del-series-${ev.id}`}
-                                                aria-label="Delete event"
+                                                aria-label={`Delete ${ev.title}`}
                                                 title="Delete"
                                                 className="icon-action icon-action-danger"
                                                 onClick={() => onDeleteEvent(ev.id)}
@@ -1656,7 +1680,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`edit-agenda-${entry.id}`}
-                                                aria-label="Edit event"
+                                                aria-label={`Edit ${entry.title}`}
                                                 title="Edit"
                                                 className="icon-action"
                                                 onClick={() => onOpenModal({ type: 'ev', editing: rawEv })}
@@ -1666,7 +1690,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <button
                                                 type="button"
                                                 data-test={`del-agenda-${entry.id}`}
-                                                aria-label="Delete event"
+                                                aria-label={`Delete ${entry.title}`}
                                                 title="Delete"
                                                 className="icon-action icon-action-danger"
                                                 onClick={() => onDeleteEvent(entry.id)}
@@ -2007,6 +2031,7 @@ export function useChapterSpread(props: SpreadProps): {
                         <button
                             type="button"
                             data-test="money-month-current"
+                            aria-pressed={moneyMonth === currentYm}
                             className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === currentYm ? 'text-white' : ''}`}
                             style={
                                 moneyMonth === currentYm
@@ -2024,6 +2049,7 @@ export function useChapterSpread(props: SpreadProps): {
                         <button
                             type="button"
                             data-test="money-month-all"
+                            aria-pressed={moneyMonth === 'all'}
                             className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${moneyMonth === 'all' ? 'text-white' : ''}`}
                             style={
                                 moneyMonth === 'all'
@@ -2224,7 +2250,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`edit-tx-${t.id}`}
-                                            aria-label="Edit transaction"
+                                            aria-label={`Edit ${t.note || displayLabel(t.category)}`}
                                             title="Edit"
                                             className="icon-action"
                                             onClick={() => onOpenModal({ type: 'tx', editing: t })}
@@ -2234,7 +2260,7 @@ export function useChapterSpread(props: SpreadProps): {
                                         <button
                                             type="button"
                                             data-test={`del-tx-${t.id}`}
-                                            aria-label="Delete transaction"
+                                            aria-label={`Delete ${t.note || displayLabel(t.category)}`}
                                             title="Delete"
                                             className="icon-action icon-action-danger"
                                             onClick={() => onDeleteTransaction(t.id)}

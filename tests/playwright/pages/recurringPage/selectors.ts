@@ -17,13 +17,9 @@ const selectors = (page: Page) => ({
     payButton: (name: string) =>
         page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: 'Mark Paid' }), // marks due bill paid
     editButton: (name: string) =>
-        page
-            .locator('[data-test="bill-row"]', { hasText: name })
-            .getByRole('button', { name: 'Edit recurring payment' }), // opens Edit modal
+        page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: `Edit ${name}` }), // opens Edit modal
     deleteButton: (name: string) =>
-        page
-            .locator('[data-test="bill-row"]', { hasText: name })
-            .getByRole('button', { name: 'Delete recurring payment' }), // deletes rule
+        page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: `Delete ${name}` }), // deletes rule
     titleInput: page.locator('[data-test="bill-title"]'), // payment name input inside BookModal
     amountInput: page.locator('[data-test="bill-amount"]'), // amount input inside BookModal
     customCategoryName: page.locator('[data-test="custom-category-name"]'), // custom category input inside BookModal
