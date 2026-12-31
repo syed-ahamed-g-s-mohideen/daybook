@@ -83,6 +83,7 @@ describe('Navigation & Book Shell', () => {
 
         appPage.clickRibbon('spine');
         appPage.closeCover('front');
+        appPage.verifyCover('front', true);
         appPage.verifyRibbon('closed', false);
         appPage.goTo('today', 'pc', true);
         appPage.verifyChapter('today', 'Today');
@@ -126,6 +127,75 @@ describe('Navigation & Book Shell', () => {
         appPage.answerQuestion('yes');
         appPage.goTo('today');
         todayPage.verifySection('tasks', { text: 'Renew the bike insurance' });
+    });
+
+    /**
+     * Test Description: Opens an address that does not exist as the first page, and lands on Today.
+     */
+    it('Opens Today when the first address is unknown', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/does-not-exist');
+        appPage.verifyChapter('today', 'Today');
+    });
+
+    /**
+     * Test Description: Bookmarks Notes and verifies that the closed book still opens there after a reload.
+     */
+    it('Remembers the bookmark over a reload', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        appPage.clickCoverAction('front');
+        appPage.goTo('notes');
+        appPage.verifyChapter('notes', 'Notes');
+        appPage.clickRibbon('spine');
+
+        // A new visit without a chapter in the address starts at the closed cover.
+        cy.visit('/?again');
+        appPage.verifyCover('front', true);
+        appPage.clickRibbon('closed');
+        appPage.verifyChapter('notes', 'Notes');
+    });
+
+    /**
+     * Test Description: Drags the edge of the open book until the cover is shut, for the front and the back cover.
+     */
+    it('Closes the book by dragging its edge', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/notes');
+        appPage.verifyChapter('notes', 'Notes');
+
+        appPage.dragCoverShut('front');
+        appPage.verifyCover('front', true);
+        appPage.goTo('notes', 'pc', true);
+        appPage.verifyChapter('notes', 'Notes');
+
+        appPage.dragCoverShut('back');
+        appPage.verifyCover('back', true);
+    });
+
+    /**
+     * Test Description: Opens the notebook with the cover button, turns pages by the corners and the rolled page on both sides.
+     */
+    it('Turns the tablet notebook by its cover button, corners and rolled page', TEST_TAG_REGRESSION, () => {
+        cy.viewport(768, 1024);
+        appPage.visit();
+        appPage.verifyMode('tablet');
+
+        appPage.clickCoverAction('front');
+        appPage.verifyChapter('today', 'Today', 'pad');
+        appPage.turnByPeel('next');
+        appPage.verifyChapter('dashboard', 'Overview & Accounts', 'pad');
+        appPage.turnByPeel('prev');
+        appPage.verifyChapter('today', 'Today', 'pad');
+
+        appPage.goTo('notes', 'pad');
+        appPage.verifyChapter('notes', 'Pinned Notes', 'pad');
+        appPage.clickRolledPage();
+        appPage.verifyChapter('schedule', 'Routines & Highlights', 'pad');
+
+        appPage.flipPad('right');
+        appPage.verifyPadBack(true, 'Dashboard');
+        appPage.goTo('today', 'pad');
+        appPage.verifyPadBack(true, 'Today');
+        appPage.clickRolledPage();
+        appPage.verifyPadBack(true, 'Dashboard');
     });
 
     /**

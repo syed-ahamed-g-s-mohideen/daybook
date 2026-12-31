@@ -2,6 +2,7 @@ import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import { seed } from '@support/utils/api';
+import { returnToWindow } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 04: Notes', () => {
@@ -102,6 +103,26 @@ describe('Chapter 04: Notes', () => {
             notesPage.verifyZone('pinned', { titles: ['Gamma'] });
             notesPage.verifyZone('all', { titles: ['Alpha', 'Beta'] });
         });
+    });
+
+    /**
+     * Test Description: Deletes a note in another window while it is being dragged, and verifies that dropping it changes nothing.
+     */
+    it('Ignores the drop of a note that another window has deleted', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'Stays', body: 'First', pinned: false });
+        seed('notes', { title: 'Goes', body: 'Second', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.pickUpNote(id);
+            cy.request('DELETE', `/api/notes/${id}`);
+            returnToWindow();
+            notesPage.verifyZone('all', { titles: ['Stays'] });
+
+            notesPage.dropWithoutDrag('pinned');
+        });
+
+        notesPage.verifyZone('pinned', { titles: [] });
+        notesPage.verifyZone('all', { titles: ['Stays'] });
+        appPage.verifyError();
     });
 
     /**

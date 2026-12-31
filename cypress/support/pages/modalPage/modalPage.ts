@@ -51,6 +51,10 @@ class ModalPage {
         cy.get(selectors.option(field, value)).click();
     }
 
+    toggleMenu(field: string) {
+        cy.get(selectors.select(field)).click();
+    }
+
     openCalendar(field: string) {
         cy.get(selectors.dateBtn(field)).click();
         cy.get(selectors.calendar(field)).should('be.visible');
@@ -260,6 +264,14 @@ class ModalPage {
 
     verifyBillAccountSelector(exists: boolean) {
         cy.get(selectors.select('billAccount')).should(exists ? 'exist' : 'not.exist');
+    }
+
+    verifyMenu(field: string, isOpen: boolean) {
+        cy.get(selectors.menu(field)).should(isOpen ? 'be.visible' : 'not.exist');
+    }
+
+    verifyChoice(field: string, text: string) {
+        cy.get(selectors.select(field)).should('contain.text', text);
     }
 
     verifyTaskDueLabel(text: string) {

@@ -1596,7 +1596,6 @@ export function bindInteractiveBookGestures(opts: {
     onCloseCover: (which: 'front' | 'back') => void;
     onFlipPadSide: (dir: number, startDeg?: number) => void;
     onToggleBookmark: (next: number | null) => void;
-    onMarkDragged?: () => void;
     profileName?: string;
     profileIcon?: string;
     themeLabel?: string;
@@ -1623,7 +1622,6 @@ export function bindInteractiveBookGestures(opts: {
         onCloseCover,
         onFlipPadSide,
         onToggleBookmark,
-        onMarkDragged,
         profileName = 'Personal Journal',
         profileIcon = '📔',
         themeLabel = 'Forest',
@@ -1640,7 +1638,6 @@ export function bindInteractiveBookGestures(opts: {
     };
 
     const suppressNextClick = () => {
-        onMarkDragged?.();
         const swallow = (ev: Event) => {
             ev.preventDefault();
             ev.stopPropagation();

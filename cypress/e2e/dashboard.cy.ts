@@ -155,6 +155,8 @@ describe('Chapter 02: Dashboard', () => {
 
         overviewPage.selectRange('custom');
         overviewPage.toggleDatePicker('dashFrom');
+        overviewPage.toggleDatePicker('dashFrom');
+        overviewPage.toggleDatePicker('dashFrom');
         modalPage.shiftCalendarPrev();
         modalPage.pickCalendarDayDirect('2025-11-01');
 

@@ -8,6 +8,7 @@ type LedgerExpectations = {
     pager?: string;
     resetVisible?: boolean;
     typeMenuOpen?: boolean;
+    categoryMenuOpen?: boolean;
 };
 
 /** The money ledger: switch months, filter entries, edit or delete transactions, and browse pages. */
@@ -59,6 +60,11 @@ class TransactionsPage {
         cy.get(selectors.filterType).click();
     }
 
+    /** Toggles the category filter menu. */
+    toggleCategoryMenu() {
+        cy.get(selectors.filterCategory).click();
+    }
+
     /** Clicks outside the open filter menu to dismiss it. */
     clickOutsideFilterMenu() {
         cy.get(selectors.monthLabel).click();
@@ -97,7 +103,16 @@ class TransactionsPage {
      * Checks the month heading, row count, visible text, summary totals, pager, and filter state.
      * @param expected - Month, rows, text, totals, pager and filter state. Only what is given is checked.
      */
-    verifyLedger({ month, count, text, summary, pager, resetVisible, typeMenuOpen }: LedgerExpectations) {
+    verifyLedger({
+        month,
+        count,
+        text,
+        summary,
+        pager,
+        resetVisible,
+        typeMenuOpen,
+        categoryMenuOpen,
+    }: LedgerExpectations) {
         if (month !== undefined) cy.get(selectors.monthLabel).should('have.text', month);
         if (count !== undefined) cy.get(selectors.ledgerRow).should('have.length', count);
         if (text !== undefined) {
@@ -111,6 +126,9 @@ class TransactionsPage {
         if (pager !== undefined) cy.get(selectors.pager).should('contain.text', pager);
         if (resetVisible !== undefined) cy.get(selectors.filterReset).should(resetVisible ? 'be.visible' : 'not.exist');
         if (typeMenuOpen !== undefined) cy.get(selectors.menuType).should(typeMenuOpen ? 'be.visible' : 'not.exist');
+        if (categoryMenuOpen !== undefined) {
+            cy.get(selectors.menuCategory).should(categoryMenuOpen ? 'be.visible' : 'not.exist');
+        }
     }
 }
 

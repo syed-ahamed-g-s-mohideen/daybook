@@ -91,6 +91,41 @@ describe('Recurring Bills', () => {
     });
 
     /**
+     * Test Description: Lists a recurring payment whose last date has passed as ended, without a way to pay it.
+     */
+    it('Shows that a recurring payment has ended', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: accountId }) => {
+            seed('recurring', {
+                name: 'Old gym',
+                kind: 'expense',
+                amount: 20_000,
+                accountId,
+                category: 'health',
+                every: 'monthly',
+                start: '2025-05-05',
+                end: '2025-08-05',
+            }).then(({ id }) => {
+                recurringPage.openToday();
+                recurringPage.verifyBills({ count: 1, text: 'Ended 2025-08-05' });
+                recurringPage.verifyCanPay(id, false);
+            });
+        });
+    });
+
+    /**
+     * Test Description: Adds a recurring payment with a first date picked from the calendar.
+     */
+    it('Adds a recurring payment with a chosen first date', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
+        recurringPage.openToday();
+        recurringPage.openModal('today');
+        modalPage.fillBill({ title: 'Internet', amount: '799', due: '2026-01-20' });
+        modalPage.submit();
+
+        recurringPage.verifyBills({ count: 1, text: ['Internet', 'Due 2026-01-20'] });
+    });
+
+    /**
      * Test Description: Displays the account dropdown when multiple accounts exist and creates a bill with a custom category.
      */
     it('Shows account selector for multiple accounts and saves custom bill category', TEST_TAG_REGRESSION, () => {
