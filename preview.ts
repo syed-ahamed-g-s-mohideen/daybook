@@ -26,6 +26,7 @@ const step = async (name: string, run: () => Promise<void>) => { try { await run
 await step('axe', async () => {
     const { default: Axe } = await import('@axe-core/playwright');
     const page = await open('axe', 1280, 720, '#/checklists');
+    await page.clock.resume();
     const { violations } = await new Axe({ page }).withRules(['target-size']).analyze();
     for (const v of violations) for (const n of v.nodes) for (const a of [...n.any, ...n.all]) console.log('AXE', n.target.join(' '), JSON.stringify(a.data), a.relatedNodes.map((r) => `${r.target} ${r.html.slice(0, 200)}`).join(' || '));
     console.log('BOX', JSON.stringify(await page.locator('[data-test="checklist"] button, [data-test="checklist"] input').evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(); return [e.tagName, e.getAttribute('aria-label') ?? e.textContent, Math.round(b.x), Math.round(b.y), b.width, b.height]; }))));
