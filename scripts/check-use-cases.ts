@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 
-const TEST_ROOTS = ['cypress/e2e', 'tests/playwright', 'tests/unit'];
+const TEST_ROOTS = ['cypress/e2e', 'tests/playwright', 'tests/unit', 'tests'];
 
 type UseCaseRow = {
     line: number;
@@ -186,6 +186,15 @@ function isTestCall(callee: ts.Expression): boolean {
 }
 
 /**
+ * Checks whether a test is marked so that it proves nothing.
+ * @param callee - Callee expression of a test.
+ * @returns True for `.skip` and `.fail`.
+ */
+function isOff(callee: ts.Expression): boolean {
+    return ts.isPropertyAccessExpression(callee) && callee.name.text !== 'only';
+}
+
+/**
  * Resolves an expression to an ArrayLiteralExpression when it is an inline array or known local variable.
  * @param expr - Array expression or identifier.
  * @param scope - Active scope holding array variable declarations.
@@ -202,12 +211,13 @@ function resolveArray(expr: ts.Expression, scope: Scope): ts.ArrayLiteralExpress
 /**
  * Extracts all static and loop-expanded test titles declared in a TypeScript test file.
  * @param filePath - Path to the test file.
- * @returns Set of test titles discovered in the file.
+ * @returns Every title in the file, and those of tests that are skipped or expected to fail.
  */
-function extractTestTitles(filePath: string): Set<string> {
+function extractTestTitles(filePath: string): { titles: Set<string>; notRun: Set<string> } {
     const source = readFileSync(filePath, 'utf8');
     const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
     const titles = new Set<string>();
+    const notRun = new Set<string>();
 
     /**
      * Walks a statement list or AST subtree, tracking local array/string bindings and expanding loops.
@@ -321,6 +331,7 @@ function extractTestTitles(filePath: string): Set<string> {
             if (isTestCall(node.expression) && node.arguments[0]) {
                 const title = evaluateTitle(node.arguments[0], sf, scope);
                 if (title !== undefined) titles.add(title);
+                if (title !== undefined && isOff(node.expression)) notRun.add(title);
             }
         }
 
@@ -328,7 +339,7 @@ function extractTestTitles(filePath: string): Set<string> {
     };
 
     visit(sf, { arrays: new Map(), strings: new Map(), vars: new Map() });
-    return titles;
+    return { titles, notRun };
 }
 
 /**
@@ -391,7 +402,7 @@ function resolveTestFile(fileRef: string): string | undefined {
  */
 function main(): void {
     const { rows, errors } = parseUseCases('USE_CASES.md');
-    const cache = new Map<string, Set<string>>();
+    const cache = new Map<string, ReturnType<typeof extractTestTitles>>();
 
     for (const row of rows) {
         const resolved = resolveTestFile(row.fileRef);
@@ -401,13 +412,15 @@ function main(): void {
             continue;
         }
 
-        let titles = cache.get(resolved);
-        if (!titles) {
-            titles = extractTestTitles(resolved);
-            cache.set(resolved, titles);
+        let found = cache.get(resolved);
+        if (!found) {
+            found = extractTestTitles(resolved);
+            cache.set(resolved, found);
         }
 
-        if (!titles.has(row.title)) {
+        if (found.notRun.has(row.title)) {
+            errors.push(`USE_CASES.md:${row.line} — test is skipped or expected to fail: "${row.title}"`);
+        } else if (!found.titles.has(row.title)) {
             errors.push(`USE_CASES.md:${row.line} — test title not found in ${row.fileRef}: "${row.title}"`);
         }
     }

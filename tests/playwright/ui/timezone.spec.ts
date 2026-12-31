@@ -45,7 +45,8 @@ for (const { name, timezoneId, instant } of ZONES) {
             await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-06-10');
             await today.pay('Rent');
 
-            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-07-10');
+            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-06-10');
+            await expect(today.selectors.billRow('Rent')).toContainText('PAID ✓');
             expect(await api.list('transactions')).toMatchObject([{ note: 'Rent', date: '2026-06-10' }]);
         });
     });

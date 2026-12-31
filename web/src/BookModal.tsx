@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { localDate } from '../../shared/dates';
 import { parseAmount } from '../../shared/money';
 import type { Account, Event, Note, Recurring, Todo, Transaction } from '../../shared/schemas';
-import { api } from './api';
+import { api, ApiError } from './api';
+import { ConfirmDialog } from './ConfirmDialog';
+import { moveInList } from './focus';
+import { changedFields } from './forms';
 import {
     ACCOUNT_ICON_CHOICES,
     BASE_ACCOUNT_ICONS,
@@ -17,7 +20,7 @@ export type ModalRequest =
     | { type: 'bill'; editing?: Recurring }
     | { type: 'task'; editing?: Todo }
     | { type: 'ev'; editing?: Event }
-    | { type: 'note'; editing?: Note; colorIdx?: number }
+    | { type: 'note'; editing?: Note; colorIdx: number }
     | { type: 'profile' };
 
 export type DropdownOption = {
@@ -131,7 +134,7 @@ export function iconForCategory(cat: string, meta: WorkspaceMeta): string {
  * @returns Matching emoji icon.
  */
 export function iconForAccount(account: Account, meta: WorkspaceMeta): string {
-    return meta.accountIcons[account.id] ?? BASE_ACCOUNT_ICONS[account.type] ?? '🏛️';
+    return meta.accountIcons[account.id] ?? BASE_ACCOUNT_ICONS[account.type];
 }
 
 /**
@@ -157,15 +160,19 @@ function BookSelectField({
     onPick: (val: string) => void;
 }) {
     const isOpen = openKey === fieldKey;
-    const activeOpt = options.find((opt) => opt.value === value) ?? options[0];
+    const activeOpt = options.find((opt) => opt.value === value) ?? { icon: '', label: 'Choose one' }; // it may be deleted by now
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
-            <div className="relative mt-1 normal-case">
+            <span id={`label-${fieldKey}`}>{label}</span>
+            <div
+                className="relative mt-1 normal-case"
+                onKeyDown={(ev) => moveInList(ev, isOpen, () => onToggle(fieldKey))}
+            >
                 <button
                     type="button"
                     data-test={`select-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -177,7 +184,9 @@ function BookSelectField({
                         <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden>
                             {activeOpt.icon}
                         </span>
-                        <span className="truncate">{activeOpt.label}</span>
+                        <span id={`value-${fieldKey}`} className="truncate">
+                            {activeOpt.label}
+                        </span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -202,6 +211,8 @@ function BookSelectField({
                                 key={opt.value}
                                 type="button"
                                 data-test={`option-${fieldKey}-${opt.value}`}
+                                data-choice
+                                aria-current={opt.value === value}
                                 className={
                                     opt.isAction
                                         ? 'book-dd-add'
@@ -234,7 +245,7 @@ export function BookDateField({
     fieldKey,
     label,
     value,
-    align = 'left',
+    align,
     allowClear = false,
     openKey,
     onToggle,
@@ -243,7 +254,7 @@ export function BookDateField({
     fieldKey: string;
     label: string;
     value: string;
-    align?: 'left' | 'right';
+    align: 'left' | 'right';
     allowClear?: boolean;
     openKey: string | null;
     onToggle: (key: string) => void;
@@ -277,11 +288,12 @@ export function BookDateField({
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
+            <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
                     type="button"
                     data-test={`date-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -291,7 +303,9 @@ export function BookDateField({
                 >
                     <span className="flex items-center gap-1.5 truncate">
                         <span aria-hidden>📅</span>
-                        <span className="truncate">{formatDisplayDate(value)}</span>
+                        <span id={`value-${fieldKey}`} className="truncate">
+                            {formatDisplayDate(value)}
+                        </span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -444,11 +458,12 @@ function BookTimeField({
 
     return (
         <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
-            <span>{label}</span>
+            <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
                     type="button"
                     data-test={`time-${fieldKey}`}
+                    aria-labelledby={`label-${fieldKey} value-${fieldKey}`}
                     aria-expanded={isOpen}
                     className="book-dd-trigger w-full py-1.5 text-xs font-medium sm:text-sm"
                     onClick={(ev) => {
@@ -458,7 +473,7 @@ function BookTimeField({
                 >
                     <span className="flex items-center gap-1.5 truncate">
                         <span aria-hidden>🕒</span>
-                        <span>{formatDisplayTime(value)}</span>
+                        <span id={`value-${fieldKey}`}>{formatDisplayTime(value)}</span>
                     </span>
                     <svg
                         className="dd-chev h-3.5 w-3.5 shrink-0"
@@ -602,6 +617,13 @@ export function BookModal({
     const isEdit = 'editing' in request && Boolean(request.editing);
     const [openDd, setOpenDd] = useState<string | null>(null);
     const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+    const isSaving = useRef(false); // known at once, while "busy" is known only after the next drawing
+    const [asking, setAsking] = useState(false);
+    // The entry was deleted in another window while it was being edited, so it can only be saved as a new one.
+    const [isGone, setIsGone] = useState(false);
+    // Accounts made for an entry that was then refused, so that the next try does not make them again.
+    const madeAccounts = useRef<Partial<Record<'from' | 'to', Account>>>({});
 
     // Transaction draft state
     const txEdit = request.type === 'tx' ? request.editing : undefined;
@@ -625,10 +647,12 @@ export function BookModal({
     const billEdit = request.type === 'bill' ? request.editing : undefined;
     const [billTitle, setBillTitle] = useState(billEdit?.name ?? '');
     const [billAmount, setBillAmount] = useState(billEdit ? centsToInput(billEdit.amount) : '');
+    const [billKind, setBillKind] = useState<Recurring['kind']>(billEdit?.kind ?? 'expense');
     const [billEvery, setBillEvery] = useState<Recurring['every']>(billEdit?.every ?? 'monthly');
     const [billCategory, setBillCategory] = useState(billEdit?.category ?? 'utilities');
     const [billAccount, setBillAccount] = useState(billEdit?.accountId ?? accounts[0]?.id ?? '__custom_acc__');
     const [billStart, setBillStart] = useState(billEdit?.start ?? today);
+    const [billEnd, setBillEnd] = useState(billEdit?.end ?? '');
 
     // Task draft state
     const taskEdit = request.type === 'task' ? request.editing : undefined;
@@ -641,17 +665,56 @@ export function BookModal({
     const [evTitle, setEvTitle] = useState(evEdit?.title ?? '');
     const [evDate, setEvDate] = useState(evEdit?.start ?? today);
     const [evTime, setEvTime] = useState(evEdit?.time ?? '');
+    const [evEnd, setEvEnd] = useState(evEdit?.end ?? '');
     const [evRepeat, setEvRepeat] = useState<Event['repeat']>(evEdit?.repeat ?? 'none');
 
     // Note draft state
     const noteEdit = request.type === 'note' ? request.editing : undefined;
     const [noteTitle, setNoteTitle] = useState(noteEdit?.title ?? '');
     const [noteBody, setNoteBody] = useState(noteEdit?.body ?? '');
-    const [noteColorIdx, setNoteColorIdx] = useState(request.type === 'note' ? (request.colorIdx ?? 0) : 0);
+    const [noteColorIdx, setNoteColorIdx] = useState(request.type === 'note' ? request.colorIdx : 0);
 
     // Profile draft state
     const [profName, setProfName] = useState('');
     const [profIcon, setProfIcon] = useState('📔');
+
+    const fields = JSON.stringify([
+        [txKind, txAmount, txDate, txAccount, txToAccount, txCategory, txNote],
+        [customAccName, customAccIcon, customToAccName, customToAccIcon, customCatName, customCatIcon],
+        [billTitle, billAmount, billKind, billEvery, billCategory, billAccount, billStart, billEnd],
+        [taskTitle, taskPriority, taskDue, evTitle, evDate, evTime, evRepeat, evEnd],
+        [noteTitle, noteBody, noteColorIdx, profName, profIcon],
+    ]);
+    const [firstFields] = useState(fields);
+
+    const askToClose = () => {
+        if (isGone || fields !== firstFields) setAsking(true);
+        else onClose();
+    };
+
+    const dialog = useRef<HTMLDialogElement>(null);
+    const opener = useRef<HTMLElement>(null); // button of the list or calendar that is open, or was open last
+
+    // The browser keeps the focus inside, and gives it back to the button that opened the dialog.
+    useLayoutEffect(() => {
+        const element = dialog.current!;
+        element.showModal();
+        element.querySelector<HTMLElement>('form input, form textarea')!.focus();
+        return () => element.close();
+    }, []);
+
+    // A choice that was pressed is gone with its list, so the button of the list takes the focus.
+    useLayoutEffect(() => {
+        if (openDd) opener.current = dialog.current!.querySelector('form [aria-expanded="true"]');
+        else if (document.activeElement!.matches('body, dialog')) opener.current!.focus();
+    }, [openDd]);
+
+    const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.key !== 'Escape' || asking) return;
+        ev.preventDefault();
+        if (openDd) setOpenDd(null);
+        else askToClose();
+    };
 
     const toggleDd = (key: string) => setOpenDd((cur) => (cur === key ? null : key));
 
@@ -661,11 +724,31 @@ export function BookModal({
     };
 
     /**
+     * Makes the account that is typed into the form, or gives the one that an earlier try made.
+     * @param side - Which account of the entry it is.
+     * @param name - Its name.
+     * @param type - Its type.
+     * @returns The account.
+     */
+    const makeAccount = async (side: 'from' | 'to', name: string, type: Account['type']) => {
+        const made = madeAccounts.current[side];
+        if (made?.name === name) return made;
+        const account = made
+            ? await api<Account>(`/accounts/${made.id}`, 'PATCH', { name })
+            : await api<Account>('/accounts', 'POST', { name, type, opening: 0 });
+        madeAccounts.current[side] = account;
+        return account;
+    };
+
+    /**
      * Submits the active modal form to the API and updates workspace metadata when needed.
      * @param ev - Form submit event.
      */
     const submit = async (ev: FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
+        if (isSaving.current) return;
+        isSaving.current = true;
+        setBusy(true);
         setError('');
         try {
             if (request.type === 'profile') {
@@ -705,11 +788,7 @@ export function BookModal({
                 }
                 let fromId = txAccount;
                 if (fromId === '__custom_acc__') {
-                    const created = await api<Account>('/accounts', 'POST', {
-                        name: customAccName.trim(),
-                        type: 'bank',
-                        opening: 0,
-                    });
+                    const created = await makeAccount('from', customAccName.trim(), 'bank');
                     fromId = created.id;
                     onUpdateMeta((m) => ({ ...m, accountIcons: { ...m.accountIcons, [created.id]: customAccIcon } }));
                 }
@@ -717,11 +796,7 @@ export function BookModal({
                 if (txKind === 'transfer') {
                     toId = txToAccount;
                     if (toId === '__custom_acc__') {
-                        const created = await api<Account>('/accounts', 'POST', {
-                            name: customToAccName.trim(),
-                            type: 'savings',
-                            opening: 0,
-                        });
+                        const created = await makeAccount('to', customToAccName.trim(), 'savings');
                         toId = created.id;
                         onUpdateMeta((m) => ({
                             ...m,
@@ -734,16 +809,20 @@ export function BookModal({
                     cat = customCatName.trim().toLowerCase();
                     onUpdateMeta((m) => ({ ...m, categoryIcons: { ...m.categoryIcons, [cat]: customCatIcon } }));
                 }
-                if (txEdit) {
-                    await api(`/transactions/${txEdit.id}`, 'PATCH', {
-                        date: txDate,
-                        kind: txKind,
-                        amount: cents,
-                        accountId: fromId,
-                        toAccountId: txKind === 'transfer' ? toId : null,
-                        category: cat,
-                        note: txNote.trim(),
-                    });
+                if (txEdit && !isGone) {
+                    await api(
+                        `/transactions/${txEdit.id}`,
+                        'PATCH',
+                        changedFields(txEdit, {
+                            date: txDate,
+                            kind: txKind,
+                            amount: cents,
+                            accountId: fromId,
+                            toAccountId: txKind === 'transfer' ? toId : null,
+                            category: cat,
+                            note: txNote.trim(),
+                        }),
+                    );
                 } else {
                     await api('/transactions', 'POST', {
                         date: txDate,
@@ -769,7 +848,7 @@ export function BookModal({
                 let accId = billAccount;
                 if (accId === '__custom_acc__') {
                     const name = customAccName.trim() || 'Bank';
-                    const created = await api<Account>('/accounts', 'POST', { name, type: 'bank', opening: 0 });
+                    const created = await makeAccount('from', name, 'bank');
                     accId = created.id;
                 }
                 let cat = billCategory;
@@ -783,27 +862,35 @@ export function BookModal({
                 }
                 const payload = {
                     name: billTitle.trim(),
-                    kind: 'expense' as const,
+                    kind: billKind,
                     amount: cents,
                     accountId: accId,
                     category: cat,
                     every: billEvery,
                     start: billStart,
                 };
-                if (billEdit) await api(`/recurring/${billEdit.id}`, 'PATCH', payload);
-                else await api('/recurring', 'POST', payload);
+                if (billEdit && !isGone) {
+                    const changed = changedFields(billEdit, { ...payload, end: billEnd || null });
+                    await api(`/recurring/${billEdit.id}`, 'PATCH', changed);
+                } else {
+                    await api('/recurring', 'POST', { ...payload, end: billEnd || undefined });
+                }
                 await onSaved();
                 onClose();
                 return;
             }
 
             if (request.type === 'task') {
-                if (taskEdit) {
-                    await api(`/todos/${taskEdit.id}`, 'PATCH', {
-                        title: taskTitle.trim(),
-                        priority: taskPriority,
-                        due: taskDue || null,
-                    });
+                if (taskEdit && !isGone) {
+                    await api(
+                        `/todos/${taskEdit.id}`,
+                        'PATCH',
+                        changedFields(taskEdit, {
+                            title: taskTitle.trim(),
+                            priority: taskPriority,
+                            due: taskDue || null,
+                        }),
+                    );
                 } else {
                     await api('/todos', 'POST', {
                         title: taskTitle.trim(),
@@ -818,19 +905,25 @@ export function BookModal({
             }
 
             if (request.type === 'ev') {
-                if (evEdit) {
-                    await api(`/events/${evEdit.id}`, 'PATCH', {
-                        title: evTitle.trim(),
-                        start: evDate,
-                        time: evTime || null,
-                        repeat: evRepeat,
-                    });
+                if (evEdit && !isGone) {
+                    await api(
+                        `/events/${evEdit.id}`,
+                        'PATCH',
+                        changedFields(evEdit, {
+                            title: evTitle.trim(),
+                            start: evDate,
+                            time: evTime || null,
+                            repeat: evRepeat,
+                            end: (evRepeat !== 'none' && evEnd) || null,
+                        }),
+                    );
                 } else {
                     await api('/events', 'POST', {
                         title: evTitle.trim(),
                         start: evDate,
                         time: evTime || undefined,
                         repeat: evRepeat,
+                        end: (evRepeat !== 'none' && evEnd) || undefined,
                     });
                 }
                 await onSaved();
@@ -839,11 +932,15 @@ export function BookModal({
             }
 
             // request.type === 'note'
-            if (noteEdit) {
-                await api(`/notes/${noteEdit.id}`, 'PATCH', {
-                    title: noteTitle.trim(),
-                    body: noteBody,
-                });
+            if (noteEdit && !isGone) {
+                await api(
+                    `/notes/${noteEdit.id}`,
+                    'PATCH',
+                    changedFields(noteEdit, {
+                        title: noteTitle.trim(),
+                        body: noteBody,
+                    }),
+                );
                 onUpdateMeta((m) => ({ ...m, noteColors: { ...m.noteColors, [noteEdit.id]: noteColorIdx } }));
             } else {
                 const created = await api<Note>('/notes', 'POST', {
@@ -856,7 +953,15 @@ export function BookModal({
             await onSaved();
             onClose();
         } catch (err) {
-            setError((err as Error).message);
+            if (isEdit && !isGone && err instanceof ApiError && err.status === 404) {
+                setIsGone(true);
+                setError('This entry was deleted in another window. You can save it as a new one.');
+            } else {
+                setError((err as Error).message);
+            }
+        } finally {
+            isSaving.current = false;
+            setBusy(false);
         }
     };
 
@@ -870,7 +975,7 @@ export function BookModal({
     };
     const [newHeading, editHeading, addBtnLabel] = titles[request.type];
     const modalHeading = isEdit ? editHeading : newHeading;
-    const submitLabel = isEdit ? 'Save Changes' : addBtnLabel;
+    const submitLabel = isGone ? 'Save as New' : isEdit ? 'Save Changes' : addBtnLabel;
 
     const accOptions: DropdownOption[] = [
         ...accounts.map((a) => ({ value: a.id, label: a.name, icon: iconForAccount(a, meta) })),
@@ -878,14 +983,18 @@ export function BookModal({
     ];
 
     return (
-        <div
+        <dialog
+            ref={dialog}
             data-test="modal-backdrop"
-            role="dialog"
-            aria-modal="true"
             aria-label={modalHeading}
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/55 p-3 py-6 backdrop-blur-xs sm:items-center sm:p-4"
+            className="fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none items-start justify-center overflow-y-auto bg-slate-950/55 p-3 py-6 text-[var(--ink)] backdrop-blur-xs sm:items-center sm:p-4"
+            onKeyDown={onKeyDown}
+            onCancel={(ev) => {
+                ev.preventDefault();
+                askToClose();
+            }}
             onClick={(ev) => {
-                if (ev.target === ev.currentTarget) onClose();
+                if (ev.target === ev.currentTarget) askToClose();
             }}
         >
             <div className="my-auto w-full max-w-md">
@@ -919,7 +1028,7 @@ export function BookModal({
                             data-test="modal-close"
                             aria-label="Close dialog"
                             className="shrink-0 cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-xs font-bold"
-                            onClick={onClose}
+                            onClick={askToClose}
                         >
                             ✕
                         </button>
@@ -1208,6 +1317,26 @@ export function BookModal({
                                         className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                                     />
                                 </label>
+                                <BookSelectField
+                                    fieldKey="billKind"
+                                    label="Type"
+                                    options={[
+                                        { value: 'expense', label: 'Expense', icon: '💸' },
+                                        { value: 'income', label: 'Income', icon: '💰' },
+                                    ]}
+                                    value={billKind}
+                                    openKey={openDd}
+                                    onToggle={toggleDd}
+                                    onPick={(val) => {
+                                        const kind = val as Recurring['kind'];
+                                        setBillKind(kind);
+                                        // A category that the other type does not have would make no sense there.
+                                        if (!categoryListFor(kind).includes(billCategory)) {
+                                            setBillCategory(TYPE_CATEGORIES[kind][0]);
+                                        }
+                                        setOpenDd(null);
+                                    }}
+                                />
                                 <label
                                     className="block text-[11px] font-semibold tracking-wide uppercase"
                                     style={{ color: 'var(--ink-muted)' }}
@@ -1244,7 +1373,7 @@ export function BookModal({
                                     fieldKey="category"
                                     label="Category"
                                     options={[
-                                        ...categoryListFor('expense').map((c) => ({
+                                        ...categoryListFor(billKind).map((c) => ({
                                             value: c,
                                             label: displayLabel(c),
                                             icon: iconForCategory(c, meta),
@@ -1263,11 +1392,24 @@ export function BookModal({
                                     fieldKey="due"
                                     label="Next Due Date"
                                     value={billStart}
-                                    align="right"
+                                    align="left"
                                     openKey={openDd}
                                     onToggle={toggleDd}
                                     onPick={(iso) => {
                                         setBillStart(iso);
+                                        setOpenDd(null);
+                                    }}
+                                />
+                                <BookDateField
+                                    fieldKey="end"
+                                    label="Last Date"
+                                    value={billEnd}
+                                    align="right"
+                                    allowClear
+                                    openKey={openDd}
+                                    onToggle={toggleDd}
+                                    onPick={(iso) => {
+                                        setBillEnd(iso);
                                         setOpenDd(null);
                                     }}
                                 />
@@ -1417,6 +1559,21 @@ export function BookModal({
                                         setOpenDd(null);
                                     }}
                                 />
+                                {evRepeat !== 'none' && (
+                                    <BookDateField
+                                        fieldKey="evEnd"
+                                        label="Repeat until"
+                                        value={evEnd}
+                                        align="left"
+                                        allowClear
+                                        openKey={openDd}
+                                        onToggle={toggleDd}
+                                        onPick={(iso) => {
+                                            setEvEnd(iso);
+                                            setOpenDd(null);
+                                        }}
+                                    />
+                                )}
                             </div>
                         )}
 
@@ -1537,14 +1694,15 @@ export function BookModal({
                                 type="button"
                                 data-test="modal-cancel"
                                 className="cursor-pointer rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-3.5 py-1.5 text-xs font-semibold"
-                                onClick={onClose}
+                                onClick={askToClose}
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 data-test="modal-submit"
-                                className="cursor-pointer rounded-xl px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
+                                aria-disabled={busy}
+                                className="cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-70 rounded-xl px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
                                 style={{ background: isEdit ? 'var(--edit-border)' : 'var(--accent-btn)' }}
                             >
                                 {submitLabel}
@@ -1553,6 +1711,12 @@ export function BookModal({
                     </form>
                 </div>
             </div>
-        </div>
+            {asking && (
+                <ConfirmDialog
+                    question={{ text: 'Discard what you typed?', yes: 'Discard', no: 'Keep editing', onYes: onClose }}
+                    onClose={() => setAsking(false)}
+                />
+            )}
+        </dialog>
     );
 }

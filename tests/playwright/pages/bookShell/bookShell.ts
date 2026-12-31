@@ -34,7 +34,43 @@ export class BookShell {
         return width >= 1024 ? this.selectors.pcTab(name) : this.selectors.padTab(name);
     }
 
-    goTo = (name: string) => this.chapterTab(name).click();
+    /**
+     * Opens a chapter by its tab. The spiral pad keeps the tabs of turned chapters on its back, so there the pad is
+     * turned over first and the page is brought to the front.
+     * @param name - Chapter label.
+     */
+    async goTo(name: string) {
+        const tab = this.chapterTab(name);
+
+        if (!(await tab.isVisible())) await this.selectors.padFlip.click();
+        await tab.click();
+        if (await this.selectors.padBringFront.isVisible()) await this.selectors.padBringFront.click();
+        await this.verifyCurrentChapter(name);
+    }
+
+    /**
+     * Reads a list that can go on over more pages, and turns back to its first page.
+     * @param rows - Rows to read on each page.
+     * @param key - List that the pager belongs to.
+     * @returns The text of every row, in order.
+     */
+    async readPages(rows: Locator, key: 'money' | 'schedule') {
+        const position = this.selectors.listPager(key);
+        const turn = async (button: Locator) => {
+            const before = await position.innerText();
+            await button.click();
+            await expect(position).not.toHaveText(before);
+        };
+        const canTurn = async (button: Locator) => (await button.isVisible()) && (await button.isEnabled());
+        const texts = await rows.allInnerTexts();
+
+        while (await canTurn(this.selectors.listNext(key))) {
+            await turn(this.selectors.listNext(key));
+            texts.push(...(await rows.allInnerTexts()));
+        }
+        while (await canTurn(this.selectors.listPrev(key))) await turn(this.selectors.listPrev(key));
+        return texts;
+    }
 
     async verifyCurrentChapter(name: string) {
         await expect(this.chapterTab(name)).toHaveAttribute('aria-current', 'page');
@@ -55,9 +91,11 @@ export class BookShell {
         await this.selectors.currencyButton(code).click();
     }
 
+    /** Empties the journal from the profile menu, and says yes when the page asks. */
     async clearWorkspace() {
         await this.openProfileMenu();
         await this.selectors.clearWorkspaceBtn.click();
+        await this.selectors.confirmYes.click();
     }
 
     async switchProfile(name: string) {

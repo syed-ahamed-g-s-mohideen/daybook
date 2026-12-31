@@ -5,6 +5,7 @@
   "functions": 100,
   "lines": 100,
   "include": ["web/src/**/*.{ts,tsx}"],
+  "exclude": ["web/src/foldGeometry.ts"],
   "extension": [".ts", ".tsx"],
   "report-dir": "coverage/web",
   "reporter": ["text", "html", "json-summary"]

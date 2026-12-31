@@ -132,8 +132,14 @@ export class TransactionsPage extends BookShell {
         await expect(this.selectors.row(noteOrCat)).toContainText(text);
     }
 
+    /**
+     * Checks how many entries the ledger has over all of its pages.
+     * @param count - Expected number.
+     */
     async verifyRowCount(count: number) {
-        await expect(this.selectors.rows).toHaveCount(count);
+        await expect(async () => {
+            expect(await this.readPages(this.selectors.rows, 'money')).toHaveLength(count);
+        }).toPass({ timeout: 10_000 });
     }
 
     async verifyMonthLabel(label: string) {

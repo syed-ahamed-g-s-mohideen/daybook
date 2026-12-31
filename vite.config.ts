@@ -19,6 +19,10 @@ export default defineConfig(({ mode }) => ({
             istanbul({ cwd: at('.'), include: 'web/src/**', extension: ['.ts', '.tsx'], forceBuildInstrument: true }),
     ],
     build: { outDir: at({ demo: './dist-demo', coverage: './dist-coverage' }[mode] ?? './dist'), emptyOutDir: true },
-    server: { port: 5173, proxy: { '/api': 'http://localhost:4310' } },
+    server: {
+        port: 5173,
+        // The server refuses changes from another address, so it must be told the one that the page is on.
+        proxy: { '/api': { target: 'http://localhost:4310', changeOrigin: false } },
+    },
     preview: { port: 4311, strictPort: true },
 }));

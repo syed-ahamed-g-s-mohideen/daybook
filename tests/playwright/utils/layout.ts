@@ -1,32 +1,37 @@
 import { expect, type Page } from '@playwright/test';
 
 export const verifyNoSidewaysScroll = async (page: Page) => {
-    const extra = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    const tooWide = await page.evaluate(() =>
+        [document.documentElement, ...document.querySelectorAll('#pc-left, #pc-right, #pad-live')]
+            .filter((element) => element.scrollWidth > element.clientWidth)
+            .map((element) => `${element.id || 'the window'} by ${element.scrollWidth - element.clientWidth} pixels`),
     );
 
-    expect(extra, 'pixels wider than the screen').toBeLessThanOrEqual(0);
+    expect(tooWide, 'pages that scroll sideways').toEqual([]);
 };
 
 // Text may scroll inside its own box, but may not stick out of its card/section.
 export const verifyNothingOutsideCards = async (page: Page) => {
-    const outside = await page.evaluate(() =>
-        [
-            ...document.querySelectorAll(
-                'main section *, [data-test="sticky-note"] *, [data-test="bill-row"] *, [data-test="ledger-row"] *',
-            ),
-        ]
-            .filter((element) => !element.closest('.overflow-x-auto') && !element.closest('.overflow-y-auto'))
-            .filter((element) => {
-                const box = element.closest('section, [data-test="sticky-note"]');
-                if (!box) return false;
-                const card = box.getBoundingClientRect();
-                return element.getBoundingClientRect().right > card.right + 1;
-            })
-            .map((element) => element.textContent?.trim() ?? element.tagName),
-    );
+    const { outside, checked } = await page.evaluate(() => {
+        const cards = 'section, article, [data-test$="-row"]';
+        const inCards = [...document.querySelectorAll('main section *')]
+            // Text that ends in dots, and a table that scrolls in its own box, are meant to be wider than they show.
+            .filter((element) => !element.closest('.overflow-x-auto, .truncate, .sr-only'))
+            .map((element) => ({ element, card: element.parentElement!.closest(cards)! }));
+
+        return {
+            outside: inCards
+                .filter(
+                    ({ element, card }) =>
+                        element.getBoundingClientRect().right > card.getBoundingClientRect().right + 1,
+                )
+                .map(({ element, card }) => `${element.outerHTML.slice(0, 160)} in ${card.outerHTML.slice(0, 80)}`),
+            checked: inCards.length,
+        };
+    });
 
     expect(outside, 'elements wider than their card').toEqual([]);
+    expect(checked, 'elements checked').toBeGreaterThan(0);
 };
 
 // An amount moves to the next line as a whole, wherever it is shown; it is not broken in the middle.
@@ -94,7 +99,7 @@ export const verifyShortWordsUnbroken = async (page: Page) => {
 
 // In non-wrapping rows, the action buttons stay level with the row text.
 export const verifyRowButtonsBesideText = async (page: Page) => {
-    const dropped = await page.evaluate(() => {
+    const { dropped, checked } = await page.evaluate(() => {
         const middle = (element: Element) => {
             const box = element.getBoundingClientRect();
             return box.top + box.height / 2;
@@ -107,18 +112,19 @@ export const verifyRowButtonsBesideText = async (page: Page) => {
             'main [data-test="agenda-row"]',
         ].join(', ');
 
-        return [...document.querySelectorAll(rowSelector)]
-            .filter((row) => {
-                const text = row.querySelector('label, :scope > div:first-child, :scope > span');
-                if (!text) return false;
-                return [...row.querySelectorAll('button')].some(
-                    (button) => Math.abs(middle(button) - middle(text)) > 16,
-                );
-            })
-            .map((row) => row.textContent?.trim() ?? '');
+        const rows = [...document.querySelectorAll(rowSelector)];
+        const isDropped = (row: Element) => {
+            const text = row.querySelector('label, :scope > div:first-child, :scope > span')!;
+            return [...row.querySelectorAll('button')].some((button) => Math.abs(middle(button) - middle(text)) > 4);
+        };
+        return {
+            dropped: rows.filter(isDropped).map((row) => row.textContent.trim()),
+            checked: rows.length,
+        };
     });
 
     expect(dropped, 'rows whose buttons moved to another line').toEqual([]);
+    return checked;
 };
 
 // Figures in neighbouring columns of a table do not run into each other.

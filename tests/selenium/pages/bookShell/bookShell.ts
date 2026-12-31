@@ -12,6 +12,7 @@ export class BookShell {
     async openFromCover() {
         await visible(this.driver, selectors.closedFront);
         await click(this.driver, selectors.openJournal);
+        await waitGone(this.driver, selectors.coverBoard); // it lies over the page until it has swung open
         await visible(this.driver, '[data-test="tasks-card"]');
     }
 

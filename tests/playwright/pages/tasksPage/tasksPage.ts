@@ -5,7 +5,7 @@ import selectors from './selectors';
 type NewTask = { title: string; priority?: 'high' | 'normal' | 'low'; due?: string };
 type TaskUpdates = { title?: string; priority?: 'high' | 'normal' | 'low'; due?: string };
 
-/** Feature POM — Tasks modal and Today Due Tasks row actions. */
+/** Feature POM — the To-do page behind Today: tasks modal and row actions. */
 export class TasksPage extends BookShell {
     override readonly selectors: ReturnType<typeof selectors>;
 
@@ -14,7 +14,7 @@ export class TasksPage extends BookShell {
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/');
+    open = () => this.page.goto('./#/tasks');
 
     /**
      * Opens the + Task modal, fills task fields, and submits.
@@ -55,7 +55,7 @@ export class TasksPage extends BookShell {
     }
 
     async verifyEmpty() {
-        await expect(this.selectors.tasksCard).toContainText('No open tasks');
+        await expect(this.selectors.openTasks).toContainText('No open tasks');
     }
 
     async verifyCount(count: number) {

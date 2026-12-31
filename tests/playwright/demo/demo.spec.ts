@@ -71,19 +71,22 @@ test('keeps what two windows add at once', { tag: '@regression' }, async ({ page
             for (let i = 0; i < 10; i += 1) await second.addNote(`Right ${i}`, '');
         })(),
     ]);
+    // The form closes once its note is saved, and a reload before that would cut the last save off.
+    await expect(first.selectors.modal).toBeHidden();
+    await expect(second.selectors.modal).toBeHidden();
     await page.reload();
 
-    await first.search('Left ');
-    await expect(first.selectors.notesPager).toContainText('1/3');
-    await first.search('Right ');
-    await expect(first.selectors.notesPager).toContainText('1/3');
+    for (const side of ['Left ', 'Right ']) {
+        await first.search(side);
+        await expect(first.selectors.allNotesHeading).toHaveText('All Notes (10)');
+    }
 });
 
 // Test Description: once the demo is open it needs no network.
 test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
     const today = new TodayPage(page);
     await today.open();
-    await expect(today.selectors.taskRow('Call the plumber')).toBeVisible();
+    await expect(today.selectors.taskRow('Renew the bike insurance')).toBeVisible();
     await context.setOffline(true);
 
     await today.addTask({ title: 'Added offline' });
@@ -98,6 +101,7 @@ test('keeps the chosen currency', { tag: '@regression' }, async ({ page }) => {
     await today.verifyMonth('₹2,750.00', '₹60,000.00');
 
     await today.chooseCurrency('EUR');
+    await today.verifyMonth('€2,750.00', '€60,000.00'); // it shows once it is saved
     await page.reload();
 
     await today.verifyMonth('€2,750.00', '€60,000.00');

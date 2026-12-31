@@ -17,7 +17,10 @@ export class SettingsPage extends BookShell {
 
     cycleTheme = () => this.selectors.themeToggle.click();
 
-    resetToSample = () => this.selectors.resetData.click();
+    async resetToSample() {
+        await this.selectors.resetData.click();
+        await this.selectors.confirmYes.click();
+    }
 
     async verifyTheme(theme: BookTheme) {
         await expect(this.selectors.stage).toHaveAttribute('data-theme', theme);

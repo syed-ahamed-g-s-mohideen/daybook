@@ -77,6 +77,11 @@ jobs:
       - run: npm ci
       - run: npm run test:cypress
       - run: npm run coverage:check
+      - name: Show what no test reached
+        if: failure()
+        run: |
+          npx nyc report --check-coverage=false --reporter=lcovonly --report-dir=coverage/lcov
+          awk -F'[:,]' '/^SF:/ { file = $0 } /^DA:.*,0$/ { print file " line " $2 } /^BRDA:.*,(0|-)$/ { print file " branch at line " $2 }' coverage/lcov/lcov.info | uniq -c
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
@@ -130,7 +135,7 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: 0
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
-      - run: mkdir -p test-results && npm run test:load
+      - run: npm run test:load
         env:
           DATA_DIR: data/load
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -15,6 +15,16 @@
           "type": "string",
           "pattern": "^[a-z0-9-]{1,64}$"
         }
+      },
+      "pageWorkspace": {
+        "name": "X-Workspace",
+        "in": "header",
+        "required": false,
+        "description": "The same, and used before the cookie. All windows of a browser share its cookies.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,64}$"
+        }
       }
     }
   },
@@ -154,12 +164,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/notes/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -246,6 +288,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -273,6 +333,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -460,12 +538,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/todos/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -569,6 +679,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -596,6 +724,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -819,12 +965,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/checklists/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -945,6 +1123,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -972,6 +1168,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -1177,12 +1391,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/events/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -1305,6 +1551,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -1332,6 +1596,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -1515,12 +1797,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/accounts/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -1611,6 +1925,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -1638,6 +1970,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -1921,12 +2271,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/transactions/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -2096,6 +2478,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -2123,6 +2523,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -2373,12 +2791,44 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/recurring/{id}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -2524,6 +2974,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -2567,6 +3035,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -2590,6 +3076,12 @@
     },
     "/api/checklists/{id}/items": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -2671,6 +3163,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -2793,6 +3303,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -2816,6 +3344,12 @@
     },
     "/api/checklists/{id}/items/{itemId}": {
       "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        },
         {
           "name": "id",
           "in": "path",
@@ -2919,6 +3453,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such item",
             "content": {
@@ -2946,6 +3498,24 @@
           },
           "400": {
             "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sent by another site",
             "content": {
               "application/json": {
                 "schema": {
@@ -3081,9 +3651,35 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/agenda": {
       "get": {
@@ -3182,7 +3778,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/summary/month": {
       "get": {
@@ -3332,7 +3936,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/summary/year": {
       "get": {
@@ -3462,7 +4074,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/today": {
       "get": {
@@ -3684,7 +4304,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/data": {
       "delete": {
@@ -3709,9 +4337,35 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/data/sample": {
       "post": {
@@ -3759,6 +4413,24 @@
               }
             }
           },
+          "403": {
+            "description": "Sent by another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "409": {
             "description": "The workspace already has data",
             "content": {
@@ -3778,7 +4450,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     },
     "/api/openapi.json": {
       "get": {
@@ -3831,7 +4511,15 @@
             }
           }
         }
-      }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/workspace"
+        },
+        {
+          "$ref": "#/components/parameters/pageWorkspace"
+        }
+      ]
     }
   }
 }

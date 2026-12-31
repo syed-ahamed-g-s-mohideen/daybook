@@ -155,6 +155,8 @@ describe('Chapter 02: Dashboard', () => {
 
         overviewPage.selectRange('custom');
         overviewPage.toggleDatePicker('dashFrom');
+        overviewPage.toggleDatePicker('dashFrom');
+        overviewPage.toggleDatePicker('dashFrom');
         modalPage.shiftCalendarPrev();
         modalPage.pickCalendarDayDirect('2025-11-01');
 
@@ -181,5 +183,21 @@ describe('Chapter 02: Dashboard', () => {
         cy.viewport(768, 1024);
         appPage.verifyMode('tablet');
         overviewPage.verifySummary({ netWorth: '-₹500.00' });
+    });
+
+    /**
+     * Test Description: The yearly line names its year and counts only expenses that fall in it.
+     */
+    it('Counts only the bills of this year', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const monthly = { category: 'other', amount: 100_000, every: 'monthly', accountId };
+            seed('recurring', { ...monthly, name: 'Rent', kind: 'expense', start: '2026-01-05' });
+            seed('recurring', { ...monthly, name: 'Salary', kind: 'income', start: '2026-01-05' });
+            seed('recurring', { ...monthly, name: 'Loan', kind: 'expense', start: '2025-01-05', end: '2025-12-05' });
+        });
+
+        overviewPage.open();
+
+        overviewPage.verifySummary({ rightText: '₹12,000.00 in 2026 (₹1,000.00/mo average across 1 bill)' });
     });
 });

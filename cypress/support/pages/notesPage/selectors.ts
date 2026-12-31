@@ -7,6 +7,8 @@ const selectors = {
     pinNote: (id: string) => `[data-test="pin-note-${id}"]`,
     editNote: (id: string) => `[data-test="edit-note-${id}"]`,
     delNote: (id: string) => `[data-test="del-note-${id}"]`,
+    readButton: '[data-test="sticky-note"] [aria-expanded]',
+    noteText: '[data-test="sticky-note"] .sticker-body',
     noteCard: (id: string) => `[data-test="sticky-note"][data-note-id="${id}"]`,
     pagerPinned: '[data-test="pager-pinnedNotes"]',
     prevPinned: '[data-test="subpage-prev-pinnedNotes"]',

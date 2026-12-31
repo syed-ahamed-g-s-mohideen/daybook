@@ -522,6 +522,15 @@ describe('workspaces', () => {
         expect((await client(app).send('GET', '/notes')).body).toEqual([]);
     });
 
+    it('goes by the workspace that the page names, and not by the cookie', async () => {
+        const app = createApp(memoryStore());
+        const headers = { Cookie: 'workspace=beta', 'X-Workspace': 'alpha' };
+        await app.request('/api/notes', { method: 'POST', headers, body: JSON.stringify(note) });
+
+        expect((await client(app, 'alpha').send('GET', '/notes')).body).toMatchObject([note]);
+        expect((await client(app, 'beta').send('GET', '/notes')).body).toEqual([]);
+    });
+
     it('uses the default workspace without a cookie', async () => {
         const app = createApp(memoryStore());
         await client(app).add('notes', note);
@@ -896,6 +905,28 @@ describe('recurring payment and checklist item integrity', () => {
         const patched = await send<{ note: string }>('PATCH', `/transactions/${txId}`, { note: 'Paid on time' });
         expect(patched.status).toBe(200);
         expect(patched.body.note).toBe('Paid on time');
+    });
+
+    it.each([
+        ['a transfer', (cashId: string) => ({ kind: 'transfer', toAccountId: cashId })],
+        ['income', () => ({ kind: 'income' })],
+    ])('refuses to turn the payment of a bill into %s', async (_, change) => {
+        const { send, add, accountId, cashId, recurringId } = await setupBill();
+        const payment = { accountId, category: 'rent', note: '', recurringId, date: '2026-01-05', due: '2026-01-05' };
+        const id = await add('transactions', { ...payment, kind: 'expense', amount: 15_000 });
+
+        const refused = await send<{ error: string }>('PATCH', `/transactions/${id}`, change(cashId));
+
+        expect(refused.status).toBe(400);
+        expect(refused.body.error).toMatch(/^kind: /);
+    });
+
+    it('lets a bill be paid with another amount', async () => {
+        const { send, add, accountId, recurringId } = await setupBill();
+        const payment = { accountId, category: 'rent', note: '', recurringId, date: '2026-01-05', due: '2026-01-05' };
+        await add('transactions', { ...payment, kind: 'expense', amount: 9_000 });
+
+        expect((await send('GET', '/summary/month?month=2026-01')).body).toMatchObject({ stillToPay: 0 });
     });
 
     it('refuses a checklist with duplicate item ids', async () => {

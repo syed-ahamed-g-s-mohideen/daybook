@@ -8,9 +8,9 @@ const selectors = (page: Page) => ({
     seriesRows: page.locator('[data-test="series-row"]'),
     seriesRow: (title: string) => page.locator('[data-test="series-row"]', { hasText: title }),
     editSeries: (title: string) =>
-        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: 'Edit event' }),
+        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: `Edit ${title}` }),
     deleteSeries: (title: string) =>
-        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: 'Delete event' }),
+        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: `Delete ${title}` }),
     agendaCard: page.locator('[data-test="agenda-card"]'),
     agendaRows: page.locator('[data-test="agenda-row"]'),
     agendaRow: (title: string) => page.locator('[data-test="agenda-row"]', { hasText: title }),
@@ -19,13 +19,13 @@ const selectors = (page: Page) => ({
             .locator('[data-test="agenda-row"]', { hasText: title })
             .filter({ hasText: date ?? '' })
             .first()
-            .getByRole('button', { name: 'Edit event' }),
+            .getByRole('button', { name: `Edit ${title}` }),
     deleteAgenda: (title: string, date?: string) =>
         page
             .locator('[data-test="agenda-row"]', { hasText: title })
             .filter({ hasText: date ?? '' })
             .first()
-            .getByRole('button', { name: 'Delete event' }),
+            .getByRole('button', { name: `Delete ${title}` }),
     pager: page.locator('[data-test="pager-schedule"]'),
     prevPage: page.locator('[data-test="subpage-prev-schedule"]'),
     nextPage: page.locator('[data-test="subpage-next-schedule"]'),

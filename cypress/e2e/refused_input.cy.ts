@@ -1,3 +1,5 @@
+import appPage from '@support/pages/appPage/appPage';
+import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
@@ -5,7 +7,7 @@ import schedulePage from '@support/pages/schedulePage/schedulePage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
-import { seedAccount } from '@support/utils/api';
+import { seed, seedAccount } from '@support/utils/api';
 import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
 describe('Refused Input & Modal Validation', () => {
@@ -18,16 +20,17 @@ describe('Refused Input & Modal Validation', () => {
         () => {
             transactionsPage.open();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({ amount: '0', customAccountName: 'Checking' });
-            transactionsPage.submit();
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({ amount: '0', customAccountName: 'Checking' });
+            modalPage.submit();
             modalPage.verifyError('Enter a valid positive amount.');
 
             modalPage.clickBackdrop();
+            appPage.answerQuestion('yes');
             modalPage.verifyClosed();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({
                 kind: 'transfer',
                 amount: '500',
                 customAccountName: '   ',
@@ -35,22 +38,23 @@ describe('Refused Input & Modal Validation', () => {
                 customToAccountName: 'Emergency Fund',
                 customToAccountIcon: '🏦',
             });
-            transactionsPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Enter a custom account name.');
 
-            transactionsPage.fillForm({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
-            transactionsPage.submit();
+            modalPage.fillTransaction({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
+            modalPage.submit();
             modalPage.verifyError('Enter a custom destination account name.');
 
-            transactionsPage.fillForm({
+            modalPage.fillTransaction({
                 customToAccountName: 'Emergency Fund',
                 category: '__custom__',
                 customCategoryName: '   ',
                 customCategoryIcon: '🐾',
             });
-            transactionsPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Enter a custom category name.');
             modalPage.cancel();
+            appPage.answerQuestion('yes');
             modalPage.verifyClosed();
         },
     );
@@ -68,18 +72,20 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.submit();
         modalPage.verifyError('Enter a profile name.');
         modalPage.close();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
-        recurringPage.openModalFromMoney();
+        recurringPage.openModal('money');
         modalPage.verifyOpen('New Recurring Payment');
-        recurringPage.fillForm({ title: 'Hosting', amount: 'abc' });
-        recurringPage.submit();
+        modalPage.fillBill({ title: 'Hosting', amount: 'abc' });
+        modalPage.submit();
         modalPage.verifyError('Enter a valid positive amount.');
 
-        recurringPage.fillForm({ amount: '299', category: '__custom__', customCategoryName: '   ' });
-        recurringPage.submit();
+        modalPage.fillBill({ amount: '299', category: '__custom__', customCategoryName: '   ' });
+        modalPage.submit();
         modalPage.verifyError('Enter a custom category name.');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
     });
 
@@ -89,29 +95,48 @@ describe('Refused Input & Modal Validation', () => {
     it('Keeps task, event, and note modals open with an error on blank titles', TEST_TAG_REGRESSION, () => {
         tasksPage.open();
         tasksPage.openModal();
-        tasksPage.fillForm({ title: '   ' });
-        tasksPage.submit();
+        modalPage.fillTask({ title: '   ' });
+        modalPage.submit();
         modalPage.verifyOpen('New Task');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
         schedulePage.open();
         schedulePage.openNewEventModal();
-        schedulePage.fillEventForm({ title: '   ' });
-        schedulePage.submitEvent();
+        modalPage.fillEvent({ title: '   ' });
+        modalPage.submit();
         modalPage.verifyOpen('New Event');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
         notesPage.open();
         notesPage.openNewNoteModal();
-        notesPage.fillNoteForm({ title: '   ', body: 'Body text' });
-        notesPage.submitNote();
+        modalPage.fillNote({ title: '   ', body: 'Body text' });
+        modalPage.submit();
         modalPage.verifyOpen('Stick New Note');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
+    });
+
+    /**
+     * Test Description: Sends a checklist and an item named with spaces, and verifies the reason and that nothing was added.
+     */
+    it('Refuses a checklist and an item of spaces', TEST_TAG_REGRESSION, () => {
+        checklistsPage.open();
+        checklistsPage.submitList('   ');
+        checklistsPage.verifyError('name: Too small');
+        checklistsPage.verifyNoLists();
+
+        seed('checklists', { name: 'Packing', items: [] });
+        cy.reload();
+        checklistsPage.submitItem('Packing', '   ');
+        checklistsPage.verifyError('text: Too small');
+        checklistsPage.verifyProgress('Packing', 0, 0);
     });
 });
