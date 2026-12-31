@@ -1,5 +1,7 @@
 import { AMOUNT, CARD, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
-import type { BookData } from '../book/types';
+import type { BookData, SpreadProps } from '../book/types';
+import type { ListPage } from '../utils/bookSpreads';
+import { onFirst, ruled } from '../book/chapter';
 import type { ReactNode } from 'react';
 import type { Recurring } from '../../../shared/schemas';
 import type { SaveChange } from '../forms';
@@ -17,6 +19,8 @@ import { yearSummary } from '../../../shared/budget';
  * @param props.waiting - Loading placeholder.
  * @param props.onEdit - Opens the form of a rule.
  * @param props.onSave - Sends a change.
+ * @param props.sheet - The open spread of a computer.
+ * @param props.later - The rules of a later page, which then stand alone on the left.
  * @returns The left and the right page.
  */
 export function recurringPages({
@@ -25,12 +29,16 @@ export function recurringPages({
     waiting,
     onEdit,
     onSave,
+    sheet,
+    later,
 }: {
     data: BookData;
     meta: WorkspaceMeta;
     waiting: ReactNode;
     onEdit: (rule: Recurring) => void;
     onSave: SaveChange;
+    sheet: SpreadProps['sheet'];
+    later?: ListPage;
 }) {
     const { today, recurring } = data;
     /**
@@ -50,13 +58,17 @@ export function recurringPages({
      */
     const list = (kind: Recurring['kind'], title: string, empty: string) => {
         const rules = recurring.filter((rule) => rule.kind === kind);
+        const shown = later ? rules.slice(later.from, later.to) : onFirst({ sheet }, kind, rules);
 
         return (
-            <section data-test={`recurring-${kind}`} className={`${CARD} flex flex-col lg:min-h-0`}>
+            <section
+                data-test={`recurring-${kind}`}
+                className={`${CARD} flex flex-col lg:min-h-0 ${ruled({ sheet }, kind)}`}
+            >
                 <h3 className={HEADING}>{title}</h3>
                 {rules.length === 0 && nothing(empty)}
                 <ul className={LIST}>
-                    {rules.map((rule) => (
+                    {shown.map((rule) => (
                         <li key={rule.id} data-test="payment-row" className={ROW}>
                             <div className="min-w-0 flex-1 basis-40">
                                 <p className={NAME}>
@@ -101,6 +113,14 @@ export function recurringPages({
             </section>
         );
     };
+
+    if (later) {
+        const isBills = later.key === 'expense';
+        return {
+            left: list(isBills ? 'expense' : 'income', isBills ? 'Going out' : 'Coming in', ''),
+            right: null,
+        };
+    }
 
     return {
         left: waiting ?? (

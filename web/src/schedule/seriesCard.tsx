@@ -1,4 +1,5 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { displayLabel } from '../utils/labels';
 import { formatDisplayTime } from '../utils/dates';
@@ -6,22 +7,27 @@ import { formatDisplayTime } from '../utils/dates';
 /**
  * The events that repeat.
  * @param chapter - The book and what the pages need of it.
+ * @param page - Its part on a later page.
  * @returns What it shows.
  */
-export function seriesCard(chapter: Chapter) {
+export function seriesCard(chapter: Chapter, page?: ListPage) {
     const { data, mode, waitFor, onOpenModal, onDeleteEvent } = chapter;
     const recurringSeries = data.events.filter((ev) => ev.repeat !== 'none');
     const isTablet = mode === 'tablet';
+    const shown = page ? recurringSeries.slice(page.from, page.to) : onFirst(chapter, 'series', recurringSeries);
     return (
-        <section data-test="recurring-series-card" className="journal-card flex min-h-0 flex-col rounded-xl p-3">
+        <section
+            data-test="recurring-series-card"
+            className={`journal-card flex min-h-0 flex-col rounded-xl p-3 ${ruled(chapter, 'series')}`}
+        >
             <p className="mb-2 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                 Active Recurring Series
             </p>
-            <div className={`lg:min-h-0 lg:overflow-y-auto ${isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}`}>
+            <div className={`page-rows ${isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}`}>
                 {waitFor('events') ? (
                     waitFor('events')
                 ) : recurringSeries.length > 0 ? (
-                    recurringSeries.map((ev) => (
+                    shown.map((ev) => (
                         <div
                             key={ev.id}
                             data-test="series-row"

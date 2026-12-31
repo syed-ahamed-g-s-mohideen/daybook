@@ -24,6 +24,8 @@ export type BookMoves = {
     nextToken: () => () => boolean;
     navigateSync: (idx: number) => void;
     onShowChapter: (idx: number) => void; // No new address while held.
+    navigateSpread: (index: number) => void;
+    onShowSpread: (index: number) => void; // No new address while held.
     onOpenCover: (targetIdx?: number, startDeg?: number) => void;
     onCoverState: (state: 'front' | 'open' | 'back') => void;
     onCloseCover: (which: 'front' | 'back') => void;

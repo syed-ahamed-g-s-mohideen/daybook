@@ -1,7 +1,7 @@
 import { EditIcon, TrashIcon } from '../icons';
 
 export const CARD = 'journal-card rounded-xl p-3';
-export const LIST = 'space-y-1.5 pr-0.5 lg:min-h-0 lg:overflow-y-auto';
+export const LIST = 'page-rows space-y-1.5 pr-0.5';
 export const ROW =
     'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5';
 export const NAME = 'truncate text-xs font-semibold sm:text-[13px]';

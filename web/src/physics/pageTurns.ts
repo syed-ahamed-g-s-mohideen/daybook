@@ -8,9 +8,66 @@ import { prefersReducedMotion, springSheet } from './motion';
 import { takePage } from './pageCopies';
 
 /**
- * Turns to another chapter: one bent sheet on the open book, page by page on the pad.
+ * Turns the open book of a computer to another spread, as one bent sheet or a few of them.
  * @param opts - The turn.
- * @param opts.isPc - Whether the book is the two-page one.
+ * @param opts.from - Open spread.
+ * @param opts.to - Spread to go to.
+ * @param opts.total - Number of spreads.
+ * @param opts.starts - First spread of each chapter.
+ * @param opts.paperShellEl - The paper of the book.
+ * @param opts.turnLayerEl - Layer for moving copies.
+ * @param opts.nextToken - Claims the book.
+ * @param opts.navigateSpread - Opens a spread.
+ * @param opts.onTurned - Runs when the sheet has landed.
+ */
+export function runSpreadTurnAnimation(opts: {
+    from: number;
+    to: number;
+    total: number;
+    starts: number[];
+    paperShellEl: HTMLElement | null;
+    turnLayerEl: HTMLElement | null;
+    nextToken: () => () => boolean;
+    navigateSpread: (index: number) => void;
+    onTurned: () => void;
+}): void {
+    const { from, to, total, starts, paperShellEl, turnLayerEl, nextToken, navigateSpread, onTurned } = opts;
+    if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
+        navigateSpread(to);
+        onTurned();
+        return;
+    }
+    const checkTok = nextToken();
+    const before = takeSpread(paperShellEl);
+    navigateSpread(to);
+    const sheet = createPcSheet({
+        turnLayer: turnLayerEl,
+        shellEl: paperShellEl,
+        before,
+        after: takeSpread(paperShellEl),
+        from,
+        to,
+        total,
+        starts,
+    });
+    springSheet(sheet, {
+        from: { position: 0, velocity: 1.4 },
+        to: 1,
+        stiffness: 11,
+        checkToken: checkTok,
+        /**
+         * Shows the new spread.
+         */
+        onDone: () => {
+            sheet.cleanup();
+            onTurned();
+        },
+    });
+}
+
+/**
+ * Turns the pad to another chapter, page by page.
+ * @param opts - The turn.
  * @param opts.padSide - Side of the pad that is up.
  * @param opts.activeIdx - Chapter that is open.
  * @param opts.nextIdx - Chapter to go to.
@@ -24,7 +81,6 @@ import { takePage } from './pageCopies';
  * @param opts.onTurned - Runs when the last page has landed.
  */
 export function runChapterTurnAnimation(opts: {
-    isPc: boolean;
     padSide: 'front' | 'back';
     activeIdx: number;
     nextIdx: number;
@@ -38,7 +94,6 @@ export function runChapterTurnAnimation(opts: {
     onTurned: () => void;
 }): void {
     const {
-        isPc,
         padSide,
         activeIdx,
         nextIdx,
@@ -56,35 +111,6 @@ export function runChapterTurnAnimation(opts: {
         return;
     }
     const checkTok = nextToken();
-    // On the open book a far tab takes every page in between with it, in one turn.
-    if (isPc) {
-        const before = takeSpread(paperShellEl);
-        navigateSync(nextIdx);
-        const sheet = createPcSheet({
-            turnLayer: turnLayerEl,
-            shellEl: paperShellEl,
-            before,
-            after: takeSpread(paperShellEl),
-            forward: nextIdx > activeIdx,
-            fromIdx: activeIdx,
-            toIdx: nextIdx,
-            chapters,
-        });
-        springSheet(sheet, {
-            from: { position: 0, velocity: 1.4 },
-            to: 1,
-            stiffness: 11,
-            checkToken: checkTok,
-            /**
-             * Shows the new chapter.
-             */
-            onDone: () => {
-                sheet.cleanup();
-                onTurned();
-            },
-        });
-        return;
-    }
     const totalSteps = Math.abs(nextIdx - activeIdx);
     const stepDelta = nextIdx > activeIdx ? 1 : -1;
 
@@ -141,9 +167,8 @@ export function runChapterTurnAnimation(opts: {
 }
 
 /**
- * Turns a sub-page.
+ * Turns a sub-page of the pad.
  * @param opts - The turn.
- * @param opts.isPc - Whether the book is the two-page one.
  * @param opts.forward - Whether it goes to a later page.
  * @param opts.activeIdx - Chapter that is open.
  * @param opts.chapters - The chapters of the book, in order.
@@ -154,7 +179,6 @@ export function runChapterTurnAnimation(opts: {
  * @param opts.applySubPage - Draws the page turned to.
  */
 export function runSubPageTurnAnimation(opts: {
-    isPc: boolean;
     forward: boolean;
     activeIdx: number;
     chapters: ChapterMeta[];
@@ -164,39 +188,12 @@ export function runSubPageTurnAnimation(opts: {
     nextToken: () => () => boolean;
     applySubPage: () => void;
 }): void {
-    const { isPc, forward, activeIdx, chapters, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
+    const { forward, activeIdx, chapters, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         applySubPage();
         return;
     }
     const checkTok = nextToken();
-    if (isPc) {
-        const before = takeSpread(paperShellEl);
-        applySubPage();
-        const sheet = createPcSheet({
-            turnLayer: turnLayerEl,
-            shellEl: paperShellEl,
-            before,
-            after: takeSpread(paperShellEl),
-            forward,
-            fromIdx: activeIdx,
-            toIdx: activeIdx,
-            chapters,
-        });
-        springSheet(sheet, {
-            from: { position: 0, velocity: 1.4 },
-            to: 1,
-            stiffness: 12,
-            checkToken: checkTok,
-            /**
-             * Removes the sheet.
-             * @returns Nothing.
-             */
-            onDone: () => sheet.cleanup(),
-        });
-        return;
-    }
-
     const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
     const oldPadHtml = takePage(padLive);
     applySubPage();

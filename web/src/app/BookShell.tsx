@@ -10,14 +10,17 @@ import {
 import { BookModal } from '../modal/BookModal';
 import type { BookView } from './bookView';
 import { ErrorBanner } from './ErrorBanner';
-import { CHAPTERS, type CoverState, pageAt, placeOf } from './chapters';
+import { ADDRESSED, CHAPTERS, type CoverState, pageAt, placeOf } from './chapters';
 import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
-import type { SubPagesState, ViewportMode } from '../book/types';
+import type { SubPageKey, SubPagesState, ViewportMode } from '../book/types';
 import { detectViewportMode, needsAccounts } from './viewport';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
+import { buildBook, chapterStarts, spreadIndex } from '../utils/bookSpreads';
+import { bookLists } from '../book/bookLists';
+import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
 import { renderPcClosedStage } from './pcClosedStage';
 import { renderSpiralPad } from './spiralPad';
@@ -81,9 +84,14 @@ export function BookShell({
     const isPhone = mode === 'phone';
     const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
     const [lastPathname, setLastPathname] = useState(location.pathname);
+    const [sheetPage, setSheetPage] = useState(0); // Spread within the open section of a computer.
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
         const { idx, sub } = placeOf(location.pathname);
+        // A place reached by its address starts at its first page. A page turned to is already open.
+        const isElsewhere =
+            idx !== syncRouteIdx || Object.entries(sub).some(([key, page]) => subPages[key as SubPageKey] !== page);
+        if (isElsewhere) setSheetPage(0);
         if (idx >= 0) setSyncRouteIdx(idx);
         setSubPages((prev) => ({ ...prev, ...sub }));
     }
@@ -94,6 +102,15 @@ export function BookShell({
 
     const activeProfile = profiles.find((p) => p.id === workspace)!;
     const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
+
+    // The book of a computer is one run of spreads, and the open place is one of them.
+    const filters = useBookFilters(today);
+    const spreads = buildBook(bookLists({ data, meta, ...filters }));
+    const subKey = ADDRESSED[frontIdx]?.key;
+    const spreadNow = spreadIndex(spreads, frontIdx, subKey ? subPages[subKey] : 0, sheetPage);
+    const starts = chapterStarts(spreads);
+    const sheet = isPc ? spreads[spreadNow] : null;
+    const sheetCount = spreads.filter((spread) => spread.section === spreads[spreadNow].section).length;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
     useEffect(() => {
@@ -170,6 +187,9 @@ export function BookShell({
         setPadSide,
         setPadBackIdx,
         setSyncRouteIdx,
+        setSheetPage,
+        spreads,
+        spreadNow,
         frontIdx,
         safeBackIdx,
         displayedIdx,
@@ -199,8 +219,11 @@ export function BookShell({
         meta,
         updateMeta,
     });
-    const { spread, setMoneyMonth } = useBookSpread({
+    const spread = useBookSpread({
         ...actions,
+        ...filters,
+        sheet,
+        sheetCount,
         tabIndex: displayedIdx,
         mode,
         data,
@@ -247,6 +270,9 @@ export function BookShell({
         activeProfile,
         activeCh: CHAPTERS[displayedIdx],
         spread,
+        spreadNow,
+        spreadCount: spreads.length,
+        chapterStarts: starts,
         errorBanner: error ? <ErrorBanner ref={errorRef} error={error} onRetry={() => void refresh()} /> : null,
     };
 
@@ -287,7 +313,7 @@ export function BookShell({
                     onUpdateMeta={updateMeta}
                     onCreateProfile={onCreateProfile}
                     onSaved={async (createdDate) => {
-                        if (createdDate) setMoneyMonth(createdDate.slice(0, 7));
+                        if (createdDate) filters.setMoneyMonth(createdDate.slice(0, 7));
                         await refresh();
                     }}
                     onClose={() => setModalReq(null)}

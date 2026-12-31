@@ -1,4 +1,5 @@
 import type { BookView } from './bookView';
+import { pageLabel } from '../utils/bookSpreads';
 
 /**
  * The left page of the open hardcover, live or as a picture.
@@ -46,6 +47,7 @@ export function renderPcLeftHalf(view: BookView, interactive: boolean) {
  */
 export function renderPcRightHalf(view: BookView, interactive: boolean) {
     const { activeCh, activeProfile, themeButton, renderStaticPill, curThemeObj, resetButton, spread } = view;
+    const { spreadNow, spreadCount } = view;
     return (
         <>
             <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-[var(--paper-border)] pb-2">
@@ -57,8 +59,11 @@ export function renderPcRightHalf(view: BookView, interactive: boolean) {
                         ? themeButton
                         : renderStaticPill(curThemeObj.icon, curThemeObj.label, 'whitespace-nowrap sm:min-w-[118px]')}
                     {interactive ? resetButton : renderStaticPill('↺', 'Reset')}
-                    <span className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[12px] whitespace-nowrap text-[var(--ink-muted)]">
-                        p. {Number(activeCh.num) * 2 - 1}–{Number(activeCh.num) * 2}
+                    <span
+                        data-test="page-number"
+                        className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[12px] whitespace-nowrap text-[var(--ink-muted)]"
+                    >
+                        {pageLabel(spreadNow, spreadCount)}
                     </span>
                 </div>
             </div>

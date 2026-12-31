@@ -1,6 +1,6 @@
 import { EditIcon, TrashIcon } from '../icons';
 import type { Todo } from '../../../shared/schemas';
-import { tasksInOrder } from '../utils/tasks';
+import { type Chapter, ruled } from '../book/chapter';
 import type { ReactNode } from 'react';
 import { displayLabel } from '../utils/labels';
 
@@ -87,10 +87,84 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
     );
 }
 
+const EMPTY = { Open: 'No open tasks — click + Task.', Done: 'Nothing is done yet.' };
+
+/**
+ * The card of the open or the done tasks.
+ * @param props - What the card holds.
+ * @param props.title - Which.
+ * @param props.tasks - The tasks on it.
+ * @param props.today - Date of today.
+ * @param props.waiting - Loading placeholder.
+ * @param props.className - Marks a card of the book.
+ * @param props.count - All of them, shown beside the title.
+ * @returns The card.
+ */
+function TodoCard({
+    title,
+    tasks,
+    today,
+    waiting,
+    className,
+    count,
+    ...actions
+}: {
+    title: 'Open' | 'Done';
+    tasks: Todo[];
+    today: string;
+    waiting?: ReactNode;
+    className: string;
+    count: ReactNode;
+} & TaskActions) {
+    return (
+        <section
+            data-test={`todo-${title.toLowerCase()}`}
+            className={`journal-card flex flex-col rounded-xl p-3 lg:flex-1 ${className}`}
+        >
+            <h3 className="mb-2 shrink-0 font-serif text-sm font-bold sm:text-base">
+                {title} {!waiting && <span className="font-mono text-xs text-[var(--ink-muted)]">{count}</span>}
+            </h3>
+            <div className="page-rows space-y-1.5 pr-0.5">
+                {waiting ??
+                    (tasks.length > 0 ? (
+                        tasks.map((todo) => <TaskRow key={todo.id} todo={todo} today={today} {...actions} />)
+                    ) : (
+                        <p className="py-2 text-center text-xs text-[var(--ink-muted)]">{EMPTY[title]}</p>
+                    ))}
+            </div>
+        </section>
+    );
+}
+
+/**
+ * The card of the open or done tasks on a later page.
+ * @param title - Which.
+ * @param tasks - The tasks on the page.
+ * @param count - All of them.
+ * @param chapter - The book.
+ * @param actions - What a row can do.
+ * @returns The card.
+ */
+export function todoCard(title: 'Open' | 'Done', tasks: Todo[], count: number, chapter: Chapter, actions: TaskActions) {
+    return (
+        <TodoCard
+            title={title}
+            tasks={tasks}
+            today={chapter.data.today}
+            className={ruled(chapter, title.toLowerCase())}
+            count={count}
+            {...actions}
+        />
+    );
+}
+
 /**
  * Open and done tasks.
  * @param props - Tasks and actions.
- * @param props.todos - The tasks.
+ * @param props.todos - All tasks.
+ * @param props.open - The open ones shown.
+ * @param props.done - The done ones shown.
+ * @param props.ruled - Classes of each card in the book.
  * @param props.today - Date of today.
  * @param props.filter - Which of them are shown.
  * @param props.waiting - Loading placeholder.
@@ -99,6 +173,9 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
  */
 export function todoPages({
     todos,
+    open,
+    done,
+    ruled,
     today,
     filter,
     waiting,
@@ -106,57 +183,28 @@ export function todoPages({
     ...actions
 }: {
     todos: Todo[];
+    open: Todo[];
+    done: Todo[];
+    ruled: { open: string; done: string };
     today: string;
     filter: TodoFilter;
     waiting: ReactNode;
     filterBar: ReactNode;
 } & TaskActions) {
-    const inOrder = tasksInOrder(todos);
-
-    /**
-     * The card of the open or the done tasks.
-     * @param title - Which.
-     * @param tasks - The tasks on it.
-     * @param empty - Said when there is none.
-     * @returns The card.
-     */
-    const card = (title: 'Open' | 'Done', tasks: Todo[], empty: string) => (
-        <section
-            data-test={`todo-${title.toLowerCase()}`}
-            className="journal-card flex flex-col rounded-xl p-3 lg:min-h-0 lg:flex-1"
-        >
-            <h3 className="mb-2 shrink-0 font-serif text-sm font-bold sm:text-base">
-                {title} {!waiting && <span className="font-mono text-xs text-[var(--ink-muted)]">{tasks.length}</span>}
-            </h3>
-            <div className="space-y-1.5 pr-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                {waiting ??
-                    (tasks.length > 0 ? (
-                        tasks.map((todo) => <TaskRow key={todo.id} todo={todo} today={today} {...actions} />)
-                    ) : (
-                        <p className="py-2 text-center text-xs text-[var(--ink-muted)]">{empty}</p>
-                    ))}
-            </div>
-        </section>
-    );
+    const total = todos.filter((todo) => !todo.done).length;
+    const shared = { today, waiting, ...actions };
 
     return {
         left: (
             <>
                 {filterBar}
-                {filter !== 'Done' &&
-                    card(
-                        'Open',
-                        inOrder.filter((todo) => !todo.done),
-                        'No open tasks — click + Task.',
-                    )}
+                {filter !== 'Done' && (
+                    <TodoCard title="Open" tasks={open} count={total} className={ruled.open} {...shared} />
+                )}
             </>
         ),
-        right:
-            filter !== 'Open' &&
-            card(
-                'Done',
-                inOrder.filter((todo) => todo.done),
-                'Nothing is done yet.',
-            ),
+        right: filter !== 'Open' && (
+            <TodoCard title="Done" tasks={done} count={todos.length - total} className={ruled.done} {...shared} />
+        ),
     };
 }

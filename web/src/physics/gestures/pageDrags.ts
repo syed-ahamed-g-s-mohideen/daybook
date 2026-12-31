@@ -22,6 +22,9 @@ export function bindPageDrags(gesture: Gesture): void {
         coverState,
         chapters,
         activeIdx,
+        spread,
+        spreads,
+        starts,
         book,
         paperShellEl,
         turnLayerEl,
@@ -39,7 +42,7 @@ export function bindPageDrags(gesture: Gesture): void {
      * Lets a handle drag a page or a tab over.
      * @param handle - What can be grabbed.
      * @param forward - Whether the turn goes on in the book.
-     * @param targetIdx - Destination chapter or cover.
+     * @param targetIdx - Destination spread of a computer, chapter of the pad, or a cover.
      * @param isTabGrab - Whether the handle is a chapter tab.
      */
     const attachPageOrTabDrag = (handle: HTMLElement, forward: boolean, targetIdx: number, isTabGrab: boolean) => {
@@ -58,7 +61,7 @@ export function bindPageDrags(gesture: Gesture): void {
             let closeProgress = 0;
             let held: ReturnType<typeof holdSheet> | null = null;
             let sheet: ReturnType<typeof createPcSheet> | null = null;
-            const isClosingCover = isPc && coverState === 'open' && (targetIdx < 0 || targetIdx >= chapters.length);
+            const isClosingCover = isPc && coverState === 'open' && (targetIdx < 0 || targetIdx >= spreads);
             const closeTarget: 'front' | 'back' = targetIdx < 0 ? 'front' : 'back';
             let targetPt: [number, number] | null = null;
             let renderPt: [number, number] | null = null;
@@ -70,7 +73,7 @@ export function bindPageDrags(gesture: Gesture): void {
              */
             let checkTok: () => boolean = () => false;
             let released = false;
-            const origIdx = activeIdx;
+            const origIdx = isPc ? spread : activeIdx;
             const isLastPadPage = !isPc && targetIdx >= chapters.length;
             /**
              * Restores the scroll positions.
@@ -83,6 +86,7 @@ export function bindPageDrags(gesture: Gesture): void {
              */
             const show = (idx: number) => {
                 if (isLastPadPage) book.current.onCoverState(idx === origIdx ? 'open' : 'back');
+                else if (isPc) book.current.onShowSpread(idx);
                 else book.current.onShowChapter(idx);
             };
 
@@ -158,9 +162,7 @@ export function bindPageDrags(gesture: Gesture): void {
                             profileIcon,
                             themeLabel,
                             themeIcon,
-                            activeIdx: origIdx,
-                            isBm: bookmarkedIdx === origIdx,
-                            chapters,
+                            isBm: bookmarkedIdx === activeIdx,
                         });
                         closeProgress = 0;
                     } else if (isPc) {
@@ -171,10 +173,10 @@ export function bindPageDrags(gesture: Gesture): void {
                             shellEl: paperShellEl,
                             before,
                             after: takeSpread(paperShellEl),
-                            forward,
-                            fromIdx: origIdx,
-                            toIdx: targetIdx,
-                            chapters,
+                            from: origIdx,
+                            to: targetIdx,
+                            total: spreads,
+                            starts,
                         });
                         held = holdSheet(sheet, checkTok);
                     } else {
@@ -291,7 +293,7 @@ export function bindPageDrags(gesture: Gesture): void {
                     held.release((turns) =>
                         // It also runs when something else starts before the page has settled.
                         registerTurnCleanup(() => {
-                            if (turns) book.current.navigateSync(targetIdx);
+                            if (turns) book.current.navigateSpread(targetIdx);
                             else {
                                 show(origIdx);
                                 putScrollBack();
@@ -346,14 +348,15 @@ export function bindPageDrags(gesture: Gesture): void {
 
     stageEl.querySelectorAll<HTMLElement>('[data-peel]').forEach((peel) => {
         const forward = peel.dataset.peel === 'next';
-        const target =
-            !isPc && padSide === 'back'
-                ? forward
-                    ? activeIdx - 1
-                    : activeIdx + 1
-                : forward
-                  ? activeIdx + 1
-                  : activeIdx - 1;
+        const target = isPc
+            ? spread + (forward ? 1 : -1)
+            : padSide === 'back'
+              ? forward
+                  ? activeIdx - 1
+                  : activeIdx + 1
+              : forward
+                ? activeIdx + 1
+                : activeIdx - 1;
         attachPageOrTabDrag(peel, forward, target, false);
     });
 
@@ -362,7 +365,8 @@ export function bindPageDrags(gesture: Gesture): void {
             if (tabEl.classList.contains('is-hidden-slot')) return;
             const idx = Number(tabEl.dataset.tab);
             const isLeft = tabEl.dataset.tabSide === 'left';
-            const target = isLeft ? idx : idx === activeIdx ? activeIdx + 1 : idx;
+            // Pulling the tab of the open page turns that page.
+            const target = !isLeft && starts[idx] === spread ? spread + 1 : starts[idx];
             attachPageOrTabDrag(tabEl, !isLeft, target, true);
         });
     } else if (!isPc && navEl) {

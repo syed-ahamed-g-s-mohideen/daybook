@@ -7,7 +7,9 @@ import { STICKY_COLORS } from '../utils/labels';
  * @param chapter - The book and what the pages need of it.
  * @returns What it shows.
  */
-export function notesLists(chapter: Chapter) {
+export function notesLists(
+    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'noteSearch' | 'onReorderNote'>,
+) {
     const { data, meta, mode, subPages, noteSearch, onReorderNote } = chapter;
     const orderIndex = new Map(meta.noteOrder.map((id, i) => [id, i]));
     const orderedNotes = [...data.notes].sort(

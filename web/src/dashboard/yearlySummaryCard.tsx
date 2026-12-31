@@ -17,7 +17,7 @@ export function yearlySummaryCard(chapter: Chapter, figures: Figures) {
                 <button
                     type="button"
                     data-test="dash-new-bill"
-                    className="shrink-0 cursor-pointer rounded-md border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                    className="shrink-0 cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                     onClick={() => onOpenModal({ type: 'bill' })}
                 >
                     + Recurring

@@ -1,4 +1,5 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { displayLabel } from '../utils/labels';
 import { formatDisplayTime } from '../utils/dates';
@@ -6,25 +7,31 @@ import { formatDisplayTime } from '../utils/dates';
 /**
  * The events of today.
  * @param chapter - The book and what the pages need of it.
+ * @param page - Their part on a later page.
  * @returns What it shows.
  */
-export function scheduleCardOf(chapter: Chapter) {
+export function scheduleCardOf(chapter: Chapter, page?: ListPage) {
     const { data, mode, waitFor, onOpenModal, onDeleteEvent } = chapter;
-    const todayEvents = data.todayData.events.slice(0, mode === 'pc' ? 4 : 3);
+    const events = data.todayData.events;
+    const todayEvents = page
+        ? events.slice(page.from, page.to)
+        : onFirst(chapter, 'events', events, events.slice(0, mode === 'tablet' || mode === 'phone' ? 3 : 4));
     return (
-        <section data-test="today-schedule-card" className="journal-card rounded-xl p-3">
+        <section data-test="today-schedule-card" className={`journal-card rounded-xl p-3 ${ruled(chapter, 'events')}`}>
             <div className="mb-2 flex items-center justify-between">
                 <h3 className="font-serif text-sm font-bold sm:text-base">On Today&apos;s Schedule</h3>
-                <button
-                    type="button"
-                    data-test="open-ev-modal"
-                    className="cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
-                    onClick={() => onOpenModal({ type: 'ev' })}
-                >
-                    + Event
-                </button>
+                {!page && (
+                    <button
+                        type="button"
+                        data-test="open-ev-modal"
+                        className="cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
+                        onClick={() => onOpenModal({ type: 'ev' })}
+                    >
+                        + Event
+                    </button>
+                )}
             </div>
-            <div className="space-y-1.5">
+            <div className="page-rows space-y-1.5">
                 {waitFor('todayData') ? (
                     waitFor('todayData')
                 ) : todayEvents.length > 0 ? (

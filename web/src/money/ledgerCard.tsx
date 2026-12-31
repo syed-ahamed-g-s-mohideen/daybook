@@ -1,4 +1,5 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
 import type { LedgerFigures } from './ledgerFigures';
@@ -9,21 +10,28 @@ import { formatMonthLabel } from '../utils/dates';
  * The entries of the ledger.
  * @param chapter - The book and what the pages need of it.
  * @param figures - What the ledger adds up.
+ * @param page - Their part on a later page.
  * @returns What it shows.
  */
-export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
+export function ledgerCard(chapter: Chapter, figures: LedgerFigures, page?: ListPage) {
     const { meta, moneyMonth, accById, isReady, waitFor, fmt, onSubPageTurn, onOpenModal, onDeleteTransaction } =
         chapter;
-    const { txPages, safeTxPage, filtered, visibleTx } = figures;
+    const { sheet, sheetCount } = chapter;
+    const { filtered } = figures;
+    const pages = sheet ? sheetCount : figures.txPages;
+    const entries = page ? filtered.slice(page.from, page.to) : onFirst(chapter, 'ledger', filtered, figures.visibleTx);
     return (
-        <section data-test="ledger-card" className="journal-card flex flex-1 flex-col rounded-xl p-3.5">
+        <section
+            data-test="ledger-card"
+            className={`journal-card flex flex-1 flex-col rounded-xl p-3.5 ${ruled(chapter, 'ledger')}`}
+        >
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">{formatMonthLabel(moneyMonth)} Ledger</h3>
-                {txPages > 1 ? (
+                {page ? null : pages > 1 ? (
                     <InlinePager
                         pageKey="money"
-                        safePage={safeTxPage}
-                        pages={txPages}
+                        safePage={sheet ? sheet.page : figures.safeTxPage}
+                        pages={pages}
                         label="ledger page"
                         onSubPageTurn={onSubPageTurn}
                     />
@@ -33,11 +41,11 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
                     </span>
                 )}
             </div>
-            <div className="space-y-1.5">
+            <div className="page-rows space-y-1.5">
                 {waitFor('transactions') ? (
                     waitFor('transactions')
-                ) : visibleTx.length > 0 ? (
-                    visibleTx.map((t) => {
+                ) : entries.length > 0 ? (
+                    entries.map((t) => {
                         const sign = t.kind === 'income' ? '+' : t.kind === 'expense' ? '-' : '';
                         const color =
                             t.kind === 'income'

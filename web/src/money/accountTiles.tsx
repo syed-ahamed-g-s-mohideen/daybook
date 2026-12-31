@@ -1,20 +1,25 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { iconForAccount } from '../utils/labels';
 
 /**
  * The balance of each account.
  * @param chapter - The book and what the pages need of it.
+ * @param page - Their part on a later page.
  * @returns What it shows.
  */
-export function accountTiles(chapter: Chapter) {
-    const { data, meta, waitFor, fmt } = chapter;
+export function accountTiles(chapter: Chapter, page?: ListPage) {
+    const { data, meta, waitFor, fmt, sheet } = chapter;
+    const accounts = page ? data.accounts.slice(page.from, page.to) : onFirst(chapter, 'tiles', data.accounts);
     return (
         <div
             data-test="money-accounts-grid"
-            className="grid max-h-[108px] auto-rows-fr grid-cols-2 gap-2 overflow-y-auto pr-0.5"
+            className={`grid auto-rows-fr grid-cols-2 gap-2 pr-0.5 ${ruled(chapter, 'tiles')} ${
+                sheet ? '' : 'max-h-[108px] overflow-y-auto'
+            }`}
         >
             {waitFor('accounts')}
-            {data.accounts.map((acc) => (
+            {accounts.map((acc) => (
                 <div
                     key={acc.id}
                     data-test="money-account-tile"

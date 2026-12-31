@@ -18,6 +18,9 @@ export type GestureOptions = {
     coverState: 'front' | 'open' | 'back';
     padSide: 'front' | 'back';
     activeIdx: number;
+    spread: number; // Open spread of a computer.
+    spreads: number;
+    starts: number[]; // First spread of each chapter.
     padTurnedCount: number;
     bookmarkedIdx: number | null;
     chapters: ChapterMeta[];

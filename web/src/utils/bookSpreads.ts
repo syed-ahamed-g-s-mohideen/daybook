@@ -41,7 +41,7 @@ export type ListPage = Slice & { key: string };
 /**
  * Two facing pages of a section.
  */
-export type Spread = {
+export type BookSpread = {
     section: number;
     page: number; // Counted within the section.
     first: Record<string, Slice>; // Filled on the first spread only.
@@ -77,7 +77,7 @@ export function cutList(sizes: number[], first: number, rest: number): Slice[] {
  * @param lists - Its lists.
  * @returns At least one spread.
  */
-export function sectionSpreads(section: number, lists: PageList[]): Spread[] {
+export function sectionSpreads(section: number, lists: PageList[]): BookSpread[] {
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
     const later: ListPage[] = [];
@@ -87,7 +87,7 @@ export function sectionSpreads(section: number, lists: PageList[]): Spread[] {
         totals[list.key] = list.sizes.length;
         later.push(...tail.map((slice) => ({ key: list.key, ...slice })));
     }
-    const spreads: Spread[] = [{ section, page: 0, first, left: null, right: null, totals }];
+    const spreads: BookSpread[] = [{ section, page: 0, first, left: null, right: null, totals }];
     for (let index = 0; index < later.length; index += 2) {
         const [left, right = null] = later.slice(index, index + 2);
         spreads.push({ section, page: spreads.length, first: {}, left, right, totals });
@@ -100,7 +100,7 @@ export function sectionSpreads(section: number, lists: PageList[]): Spread[] {
  * @param sections - The lists of each section, in book order.
  * @returns Every spread in turn.
  */
-export function buildBook(sections: PageList[][]): Spread[] {
+export function buildBook(sections: PageList[][]): BookSpread[] {
     return sections.flatMap((lists, section) => sectionSpreads(section, lists));
 }
 
@@ -109,10 +109,10 @@ export function buildBook(sections: PageList[][]): Spread[] {
  * @param book - The spreads.
  * @param chapter - Chapter of the section.
  * @param sub - Page of the chapter.
- * @param page - Spread within the section.
+ * @param page - BookSpread within the section.
  * @returns Position in the book.
  */
-export function spreadIndex(book: Spread[], chapter: number, sub: number, page: number): number {
+export function spreadIndex(book: BookSpread[], chapter: number, sub: number, page: number): number {
     const section = SECTIONS.findIndex((place) => place.chapter === chapter && place.sub === sub);
     const start = book.findIndex((spread) => spread.section === section);
     const length = book.filter((spread) => spread.section === section).length;
@@ -124,7 +124,7 @@ export function spreadIndex(book: Spread[], chapter: number, sub: number, page: 
  * @param book - The spreads.
  * @returns The first spread of each chapter.
  */
-export function chapterStarts(book: Spread[]): number[] {
+export function chapterStarts(book: BookSpread[]): number[] {
     const chapters = [...new Set(SECTIONS.map((place) => place.chapter))];
     return chapters.map((chapter) => spreadIndex(book, chapter, 0, 0));
 }
@@ -135,7 +135,7 @@ export function chapterStarts(book: Spread[]): number[] {
  * @param key - The list.
  * @returns True when later spreads hold more of it.
  */
-export function isContinued(spread: Spread, key: string): boolean {
+export function isContinued(spread: BookSpread, key: string): boolean {
     const slices = [spread.first[key], spread.left, spread.right].filter(
         (slice) => slice && (!('key' in slice) || slice.key === key),
     ) as Slice[];
@@ -158,7 +158,7 @@ export function pageLabel(index: number, spreads: number): string {
 export type TabState = {
     isShown: boolean; // It is on this side.
     isCurrent: boolean; // Its chapter is open.
-    isJoined: boolean; // It belongs to the page that lies open.
+    isJoined: boolean; // Its leaf is the one that shows the page beside it.
 };
 
 /**
@@ -178,6 +178,6 @@ export function tabState(
     starts: number[],
 ): TabState {
     const isShown = side === 'left' ? starts[chapter] < spread : starts[chapter] >= spread;
-    const isCurrent = isShown && chapter === open;
-    return { isShown, isCurrent, isJoined: isCurrent && starts[chapter] === spread };
+    const isJoined = starts[chapter] === (side === 'left' ? spread - 1 : spread);
+    return { isShown, isCurrent: isShown && chapter === open, isJoined };
 }

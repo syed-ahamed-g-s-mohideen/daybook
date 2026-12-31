@@ -1,4 +1,4 @@
-import type { Chapter, Spread } from '../book/chapter';
+import { type Chapter, type Spread, laterSpread } from '../book/chapter';
 import { accountsCard } from './accountsCard';
 import { categoriesCard } from './categoriesCard';
 import { dashboardFigures } from './figures';
@@ -17,6 +17,10 @@ export function dashboardChapter(chapter: Chapter): Spread {
     const { openDate, setOpenDate } = chapter;
     const figures = dashboardFigures(chapter);
     const { isTablet } = figures;
+    const later = laterSpread(chapter, 'Dashboard', null, (page) =>
+        page.key === 'accounts' ? accountsCard(chapter, page) : categoriesCard(chapter, figures, page),
+    );
+    if (later) return later;
 
     return {
         left: (

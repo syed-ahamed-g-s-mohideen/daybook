@@ -1,7 +1,9 @@
 import { centsToInput, totalOf } from '../utils/money';
 import { ACCOUNT_TYPES, type Account } from '../../../shared/schemas';
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
-import type { AccountWithBalance, BookData } from '../book/types';
+import type { AccountWithBalance, BookData, SpreadProps } from '../book/types';
+import type { ListPage } from '../utils/bookSpreads';
+import { onFirst, ruled } from '../book/chapter';
 import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
 import type { FormEvent, ReactNode } from 'react';
 import type { WorkspaceMeta } from '../profiles';
@@ -99,6 +101,8 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
  * @param props.waiting - Loading placeholder.
  * @param props.onEdit - Takes the account to change.
  * @param props.onSave - Sends a change.
+ * @param props.sheet - The open spread of a computer.
+ * @param props.later - The accounts of a later page, which then stand alone on the left.
  * @returns The left and the right page.
  */
 export function accountPages({
@@ -108,6 +112,8 @@ export function accountPages({
     waiting,
     onEdit,
     onSave,
+    sheet,
+    later,
 }: {
     data: BookData;
     meta: WorkspaceMeta;
@@ -115,14 +121,59 @@ export function accountPages({
     waiting: ReactNode;
     onEdit: (account?: AccountWithBalance) => void;
     onSave: SaveChange;
+    sheet: SpreadProps['sheet'];
+    later?: ListPage;
 }) {
     const { accounts } = data;
+    const shown = later ? accounts.slice(later.from, later.to) : onFirst({ sheet }, 'accounts', accounts);
     /**
      * An amount of this book in its currency.
      * @param cents - The amount in cents.
      * @returns The text shown.
      */
     const money = (cents: number) => formatMoney(cents, data.settings.currency);
+
+    const accountsList = (
+        <section
+            data-test="accounts-card"
+            className={`${CARD} flex flex-col lg:min-h-0 ${ruled({ sheet }, 'accounts')}`}
+        >
+            <div className="flex items-baseline justify-between gap-2">
+                <h3 className={HEADING}>Your accounts</h3>
+                {!waiting && (
+                    <span data-test="accounts-total" className={AMOUNT}>
+                        {money(totalOf(accounts.map(({ balance }) => balance)))}
+                    </span>
+                )}
+            </div>
+            {waiting ?? (accounts.length === 0 && nothing('Add an account to start recording money.'))}
+            <ul className={LIST}>
+                {shown.map((account) => (
+                    <li key={account.id} data-test="account-row" className={ROW}>
+                        <div className="min-w-0 flex-1 basis-32">
+                            <p className={NAME}>
+                                {iconForAccount(account, meta)} {account.name}
+                            </p>
+                            <p className={DETAIL}>{displayLabel(account.type)}</p>
+                        </div>
+                        <span className="flex shrink-0 items-center gap-1">
+                            <span data-test="balance" className={AMOUNT}>
+                                {money(account.balance)}
+                            </span>
+                            <RowButtons
+                                name={account.name}
+                                onEdit={() => onEdit(account)}
+                                onDelete={() =>
+                                    void onSave(`delete ${account.id}`, () => api(`/accounts/${account.id}`, 'DELETE'))
+                                }
+                            />
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+    if (later) return { left: accountsList, right: null };
 
     return {
         left: (
@@ -133,44 +184,6 @@ export function accountPages({
                 onClose={() => onEdit(undefined)}
             />
         ),
-        right: (
-            <section data-test="accounts-card" className={`${CARD} flex flex-col lg:min-h-0`}>
-                <div className="flex items-baseline justify-between gap-2">
-                    <h3 className={HEADING}>Your accounts</h3>
-                    {!waiting && (
-                        <span data-test="accounts-total" className={AMOUNT}>
-                            {money(totalOf(accounts.map(({ balance }) => balance)))}
-                        </span>
-                    )}
-                </div>
-                {waiting ?? (accounts.length === 0 && nothing('Add an account to start recording money.'))}
-                <ul className={LIST}>
-                    {accounts.map((account) => (
-                        <li key={account.id} data-test="account-row" className={ROW}>
-                            <div className="min-w-0 flex-1 basis-32">
-                                <p className={NAME}>
-                                    {iconForAccount(account, meta)} {account.name}
-                                </p>
-                                <p className={DETAIL}>{displayLabel(account.type)}</p>
-                            </div>
-                            <span className="flex shrink-0 items-center gap-1">
-                                <span data-test="balance" className={AMOUNT}>
-                                    {money(account.balance)}
-                                </span>
-                                <RowButtons
-                                    name={account.name}
-                                    onEdit={() => onEdit(account)}
-                                    onDelete={() =>
-                                        void onSave(`delete ${account.id}`, () =>
-                                            api(`/accounts/${account.id}`, 'DELETE'),
-                                        )
-                                    }
-                                />
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-        ),
+        right: accountsList,
     };
 }

@@ -1,7 +1,7 @@
 import type { AccountWithBalance, BookPart, SpreadProps } from './types';
 import type { Checklist } from '../../../shared/schemas';
 import type { ReactNode } from 'react';
-import type { TodoFilter } from '../today/todo';
+import { isContinued, type ListPage } from '../utils/bookSpreads';
 import { formatMoney } from '../../../shared/money';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -13,12 +13,8 @@ export type ChapterState = {
     setOpenDate: Dispatch<SetStateAction<string | null>>;
     openMoneyDd: 'type' | 'category' | null;
     setOpenMoneyDd: Dispatch<SetStateAction<'type' | 'category' | null>>;
-    todoFilter: TodoFilter;
-    setTodoFilter: Dispatch<SetStateAction<TodoFilter>>;
     renamingList: Checklist | undefined;
     setRenamingList: Dispatch<SetStateAction<Checklist | undefined>>;
-    overviewMonth: string;
-    setOverviewMonth: Dispatch<SetStateAction<string>>;
     editingAccount: AccountWithBalance | undefined;
     setEditingAccount: Dispatch<SetStateAction<AccountWithBalance | undefined>>;
     draggedNoteId: string | null;
@@ -88,4 +84,58 @@ export function readBook({ data, parts, onRetry }: SpreadProps) {
     const accById = new Map(data.accounts.map((a) => [a.id, a]));
 
     return { currency, isReady, fmt, waitFor, currentYm, accById };
+}
+
+/**
+ * The items of a list on the first spread, or what a pad shows of it.
+ * @param chapter - The book.
+ * @param key - Name of the list.
+ * @param items - All of them.
+ * @param onPad - What a pad shows.
+ * @returns The items to draw.
+ */
+export function onFirst<T>(chapter: Pick<SpreadProps, 'sheet'>, key: string, items: T[], onPad: T[] = items): T[] {
+    const slice = chapter.sheet?.first[key];
+    return slice ? items.slice(slice.from, slice.to) : onPad;
+}
+
+/**
+ * Marks the card of a list on a computer, with a rule where the list goes on.
+ * @param chapter - The book.
+ * @param key - Name of the list.
+ * @returns The classes, none on a pad.
+ */
+export function ruled(chapter: Pick<SpreadProps, 'sheet'>, key: string): string {
+    if (!chapter.sheet) return '';
+    return isContinued(chapter.sheet, key) ? 'page-list is-continued' : 'page-list';
+}
+
+/**
+ * The two pages after the first spread of a section. A page with nothing left stays blank.
+ * @param chapter - The book.
+ * @param title - Name of the section, heading the left page.
+ * @param pager - Pager beside the title.
+ * @param draw - Draws the part of a list.
+ * @returns Both pages, or nothing on the first spread and on a pad.
+ */
+export function laterSpread(
+    chapter: Pick<SpreadProps, 'sheet'>,
+    title: string,
+    pager: ReactNode,
+    draw: (page: ListPage) => ReactNode,
+): Spread | null {
+    const { sheet } = chapter;
+    if (!sheet?.left) return null;
+    return {
+        left: (
+            <>
+                <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                    <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}, continued</h2>
+                    {pager}
+                </div>
+                {draw(sheet.left)}
+            </>
+        ),
+        right: sheet.right ? draw(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
+    };
 }

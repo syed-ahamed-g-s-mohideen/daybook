@@ -120,9 +120,10 @@ describe('tabState', () => {
         expect(tabState('left', 2, 2, 4, starts).isShown).toBe(false);
     });
 
-    // Test Description: on a later spread of its chapter the tab is on the left, marked but not joined.
+    // Test Description: on a later spread the tab is on the left, joined only while its leaf shows that page.
     it('moves the tab to the left on a later spread', () => {
-        expect(tabState('left', 2, 2, 5, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: false });
+        expect(tabState('left', 2, 2, 5, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: true });
+        expect(tabState('left', 2, 2, 6, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: false });
         expect(tabState('right', 2, 2, 5, starts).isShown).toBe(false);
         expect(tabState('right', 3, 2, 5, starts)).toEqual({ isShown: true, isCurrent: false, isJoined: false });
     });

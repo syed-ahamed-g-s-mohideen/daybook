@@ -1,15 +1,18 @@
-import type { Chapter, Spread } from '../book/chapter';
+import { type Chapter, type Spread, laterSpread, onFirst, ruled } from '../book/chapter';
 import { InlinePager } from '../book/InlinePager';
+import type { ListPage } from '../utils/bookSpreads';
 import { TODAY_PAGES } from '../book/types';
 import type { Todo } from '../../../shared/schemas';
 import { billsCardOf } from './billsCard';
-import { checklistPages } from './checklists';
+import { checklistCard, checklistPages } from './checklists';
+import { checklistParts } from '../book/bookLists';
 import { emptyBannerOf } from './emptyBanner';
 import { kpiStripOf } from './kpiStrip';
 import { scheduleCardOf } from './scheduleCard';
 import { tasksCardOf } from './tasksCard';
 import { todoFilterBar } from './todoFilterBar';
-import { todoPages } from './todo';
+import { todoCard, todoPages } from './todo';
+import { tasksInOrder } from '../utils/tasks';
 
 /**
  * Draws Today: the overview, or the To-do or Checklists page.
@@ -20,6 +23,15 @@ export function todayChapter(chapter: Chapter): Spread {
     const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
+    const todayPager = (
+        <InlinePager
+            pageKey="today"
+            safePage={subPages.today}
+            pages={TODAY_PAGES.length}
+            label="page of Today"
+            onSubPageTurn={onSubPageTurn}
+        />
+    );
     /**
      * Heading of a page of today.
      * @param title - Its words.
@@ -28,13 +40,7 @@ export function todayChapter(chapter: Chapter): Spread {
     const todayHead = (title: string) => (
         <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
-            <InlinePager
-                pageKey="today"
-                safePage={subPages.today}
-                pages={TODAY_PAGES.length}
-                label="page of Today"
-                onSubPageTurn={onSubPageTurn}
-            />
+            {todayPager}
         </div>
     );
     const taskActions = {
@@ -48,10 +54,58 @@ export function todayChapter(chapter: Chapter): Spread {
         onDelete: onDeleteTask,
     };
 
+    const inOrder = tasksInOrder(data.todos);
+    const open = inOrder.filter((todo) => !todo.done);
+    const done = inOrder.filter((todo) => todo.done);
+    const sections = {
+        /**
+         * More bills.
+         * @param page - Their part.
+         * @returns The card.
+         */
+        bills: (page: ListPage) => billsCardOf(chapter, page),
+        /**
+         * More events of today.
+         * @param page - Their part.
+         * @returns The card.
+         */
+        events: (page: ListPage) => scheduleCardOf(chapter, page),
+        /**
+         * More open tasks.
+         * @param page - Their part.
+         * @returns The card.
+         */
+        open: (page: ListPage) => todoCard('Open', open.slice(page.from, page.to), open.length, chapter, taskActions),
+        /**
+         * More done tasks.
+         * @param page - Their part.
+         * @returns The card.
+         */
+        done: (page: ListPage) => todoCard('Done', done.slice(page.from, page.to), done.length, chapter, taskActions),
+    };
+    /**
+     * Part of a column of checklists.
+     * @param page - Its part.
+     * @returns The cards.
+     */
+    const checklistColumn = (page: ListPage) =>
+        checklistParts(data.checklists, page.key === 'leftLists' ? 0 : 1)
+            .slice(page.from, page.to)
+            .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }));
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, todayPager, (page) => (
+        <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
+            {(sections[page.key as keyof typeof sections] ?? checklistColumn)(page)}
+        </div>
+    ));
+    if (later) return later;
+
     switch (subPages.today) {
         case 1: {
             const pages = todoPages({
                 todos: data.todos,
+                open: onFirst(chapter, 'open', open),
+                done: onFirst(chapter, 'done', done),
+                ruled: { open: ruled(chapter, 'open'), done: ruled(chapter, 'done') },
                 today: data.today,
                 filter: todoFilter,
                 waiting: waitFor('todos'),
@@ -69,8 +123,13 @@ export function todayChapter(chapter: Chapter): Spread {
             };
         }
         case 2: {
+            const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
             const pages = checklistPages({
                 lists: data.checklists,
+                parts: chapter.sheet && [
+                    onFirst(chapter, 'leftLists', leftParts),
+                    onFirst(chapter, 'rightLists', rightParts),
+                ],
                 renaming: renamingList,
                 waiting: waitFor('checklists'),
                 onRename: setRenamingList,

@@ -100,4 +100,19 @@ describe('pcHalfPageStackShadow', () => {
             '2px 2px 0 0 var(--page-edge), 3px 3px 0 0 var(--page-edge-line)',
         );
     });
+
+    // Test Description: a thick book shares a few edges out by where it lies open.
+    it('caps the edges of a thick book', () => {
+        /**
+         * Counts the edges drawn for one side.
+         * @param side - Which side of the book.
+         * @param idx - Spread that is open.
+         * @returns How many.
+         */
+        const sheets = (side: 'left' | 'right', idx: number) =>
+            pcHalfPageStackShadow(side, idx, 21).split('var(--page-edge)').length - 1;
+
+        expect([sheets('left', 0), sheets('left', 1), sheets('left', 10), sheets('left', 20)]).toEqual([0, 1, 2, 4]);
+        expect([sheets('right', 0), sheets('right', 20)]).toEqual([4, 0]);
+    });
 });

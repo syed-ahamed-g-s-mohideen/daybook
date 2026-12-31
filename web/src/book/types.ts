@@ -1,6 +1,9 @@
 import type { Account, Checklist, Event, Note, Recurring, Settings, Todo, Transaction } from '../../../shared/schemas';
 import type { Due, YearSummary } from '../../../shared/budget';
 import type { ModalRequest } from '../modal/types';
+import type { BookSpread } from '../utils/bookSpreads';
+import type { TodoFilter } from '../today/todo';
+import type { Dispatch, SetStateAction } from 'react';
 import type { SaveChange } from '../forms';
 import type { WorkspaceMeta } from '../profiles';
 
@@ -102,4 +105,10 @@ export type SpreadProps = {
     onChangeMoneyCategory: (cat: string) => void;
     noteSearch: string;
     onChangeNoteSearch: (q: string) => void;
+    todoFilter: TodoFilter;
+    setTodoFilter: Dispatch<SetStateAction<TodoFilter>>;
+    overviewMonth: string;
+    setOverviewMonth: Dispatch<SetStateAction<string>>;
+    sheet: BookSpread | null; // The open spread of a computer; a pad pages its lists itself.
+    sheetCount: number; // Spreads of the open section.
 };

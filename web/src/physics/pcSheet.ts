@@ -1,8 +1,7 @@
 /* istanbul ignore file -- builds the turning sheet out of live DOM; its numbers are tested in utils/sheetTurn */
 
-import type { ChapterMeta } from './types';
 import { pcHalfPageStackShadow } from '../foldGeometry';
-import { freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
+import { bundleLeaf, bundleSize, freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
 import { scrollCopies, takePage } from './pageCopies';
 
@@ -57,6 +56,19 @@ export function takeSpread(shell: HTMLElement): Spread {
             return copy;
         }),
     };
+}
+
+/**
+ * Markup of the tab column of one side, without what tests and drag handlers look for.
+ * @param shell - What holds the tabs.
+ * @param side - Which side.
+ * @returns The markup.
+ */
+export function copyTabs(shell: HTMLElement, side: 'left' | 'right'): string {
+    const column = shell.querySelector<HTMLElement>(`.diary-tabs-col-${side}`)!;
+    const copy = inertCopy(column);
+    copy.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => tab.replaceWith(inertCopy(tab)));
+    return copy.outerHTML;
 }
 
 /**
@@ -213,10 +225,10 @@ function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number
  * @param opts.shellEl - The paper of the book.
  * @param opts.before - Spread before.
  * @param opts.after - Spread after.
- * @param opts.forward - Whether it goes on in the book.
- * @param opts.fromIdx - Chapter before.
- * @param opts.toIdx - Chapter after.
- * @param opts.chapters - The chapters, in order.
+ * @param opts.from - Position of the spread before.
+ * @param opts.to - Position of the spread after.
+ * @param opts.total - Number of spreads.
+ * @param opts.starts - First spread of each chapter.
  * @returns The sheet, lying where it started.
  */
 export function createPcSheet(opts: {
@@ -224,12 +236,13 @@ export function createPcSheet(opts: {
     shellEl: HTMLElement;
     before: Spread;
     after: Spread;
-    forward: boolean;
-    fromIdx: number;
-    toIdx: number;
-    chapters: ChapterMeta[];
+    from: number;
+    to: number;
+    total: number;
+    starts: number[];
 }): PcSheet {
-    const { turnLayer, shellEl, before, after, forward, fromIdx, toIdx, chapters } = opts;
+    const { turnLayer, shellEl, before, after, from, to, total, starts } = opts;
+    const forward = to > from;
     flushActiveTurnCleanup();
     const { width, height } = shellEl.getBoundingClientRect();
     turnLayer.innerHTML = '';
@@ -238,17 +251,39 @@ export function createPcSheet(opts: {
     const half = width / 2;
     const stripWidth = half / STRIPS;
     const [near, far] = forward ? (['right', 'left'] as const) : (['left', 'right'] as const);
-    const lowest = Math.min(fromIdx, toIdx);
-    const highest = Math.max(fromIdx, toIdx);
-    const moving = chapters.map((_, index) => index).filter((index) => index >= lowest && index < highest);
-    // Pulling a tab that is several chapters away takes every page in between with it.
-    const leaves = Math.max(1, moving.length);
-    const onTopFirst = forward ? moving : [...moving].reverse();
+    // Pulling a tab that is far away takes the pages in between with it, up to a few.
+    const leaves = bundleSize(from, to);
+    /**
+     * The tab of a chapter where a spread shows it on one side.
+     * @param spread - The spread.
+     * @param side - Which side.
+     * @param chapter - Chapter.
+     * @returns The tab, or nothing.
+     */
+    const shownTab = (spread: Spread, side: string, chapter: number) =>
+        spread.tabs.find(
+            (tab) => tab.dataset.copyOf === `${side}-${chapter}` && !tab.classList.contains('is-hidden-slot'),
+        );
+    // A tab goes over with its leaf when it leaves one side and arrives on the other.
+    const moving = starts
+        .map((_, chapter) => chapter)
+        .filter((chapter) => shownTab(before, near, chapter) && shownTab(after, far, chapter));
+    /**
+     * Tabs that one leaf carries.
+     * @param spread - The spread.
+     * @param side - Which side.
+     * @param leaf - Leaf, counted from the top.
+     * @returns Its tabs.
+     */
+    const tabsOf = (spread: Spread, side: string, leaf: number) =>
+        moving
+            .filter((chapter) => bundleLeaf(starts[chapter], from, to) === leaf)
+            .map((chapter) => shownTab(spread, side, chapter)!);
 
     // The page on the other side of the spine stays as it was until the sheet has landed on it.
     const still = pageCopy(before[far], far, half);
     still.style.left = far === 'left' ? '0px' : `${half}px`;
-    still.style.boxShadow = pcHalfPageStackShadow(far, fromIdx, chapters.length);
+    still.style.boxShadow = pcHalfPageStackShadow(far, from, total);
 
     const castNear = box('sheet-cast-area', { left: near === 'right' ? `${half}px` : '0px', width: `${half}px` });
     const castFar = box('sheet-cast-area', { left: far === 'right' ? `${half}px` : '0px', width: `${half}px` });
@@ -261,21 +296,12 @@ export function createPcSheet(opts: {
     const blank = box('sheet-page paper-sheet-single', { width: `${half}px` });
     const scene = box('sheet-scene');
     const later: (() => void)[] = [];
-    /**
-     * Tabs of one chapter on one side.
-     * @param spread - The spread.
-     * @param side - Which side.
-     * @param index - Chapter.
-     * @returns Its tabs.
-     */
-    const tabsOf = (spread: Spread, side: string, index: number | undefined) =>
-        spread.tabs.filter((tab) => tab.dataset.copyOf === `${side}-${index}`);
     const bundle = Array.from({ length: leaves }, (_, leaf) =>
         makeLeaf({
             front: leaf === 0 ? pageCopy(before[near], near, half) : blank,
             back: leaf === leaves - 1 ? pageCopy(after[far], far, half) : blank,
-            frontTabs: tabsOf(before, near, onTopFirst[leaf]),
-            backTabs: tabsOf(after, far, onTopFirst[leaf]),
+            frontTabs: tabsOf(before, near, leaf),
+            backTabs: tabsOf(after, far, leaf),
             half,
             height,
             forward,
