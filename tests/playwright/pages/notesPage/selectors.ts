@@ -15,7 +15,7 @@ const selectors = (page: Page) => {
         pinnedTitles: page.locator('[data-test="pinned-notes-zone"] [data-test="sticky-note"] h4'),
         allTitles: page.locator('[data-test="all-notes-zone"] [data-test="sticky-note"] h4'),
         note,
-        pinButton: (title: string) => note(title).getByRole('button', { name: /^(Pin|Unpin) note$/ }),
+        pinButton: (title: string) => note(title).getByRole('button', { name: `Pin ${title}`, exact: true }),
         editButton: (title: string) => note(title).getByRole('button', { name: `Edit ${title}` }),
         deleteButton: (title: string) => note(title).getByRole('button', { name: `Delete ${title}` }),
         pinnedPager: page.locator('[data-test="pager-pinnedNotes"]'),
