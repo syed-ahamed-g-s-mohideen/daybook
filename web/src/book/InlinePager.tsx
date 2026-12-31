@@ -25,7 +25,10 @@ export function InlinePager({
 }) {
     if (pages <= 1) return null;
     return (
-        <div data-test={`pager-${pageKey}`} className="mr-2 inline-flex shrink-0 items-center gap-1 ink-box px-1 py-0.5">
+        <div
+            data-test={`pager-${pageKey}`}
+            className="mr-2 inline-flex shrink-0 items-center gap-1 ink-box px-1 py-0.5"
+        >
             <button
                 type="button"
                 data-test={`subpage-prev-${pageKey}`}

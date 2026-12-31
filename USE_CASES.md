@@ -260,7 +260,12 @@ run them.
 | The bookmark is remembered over a reload                                | `navigation.cy.ts`: Remembers the bookmark over a reload                                                |
 | Dragging the edge closes the book                                       | `navigation.cy.ts`: Closes the book by dragging its edge                                                |
 | Tablet notebook by cover button, corners and rolled page                | `navigation.cy.ts`: Turns the tablet notebook by its cover button, corners and rolled page              |
-| Corner peels turn pages forward and backward                            | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
+| Corner peels turn chapters on a phone, forward and backward             | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
+| Every spread of the book is new, numbered and fits                      | `ui/spreads.spec.ts`: every spread of the book is a new pair of pages that fits                         |
+| A long list is ruled off until its last page                            | `ui/spreads.spec.ts`: a list is ruled off until its last page                                           |
+| A list that ends on the left leaves the right page blank                | `ui/spreads.spec.ts`: a list that ends on the left leaves the right page blank                          |
+| Only the first page of a chapter holds its tab                          | `ui/spreads.spec.ts`: a tab stays with the first page of its chapter                                    |
+| A tab and an address open a first page                                  | `ui/spreads.spec.ts`: a tab and an address open a first page                                            |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
@@ -279,6 +284,8 @@ run them.
 | Nothing behind the closed cover can be reached (phone)                  | `a11y/accessibility.spec.ts`: the closed cover is accessible on a phone                                 |
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
+| A far turn takes a few leaves and their tabs                            | `motion/book.spec.ts`: a far turn takes a few leaves and their tabs                                     |
+| A leaf within a long list has no tab                                    | `motion/book.spec.ts`: a leaf within a long list has no tab                                             |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
 | The closing cover shows the journal name as typed                       | `motion/book.spec.ts`: the closing cover shows the name as it was typed                                 |
 | Closing the book from the keyboard keeps the focus                      | `navigation.cy.ts`: Closes the book from the keyboard and keeps the focus                               |
