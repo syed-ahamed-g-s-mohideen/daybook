@@ -130,7 +130,7 @@ function ChecklistCard({
                         style={{ width: `${(100 * done) / (list.items.length || 1)}%` }}
                     />
                 </div>
-                <ul className="space-y-1">
+                <ul className="space-y-1 pl-1.5">
                     {list.items.map((item) => (
                         <li key={item.id} className="flex items-center gap-2">
                             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-0.5 text-xs font-medium sm:text-[13px]">
