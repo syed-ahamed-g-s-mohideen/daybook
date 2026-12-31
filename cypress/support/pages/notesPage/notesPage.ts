@@ -83,6 +83,14 @@ class NotesPage {
     }
 
     /**
+     * Picks a note up and keeps holding it.
+     * @param id - Id of the note.
+     */
+    pickUpNote(id: string) {
+        cy.get(selectors.noteCard(id)).trigger('dragstart', { dataTransfer: new DataTransfer() });
+    }
+
+    /**
      * Simulates dropping onto a note or zone without dragging a note first.
      * @param target - Area to drop in, or the id of the note to drop on.
      */

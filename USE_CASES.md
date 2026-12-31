@@ -21,6 +21,8 @@ each chapter in turn.
 | Today and saved payments use the local time zone date            | `ui/timezone.spec.ts`: uses the local date for today and payments                              |
 | Quick-add modals on Today and tablet spread layout               | `today.cy.ts`: Supports quick-add modals on Today and renders tablet spread cleanly            |
 | Overdue, paid, and future bills with edit and delete             | `recurring.cy.ts`: Handles overdue, paid, and future bills with edit and delete                |
+| A recurring payment that has ended                               | `recurring.cy.ts`: Shows that a recurring payment has ended                                    |
+| A recurring payment with a chosen first date                     | `recurring.cy.ts`: Adds a recurring payment with a chosen first date                           |
 | Account selector for multiple accounts and custom bill category  | `recurring.cy.ts`: Shows account selector for multiple accounts and saves custom bill category |
 
 ### Tasks (in Today chapter)
@@ -73,6 +75,7 @@ each chapter in turn.
 | A refused edit keeps what was typed                           | `ui/notes.spec.ts`: a refused edit keeps what was typed                         |
 | Search across pinned and unpinned notes and handle no matches | `notes.cy.ts`: Searches across pinned and unpinned notes and handles no matches |
 | Reorder and pin/unpin sticky notes by drag and drop           | `notes.cy.ts`: Reorders and pins/unpins notes via drag and drop                 |
+| Dropping a note that is gone changes nothing                  | `notes.cy.ts`: Ignores the drop of a note that another window has deleted       |
 | Sticky notes can be reordered by dragging (Playwright)        | `ui/notes.spec.ts`: sticky notes can be reordered by dragging                   |
 | Paginate pinned and unpinned sticky notes across viewports    | `notes.cy.ts`: Paginates pinned and unpinned sticky notes across viewports      |
 
@@ -85,6 +88,8 @@ each chapter in turn.
 | Auto-create a Bank account when adding a bill with no accounts | `accounts.cy.ts`: Auto-creates a Bank account when adding a recurring bill with no accounts         |
 | Record income, expense, transfer, edit transfer to expense     | `transactions.cy.ts`: Records income, expense, and transfer, edits transfer to expense, and deletes |
 | Custom categories and icons in transactions                    | `transactions.cy.ts`: Supports custom categories and icons in transactions                          |
+| Edit a transfer                                                | `transactions.cy.ts`: Edits a transfer                                                              |
+| A category without an icon shows a label                       | `transactions.cy.ts`: Shows a label icon for a category without one                                 |
 | Restore account balance when a transaction is deleted          | `transactions.cy.ts`: Restores account balance when a transaction is deleted                        |
 | Switch between previous, next, current, and all months         | `money_month.cy.ts`: Switches between previous, next, current, and all months                       |
 | Filter ledger by type and category and reset filters           | `money_month.cy.ts`: Filters ledger by type and category and resets filters                         |
@@ -156,8 +161,13 @@ each chapter in turn.
 | One list that fails does not hide the others                        | `loading.cy.ts`: Shows everything else when one list fails                                                   |
 | Sample data is offered only once everything has loaded              | `loading.cy.ts`: Offers sample data only once everything has loaded                                          |
 | No amount is shown in the wrong currency                            | `loading.cy.ts`: Shows amounts only once the currency is known                                               |
-| The transaction form waits for the accounts                         | `loading.cy.ts`: Does not open the transaction form before the accounts have loaded                          |
+| The transaction form waits for the accounts                         | `loading.cy.ts`: Opens the transaction form once the accounts have loaded                                    |
+| The transaction form does not open without the accounts             | `loading.cy.ts`: Does not open the transaction form without the accounts                                     |
+| A transfer is listed before the account names are known             | `loading.cy.ts`: Lists a transfer before the names of its accounts are known                                 |
 | A late answer does not bring an old list back                       | `loading.cy.ts`: Ignores an answer that is older than the last one                                           |
+| A late failure shows no error                                       | `loading.cy.ts`: Ignores a failure that is older than the last answer                                        |
+| A later failure keeps what has loaded                               | `loading.cy.ts`: Keeps what has loaded when a later load fails                                               |
+| An account deleted in another window is no longer chosen            | `loading.cy.ts`: Notices that another window has deleted the chosen account                                  |
 | Changes from another window show on return                          | `loading.cy.ts`: Loads again when the person comes back to the window                                        |
 | A refused change loads what is really saved                         | `loading.cy.ts`: Loads again after a refused change                                                          |
 | A page left open overnight turns to the new day                     | `loading.cy.ts`: Turns to the new day when the page stays open overnight                                     |
@@ -173,6 +183,10 @@ each chapter in turn.
 | Unknown routes redirect to Today                                        | `ui/navigation.spec.ts`: unknown routes redirect to Today                                               |
 | Direct hash opens each chapter                                          | `ui/navigation.spec.ts`: direct hash opens <page>                                                       |
 | PC covers, silk ribbon bookmark, corner peels, and hashchange auto-open | `navigation.cy.ts`: Operates PC covers, silk ribbon bookmark, corner peels, and hashchange auto-open    |
+| An unknown first address opens Today                                    | `navigation.cy.ts`: Opens Today when the first address is unknown                                       |
+| The bookmark is remembered over a reload                                | `navigation.cy.ts`: Remembers the bookmark over a reload                                                |
+| Dragging the edge closes the book                                       | `navigation.cy.ts`: Closes the book by dragging its edge                                                |
+| Tablet notebook by cover button, corners and rolled page                | `navigation.cy.ts`: Turns the tablet notebook by its cover button, corners and rolled page              |
 | Corner peels turn pages forward and backward                            | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |

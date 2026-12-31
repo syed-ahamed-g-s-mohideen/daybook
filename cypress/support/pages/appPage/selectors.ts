@@ -25,6 +25,7 @@ const selectors = {
     spineRibbon: '[data-test="spine-ribbon"]',
     closeStrip: (which: 'front' | 'back') => `[data-test="close-${which}-strip"]`,
     peel: (dir: 'prev' | 'next') => `[data-test="peel-${dir}"]`,
+    rolledPage: '[data-test="rolled-page"]',
     padFlip: (side: 'left' | 'right') => `[data-test="pad-flip-${side}"]`,
     padBackBanner: '[data-test="pad-back-banner"]',
     padBringFront: '[data-test="pad-bring-front"]',

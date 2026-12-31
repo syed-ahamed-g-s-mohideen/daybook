@@ -9,6 +9,7 @@ const selectors = {
     filterType: '[data-test="money-filter-type"]',
     filterCategory: '[data-test="money-filter-category"]',
     menuType: '[data-test="money-menu-type"]',
+    menuCategory: '[data-test="money-menu-category"]',
     optType: (value: string) => `[data-test="money-opt-type-${value}"]`,
     optCategory: (value: string) => `[data-test="money-opt-category-${value}"]`,
     filterReset: '[data-test="money-filter-reset"]',

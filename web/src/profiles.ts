@@ -1,3 +1,5 @@
+import type { Account } from '../../shared/schemas';
+
 export type Profile = { id: string; name: string; icon: string };
 
 export type WorkspaceMeta = {
@@ -29,7 +31,7 @@ export const BASE_CATEGORY_ICONS: Record<string, string> = {
     other: '🏷️',
 };
 
-export const BASE_ACCOUNT_ICONS: Record<string, string> = {
+export const BASE_ACCOUNT_ICONS: Record<Account['type'], string> = {
     bank: '🏛️',
     cash: '💵',
     card: '💳',

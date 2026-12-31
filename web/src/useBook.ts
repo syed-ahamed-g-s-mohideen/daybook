@@ -89,8 +89,7 @@ export function useBook() {
             }),
         );
 
-        if (request === latest.current) setError(refusal || failure);
-        else if (refusal) setError(refusal);
+        if (refusal || request === latest.current) setError(refusal || failure);
     }, []);
 
     useEffect(() => {

@@ -82,6 +82,14 @@ describe('Money: Months, Filters & Pagination', () => {
         transactionsPage.clickOutsideFilterMenu();
         transactionsPage.verifyLedger({ typeMenuOpen: false, resetVisible: false });
 
+        transactionsPage.toggleTypeMenu();
+        transactionsPage.toggleTypeMenu();
+        transactionsPage.verifyLedger({ typeMenuOpen: false });
+        transactionsPage.toggleCategoryMenu();
+        transactionsPage.verifyLedger({ categoryMenuOpen: true });
+        transactionsPage.toggleCategoryMenu();
+        transactionsPage.verifyLedger({ categoryMenuOpen: false });
+
         transactionsPage.filter({ type: 'expense' });
         transactionsPage.verifyLedger({ resetVisible: true, count: 2 });
 
