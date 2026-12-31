@@ -84,6 +84,36 @@ describe('Money', () => {
 
         await transactions.goTo('dashboard');
         await overview.checkSummary({ netWorth: '₹2,000.00', cashFlow: '+₹2,000.00' });
+
+        // With a third account, the chosen one is no longer the one offered first.
+        await overview.goTo('money');
+        await transactions.addTransaction({
+            kind: 'transfer',
+            amount: '100',
+            account: 'Bank',
+            newToAccount: { name: 'Savings' },
+            note: 'Set aside',
+        });
+        await transactions.addTransaction({
+            kind: 'transfer',
+            amount: '50',
+            account: 'Bank',
+            toAccount: 'Savings',
+            note: 'Top up',
+        });
+        await transactions.checkTransaction('Top up', {
+            date: today,
+            account: 'Bank',
+            toAccount: 'Savings',
+            amount: '₹50.00',
+        });
+        await accounts.checkAccounts({
+            count: 3,
+            accounts: [
+                { name: 'Bank', balance: '₹850.00' },
+                { name: 'Savings', balance: '₹150.00' },
+            ],
+        });
     });
 
     // Test Description: a paid bill's history outlives the bill.

@@ -106,6 +106,7 @@ test('an expense comes out of the account', { tag: '@regression' }, async ({ pag
 // Test Description: a transfer is neither spending nor income.
 test('a transfer is not spending', { tag: '@regression' }, async ({ page, api }) => {
     await seedAccounts(api);
+    await api.add('accounts', { name: 'Wallet', type: 'cash', opening: 0 }); // not the account offered first
     const accounts = new AccountsPage(page);
     const transactions = new TransactionsPage(page);
     const today = new TodayPage(page);
@@ -115,19 +116,20 @@ test('a transfer is not spending', { tag: '@regression' }, async ({ page, api })
         kind: 'transfer',
         amount: '400',
         account: 'Bank',
-        toAccount: 'Cash',
+        toAccount: 'Wallet',
         note: 'Cash out',
     });
     await transactions.checkTransaction('Cash out', {
         amount: '₹400.00',
         date: TODAY,
         account: 'Bank',
-        toAccount: 'Cash',
+        toAccount: 'Wallet',
     });
     await accounts.checkAccounts({
         accounts: [
             { name: 'Bank', balance: '₹600.00' },
-            { name: 'Cash', balance: '₹400.00' },
+            { name: 'Cash', balance: '₹0.00' },
+            { name: 'Wallet', balance: '₹400.00' },
         ],
     });
 
