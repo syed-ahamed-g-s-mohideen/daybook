@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { holdRowFocus } from './focus';
 
 /** Sends one change and loads the book again. The key names what is changed. It returns whether that worked. */
 export type SaveChange = (key: string, change: () => Promise<unknown>) => Promise<boolean>;
@@ -22,11 +23,13 @@ export function useLock(key: string, onSave: SaveChange) {
 
     const save = async (change: () => Promise<unknown>) => {
         const focused = document.activeElement as HTMLElement;
+        const keepRow = holdRowFocus();
         setIsLocked(true);
         const isSaved = await onSave(key, change);
         // Disabling the controls drops the focus. It goes back unless the person has moved elsewhere.
         flushSync(() => setIsLocked(false));
         if (document.activeElement === document.body) focused.focus();
+        keepRow(); // what had the focus may be gone
         return isSaved;
     };
 

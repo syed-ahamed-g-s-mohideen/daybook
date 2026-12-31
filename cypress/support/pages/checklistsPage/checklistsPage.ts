@@ -53,6 +53,19 @@ class ChecklistsPage {
         this.getList(list).contains(selectors.item, text).find(selectors.checkbox).click();
     }
 
+    /**
+     * Deletes an item or a list with Enter.
+     * @param name - Text of the item, or name of the list.
+     */
+    deleteByKeyboard(name: string) {
+        cy.get(selectors.delete(name)).focus();
+        cy.press(Cypress.Keyboard.Keys.ENTER);
+    }
+
+    verifyDeleteHasFocus(name: string) {
+        cy.get(selectors.delete(name)).should('have.focus');
+    }
+
     delete(name: string) {
         cy.get(selectors.delete(name)).click();
     }

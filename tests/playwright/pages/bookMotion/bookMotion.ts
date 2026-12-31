@@ -17,7 +17,7 @@ export class BookMotion extends BookShell {
     async open(path: string, ready: Locator) {
         await this.page.clock.install({ time: NOW });
         await this.page.goto(path);
-        await ready.waitFor();
+        await ready.first().waitFor();
         await this.page.clock.pauseAt(LATER);
     }
 

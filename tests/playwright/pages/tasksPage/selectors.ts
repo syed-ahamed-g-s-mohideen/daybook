@@ -9,9 +9,9 @@ const selectors = (page: Page) => ({
     checkbox: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }).getByRole('checkbox'), // done toggle
     openModal: page.locator('[data-test="open-task-modal"]'), // + Task button
     editButton: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Edit task' }), // opens Edit Task modal
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Edit ${title}` }), // opens Edit Task modal
     deleteButton: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Delete task' }), // removes the task
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Delete ${title}` }), // removes the task
     titleInput: page.locator('[data-test="task-title"]'), // title input inside BookModal
 });
 

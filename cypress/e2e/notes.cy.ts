@@ -155,4 +155,63 @@ describe('Chapter 04: Notes', () => {
         appPage.verifyMode('phone');
         notesPage.verifyZone('pinned', { pager: '1/5' });
     });
+
+    /**
+     * Test Description: Uses the order that was saved before the book had its new look.
+     */
+    it('Keeps the order from before the new look', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
+            seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
+                cy.getCookie('workspace').then((cookie) => {
+                    notesPage.open();
+                    notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+                    cy.window().then((win) => {
+                        win.localStorage.setItem(
+                            `daybook:note-order:${cookie!.value}`,
+                            JSON.stringify([second, first]),
+                        );
+                    });
+                });
+            });
+        });
+        cy.reload();
+
+        notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+    });
+
+    /**
+     * Test Description: A note keeps its color when another note before it is pinned.
+     */
+    it('Keeps the color of a note when others move', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
+            seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
+                notesPage.open();
+                notesPage.colorOf(second).then((color) => {
+                    notesPage.togglePin(first);
+                    notesPage.verifyZone('all', { titles: ['Second'] });
+                    notesPage.colorOf(second).should('equal', color);
+                });
+            });
+        });
+    });
+
+    /**
+     * Test Description: Reads all twenty lines of a note without opening the editor, and folds it again.
+     */
+    it('Shows the whole of a long note', TEST_TAG_REGRESSION, () => {
+        const body = Array.from({ length: 20 }, (_, index) => `Line ${index + 1}`).join('\n');
+        seed('notes', { title: 'Long', body, pinned: false });
+
+        notesPage.open();
+        notesPage.verifyWholeText(false);
+        notesPage.verifyReadButton('Read more');
+        notesPage.toggleWholeText();
+        notesPage.verifyWholeText(true);
+        notesPage.verifyReadButton('Show less');
+        notesPage.toggleWholeText();
+        notesPage.verifyWholeText(false);
+
+        notesPage.search('nothing');
+        notesPage.verifyReadButton(null);
+    });
 });

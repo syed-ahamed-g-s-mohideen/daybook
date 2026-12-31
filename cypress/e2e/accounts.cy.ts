@@ -155,4 +155,21 @@ describe('Accounts', () => {
         appPage.verifyError('Could not load the accounts');
         accountsPage.verifyListText('This could not be loaded.');
     });
+
+    /**
+     * Test Description: Refuses a delete far down a long list on a phone, and shows the reason on the screen.
+     */
+    it('Brings the reason of a refusal into view', TEST_TAG_REGRESSION, () => {
+        Array.from({ length: 20 }, (_, index) => seedAccount(`Account ${index + 1}`));
+        seedAccount('Used').then(({ id: accountId }) => {
+            seed('transactions', { date: TODAY, kind: 'expense', amount: 100, category: 'food', note: '', accountId });
+        });
+        cy.viewport(375, 800);
+
+        accountsPage.openList();
+        accountsPage.press('Delete', 'Used');
+
+        appPage.verifyError('This account has payments. Remove them first.');
+        appPage.verifyErrorInView();
+    });
 });

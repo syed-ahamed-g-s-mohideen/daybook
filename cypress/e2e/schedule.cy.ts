@@ -75,4 +75,73 @@ describe('Chapter 03: Schedule', () => {
         appPage.verifyMode('phone');
         schedulePage.verifyAgenda({ count: 4 });
     });
+
+    /**
+     * Test Description: Moves the first day of the list to find an event two months ahead, deletes it there, and comes back to today.
+     */
+    it('Finds and deletes an event two months ahead', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Dentist', start: '2026-03-16', repeat: 'none' }).then(({ id }) => {
+            schedulePage.open();
+            schedulePage.verifyAgenda({ text: 'No upcoming events' });
+
+            modalPage.openCalendar('agendaFrom');
+            modalPage.shiftCalendarNext();
+            modalPage.shiftCalendarNext();
+            modalPage.pickCalendarDayDirect('2026-03-10');
+            schedulePage.verifyAgenda({ count: 1, text: ['30 Days from 10 Mar 2026', 'Dentist'] });
+            schedulePage.deleteAgenda(id);
+            schedulePage.verifyAgenda({ count: 0 });
+        });
+
+        modalPage.pickCalendarToday('agendaFrom');
+        schedulePage.verifyAgenda({ text: 'Upcoming 30 Days' });
+    });
+
+    /**
+     * Test Description: The list holds thirty days, today included, so the thirty-first day is not on it.
+     */
+    it('Lists thirty days, today included', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Last day', start: '2026-02-13', repeat: 'none' });
+        seed('events', { title: 'Day after', start: '2026-02-14', repeat: 'none' });
+
+        schedulePage.open();
+
+        schedulePage.verifyAgenda({ count: 1, text: 'Last day' });
+    });
+
+    /**
+     * Test Description: Gives a daily event a last day, takes it off again, and makes it a single event.
+     */
+    it('Repeats an event until the chosen day', TEST_TAG_REGRESSION, () => {
+        schedulePage.open();
+        schedulePage.openNewEventModal();
+        modalPage.fillEvent({ title: 'Course', date: TODAY, repeat: 'daily', until: '2026-01-17' });
+        modalPage.submit();
+        schedulePage.verifyAgenda({ count: 3 });
+        schedulePage.verifySeries({ text: 'until 2026-01-17' });
+
+        cy.request('/api/events').then(({ body }) => schedulePage.editSeries(body[0].id));
+        modalPage.clearCalendarDate('evEnd');
+        modalPage.submit();
+        schedulePage.verifyAgenda({ count: 8 });
+
+        cy.request('/api/events').then(({ body }) => schedulePage.editSeries(body[0].id));
+        modalPage.fillEvent({ repeat: 'none' });
+        modalPage.submit();
+        schedulePage.verifyAgenda({ count: 1 });
+        schedulePage.verifySeries({ count: 0 });
+    });
+
+    /**
+     * Test Description: Every repeating event is listed, not only the first six.
+     */
+    it('Lists every repeating event', TEST_TAG_REGRESSION, () => {
+        Array.from({ length: 9 }, (_, index) =>
+            seed('events', { title: `Class ${index + 1}`, start: TODAY, repeat: 'weekly' }),
+        );
+
+        schedulePage.open();
+
+        schedulePage.verifySeries({ count: 9, text: 'Class 9' });
+    });
 });

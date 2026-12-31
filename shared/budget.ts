@@ -32,7 +32,11 @@ export function balance(account: Account, transactions: Transaction[]) {
  * @param to - Last date wanted.
  * @returns Each date a recurring payment falls on in the range, oldest first.
  */
-export function dueBetween({ recurring, transactions }: Data, from: string, to: string): Due[] {
+export function dueBetween(
+    { recurring, transactions }: Pick<Data, 'recurring' | 'transactions'>,
+    from: string,
+    to: string,
+): Due[] {
     const paid = new Set(transactions.map((item) => `${item.recurringId} ${item.due}`));
 
     return recurring

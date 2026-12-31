@@ -3,7 +3,9 @@ import { addDays, localDate } from '../../shared/dates';
 import { api } from './api';
 import type { BookData, BookPart, BookParts } from './BookSpreads';
 
-const PARTS: { part: BookPart; path: (today: string) => string }[] = [
+const AGENDA_DAYS = 30; // the first day counts as well
+
+const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => string }[] = [
     { part: 'settings', path: () => '/settings' },
     { part: 'todayData', path: (today) => `/today?date=${today}` },
     { part: 'accounts', path: () => '/accounts' },
@@ -12,7 +14,7 @@ const PARTS: { part: BookPart; path: (today: string) => string }[] = [
     { part: 'todos', path: () => '/todos' },
     { part: 'checklists', path: () => '/checklists' },
     { part: 'events', path: () => '/events' },
-    { part: 'agenda', path: (today) => `/agenda?from=${today}&to=${addDays(today, 30)}` },
+    { part: 'agenda', path: (_, from) => `/agenda?from=${from}&to=${addDays(from, AGENDA_DAYS - 1)}` },
     { part: 'notes', path: () => '/notes' },
     { part: 'yearSummary', path: (today) => `/summary/year?year=${today.slice(0, 4)}` },
 ];
@@ -56,7 +58,8 @@ const ALL_LOADING = Object.fromEntries(PARTS.map(({ part }) => [part, 'loading']
 /**
  * Loads every part of the book on its own, so that one failure does not hide the others. It loads again when the
  * person comes back to the window and when a new day starts.
- * @returns The book, the state of each part, the last failure, and ways to load again and to set the failure.
+ * @returns The book, the state of each part, the last failure, and ways to load again, to set the failure and to move the
+ * list of coming events.
  */
 export function useBook() {
     const [data, setData] = useState(() => emptyBook(localDate(new Date())));
@@ -64,6 +67,7 @@ export function useBook() {
     const [error, setError] = useState('');
     const latest = useRef(0);
     const day = useRef(data.today);
+    const agendaFrom = useRef(''); // empty while it follows today
 
     /**
      * Loads everything. Answers can arrive out of order, so only the newest request may change the pages.
@@ -78,7 +82,7 @@ export function useBook() {
         await Promise.all(
             PARTS.map(async ({ part, path }) => {
                 try {
-                    const answer = await api<BookData[typeof part]>(path(today));
+                    const answer = await api<BookData[typeof part]>(path(today, agendaFrom.current || today));
                     if (request !== latest.current) return;
                     setData((book) => ({ ...book, today, [part]: answer }));
                     setParts((states) => (states[part] === 'ready' ? states : { ...states, [part]: 'ready' }));
@@ -108,5 +112,15 @@ export function useBook() {
         };
     }, [refresh]);
 
-    return { data, parts, error, setError, refresh };
+    /**
+     * Lists the coming events from another day on.
+     * @param from - First day, or an empty text for today.
+     */
+    const showAgendaFrom = (from: string) => {
+        agendaFrom.current = from;
+        setParts((states) => ({ ...states, agenda: 'loading' }));
+        void refresh();
+    };
+
+    return { data, parts, error, setError, refresh, showAgendaFrom };
 }

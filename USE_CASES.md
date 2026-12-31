@@ -87,6 +87,10 @@ each chapter in turn.
 | Error clears once the list loads again                         | `ui/schedule.spec.ts`: clears the error once the list loads again                        |
 | A date that does not exist is refused                          | `api/validation.spec.ts`: refuses 30 February                                            |
 | A time that does not exist is refused                          | `api/validation.spec.ts`: refuses 24:00                                                  |
+| An event two months ahead can be found and deleted             | `schedule.cy.ts`: Finds and deletes an event two months ahead                            |
+| The list holds thirty days, today included                     | `schedule.cy.ts`: Lists thirty days, today included                                      |
+| An event can repeat until a chosen day                         | `schedule.cy.ts`: Repeats an event until the chosen day                                  |
+| Every repeating event is listed                                | `schedule.cy.ts`: Lists every repeating event                                            |
 
 ## Notes
 
@@ -103,6 +107,9 @@ each chapter in turn.
 | Dropping a note that is gone changes nothing                  | `notes.cy.ts`: Ignores the drop of a note that another window has deleted       |
 | Sticky notes can be reordered by dragging (Playwright)        | `ui/notes.spec.ts`: sticky notes can be reordered by dragging                   |
 | Paginate pinned and unpinned sticky notes across viewports    | `notes.cy.ts`: Paginates pinned and unpinned sticky notes across viewports      |
+| The order from before the new look is kept                    | `notes.cy.ts`: Keeps the order from before the new look                         |
+| A note keeps its color when others move                       | `notes.cy.ts`: Keeps the color of a note when others move                       |
+| A long note can be read without the editor                    | `notes.cy.ts`: Shows the whole of a long note                                   |
 
 ## Money
 
@@ -155,6 +162,7 @@ each chapter in turn.
 | A wrong opening balance is refused                             | `accounts.cy.ts`: Refuses an opening balance that is not an amount                                  |
 | Accounts that failed to load are not called empty              | `accounts.cy.ts`: Does not call the list empty when it cannot be loaded                             |
 | An account in use is kept (Playwright)                         | `ui/money.spec.ts`: an account in use is kept                                                       |
+| The reason of a refusal is brought into view                   | `accounts.cy.ts`: Brings the reason of a refusal into view                                          |
 
 ## Profiles, currency, theme and workspace data
 
@@ -247,6 +255,19 @@ each chapter in turn.
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
+| A task can be added with the keyboard alone                             | `keyboard.cy.ts`: Adds a task with the keyboard alone                                                   |
+| Escape closes one thing at a time                                       | `keyboard.cy.ts`: Closes one thing at a time with Escape                                                |
+| The ledger can be filtered with the arrow keys                          | `keyboard.cy.ts`: Filters the ledger with the arrow keys                                                |
+| After a delete the focus moves to the next row                          | `keyboard.cy.ts`: Moves the focus to the next row after a delete                                        |
+| After a delete the focus moves to the next item                         | `keyboard.cy.ts`: Moves the focus to the next item of a checklist after a delete                        |
+| The focus stays on the page when a button goes away                     | `keyboard.cy.ts`: Keeps the focus on the page when a button goes away                                   |
+| A dark device gets the dark theme until one is picked                   | `settings.cy.ts`: Follows a dark device until a theme is picked                                         |
+| Old addresses lead to the page with the content                         | `navigation.cy.ts`: Leads old addresses to the page that holds the content                              |
+| A bookmark saved as a number still works                                | `navigation.cy.ts`: Understands a bookmark saved as a number                                            |
+| The yearly line counts only the bills of this year                      | `dashboard.cy.ts`: Counts only the bills of this year                                                   |
+| The currency menu says that amounts stay the same                       | `settings.cy.ts`: Says that amounts are not converted                                                   |
+| Nothing behind the closed cover can be reached (phone)                  | `a11y/accessibility.spec.ts`: the closed cover is accessible on a phone                                 |
+| Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
 | The closing cover shows the journal name as typed                       | `motion/book.spec.ts`: the closing cover shows the name as it was typed                                 |

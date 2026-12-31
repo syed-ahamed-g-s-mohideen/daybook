@@ -9,6 +9,35 @@ class NotesPage {
         cy.visit('/#/notes');
     }
 
+    /** Shows the rest of a long note, or hides it again. */
+    toggleWholeText() {
+        cy.get(selectors.readButton).click();
+    }
+
+    verifyReadButton(text: string | null) {
+        if (text === null) cy.get(selectors.readButton).should('not.exist');
+        else cy.get(selectors.readButton).should('have.text', text);
+    }
+
+    /**
+     * Checks whether all of the note's text can be seen.
+     * @param isWhole - Whether it should.
+     */
+    verifyWholeText(isWhole: boolean) {
+        cy.get(selectors.noteText).should(([text]) => {
+            expect(text.scrollHeight <= text.clientHeight + 1).to.equal(isWhole);
+        });
+    }
+
+    /**
+     * Reads the color of a note.
+     * @param id - Id of the note.
+     * @returns Its background.
+     */
+    colorOf(id: string) {
+        return cy.get(selectors.noteCard(id)).invoke('css', 'background-color');
+    }
+
     /** Opens the dialog to create a new note. */
     openNewNoteModal() {
         cy.get(selectors.openNoteModal).click();

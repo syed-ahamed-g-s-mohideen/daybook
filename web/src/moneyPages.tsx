@@ -71,7 +71,7 @@ function MonthPicker({ month, onPick }: { month: string; onPick: (month: string)
     );
 
     return (
-        <div className="mb-2 flex shrink-0 items-center gap-1.5">
+        <div className="mb-2 flex shrink-0 items-center gap-1.5 lg:pl-3">
             {arrow(-1, 'Previous month', '‹')}
             <input
                 type="month"
@@ -163,7 +163,7 @@ export function monthPages({
                                             ) : (
                                                 <button
                                                     type="button"
-                                                    aria-label={`Mark ${item.name} of ${item.due} paid`}
+                                                    aria-label={`Mark Paid: ${item.name} of ${item.due}`}
                                                     className="cursor-pointer rounded-lg bg-[var(--accent-btn)] px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
                                                     onClick={() => onPay(item)}
                                                 >
@@ -184,7 +184,7 @@ export function monthPages({
                 <h3 className={HEADING}>Year {year.year}</h3>
                 {/* Large amounts scroll inside the card instead of being broken in the middle. */}
                 <div tabIndex={0} role="region" aria-label={`Months of ${year.year}`} className="overflow-x-auto">
-                    <table className="w-full text-right text-xs whitespace-nowrap [&_td]:py-1 [&_td+td]:pl-3 [&_th+th]:pl-3">
+                    <table className="w-full text-right text-xs whitespace-nowrap [&_td]:py-1 sm:[&_td+td]:pl-3 sm:[&_th+th]:pl-3 [&_td+td]:pl-2 [&_th+th]:pl-2">
                         <thead className="text-[10px] tracking-wide uppercase text-[var(--ink-muted)]">
                             <tr>
                                 <th className="text-left">Month</th>

@@ -1135,7 +1135,7 @@ export function runPadCoverCloseAnimation(opts: {
     const coverEl = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');
     if (!coverEl) return;
     const coverHtml = coverEl.outerHTML;
-    coverEl.style.visibility = 'hidden'; // the moving copy stands in for it
+    coverEl.style.opacity = '0'; // the moving copy stands in for it, and the button can still take the focus
     animatePadFrontCoverHinge({
         turnLayer: stageEl.querySelector<HTMLElement>('.curl-layer'),
         coverHtml,
@@ -1143,7 +1143,7 @@ export function runPadCoverCloseAnimation(opts: {
         pageHtml,
         checkToken,
         onDone: () => {
-            coverEl.style.visibility = '';
+            coverEl.style.opacity = '';
         },
     });
 }

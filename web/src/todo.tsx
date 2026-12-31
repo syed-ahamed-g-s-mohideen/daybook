@@ -76,7 +76,7 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
                 <button
                     type="button"
                     data-test={`edit-task-${todo.id}`}
-                    aria-label="Edit task"
+                    aria-label={`Edit ${todo.title}`}
                     title="Edit"
                     className="icon-action"
                     onClick={() => onEdit(todo)}
@@ -86,7 +86,7 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
                 <button
                     type="button"
                     data-test={`del-task-${todo.id}`}
-                    aria-label="Delete task"
+                    aria-label={`Delete ${todo.title}`}
                     title="Delete"
                     className="icon-action icon-action-danger"
                     onClick={() => onDelete(todo.id)}
