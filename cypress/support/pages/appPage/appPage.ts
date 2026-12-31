@@ -16,10 +16,12 @@ class AppPage {
      * Switches to a chapter using the side tab on desktop or bottom tab on smaller screens.
      * @param name - Chapter to open.
      * @param mode - "pc" for the side tabs, "pad" for the bottom tabs.
+     * @param isBookClosed - Clicks the tip of the tab, which is all that a closed book shows of it.
      */
-    goTo(name: ChapterName, mode: 'pc' | 'pad' = 'pc') {
+    goTo(name: ChapterName, mode: 'pc' | 'pad' = 'pc', isBookClosed = false) {
         const target = mode === 'pc' ? selectors.pcTab(name) : selectors.padTab(name);
-        cy.get(target).click();
+        const tip = mode === 'pc' ? 'right' : 'bottom';
+        cy.get(target).click(isBookClosed ? tip : 'center');
     }
 
     /**
