@@ -143,7 +143,7 @@ export function monthPages({
                                 </div>
                             ))}
                         </div>
-                        <section data-test="due-card" className={`${CARD} flex min-h-0 flex-col lg:flex-1`}>
+                        <section data-test="due-card" className={`${CARD} flex flex-col lg:min-h-0 lg:flex-1`}>
                             <h3 className={HEADING}>Due in {MONTHS_LONG[Number(month.slice(5)) - 1]}</h3>
                             {summary.due.length === 0 && nothing('No recurring payment in this month.')}
                             <ul className={LIST}>
@@ -240,7 +240,7 @@ export function recurringPages({
         const rules = recurring.filter((rule) => rule.kind === kind);
 
         return (
-            <section data-test={`recurring-${kind}`} className={`${CARD} flex min-h-0 flex-col`}>
+            <section data-test={`recurring-${kind}`} className={`${CARD} flex flex-col lg:min-h-0`}>
                 <h3 className={HEADING}>{title}</h3>
                 {rules.length === 0 && nothing(empty)}
                 <ul className={LIST}>
@@ -412,7 +412,7 @@ export function accountPages({
             />
         ),
         right: (
-            <section data-test="accounts-card" className={`${CARD} flex min-h-0 flex-col`}>
+            <section data-test="accounts-card" className={`${CARD} flex flex-col lg:min-h-0`}>
                 <div className="flex items-baseline justify-between gap-2">
                     <h3 className={HEADING}>Your accounts</h3>
                     {!waiting && (
