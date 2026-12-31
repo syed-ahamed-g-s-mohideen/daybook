@@ -1,112 +1,93 @@
-import { By, type WebDriver } from 'selenium-webdriver';
+import { type BillForm, type EntryOptions } from '../../../forms';
+import { optionLabel } from '../../../format';
 import { BASE_URL } from '../../utils/browser';
-import {
-    click,
-    fill,
-    selectBookOption,
-    selectBookOptionByText,
-    textsOf,
-    verifyShows,
-    visible,
-    waitGone,
-    withText,
-} from '../../utils/element';
+import { click, verifyContains, verifyCount, verifyRow, visible, waitGone } from '../../utils/element';
+import { BookShell } from '../bookShell/bookShell';
 import selectors from './selectors';
 
-export type BillOrigin = 'today' | 'money' | 'dashboard';
+type BillOrigin = keyof typeof selectors.openFrom;
 
-export type NewBill = {
-    name: string;
-    amount: string;
-    every: 'weekly' | 'monthly' | 'yearly';
-    category: string;
-    account?: string;
+type BillRowExpectations = {
+    amount?: string;
+    due?: string;
+    every?: 'weekly' | 'monthly' | 'yearly';
+    isPaid?: boolean;
 };
 
-/** Recurring bill modal and Today bill pay, edit and delete assertions. */
-export class RecurringPage {
-    constructor(private readonly driver: WebDriver) {}
-
-    async open() {
+/**
+ * Recurring bills: their dialog, and the bills that Today lists.
+ */
+export class RecurringPage extends BookShell {
+    /**
+     * Opens the Today page where recurring bills appear.
+     */
+    async openToday() {
         await this.driver.get(`${BASE_URL}/#/`);
         await visible(this.driver, selectors.billsCard);
     }
 
     /**
-     * Adds a recurring bill via the modal opened from Today, Money or Dashboard.
-     * @param entry - Bill details.
-     * @param from - Chapter button used to open the recurring bill modal.
+     * Adds a recurring payment.
+     * @param config - The payment, as ModalPage.configureBill takes it.
+     * @param options - Where to start and how to finish.
+     * @param options.from - Page whose button opens the form.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await recurring.addBill({ title: 'Rent', amount: '1200', every: 'monthly' }, { from: 'money' });
      */
-    async add(entry: NewBill, from: BillOrigin = 'today') {
-        const trigger =
-            from === 'money'
-                ? selectors.openFromMoney
-                : from === 'dashboard'
-                  ? selectors.openFromDashboard
-                  : selectors.openFromToday;
-
-        await click(this.driver, trigger);
-        await visible(this.driver, selectors.modalForm);
-        await fill(this.driver, selectors.title, entry.name);
-        await fill(this.driver, selectors.amount, entry.amount);
-        await selectBookOption(this.driver, 'every', entry.every);
-        await selectBookOption(this.driver, 'category', entry.category.toLowerCase());
-        if (entry.account) await selectBookOptionByText(this.driver, 'billAccount', entry.account);
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        if (from === 'today') await withText(this.driver, selectors.payment, entry.name);
+    async addBill(config: BillForm, { from = 'today', submit = {} }: EntryOptions & { from?: BillOrigin } = {}) {
+        await click(this.driver, selectors.openFrom[from]);
+        await this.modal.configureBill(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Opens the edit modal for a bill row on Today and updates any supplied fields.
-     * @param currentName - Existing bill name.
-     * @param updates - Fields to replace.
+     * Marks bills as paid and deletes payments, waiting for each.
+     * @param actions - What to do, in this order.
+     * @param actions.pay - Names of the bills whose coming date to mark as paid.
+     * @param actions.remove - Names of the payments to delete.
+     * @example await recurring.configureBills({ pay: ['Rent'] });
      */
-    async edit(currentName: string, updates: Partial<Pick<NewBill, 'name' | 'amount' | 'every' | 'category'>>) {
-        const row = await withText(this.driver, selectors.payment, currentName);
-
-        await row.findElement(By.css(selectors.edit)).click();
-        await visible(this.driver, selectors.modalForm);
-        if (updates.name !== undefined) await fill(this.driver, selectors.title, updates.name);
-        if (updates.amount !== undefined) await fill(this.driver, selectors.amount, updates.amount);
-        if (updates.every) await selectBookOption(this.driver, 'every', updates.every);
-        if (updates.category) await selectBookOption(this.driver, 'category', updates.category.toLowerCase());
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        await withText(this.driver, selectors.payment, updates.name ?? currentName);
-    }
-
-    /** @param name - Recurring bill to mark paid on Today. */
-    async markPaid(name: string) {
-        const row = await withText(this.driver, selectors.payment, name);
-
-        await row.findElement(By.css(selectors.pay)).click();
-    }
-
-    /** @param name - Recurring bill to delete on Today. */
-    async delete(name: string) {
-        const row = await withText(this.driver, selectors.payment, name);
-
-        await row.findElement(By.css(selectors.remove)).click();
+    async configureBills({ pay = [], remove = [] }: { pay?: string[]; remove?: string[] }) {
+        for (const name of pay) {
+            await click(this.driver, selectors.pay(name));
+            await waitGone(this.driver, selectors.pay(name));
+        }
+        for (const name of remove) {
+            await click(this.driver, selectors.remove(name));
+            await waitGone(this.driver, selectors.remove(name));
+        }
     }
 
     /**
-     * Verifies a recurring bill row shows every expected text fragment (e.g. name, amount, "PAID ✓").
-     * @param name - Bill name.
-     * @param fragments - Substrings expected inside that bill row.
+     * Checks the row of one bill, so that an amount or date of another bill cannot pass for it.
+     * @param name - Name of the bill.
+     * @param expected - Only what is given is checked.
+     * @param expected.amount - Amount of one payment.
+     * @param expected.due - Due date as YYYY-MM-DD, given together with the frequency.
+     * @param expected.every - How often it is due.
+     * @param expected.isPaid - Whether it is stamped as paid rather than offered for payment.
+     * @throws {Error} When only one of date and frequency is given.
+     * @example await recurring.checkBill('Rent', { isPaid: true });
      */
-    async verifyBillContains(name: string, fragments: string[]) {
-        const read = async () => {
-            const row = await withText(this.driver, selectors.payment, name);
-            const text = (await row.getText()).replace(/\s+/g, ' ');
+    async checkBill(name: string, { amount, due, every, isPaid }: BillRowExpectations) {
+        if ((due === undefined) !== (every === undefined)) throw new Error('Give date and frequency together');
 
-            return fragments.every((fragment) => text.includes(fragment));
-        };
+        const detail = due === undefined ? undefined : `Due ${due} · ${optionLabel(every!)}`;
+        const stamp = isPaid === undefined ? undefined : isPaid ? 'PAID ✓' : null;
+        const pay = isPaid === undefined ? undefined : isPaid ? null : 'Mark Paid';
 
-        await verifyShows(this.driver, read, true);
+        await verifyRow(this.driver, selectors.row, `Edit ${name}`, selectors.parts, { amount, detail, stamp, pay });
     }
 
-    async verifyNoPayments() {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.payment), []);
+    /**
+     * Checks what the card of Today's bills holds.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of bills.
+     * @param expected.text - Text to find in the card.
+     * @example await recurring.checkBills({ count: 1, text: 'Rent' });
+     */
+    async checkBills({ count, text }: { count?: number; text?: string }) {
+        if (count !== undefined) await verifyCount(this.driver, selectors.row, count);
+        if (text !== undefined) await verifyContains(this.driver, selectors.billsCard, text);
     }
 }

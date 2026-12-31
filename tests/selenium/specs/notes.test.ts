@@ -10,40 +10,53 @@ describe('Notes', () => {
         const notes = new NotesPage(browser());
 
         await notes.open();
-        await notes.addNote('Recipe', 'Soak the lentils overnight', 0);
-        await notes.addNote('Garden', 'Water the basil', 1);
-        await notes.verifyPinned([]);
-        await notes.verifyUnpinned(['Recipe', 'Garden']);
+        await notes.addNote({ title: 'Recipe', body: 'Soak the lentils overnight', color: 0 });
+        await notes.addNote({ title: 'Garden', body: 'Water the basil', color: 1 });
+        await notes.checkZone('pinned', { titles: [] });
+        await notes.checkZone('all', { titles: ['Recipe', 'Garden'] });
+        await notes.checkNote('Recipe', { body: 'Soak the lentils overnight', isPinned: false });
 
-        await notes.togglePin('Garden');
-        await notes.verifyPinned(['Garden']);
-        await notes.verifyUnpinned(['Recipe']);
+        await notes.configureNotes({ pin: ['Garden'] });
+        await notes.checkZone('pinned', { titles: ['Garden'] });
+        await notes.checkZone('all', { titles: ['Recipe'] });
+        await notes.checkNote('Garden', { body: 'Water the basil', isPinned: true });
 
         await browser().navigate().refresh();
-        await notes.verifyPinned(['Garden']);
-        await notes.verifyUnpinned(['Recipe']);
+        await notes.checkZone('pinned', { titles: ['Garden'] });
+        await notes.checkZone('all', { titles: ['Recipe'] });
 
-        await notes.search('LENTILS');
-        await notes.verifyPinned([]);
-        await notes.verifyUnpinned(['Recipe']);
-        await notes.search('saffron');
-        await notes.verifyNoMatches();
-        await notes.search('');
-        await notes.verifyPinned(['Garden']);
-        await notes.verifyUnpinned(['Recipe']);
+        await notes.configureNotes({ search: 'LENTILS' });
+        await notes.checkZone('pinned', { titles: [] });
+        await notes.checkZone('all', { titles: ['Recipe'] });
+        await notes.configureNotes({ search: 'saffron' });
+        await notes.checkZone('pinned', { titles: [] });
+        await notes.checkZone('all', { titles: [], text: 'No matching notes' });
+        await notes.configureNotes({ search: '' });
+        await notes.checkZone('pinned', { titles: ['Garden'] });
+        await notes.checkZone('all', { titles: ['Recipe'] });
 
-        await notes.editBody('Recipe', 'Add saffron at the end');
-        await notes.verifyBody('Recipe', 'Add saffron at the end');
-        await notes.search('saffron');
-        await notes.verifyUnpinned(['Recipe']);
-        await notes.search('lentils');
-        await notes.verifyNoMatches();
+        // every way of leaving a dialog that was typed into asks first
+        await notes.addNote({ title: 'Draft', body: 'Not saved' }, { submit: false });
+        await notes.modal.dismiss({ by: 'cross', discard: false });
+        await notes.modal.dismiss({ by: 'device', discard: false });
+        await notes.modal.dismiss({ by: 'backdrop', discard: false });
+        await notes.modal.checkNoteForm({ title: 'Draft', body: 'Not saved' });
+        await notes.modal.dismiss({ by: 'cancel', discard: true });
+        await notes.checkZone('all', { titles: ['Recipe'] });
 
-        await notes.search('');
-        await notes.deleteNote('Garden');
-        await notes.verifyPinned([]);
-        await notes.verifyUnpinned(['Recipe']);
+        await notes.editNote('Recipe', { body: 'Add saffron at the end' });
+        await notes.checkNote('Recipe', { body: 'Add saffron at the end', isPinned: false });
+        await notes.configureNotes({ search: 'saffron' });
+        await notes.checkZone('all', { titles: ['Recipe'] });
+        await notes.configureNotes({ search: 'lentils' });
+        await notes.checkZone('all', { titles: [], text: 'No matching notes' });
+
+        await notes.configureNotes({ search: '' });
+        await notes.configureNotes({ remove: ['Garden'] });
+        await notes.checkZone('pinned', { titles: [] });
+        await notes.checkZone('all', { titles: ['Recipe'] });
         await browser().navigate().refresh();
-        await notes.verifyUnpinned(['Recipe']);
+        await notes.checkZone('all', { titles: ['Recipe'] });
+        await notes.checkNote('Recipe', { body: 'Add saffron at the end' });
     });
 });

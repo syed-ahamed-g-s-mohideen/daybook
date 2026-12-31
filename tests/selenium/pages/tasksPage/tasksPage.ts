@@ -1,80 +1,114 @@
-import { By, type WebDriver } from 'selenium-webdriver';
+import type { EntryOptions, TaskForm } from '../../../forms';
 import { BASE_URL } from '../../utils/browser';
-import { click, fill, selectBookOption, textsOf, verifyShows, visible, waitGone, withText } from '../../utils/element';
+import { click, contentsOf, verifyCount, verifyRow, verifyShows, visible, waitGone } from '../../utils/element';
+import { BookShell } from '../bookShell/bookShell';
 import selectors from './selectors';
 
-/** To-do page: task modal and row assertions. */
-export class TasksPage {
-    constructor(private readonly driver: WebDriver) {}
+type TaskActions = { tick?: string[]; untick?: string[]; remove?: string[] };
 
+type RowExpectations = { done?: boolean; priority?: 'High' | 'Normal' | 'Low'; due?: string | null };
+
+/**
+ * The To-do page, and the task rows that Today shows: add, complete, edit, delete and verify.
+ */
+export class TasksPage extends BookShell {
+    /**
+     * Opens the page that lists every task.
+     */
     async open() {
         await this.driver.get(`${BASE_URL}/#/tasks`);
         await visible(this.driver, selectors.openTasks);
     }
 
     /**
-     * Adds a task via the modal.
-     * @param title - Task title.
-     * @param priority - "low", "normal" or "high".
+     * Adds a task, from the To-do page or from Today.
+     * @param config - The task, as ModalPage.configureTask takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await tasks.addTask({ title: 'Water the plants', priority: 'low' });
      */
-    async addTask(title: string, priority: 'low' | 'normal' | 'high') {
+    async addTask(config: TaskForm, { submit = {} }: EntryOptions = {}) {
         await click(this.driver, selectors.openModal);
-        await visible(this.driver, selectors.modalForm);
-        await fill(this.driver, selectors.title, title);
-        await selectBookOption(this.driver, 'priority', priority);
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        await withText(this.driver, selectors.task, title);
+        await this.modal.configureTask(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Edits an existing task's title and optional priority via the modal.
-     * @param currentTitle - Current task title.
-     * @param newTitle - Updated task title.
-     * @param newPriority - Optional updated priority.
+     * Opens a task and changes it.
+     * @param title - Its text now.
+     * @param config - The fields to change; the others stay.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await tasks.editTask('Water the plants', { priority: 'high' });
      */
-    async editTask(currentTitle: string, newTitle: string, newPriority?: 'low' | 'normal' | 'high') {
-        const row = await withText(this.driver, selectors.task, currentTitle);
-
-        await row.findElement(By.css(selectors.edit)).click();
-        await visible(this.driver, selectors.modalForm);
-        await fill(this.driver, selectors.title, newTitle);
-        if (newPriority) await selectBookOption(this.driver, 'priority', newPriority);
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        await withText(this.driver, selectors.task, newTitle);
-    }
-
-    /** @param title - Task whose checkbox to click. */
-    async tick(title: string) {
-        const row = await withText(this.driver, selectors.task, title);
-
-        await row.findElement(By.css(selectors.checkbox)).click();
-    }
-
-    /** @param title - Task to delete. */
-    async deleteTask(title: string) {
-        const row = await withText(this.driver, selectors.task, title);
-
-        await row.findElement(By.css(selectors.remove)).click();
-    }
-
-    async verifyTasks(rows: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.task), rows);
+    async editTask(title: string, config: TaskForm, { submit = {} }: EntryOptions = {}) {
+        await click(this.driver, selectors.button('Edit', title));
+        await this.modal.checkDialog({ heading: 'Edit Task' });
+        await this.modal.checkTaskForm({ title });
+        await this.modal.configureTask(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * The box changes only after the server has saved and the list has loaded again.
-     * @param title - Task title.
-     * @param done - Whether it should be ticked.
+     * Ticks, reopens and deletes tasks. A box changes only after the server has saved and the list has loaded again,
+     * so each change is waited for.
+     * @param actions - What to do, in this order.
+     * @param actions.tick - Titles of open tasks to mark as done.
+     * @param actions.untick - Titles of done tasks to reopen.
+     * @param actions.remove - Titles of tasks to delete.
+     * @example await tasks.configureTasks({ tick: ['Water the plants'] });
      */
-    async verifyDone(title: string, done: boolean) {
-        const read = async () => {
-            const row = await withText(this.driver, selectors.task, title);
+    async configureTasks({ tick = [], untick = [], remove = [] }: TaskActions) {
+        for (const title of tick) await this.setDone(title, true);
+        for (const title of untick) await this.setDone(title, false);
+        for (const title of remove) {
+            await click(this.driver, selectors.button('Delete', title));
+            await waitGone(this.driver, selectors.button('Delete', title));
+        }
+    }
 
-            return row.findElement(By.css(selectors.checkbox)).isSelected();
-        };
+    /**
+     * Checks which tasks are listed, and in which order.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of tasks.
+     * @param expected.order - Titles from the top down.
+     * @example await tasks.checkTasks({ count: 1, order: ['Water the plants'] });
+     */
+    async checkTasks({ count, order }: { count?: number; order?: string[] }) {
+        if (count !== undefined) await verifyCount(this.driver, selectors.row, count);
+        if (order) await verifyShows(this.driver, () => contentsOf(this.driver, selectors.titles), order);
+    }
 
-        await verifyShows(this.driver, read, done);
+    /**
+     * Ticks a task, or takes the tick off, and waits for the box to follow.
+     * @param title - Text of the task.
+     * @param isDone - What the box should become.
+     */
+    private async setDone(title: string, isDone: boolean) {
+        await this.checkTask(title, { done: !isDone });
+        await click(this.driver, selectors.checkbox(title));
+        await this.checkTask(title, { done: isDone });
+    }
+
+    /**
+     * Checks one task.
+     * @param title - Text of the task.
+     * @param expected - Only what is given is checked.
+     * @param expected.done - Whether it is ticked.
+     * @param expected.priority - Name of its priority.
+     * @param expected.due - Its due line, such as "Due 2026-06-20", or null when it has no date.
+     * @example await tasks.checkTask('Water the plants', { priority: 'Low' });
+     */
+    async checkTask(title: string, { done, priority, due }: RowExpectations) {
+        await verifyRow(this.driver, selectors.row, `Edit ${title}`, selectors.parts, { title, priority, due });
+        if (done !== undefined) {
+            /**
+             * Reads whether the task is done.
+             * @returns True when its box is ticked.
+             */
+            const read = async () => (await visible(this.driver, selectors.checkbox(title))).isSelected();
+
+            await verifyShows(this.driver, read, done);
+        }
     }
 }

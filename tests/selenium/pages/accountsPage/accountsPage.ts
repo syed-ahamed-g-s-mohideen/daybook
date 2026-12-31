@@ -1,55 +1,43 @@
-import type { WebDriver } from 'selenium-webdriver';
 import { BASE_URL } from '../../utils/browser';
-import { textsOf, verifyShows, visible } from '../../utils/element';
+import { contentsOf, verifyShows, visible } from '../../utils/element';
+import { BookShell } from '../bookShell/bookShell';
 import selectors from './selectors';
 
-/** Money chapter account tiles and balances. */
-export class AccountsPage {
-    constructor(private readonly driver: WebDriver) {}
-
+/**
+ * Money chapter account tiles and balances.
+ */
+export class AccountsPage extends BookShell {
+    /**
+     * Opens the Money page showing account balances.
+     */
     async open() {
         await this.driver.get(`${BASE_URL}/#/money`);
         await visible(this.driver, selectors.grid);
     }
 
     /**
-     * Checks that an account tile shows the expected name and formatted balance.
-     * @param name - Account name (matched case-insensitively because tile labels are styled uppercase).
-     * @param balance - Formatted balance string.
+     * Checks the account tiles, each balance on the tile of its own account.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of tiles.
+     * @param expected.accounts - Name of each account and the balance on its tile.
+     * @example await accounts.checkAccounts({ count: 1, accounts: [{ name: 'Bank', balance: '₹750.00' }] });
      */
-    async verifyAccountBalance(name: string, balance: string) {
-        const needle = name.toLowerCase();
+    async checkAccounts({ count, accounts }: { count?: number; accounts?: { name: string; balance: string }[] }) {
+        /**
+         * Reads what the account row shows now.
+         * @returns Its parts.
+         */
+        const read = async () => {
+            const titles = await contentsOf(this.driver, selectors.tileTitle);
+            const balances = await contentsOf(this.driver, selectors.tileBalance);
+            const names = titles.map((title) => title.replace(/^\S+ /, '')); // the emoji comes first
 
-        await verifyShows(
-            this.driver,
-            async () => {
-                const tiles = await textsOf(this.driver, selectors.account);
+            return {
+                count: count === undefined ? undefined : names.length,
+                accounts: accounts?.map(({ name }) => ({ name, balance: balances[names.indexOf(name)] })),
+            };
+        };
 
-                return tiles.some((text) => text.toLowerCase().includes(needle) && text.includes(balance));
-            },
-            true,
-        );
-    }
-
-    /**
-     * Verifies that every expected account and formatted balance is shown among the account tiles.
-     * @param expected - Accounts with their formatted balances.
-     */
-    async verifyAccounts(expected: Array<{ name: string; balance: string }>) {
-        await verifyShows(
-            this.driver,
-            async () => {
-                const tiles = await textsOf(this.driver, selectors.account);
-
-                return expected.every(({ name, balance }) =>
-                    tiles.some((text) => text.toLowerCase().includes(name.toLowerCase()) && text.includes(balance)),
-                );
-            },
-            true,
-        );
-    }
-
-    async verifyCount(count: number) {
-        await verifyShows(this.driver, async () => (await textsOf(this.driver, selectors.account)).length, count);
+        await verifyShows(this.driver, read, { count, accounts });
     }
 }

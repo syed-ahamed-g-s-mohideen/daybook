@@ -1,96 +1,128 @@
-import { By, type WebDriver } from 'selenium-webdriver';
+import type { EntryOptions, NoteForm } from '../../../forms';
 import { BASE_URL } from '../../utils/browser';
-import { click, fill, textsOf, verifyShows, visible, waitGone, withText } from '../../utils/element';
+import {
+    click,
+    contentsOf,
+    fill,
+    verifyContains,
+    verifyRow,
+    verifyShows,
+    visible,
+    waitGone,
+} from '../../utils/element';
+import { BookShell } from '../bookShell/bookShell';
 import selectors from './selectors';
 
-/** Chapter 04 — Notes: pinned sticky notes, all notes board, search and modal editor. */
-export class NotesPage {
-    constructor(private readonly driver: WebDriver) {}
+type NoteZone = 'pinned' | 'all';
 
+type NoteActions = { search?: string; pin?: string[]; unpin?: string[]; remove?: string[] };
+
+/**
+ * Notes: pinned sticky notes, all notes board, search and modal editor.
+ */
+export class NotesPage extends BookShell {
+    /**
+     * Opens the Notes page.
+     */
     async open() {
         await this.driver.get(`${BASE_URL}/#/notes`);
         await visible(this.driver, selectors.pinnedZone);
     }
 
     /**
-     * Adds a sticky note via the Notes modal.
-     * @param title - Note title.
-     * @param body - Note text.
-     * @param colorIdx - Optional sticky color swatch index (0..3).
+     * Sticks a new note.
+     * @param config - The note, as ModalPage.configureNote takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await notes.addNote({ title: 'Garden', body: 'Water the basil', color: 1 });
      */
-    async addNote(title: string, body: string, colorIdx?: number) {
+    async addNote(config: NoteForm, { submit = {} }: EntryOptions = {}) {
         await click(this.driver, selectors.openNoteModal);
-        await visible(this.driver, selectors.modalForm);
-        await fill(this.driver, selectors.title, title);
-        await fill(this.driver, selectors.body, body);
-        if (colorIdx !== undefined) await click(this.driver, selectors.color(colorIdx));
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        await withText(this.driver, selectors.note, title);
-    }
-
-    /** @param title - Note to pin or unpin. */
-    async togglePin(title: string) {
-        const card = await withText(this.driver, selectors.note, title);
-
-        await card.findElement(By.css(selectors.pin)).click();
+        await this.modal.configureNote(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Opens the edit modal for a note and replaces its body text.
-     * @param title - Note to change.
-     * @param body - Its new text.
+     * Opens a note and changes it.
+     * @param title - Its heading now.
+     * @param config - The fields to change; the others stay.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await notes.editNote('Recipe', { body: 'Add saffron' });
      */
-    async editBody(title: string, body: string) {
-        const card = await withText(this.driver, selectors.note, title);
-
-        await card.findElement(By.css(selectors.edit)).click();
-        await visible(this.driver, selectors.modalForm);
-        await fill(this.driver, selectors.body, body);
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-    }
-
-    /** @param title - Note to delete. */
-    async deleteNote(title: string) {
-        const card = await withText(this.driver, selectors.note, title);
-
-        await card.findElement(By.css(selectors.remove)).click();
-    }
-
-    async search(text: string) {
-        await fill(this.driver, selectors.search, text);
-    }
-
-    async verifyPinned(titles: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.pinnedNoteTitle), titles);
-    }
-
-    async verifyUnpinned(titles: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.unpinnedNoteTitle), titles);
+    async editNote(title: string, config: NoteForm, { submit = {} }: EntryOptions = {}) {
+        await click(this.driver, selectors.edit(title));
+        await this.modal.checkDialog({ heading: 'Edit Sticker Note' });
+        await this.modal.checkNoteForm({ title });
+        await this.modal.configureNote(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * @param title - Note title.
-     * @param body - Text it should hold.
+     * Searches, pins, unpins and deletes notes, waiting for each change.
+     * @param actions - What to do, in this order.
+     * @param actions.search - Phrase to filter by; an empty string clears the search.
+     * @param actions.pin - Headings of notes to pin.
+     * @param actions.unpin - Headings of notes to unpin.
+     * @param actions.remove - Headings of notes to delete.
+     * @example await notes.configureNotes({ pin: ['Garden'] });
      */
-    async verifyBody(title: string, body: string) {
-        const read = async () => textsOf(await withText(this.driver, selectors.note, title), selectors.noteBody);
-
-        await verifyShows(this.driver, read, [body]);
+    async configureNotes({ search, pin = [], unpin = [], remove = [] }: NoteActions) {
+        if (search !== undefined) await fill(this.driver, selectors.search, search);
+        for (const title of pin) await this.setPinned(title, true);
+        for (const title of unpin) await this.setPinned(title, false);
+        for (const title of remove) {
+            await click(this.driver, selectors.remove(title));
+            await waitGone(this.driver, selectors.remove(title));
+        }
     }
 
-    /** Verifies no sticky notes are displayed and the empty-search message appears. */
-    async verifyNoMatches() {
-        await this.verifyPinned([]);
-        await this.verifyUnpinned([]);
-        await verifyShows(
-            this.driver,
-            async () =>
-                (await visible(this.driver, selectors.allZone))
-                    .getText()
-                    .then((t) => t.includes('No matching notes found.')),
-            true,
-        );
+    /**
+     * Checks the ordered note titles, or the text, of one notes area.
+     * @param zone - Area to check.
+     * @param expected - Only what is given is checked.
+     * @param expected.titles - Headings from the first note on.
+     * @param expected.text - Text to find in the area.
+     * @example await notes.checkZone('pinned', { titles: ['Garden'] });
+     */
+    async checkZone(zone: NoteZone, { titles, text }: { titles?: string[]; text?: string }) {
+        if (titles) await verifyShows(this.driver, () => contentsOf(this.driver, selectors.titles[zone]), titles);
+        if (text !== undefined) {
+            const area = zone === 'pinned' ? selectors.pinnedZone : selectors.allZone;
+
+            await verifyContains(this.driver, area, text);
+        }
+    }
+
+    /**
+     * Presses the pin of a note and waits for it to follow.
+     * @param title - Its heading.
+     * @param isPinned - What the pin should become.
+     */
+    private async setPinned(title: string, isPinned: boolean) {
+        await this.checkNote(title, { isPinned: !isPinned });
+        await click(this.driver, selectors.pin(title));
+        await this.checkNote(title, { isPinned });
+    }
+
+    /**
+     * Checks one note.
+     * @param title - Its heading.
+     * @param expected - Only what is given is checked.
+     * @param expected.body - All of its text.
+     * @param expected.isPinned - Whether its pin is pressed.
+     * @example await notes.checkNote('Recipe', { body: 'Add saffron at the end' });
+     */
+    async checkNote(title: string, { body, isPinned }: { body?: string; isPinned?: boolean }) {
+        await verifyRow(this.driver, selectors.note, `Pin ${title}`, selectors.parts, { title, body });
+        if (isPinned !== undefined) {
+            /**
+             * Reads whether the note is pinned.
+             * @returns The aria-pressed value of its pin.
+             */
+            const read = async () => (await visible(this.driver, selectors.pin(title))).getAttribute('aria-pressed');
+
+            await verifyShows(this.driver, read, `${isPinned}`);
+        }
     }
 }

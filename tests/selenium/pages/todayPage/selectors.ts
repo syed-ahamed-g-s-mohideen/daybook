@@ -1,30 +1,8 @@
 const selectors = {
     emptyBanner: '[data-test="empty-banner"]',
-    loadSample: '[data-test="load-sample"]',
-    kpiSpent: '[data-test="kpi-spent"]',
-    kpiReceived: '[data-test="kpi-received"]',
-    billsCard: '[data-test="bills-card"]',
-    openBillModal: '[data-test="open-bill-modal"]',
-    billRow: '[data-test="bill-row"]',
-    payBill: '[data-test^="pay-bill-"]',
-    stampPaid: '[data-test="stamp-paid"]',
-    deleteBill: '[data-test^="del-bill-"]',
+    kpiSpent: '[data-test="kpi-spent"] p:nth-child(2)', // Amount spent this month
+    kpiReceived: '[data-test="kpi-received"] p:nth-child(2)', // Amount received this month
     tasksCard: '[data-test="tasks-card"]',
-    openTaskModal: '[data-test="open-task-modal"]',
-    taskRow: '[data-test="task-row"]',
-    checkbox: 'input[type="checkbox"]',
-    editTask: '[data-test^="edit-task-"]',
-    deleteTask: '[data-test^="del-task-"]',
-    todayScheduleCard: '[data-test="today-schedule-card"]',
-    openEventModal: '[data-test="open-ev-modal"]',
-    todayEventRow: '[data-test="today-event-row"]',
-    modalBackdrop: '[data-test="modal-backdrop"]',
-    modalForm: '[data-test="modal-form"]',
-    modalSubmit: '[data-test="modal-submit"]',
-    taskTitle: '[data-test="task-title"]',
-    billTitle: '[data-test="bill-title"]',
-    billAmount: '[data-test="bill-amount"]',
-    eventTitle: '[data-test="event-title"]',
 };
 
 export default selectors;

@@ -1,6 +1,15 @@
 import { ChecklistsPage } from '../pages/checklistsPage/checklistsPage';
 import { useBrowser } from '../utils/hooks';
 
+/**
+ * Builds the items of the packing list as the page should show them.
+ * @param ticked - Items that are ticked.
+ * @returns The packing items in order, each with whether it is ticked.
+ */
+function packing(...ticked: string[]) {
+    return ['Passport', 'Charger', 'Medicines'].map((text) => ({ text, done: ticked.includes(text) }));
+}
+
 describe('Checklists', () => {
     const browser = useBrowser();
 
@@ -10,25 +19,27 @@ describe('Checklists', () => {
         const checklists = new ChecklistsPage(browser());
 
         await checklists.open();
-        await checklists.addChecklist('Packing');
-        await checklists.addItem('Packing', 'Passport');
-        await checklists.addItem('Packing', 'Charger');
-        await checklists.addItem('Packing', 'Medicines');
-        await checklists.verifyList('Packing', '0 of 3 done', ['[ ] Passport', '[ ] Charger', '[ ] Medicines']);
+        await checklists.addList('Packing', ['Passport', 'Charger', 'Medicines']);
+        await checklists.checkLists({ names: ['Packing'] });
+        await checklists.checkList('Packing', { items: packing() });
 
-        await checklists.tick('Packing', 'Passport');
-        await checklists.verifyList('Packing', '1 of 3 done', ['[x] Passport', '[ ] Charger', '[ ] Medicines']);
-        await checklists.tick('Packing', 'Medicines');
-        await checklists.verifyList('Packing', '2 of 3 done', ['[x] Passport', '[ ] Charger', '[x] Medicines']);
+        await checklists.configureList('Packing', { tick: ['Passport'] });
+        await checklists.checkList('Packing', { items: packing('Passport') });
+        await checklists.configureList('Packing', { tick: ['Medicines'] });
+        await checklists.checkList('Packing', { items: packing('Passport', 'Medicines') });
 
         await browser().navigate().refresh();
-        await checklists.verifyList('Packing', '2 of 3 done', ['[x] Passport', '[ ] Charger', '[x] Medicines']);
+        await checklists.checkList('Packing', { items: packing('Passport', 'Medicines') });
+        await checklists.configureList('Packing', { untick: ['Medicines'] });
+        await checklists.checkList('Packing', { items: packing('Passport') });
 
-        await checklists.untickAll('Packing');
-        await checklists.verifyList('Packing', '0 of 3 done', ['[ ] Passport', '[ ] Charger', '[ ] Medicines']);
-        await checklists.deleteItem('Packing', 'Charger');
-        await checklists.verifyList('Packing', '0 of 2 done', ['[ ] Passport', '[ ] Medicines']);
-        await checklists.deleteChecklist('Packing');
-        await checklists.verifyNoChecklists();
+        await checklists.configureList('Packing', { untickAll: true });
+        await checklists.checkList('Packing', { items: packing() });
+        await checklists.configureList('Packing', { remove: ['Charger'] });
+        await checklists.checkList('Packing', { items: packing().filter(({ text }) => text !== 'Charger') });
+        await checklists.configureList('Packing', { isDeleted: true });
+        await checklists.checkLists({ names: [] });
+        await browser().navigate().refresh();
+        await checklists.checkLists({ names: [] });
     });
 });

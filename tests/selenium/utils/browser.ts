@@ -9,6 +9,7 @@ export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4340';
 const SCREENSHOTS = 'test-results/selenium';
 
 /**
+ * Starts the browser that the tests drive.
  * @returns A headless Chrome, or Firefox when BROWSER=firefox.
  */
 export function startBrowser(): Promise<WebDriver> {
@@ -53,6 +54,7 @@ export function readBrowserLocalDay(driver: WebDriver): Promise<string> {
 }
 
 /**
+ * Keeps a picture of the page for a failed test.
  * @param driver - The browser.
  * @param title - Name of the test, used for the file name.
  */
