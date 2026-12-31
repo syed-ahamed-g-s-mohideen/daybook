@@ -213,10 +213,7 @@ function BookShell({
 
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
-    const [syncRouteIdx, setSyncRouteIdx] = useState<number>(() => {
-        const idx = CHAPTERS.findIndex((c) => c.to === location.pathname);
-        return idx >= 0 ? idx : 0;
-    });
+    const [syncRouteIdx, setSyncRouteIdx] = useState(() => CHAPTERS.findIndex((c) => c.to === location.pathname));
     const [lastPathname, setLastPathname] = useState(location.pathname);
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);

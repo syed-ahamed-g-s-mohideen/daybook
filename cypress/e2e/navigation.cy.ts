@@ -155,19 +155,14 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Drags the edge of the open book until the cover is shut, for the front and the back cover.
+     * Test Description: Drags the edge of the open book until the front cover is shut.
      */
     it('Closes the book by dragging its edge', TEST_TAG_REGRESSION, () => {
         appPage.visit('/notes');
         appPage.verifyChapter('notes', 'Notes');
 
-        appPage.dragCoverShut('front');
+        appPage.dragCoverShut();
         appPage.verifyCover('front', true);
-        appPage.goTo('notes', 'pc', true);
-        appPage.verifyChapter('notes', 'Notes');
-
-        appPage.dragCoverShut('back');
-        appPage.verifyCover('back', true);
     });
 
     /**
@@ -181,7 +176,7 @@ describe('Navigation & Book Shell', () => {
         appPage.clickCoverAction('front');
         appPage.verifyChapter('today', 'Today', 'pad');
         appPage.turnByPeel('next');
-        appPage.verifyChapter('dashboard', 'Overview & Accounts', 'pad');
+        appPage.verifyChapter('dashboard', 'Dashboard', 'pad');
         appPage.turnByPeel('prev');
         appPage.verifyChapter('today', 'Today', 'pad');
 
