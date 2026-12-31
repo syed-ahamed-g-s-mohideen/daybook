@@ -9,13 +9,21 @@ import { tempFolder } from './helpers';
 
 const folder = tempFolder();
 
-// Starts a server on a free port and gives its address and the way to stop it.
+/**
+ * Starts a server on a free port and gives its address and the way to stop it.
+ * @param webRoot - Folder of the built page.
+ * @returns The address and the stopper.
+ */
 const start = async (webRoot: string) => {
     const server = startServer(memoryStore(), webRoot, 0);
     await once(server, 'listening');
 
     return {
         url: `http://localhost:${(server.address() as AddressInfo).port}`,
+        /**
+         * Stops the server.
+         * @returns Resolves once it is closed.
+         */
         stop: () => new Promise((resolve) => server.close(resolve)),
     };
 };

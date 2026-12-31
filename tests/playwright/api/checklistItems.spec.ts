@@ -7,6 +7,11 @@ type Checklist = {
     items: { id: string; text: string; done: boolean }[];
 };
 
+/**
+ * Adds an empty checklist.
+ * @param api - The API of the workspace.
+ * @returns The saved list.
+ */
 const createList = (api: Api) => api.add('checklists', { name: 'Packing', items: [] }) as Promise<Checklist>;
 
 // Test Description: adds, toggles, toggles all and removes items through the nested checklist item endpoints.

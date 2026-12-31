@@ -2,8 +2,19 @@ import type { MonthSummary, YearSummary } from '../../../shared/budget';
 import type { Api } from '@pw/utils/api';
 import { expect, test } from '@pw/fixtures/test';
 
+/**
+ * Adds a bank account.
+ * @param api - The API of the workspace.
+ * @returns Its id.
+ */
 const newAccount = async (api: Api) => (await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 })).id;
 
+/**
+ * Builds a monthly recurring payment.
+ * @param accountId - Account that pays.
+ * @param over - Fields that differ.
+ * @returns The payment to add.
+ */
 const bill = (accountId: string, over: object) => ({
     name: 'Bill',
     kind: 'expense',
@@ -15,6 +26,12 @@ const bill = (accountId: string, over: object) => ({
     ...over,
 });
 
+/**
+ * Asks for the summary of a month.
+ * @param api - The API of the workspace.
+ * @param value - Month as YYYY-MM.
+ * @returns The summary.
+ */
 const month = (api: Api, value: string) =>
     api.verifyCall<MonthSummary>('GET', `/api/summary/month?month=${value}`, 200);
 

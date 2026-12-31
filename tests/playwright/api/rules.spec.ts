@@ -54,6 +54,10 @@ test('a transfer needs two different accounts', { tag: '@regression' }, async ({
 test('balances follow every change to the payments', { tag: '@smoke' }, async ({ api }) => {
     const { id: from } = await api.add('accounts', bank);
     const { id: to } = await api.add('accounts', card);
+    /**
+     * Reads what every account holds.
+     * @returns The balances in the order of the accounts.
+     */
     const balances = async () => (await api.list('accounts')).map((account) => account.balance);
 
     await api.add('transactions', { ...spend, accountId: to });

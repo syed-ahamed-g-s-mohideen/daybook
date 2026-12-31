@@ -27,20 +27,34 @@ export function failOnce(method: string, pathname: string, message: string) {
  * @returns A step that lets the held requests through.
  */
 export function holdRequest(method: string, pathname: string) {
+    /**
+     * Lets the held requests go on; replaced as soon as there is something to let go.
+     */
     let release = () => {};
     const released = new Cypress.Promise<void>((resolve) => {
-        release = () => resolve();
+        /**
+         * Resolves the promise that the held requests wait for.
+         */
+        release = () => {
+            resolve();
+        };
     });
 
     cy.intercept({ method, pathname }, (request) => released.then(() => request.continue())).as('held');
     return () => cy.then(release);
 }
 
+/**
+ * Checks that exactly one request is being held.
+ */
 export function verifyOneRequestHeld() {
     cy.get('@held.all').should('have.length', 1); // call once the page has shown the result
 }
 
 // What the pages do when the person comes back to the window from another one.
+/**
+ * Tells the page that its window has the focus again, which makes it load anew.
+ */
 export function returnToWindow() {
     cy.window().trigger('focus');
 }
@@ -50,12 +64,22 @@ export function returnToWindow() {
  * @param method - HTTP method.
  * @param pathname - Path of the address.
  * @param reply - Answer to give in place of the server's.
+ * @param reply.statusCode - Its status.
+ * @param reply.body - Its JSON body.
  * @returns A step that lets it through and waits until the page has had it.
  */
 export function holdFirst(method: string, pathname: string, reply?: { statusCode: number; body: object }) {
+    /**
+     * Lets the held request go on; replaced as soon as there is something to let go.
+     */
     let release = () => {};
     const released = new Cypress.Promise<void>((resolve) => {
-        release = () => resolve();
+        /**
+         * Resolves the promise that the held request waits for.
+         */
+        release = () => {
+            resolve();
+        };
     });
 
     cy.intercept({ method, pathname, times: 1 }, (request) =>

@@ -11,6 +11,10 @@ export default defineConfig({
     e2e: {
         specPattern: 'cypress/compare/*.cy.ts',
         supportFile: false,
+        /**
+         * Keeps the pages still, so that no journey waits for an animation.
+         * @param on - Registers run hooks.
+         */
         setupNodeEvents(on) {
             on('before:browser:launch', (_browser, options) => {
                 options.args.push('--force-prefers-reduced-motion');

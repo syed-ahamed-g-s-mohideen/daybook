@@ -3,7 +3,18 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The same ten journeys as in cypress/compare and tests/selenium/compare, to compare the three tools. No page objects
 // and no shortcuts through the API, so that each file shows what the tool itself asks for.
+/**
+ * Finds an element by its test name.
+ * @param page - The page.
+ * @param name - Value of the data-test attribute.
+ * @returns The element.
+ */
 const byTest = (page: Page, name: string) => page.locator(`[data-test="${name}"]`);
+/**
+ * Presses the button that saves the open dialog.
+ * @param page - The page.
+ * @returns Resolves after the click.
+ */
 const save = (page: Page) => byTest(page, 'modal-submit').click();
 
 /**

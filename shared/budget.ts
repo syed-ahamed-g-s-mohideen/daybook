@@ -2,7 +2,9 @@ import { addDays, monthRange } from './dates';
 import { occurrences } from './recurrence';
 import type { Account, Category, Data, Recurring, Transaction } from './schemas';
 
-/** One date a recurring payment falls on, and whether it has been paid. */
+/**
+ * One date a recurring payment falls on, and whether it has been paid.
+ */
 export type Due = {
     recurringId: string;
     name: string;
@@ -15,6 +17,7 @@ export type Due = {
 };
 
 /**
+ * Works out what an account holds from its opening amount and every entry that touches it.
  * @param account - Account to total.
  * @param transactions - Every purchase, income and transfer.
  * @returns What the account holds, in hundredths.
@@ -27,7 +30,10 @@ export function balance(account: Account, transactions: Transaction[]) {
 }
 
 /**
+ * Lists every date that a recurring payment falls on in a range.
  * @param data - Everything the person has.
+ * @param data.recurring - The recurring payments.
+ * @param data.transactions - Entries, which tell what is paid already.
  * @param from - First date wanted.
  * @param to - Last date wanted.
  * @returns Each date a recurring payment falls on in the range, oldest first.
@@ -57,7 +63,9 @@ export function dueBetween(
 
 const BILL_STATES = ['overdue', 'coming', 'later', 'paid', 'ended'] as const; // in the order the list shows them
 
-/** One row of the bills list. "coming" is due within a week, "later" is the next date after that. */
+/**
+ * One row of the bills list. "coming" is due within a week, "later" is the next date after that.
+ */
 export type Bill = Due & { state: (typeof BILL_STATES)[number] };
 
 /**
@@ -97,11 +105,17 @@ export function billList(data: Data, today: string): Bill[] {
         .sort((a, b) => BILL_STATES.indexOf(a.state) - BILL_STATES.indexOf(b.state) || a.due.localeCompare(b.due));
 }
 
+/**
+ * Adds up amounts.
+ * @param items - Entries with an amount.
+ * @returns The total in hundredths.
+ */
 function sum(items: { amount: number }[]) {
     return items.reduce((total, item) => total + item.amount, 0);
 }
 
 /**
+ * Sums one month.
  * @param data - Everything the person has.
  * @param month - Month as YYYY-MM.
  * @returns What came in and went out, by category, and what is still to be paid.
@@ -131,6 +145,7 @@ export function monthSummary(data: Data, month: string) {
 }
 
 /**
+ * Sums one year, month by month.
  * @param data - Everything the person has.
  * @param year - Full year.
  * @returns Each month of the year, the year's totals and what recurring payments cost.
@@ -143,6 +158,11 @@ export function yearSummary(data: Data, year: string) {
         );
         return { month, income, expense, net, stillToPay };
     });
+    /**
+     * Adds up one figure of every month.
+     * @param key - Which figure.
+     * @returns The total of the year in hundredths.
+     */
     const total = (key: 'income' | 'expense' | 'net' | 'stillToPay') =>
         months.reduce((value, item) => value + item[key], 0);
     const yearlyCost = sum(

@@ -15,9 +15,12 @@ type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'tr
 
 const MAX_AGENDA_DAYS = 366;
 
-/** A request that cannot be met, with the status to answer. */
+/**
+ * A request that cannot be met, with the status to answer.
+ */
 class Refusal extends Error {
     /**
+     * A request that is turned down, with the status and the reason to answer with.
      * @param status - HTTP status.
      * @param message - Reason shown to the person.
      */
@@ -30,6 +33,7 @@ class Refusal extends Error {
 }
 
 /**
+ * Checks a value against a schema, and turns the first thing wrong with it into a refusal.
  * @param schema - What the value must look like.
  * @param value - What was sent.
  * @returns The value, checked.
@@ -54,19 +58,41 @@ function sentJson(c: Context) {
     });
 }
 
+/**
+ * Refuses an entry that names an account which is not there.
+ * @param data - Everything the person has.
+ * @param id - The account that is named.
+ * @throws {Error} A refusal with status 400.
+ */
 function mustHaveAccount(data: Data, id: string) {
     if (!data.accounts.some((item) => item.id === id)) throw new Refusal(400, 'accountId: no such account');
 }
 
 // Rules that need more than one field or list.
 const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: never) => void>> = {
+    /**
+     * Refuses an event that ends before it starts.
+     * @param _data - Everything the person has.
+     * @param item - The event to save.
+     */
     events: (_data, item: schemas.Event) => {
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
+    /**
+     * Refuses a recurring payment without its account or with its dates the wrong way round.
+     * @param data - Everything the person has.
+     * @param item - The payment to save.
+     */
     recurring: (data, item: schemas.Recurring) => {
         mustHaveAccount(data, item.accountId);
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
+    /**
+     * Refuses a transaction that its account, its recurring payment or its kind does not allow.
+     * @param data - Everything the person has.
+     * @param item - The transaction to save.
+     * @param previous - The transaction as it was, when it is changed.
+     */
     transactions: (data, item: schemas.Transaction & { id: string }, previous?: schemas.Transaction) => {
         mustHaveAccount(data, item.accountId);
         if (Boolean(item.recurringId) !== Boolean(item.due)) {
@@ -161,8 +187,18 @@ export function createApp(store: Store) {
         await next();
     });
 
+    /**
+     * Reads the data of the workspace that asks.
+     * @param c - The request.
+     * @returns Its data.
+     */
     const read = (c: Context) => store.read(c.get('workspace') as string);
 
+    /**
+     * Saves the data of the workspace that asks.
+     * @param c - The request.
+     * @param data - What to keep.
+     */
     const write = (c: Context, data: Data) => {
         store.write(c.get('workspace') as string, data);
     };
@@ -236,6 +272,12 @@ export function createApp(store: Store) {
 
     // A checklist's items are changed one at a time, in the list as it is saved now. Sending the whole list back
     // would undo what another window changed since it was read.
+    /**
+     * Changes the items of the checklist that the address names, and saves the list.
+     * @param c - The request.
+     * @param change - Gives the new items from the saved ones.
+     * @returns The saved list.
+     */
     const changeItems = (c: Context, change: (items: schemas.Checklist['items']) => schemas.Checklist['items']) => {
         const data = read(c);
         const list = data.checklists.find((item) => item.id === c.req.param('id'));
@@ -247,6 +289,11 @@ export function createApp(store: Store) {
         return list;
     };
 
+    /**
+     * Refuses a request for an item that the list does not hold.
+     * @param c - The request, which names the item.
+     * @param items - The items of the list.
+     */
     const mustHold = (c: Context, items: schemas.Checklist['items']) => {
         if (!items.some((item) => item.id === c.req.param('itemId'))) throw new Refusal(404, 'No such item');
     };
@@ -300,6 +347,11 @@ export function createApp(store: Store) {
         return c.json(yearSummary(read(c), year));
     });
 
+    /**
+     * Tells whether a workspace holds nothing.
+     * @param data - Everything the person has.
+     * @returns True when every list is empty.
+     */
     const isEmpty = (data: schemas.Data) =>
         Object.values(data).every((value) => !Array.isArray(value) || !value.length);
 

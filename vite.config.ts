@@ -3,6 +3,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 
+/**
+ * Resolves a path that is given from this config.
+ * @param path - Path relative to the repository.
+ * @returns The absolute path.
+ */
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // Modes: "production" talks to the server, "coverage" is the same with the code instrumented, and

@@ -12,6 +12,12 @@ export function fileStore(folder: string): Store {
     mkdirSync(folder, { recursive: true });
 
     return {
+        /**
+         * Reads the data of a workspace from its file.
+         * @param workspace - Name of the workspace.
+         * @returns The saved data, or an empty set when there is no file.
+         * @throws {Error} When the file is there but empty.
+         */
         read(workspace) {
             const file = join(folder, `${workspace}.json`);
             if (!existsSync(file)) return parseData(undefined);
@@ -20,6 +26,11 @@ export function fileStore(folder: string): Store {
             if (!text.trim()) throw new Error(`Saved data file is empty: ${file}`);
             return parseData(text);
         },
+        /**
+         * Saves the data of a workspace, so that a reader sees either the old file or the new one.
+         * @param workspace - Name of the workspace.
+         * @param data - What to keep.
+         */
         write(workspace, data) {
             const file = join(folder, `${workspace}.json`);
             const temp = join(folder, `.${workspace}.${process.pid}.tmp`);

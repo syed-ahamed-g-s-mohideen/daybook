@@ -8,14 +8,40 @@ const URL = process.env.BASE_URL!;
 const WAIT = 10_000;
 let driver: WebDriver;
 
+/**
+ * Locates an element by its test name.
+ * @param name - Value of the data-test attribute.
+ * @returns The locator.
+ */
 const css = (name: string) => By.css(`[data-test="${name}"]`);
+/**
+ * Locates an element by its label.
+ * @param text - The aria-label.
+ * @returns The locator.
+ */
 const label = (text: string) => By.css(`[aria-label="${text}"]`);
+/**
+ * Locates a named element that shows a text.
+ * @param name - Value of the data-test attribute.
+ * @param text - Text it must contain.
+ * @returns The locator.
+ */
 const containing = (name: string, text: string) =>
     By.xpath(`//*[@data-test="${name}"][contains(normalize-space(.), "${text}")]`);
+/**
+ * Locates the tick box of a task.
+ * @param title - Text of the task.
+ * @returns The locator.
+ */
 const checkbox = (title: string) =>
     By.xpath(`//*[@data-test="task-row"][contains(normalize-space(.), "${title}")]//input[@type="checkbox"]`);
 
-// Selenium does not wait by itself, neither for an element nor for a redraw between finding and using it.
+/**
+ * Selenium does not wait by itself, neither for an element nor for a redraw between finding and using it.
+ * @param check - What must become true.
+ * @param what - Said when it never does.
+ * @returns Resolves once it is true.
+ */
 const poll = (check: () => Promise<boolean>, what: string) =>
     driver.wait(
         () =>
@@ -26,11 +52,32 @@ const poll = (check: () => Promise<boolean>, what: string) =>
         WAIT,
         what,
     );
+/**
+ * Waits until an element is shown.
+ * @param by - The locator.
+ * @returns Resolves once it is shown.
+ */
 const seen = (by: By) => poll(() => driver.findElement(by).isDisplayed(), `cannot see ${by}`);
+/**
+ * Waits for a number of matches.
+ * @param by - The locator.
+ * @param wanted - How many there must be.
+ * @returns Resolves once there are that many.
+ */
 const count = (by: By, wanted: number) =>
     poll(async () => (await driver.findElements(by)).length === wanted, `not ${wanted} times ${by}`);
+/**
+ * Waits until a task is ticked.
+ * @param title - Text of the task.
+ * @returns Resolves once it is ticked.
+ */
 const ticked = (title: string) =>
     poll(() => driver.findElement(checkbox(title)).isSelected(), `${title} is not ticked`);
+/**
+ * Clicks an element as soon as it can be clicked.
+ * @param by - The locator.
+ * @returns Resolves after the click.
+ */
 const click = (by: By) =>
     poll(async () => {
         await driver.findElement(by).click();
@@ -48,6 +95,10 @@ async function type(by: By, text: string) {
     await driver.findElement(by).sendKeys(text);
 }
 
+/**
+ * Saves the open dialog and waits until it is gone.
+ * @returns Resolves once it is gone.
+ */
 const save = () => click(css('modal-submit')).then(() => count(css('modal-submit'), 0));
 
 /**

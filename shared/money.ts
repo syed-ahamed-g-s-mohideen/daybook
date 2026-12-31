@@ -9,6 +9,7 @@ export type Currency = (typeof CURRENCIES)[number];
 const LOCALES: Record<Currency, string> = { INR: 'en-IN', USD: 'en-US', EUR: 'en-IE', GBP: 'en-GB' };
 
 /**
+ * Reads an amount as a person types it.
  * @param text - What was typed, such as "1,250.50".
  * @returns The amount in hundredths, or undefined when it is not an amount.
  */
@@ -26,6 +27,12 @@ export function parseAmount(text: string) {
     return sign && minor ? -minor : minor;
 }
 
+/**
+ * Writes an amount as money.
+ * @param minor - Amount in hundredths.
+ * @param currency - Currency to write it in.
+ * @returns The amount with its symbol.
+ */
 export function formatMoney(minor: number, currency: Currency) {
     return new Intl.NumberFormat(LOCALES[currency], { style: 'currency', currency }).format(minor / 100);
 }

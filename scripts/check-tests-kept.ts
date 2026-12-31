@@ -22,18 +22,34 @@ const LOOSE = new Set([
 ]);
 
 export type Measures = {
-    /** Tests in the file. A table of cases counts once for each row. */
+    /**
+     * Tests in the file. A table of cases counts once for each row.
+     */
     tests: number;
-    /** Ways to pass without checking, and how often the file uses each. */
+    /**
+     * Ways to pass without checking, and how often the file uses each.
+     */
     shortcuts: Map<string, number>;
     exact: number;
     loose: number;
 };
 
-/** The files of one version: path and text. */
+/**
+ * The files of one version: path and text.
+ */
 export type Version = Map<string, string>;
 
+/**
+ * Tells whether a name starts a test.
+ * @param text - Name of a function.
+ * @returns True for "it" and "test".
+ */
 const isTestName = (text: string) => ['it', 'test'].includes(text);
+/**
+ * Tells whether a name starts a test or a group of tests.
+ * @param text - Name of a function.
+ * @returns True for a test or a group.
+ */
 const isGroupName = (text: string) => isTestName(text) || ['describe', 'context'].includes(text);
 
 /**
@@ -126,7 +142,13 @@ function findIgnoreComments(source: ts.SourceFile): string[] {
 export function measure(path: string, text: string): Measures {
     const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
     const found: Measures = { tests: 0, shortcuts: new Map(), exact: 0, loose: 0 };
-    const add = (name: string) => found.shortcuts.set(name, (found.shortcuts.get(name) ?? 0) + 1);
+    /**
+     * Counts one more shortcut of a kind.
+     * @param name - Kind of shortcut.
+     */
+    const add = (name: string) => {
+        found.shortcuts.set(name, (found.shortcuts.get(name) ?? 0) + 1);
+    };
 
     /**
      * Counts a part of the code and all parts in it.
@@ -161,7 +183,17 @@ export function measure(path: string, text: string): Measures {
  */
 function readLimits(text: string) {
     const all = /\b100:\s*true/.test(text) ? 100 : 0;
+    /**
+     * Reads one coverage limit.
+     * @param name - Kind of coverage, such as "lines".
+     * @returns The limit in percent.
+     */
     const limit = (name: string) => Number(new RegExp(`\\b${name}"?:\\s*(\\d+)`).exec(text)?.[1] ?? all);
+    /**
+     * Reads the entries of every list of one name.
+     * @param name - Name of the list, such as "include".
+     * @returns The quoted entries.
+     */
     const list = (name: string) =>
         [...text.matchAll(new RegExp(`\\b${name}"?:\\s*\\[([^\\]]*)\\]`, 'g'))].flatMap(([, entries]) =>
             [...entries.matchAll(/['"]([^'"]+)['"]/g)].map(([, entry]) => entry),
@@ -198,7 +230,17 @@ function compareLimits(before: Version, after: Version): string[] {
  * @returns What became weaker, one line each. Empty when nothing did.
  */
 export function compareVersions(before: Version, after: Version): string[] {
+    /**
+     * Tells whether a file holds code.
+     * @param path - Path of the file.
+     * @returns True for JavaScript and TypeScript.
+     */
     const isCode = (path: string) => /\.(?:[cm]?[jt]s|tsx)$/.test(path);
+    /**
+     * Measures every code file of a version.
+     * @param version - The files of that version.
+     * @returns The counts of each file, by path.
+     */
     const measureAll = (version: Version) =>
         new Map([...version].filter(([path]) => isCode(path)).map(([path, text]) => [path, measure(path, text)]));
     const old = measureAll(before);
@@ -206,6 +248,11 @@ export function compareVersions(before: Version, after: Version): string[] {
     const findings: string[] = [];
 
     for (const suite of SUITES) {
+        /**
+         * Counts the tests of the suite in turn.
+         * @param files - The counts of each file.
+         * @returns Number of tests under the folder of the suite.
+         */
         const count = (files: Map<string, Measures>) =>
             [...files].reduce((sum, [path, { tests }]) => sum + (path.startsWith(`${suite}/`) ? tests : 0), 0);
         if (count(now) < count(old)) findings.push(`${suite}: ${count(old)} tests became ${count(now)}`);

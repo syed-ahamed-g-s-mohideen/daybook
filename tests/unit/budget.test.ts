@@ -4,6 +4,11 @@ import { emptyData, type Account, type Data, type Recurring, type Transaction } 
 
 const bank: Account = { id: 'bank', name: 'Bank', type: 'bank', opening: 10_000 };
 
+/**
+ * Builds a purchase of one hundred paise from the bank.
+ * @param changes - Fields that differ.
+ * @returns The transaction.
+ */
 const spend = (changes: Partial<Transaction> = {}): Transaction => ({
     id: 'x',
     date: '2026-03-15',
@@ -15,6 +20,11 @@ const spend = (changes: Partial<Transaction> = {}): Transaction => ({
     ...changes,
 });
 
+/**
+ * Builds a monthly rent.
+ * @param changes - Fields that differ.
+ * @returns The recurring payment.
+ */
 const repeating = (changes: Partial<Recurring> = {}): Recurring => ({
     id: 'r',
     name: 'Rent',
@@ -27,6 +37,11 @@ const repeating = (changes: Partial<Recurring> = {}): Recurring => ({
     ...changes,
 });
 
+/**
+ * Builds the data of a person with one account.
+ * @param changes - Lists to fill.
+ * @returns The data.
+ */
 const data = (changes: Partial<Data>): Data => ({ ...emptyData(), accounts: [bank], ...changes });
 
 describe('balance', () => {
@@ -57,7 +72,18 @@ describe('balance', () => {
 
 describe('billList', () => {
     const today = '2026-12-31';
+    /**
+     * Builds the payment of the rent for one date.
+     * @param due - Due date that it pays.
+     * @returns The transaction.
+     */
     const paidFor = (due: string) => spend({ recurringId: 'r', due });
+    /**
+     * Lists the bills of one recurring payment.
+     * @param rule - Fields of the payment.
+     * @param transactions - What was paid.
+     * @returns Date and state of each bill.
+     */
     const rows = (rule: Partial<Recurring>, transactions: Transaction[] = []) =>
         billList(data({ recurring: [repeating(rule)], transactions }), today).map(
             ({ due, state }) => `${due} ${state}`,
