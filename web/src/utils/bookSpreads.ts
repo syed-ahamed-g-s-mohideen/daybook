@@ -1,0 +1,183 @@
+/**
+ * The book of a computer: one run of spreads, cut from the sections and their lists.
+ */
+
+/**
+ * The sections in the order of the book, by chapter and page within the chapter.
+ */
+export const SECTIONS = [
+    { chapter: 0, sub: 0 }, // Today
+    { chapter: 0, sub: 1 }, // To-do
+    { chapter: 0, sub: 2 }, // Checklists
+    { chapter: 1, sub: 0 }, // Dashboard
+    { chapter: 2, sub: 0 }, // Schedule
+    { chapter: 3, sub: 0 }, // Notes
+    { chapter: 4, sub: 0 }, // Money
+    { chapter: 4, sub: 1 }, // Month
+    { chapter: 4, sub: 2 }, // Recurring
+    { chapter: 4, sub: 3 }, // Accounts
+] as const;
+
+/**
+ * One list of a section: the height of each item, and the room for them.
+ */
+export type PageList = {
+    key: string;
+    sizes: number[];
+    first: number; // Room on the first spread.
+    rest: number; // Room on a later page.
+};
+
+/**
+ * The items of a list that lie on one page.
+ */
+export type Slice = { from: number; to: number };
+
+/**
+ * The part of a list on a later page.
+ */
+export type ListPage = Slice & { key: string };
+
+/**
+ * Two facing pages of a section.
+ */
+export type Spread = {
+    section: number;
+    page: number; // Counted within the section.
+    first: Record<string, Slice>; // Filled on the first spread only.
+    left: ListPage | null;
+    right: ListPage | null;
+    totals: Record<string, number>; // Items in each list of the section.
+};
+
+/**
+ * Cuts a list into pages. A page takes at least one item.
+ * @param sizes - Height of each item.
+ * @param first - Room on the first page.
+ * @param rest - Room on each later page.
+ * @returns The slice of each page.
+ */
+export function cutList(sizes: number[], first: number, rest: number): Slice[] {
+    const slices: Slice[] = [];
+    let from = 0;
+    do {
+        const room = slices.length ? rest : first;
+        let to = from;
+        let used = 0;
+        while (to < sizes.length && (to === from || used + sizes[to] <= room)) used += sizes[to++];
+        slices.push({ from, to });
+        from = to;
+    } while (from < sizes.length);
+    return slices;
+}
+
+/**
+ * Lays out one section: its first spread, then what is left of each list, page after page.
+ * @param section - Position of the section.
+ * @param lists - Its lists.
+ * @returns At least one spread.
+ */
+export function sectionSpreads(section: number, lists: PageList[]): Spread[] {
+    const first: Record<string, Slice> = {};
+    const totals: Record<string, number> = {};
+    const later: ListPage[] = [];
+    for (const list of lists) {
+        const [head, ...tail] = cutList(list.sizes, list.first, list.rest);
+        first[list.key] = head;
+        totals[list.key] = list.sizes.length;
+        later.push(...tail.map((slice) => ({ key: list.key, ...slice })));
+    }
+    const spreads: Spread[] = [{ section, page: 0, first, left: null, right: null, totals }];
+    for (let index = 0; index < later.length; index += 2) {
+        const [left, right = null] = later.slice(index, index + 2);
+        spreads.push({ section, page: spreads.length, first: {}, left, right, totals });
+    }
+    return spreads;
+}
+
+/**
+ * Joins the sections into the book.
+ * @param sections - The lists of each section, in book order.
+ * @returns Every spread in turn.
+ */
+export function buildBook(sections: PageList[][]): Spread[] {
+    return sections.flatMap((lists, section) => sectionSpreads(section, lists));
+}
+
+/**
+ * Finds a page of a section, or its last page where the section has become shorter.
+ * @param book - The spreads.
+ * @param chapter - Chapter of the section.
+ * @param sub - Page of the chapter.
+ * @param page - Spread within the section.
+ * @returns Position in the book.
+ */
+export function spreadIndex(book: Spread[], chapter: number, sub: number, page: number): number {
+    const section = SECTIONS.findIndex((place) => place.chapter === chapter && place.sub === sub);
+    const start = book.findIndex((spread) => spread.section === section);
+    const length = book.filter((spread) => spread.section === section).length;
+    return start + Math.max(0, Math.min(page, length - 1));
+}
+
+/**
+ * Finds where each chapter begins.
+ * @param book - The spreads.
+ * @returns The first spread of each chapter.
+ */
+export function chapterStarts(book: Spread[]): number[] {
+    const chapters = [...new Set(SECTIONS.map((place) => place.chapter))];
+    return chapters.map((chapter) => spreadIndex(book, chapter, 0, 0));
+}
+
+/**
+ * Whether a list of a spread goes on after it.
+ * @param spread - The spread.
+ * @param key - The list.
+ * @returns True when later spreads hold more of it.
+ */
+export function isContinued(spread: Spread, key: string): boolean {
+    const slices = [spread.first[key], spread.left, spread.right].filter(
+        (slice) => slice && (!('key' in slice) || slice.key === key),
+    ) as Slice[];
+    return Math.max(...slices.map((slice) => slice.to)) < spread.totals[key];
+}
+
+/**
+ * Page numbers of a spread.
+ * @param index - Position in the book.
+ * @param spreads - Number of spreads.
+ * @returns Both numbers and the total.
+ */
+export function pageLabel(index: number, spreads: number): string {
+    return `p. ${index * 2 + 1}-${index * 2 + 2} of ${spreads * 2}`;
+}
+
+/**
+ * How the tab of a chapter stands on one side of the open book.
+ */
+export type TabState = {
+    isShown: boolean; // It is on this side.
+    isCurrent: boolean; // Its chapter is open.
+    isJoined: boolean; // It belongs to the page that lies open.
+};
+
+/**
+ * Places a tab: on the right until its chapter's first page has been turned, then on the left.
+ * @param side - Side of the book.
+ * @param chapter - Chapter of the tab.
+ * @param open - The open chapter.
+ * @param spread - The open spread.
+ * @param starts - First spread of each chapter.
+ * @returns How the tab stands.
+ */
+export function tabState(
+    side: 'left' | 'right',
+    chapter: number,
+    open: number,
+    spread: number,
+    starts: number[],
+): TabState {
+    const isShown = side === 'left' ? starts[chapter] < spread : starts[chapter] >= spread;
+    const isCurrent = isShown && chapter === open;
+    return { isShown, isCurrent, isJoined: isCurrent && starts[chapter] === spread };
+}

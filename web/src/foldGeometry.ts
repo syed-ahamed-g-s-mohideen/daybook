@@ -1,12 +1,19 @@
 /**
- * Shadow of the page stack on one half.
+ * Most page edges drawn beside one half.
+ */
+const MOST_EDGES = 4;
+
+/**
+ * Shadow of the page stack on one half. A thick book shares its edges out by where it lies open.
  * @param side - Which half.
- * @param activeIdx - Zero-based active chapter index.
- * @param total - Total number of chapters in the book.
+ * @param activeIdx - Zero-based open spread.
+ * @param total - Number of spreads in the book.
  * @returns CSS box-shadow.
  */
 export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number, total: number): string {
-    const sheets = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
+    const beyond = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
+    const share = Math.max(1, Math.round((MOST_EDGES * beyond) / Math.max(1, total - 1)));
+    const sheets = total - 1 > MOST_EDGES && beyond > 0 ? share : beyond;
     const sign = side === 'left' ? -1 : 1;
     const parts: string[] = [];
     for (let index = 1; index <= sheets; index++) {
