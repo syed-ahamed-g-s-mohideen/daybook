@@ -25,7 +25,7 @@ export function pcOpenBook(view: BookView) {
     const isLaidBookmark = bookmarkedIdx === frontIdx;
 
     return (
-        <main className="book-cover rounded-3xl px-12 py-3.5" style={{ perspective: '2200px' }}>
+        <main className="book-cover rounded-3xl px-12 py-3.5 book-depth">
             <div
                 data-cover-close="front"
                 data-test="close-front-strip"

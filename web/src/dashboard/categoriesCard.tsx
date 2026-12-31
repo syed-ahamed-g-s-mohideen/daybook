@@ -15,10 +15,7 @@ export function categoriesCard(chapter: Chapter, figures: Figures) {
         <section data-test="dash-categories" className="journal-card flex min-w-0 flex-col rounded-lg p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-[13px] font-bold">Spending by Category</h3>
-                <span
-                    className="truncate rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
-                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
-                >
+                <span className="truncate rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold fill-accent-soft">
                     {rangeLabel}
                 </span>
             </div>

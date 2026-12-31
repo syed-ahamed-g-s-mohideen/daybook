@@ -174,10 +174,7 @@ export function useTransactionForm(form: FormContext): Form {
                         setOpenDd(null);
                     }}
                 />
-                <label
-                    className="block text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--ink-muted)' }}
-                >
+                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
                     Amount
                     <input
                         name="amount"
@@ -308,10 +305,7 @@ export function useTransactionForm(form: FormContext): Form {
                         placeholder="e.g. Pets, Coffee, Gym"
                     />
                 )}
-                <label
-                    className="col-span-2 block text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--ink-muted)' }}
-                >
+                <label className="col-span-2 block text-[11px] font-semibold tracking-wide uppercase ink-muted">
                     Note
                     <input
                         name="note"

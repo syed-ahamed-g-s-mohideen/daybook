@@ -20,11 +20,7 @@ export function kpiStripOf(chapter: Chapter) {
     const incCount = data.transactions.filter((t) => t.kind === 'income' && t.date.startsWith(currentYm)).length;
     return (
         <div className="mb-2.5 grid auto-rows-fr grid-cols-2 gap-2.5">
-            <div
-                data-test="kpi-spent"
-                className="journal-card min-w-0 rounded-xl border-l-4 p-2.5"
-                style={{ borderLeftColor: 'var(--negative)' }}
-            >
+            <div data-test="kpi-spent" className="journal-card min-w-0 rounded-xl border-l-4 p-2.5 edge-negative">
                 <p className="truncate text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Spent This Month
                 </p>
@@ -33,11 +29,7 @@ export function kpiStripOf(chapter: Chapter) {
                 </p>
                 <p className="truncate text-[11px] text-[var(--ink-muted)]">{topCatText}</p>
             </div>
-            <div
-                data-test="kpi-received"
-                className="journal-card min-w-0 rounded-xl border-l-4 p-2.5"
-                style={{ borderLeftColor: 'var(--positive)' }}
-            >
+            <div data-test="kpi-received" className="journal-card min-w-0 rounded-xl border-l-4 p-2.5 edge-positive">
                 <p className="truncate text-[10px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Received
                 </p>

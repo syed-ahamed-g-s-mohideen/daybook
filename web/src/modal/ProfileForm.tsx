@@ -63,10 +63,7 @@ export function useProfileForm(form: FormContext): Form {
                         ))}
                     </div>
                 </div>
-                <label
-                    className="block text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--ink-muted)' }}
-                >
+                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
                     Profile Name
                     <input
                         name="name"

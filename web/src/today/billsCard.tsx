@@ -22,24 +22,15 @@ export function billsCardOf(chapter: Chapter) {
                     {isReady('recurring', 'transactions') &&
                         bills.length > 0 &&
                         (overdueCount > 0 ? (
-                            <span
-                                className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold"
-                                style={{ color: 'var(--danger-ink)' }}
-                            >
+                            <span className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold ink-danger">
                                 {overdueCount} Overdue
                             </span>
                         ) : unpaidCount > 0 ? (
-                            <span
-                                className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-                                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
-                            >
+                            <span className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold fill-accent-soft">
                                 {unpaidCount} Upcoming
                             </span>
                         ) : (
-                            <span
-                                className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold"
-                                style={{ color: 'var(--positive)' }}
-                            >
+                            <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold ink-positive">
                                 All Paid ✓
                             </span>
                         ))}
@@ -69,10 +60,7 @@ export function billsCardOf(chapter: Chapter) {
                                     <div className="flex min-w-0 items-center gap-1.5">
                                         <p className="truncate text-xs font-semibold sm:text-[13px]">{bill.name}</p>
                                         {bill.state === 'overdue' && (
-                                            <span
-                                                className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold"
-                                                style={{ color: 'var(--danger-ink)' }}
-                                            >
+                                            <span className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold ink-danger">
                                                 Overdue
                                             </span>
                                         )}
@@ -95,8 +83,7 @@ export function billsCardOf(chapter: Chapter) {
                                             type="button"
                                             data-test={`pay-bill-${bill.recurringId}`}
                                             aria-label={`Mark Paid: ${bill.name} of ${bill.due}`}
-                                            className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white"
-                                            style={{ background: 'var(--accent-btn)' }}
+                                            className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white fill-accent"
                                             onClick={() => onMarkBillPaid(bill)}
                                         >
                                             Mark Paid

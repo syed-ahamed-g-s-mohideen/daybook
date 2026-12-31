@@ -36,8 +36,7 @@ export function ledgerPages(chapter: Chapter, moneyPager: ReactNode, newRecurrin
                         <button
                             type="button"
                             data-test="money-new-tx"
-                            className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-white shadow-xs"
-                            style={{ background: 'var(--accent-btn)' }}
+                            className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
                             onClick={() => onOpenModal({ type: 'tx' })}
                         >
                             + Transaction

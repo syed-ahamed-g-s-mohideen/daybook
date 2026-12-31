@@ -33,10 +33,7 @@ export function scheduleCardOf(chapter: Chapter) {
                             data-test="today-event-row"
                             className="flex items-center gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
                         >
-                            <span
-                                className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold whitespace-nowrap"
-                                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
-                            >
+                            <span className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold whitespace-nowrap fill-accent-soft">
                                 {formatDisplayTime(ev.time)}
                             </span>
                             <span className="min-w-0 flex-1 truncate text-xs font-medium sm:text-[13px]">

@@ -170,17 +170,11 @@ export function BookModal({
                         <div className="flex min-w-0 items-center gap-2">
                             <h2 className="truncate font-serif text-base font-bold sm:text-lg">{modalHeading}</h2>
                             {isEdit ? (
-                                <span
-                                    className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
-                                    style={{ background: 'var(--edit-border)' }}
-                                >
+                                <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold text-white fill-edit">
                                     Editing Entry
                                 </span>
                             ) : (
-                                <span
-                                    className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold"
-                                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
-                                >
+                                <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold fill-accent-soft">
                                     New Entry
                                 </span>
                             )}

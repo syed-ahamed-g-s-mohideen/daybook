@@ -13,8 +13,7 @@ export function renderPcLeftHalf(view: BookView, interactive: boolean) {
             <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-[var(--paper-border)] pb-2">
                 <div className="flex shrink-0 items-center gap-2">
                     <span
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold text-white shadow-xs"
-                        style={{ background: 'var(--accent-btn)' }}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold text-white shadow-xs fill-accent"
                         aria-hidden
                     >
                         D

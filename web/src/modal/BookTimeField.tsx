@@ -40,7 +40,7 @@ export function BookTimeField({
     };
 
     return (
-        <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
+        <div className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
             <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button

@@ -53,7 +53,7 @@ export function BookDateField({
     };
 
     return (
-        <div className="block text-[11px] font-semibold tracking-wide uppercase" style={{ color: 'var(--ink-muted)' }}>
+        <div className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
             <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
@@ -114,10 +114,7 @@ export function BookDateField({
                                 ›
                             </button>
                         </div>
-                        <div
-                            className="mb-1.5 grid grid-cols-7 text-center text-[10px] font-bold uppercase"
-                            style={{ color: 'var(--ink-muted)' }}
-                        >
+                        <div className="mb-1.5 grid grid-cols-7 text-center text-[10px] font-bold uppercase ink-muted">
                             <span>Su</span>
                             <span>Mo</span>
                             <span>Tu</span>

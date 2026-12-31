@@ -44,10 +44,7 @@ export function agendaCard(chapter: Chapter) {
                         onSubPageTurn={onSubPageTurn}
                     />
                 ) : (
-                    <span
-                        className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
-                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
-                    >
+                    <span className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold fill-accent-soft">
                         {isReady('agenda') ? data.agenda.length : '…'} events
                     </span>
                 )}

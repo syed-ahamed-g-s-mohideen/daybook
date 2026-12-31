@@ -66,8 +66,7 @@ export function padBackPage(view: BookView) {
                 <button
                     type="button"
                     data-test="pad-bring-front"
-                    className="shrink-0 cursor-pointer rounded-md px-2.5 py-0.5 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--accent-btn)' }}
+                    className="shrink-0 cursor-pointer rounded-md px-2.5 py-0.5 text-[11px] font-bold text-white fill-accent"
                     onClick={() => selectChapter(safeBackIdx)}
                 >
                     ← Open on Front

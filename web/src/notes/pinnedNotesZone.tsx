@@ -45,8 +45,7 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists) {
                     <button
                         type="button"
                         data-test="open-note-modal"
-                        className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs"
-                        style={{ background: 'var(--accent-btn)' }}
+                        className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
                         onClick={() =>
                             onOpenModal({ type: 'note', colorIdx: data.notes.length % STICKY_COLORS.length })
                         }

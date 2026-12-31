@@ -19,8 +19,7 @@ export function emptyBannerOf(chapter: Chapter) {
                 <button
                     type="button"
                     data-test="load-sample"
-                    className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--accent-btn)' }}
+                    className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white fill-accent"
                     onClick={onLoadSample}
                 >
                     Load sample data

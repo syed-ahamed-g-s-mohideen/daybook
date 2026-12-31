@@ -12,8 +12,7 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
         <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-1 border-b border-[var(--paper-border)] pb-2">
             <div className="flex min-w-0 shrink-0 items-center gap-1.5">
                 <span
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white shadow-xs sm:h-7 sm:w-7 sm:rounded-lg"
-                    style={{ background: 'var(--accent-btn)' }}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white shadow-xs sm:h-7 sm:w-7 sm:rounded-lg fill-accent"
                     aria-hidden
                 >
                     D

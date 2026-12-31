@@ -30,8 +30,7 @@ export function tasksCardOf(chapter: Chapter, taskActions: TaskActions) {
                     <button
                         type="button"
                         data-test="open-tx-modal"
-                        className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs"
-                        style={{ background: 'var(--accent-btn)' }}
+                        className="cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs fill-accent"
                         onClick={() => onOpenModal({ type: 'tx' })}
                     >
                         + Tx

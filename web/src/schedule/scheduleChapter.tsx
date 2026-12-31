@@ -17,8 +17,7 @@ export function scheduleChapter(chapter: Chapter): Spread {
                     <button
                         type="button"
                         data-test="schedule-new-event"
-                        className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs"
-                        style={{ background: 'var(--accent-btn)' }}
+                        className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
                         onClick={() => onOpenModal({ type: 'ev' })}
                     >
                         + New Event
