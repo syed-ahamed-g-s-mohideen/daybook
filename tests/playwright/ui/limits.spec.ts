@@ -21,6 +21,7 @@ const seedLongest = async (api: Api) => {
     const money = { accountId, amount: MOST, category: 'entertainment' };
 
     await api.add('todos', { title: LONG, priority: 'high', due: TODAY, done: false });
+    await api.add('checklists', { name: LONG, items: [{ id: 'long', text: LONG, done: false }] });
     await api.add('events', { title: LONG, start: TODAY, time: '10:00', repeat: 'none' });
     await api.add('notes', { title: LONG, body: `https://example.com/${LONG}`, pinned: false });
     await api.add('transactions', { ...money, date: TODAY, kind: 'expense', note: LONG });
@@ -40,7 +41,9 @@ const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money']);
 const readyFor = (page: Page) =>
     page
         .locator(
-            'main [data-test="task-row"], main [data-test="bill-row"], main [data-test="agenda-row"], main [data-test="sticky-note"], main [data-test="ledger-row"], main [data-test="dash-accounts"]',
+            ['task-row', 'bill-row', 'agenda-row', 'sticky-note', 'ledger-row', 'dash-accounts', 'checklist']
+                .map((name) => `main [data-test="${name}"]`)
+                .join(', '),
         )
         .filter({ hasText: LONG })
         .first();
