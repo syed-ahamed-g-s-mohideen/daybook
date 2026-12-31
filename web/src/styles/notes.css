@@ -1,0 +1,94 @@
+/* Sticky notes */
+.sticker {
+    position: relative;
+    border-radius: 13px;
+    min-height: 156px;
+    transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.2s ease;
+    box-shadow:
+        0 7px 16px -6px rgb(0 0 0 / 0.24),
+        inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+@media (max-width: 1023px) {
+    .sticker {
+        min-height: 120px;
+    }
+}
+
+.sticker-body {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+    .sticker-body {
+        -webkit-line-clamp: 2;
+    }
+}
+
+.sticker-body.is-open {
+    display: block;
+}
+
+.sticker::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 13px;
+    background: var(--sticky-sheen);
+    pointer-events: none;
+}
+
+.sticker:hover {
+    transform: translateY(-3px) scale(1.01) !important;
+    box-shadow:
+        0 14px 24px -10px rgb(0 0 0 / 0.34),
+        inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.washi-tape {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-1.5deg);
+    width: 56px;
+    height: 15px;
+    border-radius: 3px;
+    background: var(--washi-bg);
+    border: 1px solid var(--washi-bd);
+    backdrop-filter: blur(2px);
+}
+
+.pin-tack {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition:
+        transform 0.16s ease,
+        background-color 0.16s ease;
+}
+
+.pin-tack.is-pinned {
+    background: var(--pin-pinned-bg);
+    color: var(--pin-pinned-ink);
+    transform: rotate(-18deg) scale(1.06);
+}
+
+.pin-tack.is-unpinned {
+    background: var(--pin-unpinned-bg);
+    color: var(--pin-unpinned-ink);
+}
+
+.pin-tack:hover {
+    transform: rotate(-12deg) scale(1.14);
+    background: var(--pin-pinned-bg);
+    color: var(--pin-pinned-ink);
+}

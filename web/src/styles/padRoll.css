@@ -1,0 +1,162 @@
+/* 3D cylindrical paper roll turned over to the back of the spiral pad (pages 2+) */
+.turned-back-wrap {
+    position: relative;
+    width: calc(100% - 28px);
+    height: 26px;
+    margin: 0 14px -12px 14px;
+    z-index: 22;
+    cursor: grab;
+    touch-action: none;
+}
+
+@media (min-width: 640px) {
+    .turned-back-wrap {
+        width: calc(100% - 40px);
+        height: 32px;
+        margin: 0 20px -14px 20px;
+    }
+}
+
+.turned-back-wrap:active {
+    cursor: grabbing;
+}
+
+.turned-back-page {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px 14px 2px 2px / 28px 28px 2px 2px;
+    background-color: var(--paper-bg);
+    background-image:
+        linear-gradient(
+            to bottom,
+            rgb(28 25 23 / 0.16) 0%,
+            rgb(255 255 255 / 0.82) 18%,
+            rgb(255 255 255 / 0.55) 32%,
+            rgb(28 25 23 / 0.04) 56%,
+            rgb(28 25 23 / 0.16) 86%,
+            rgb(28 25 23 / 0.28) 100%
+        ),
+        radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size:
+        100% 100%,
+        18px 18px;
+    border-top: 1px solid rgb(255 255 255 / 0.5);
+    border-bottom: 1px solid rgb(28 25 23 / 0.22);
+    box-shadow:
+        0 8px 16px -4px rgb(15 10 5 / 0.34),
+        0 3px 6px -1px rgb(15 10 5 / 0.22),
+        inset 10px 0 14px -10px rgb(15 10 5 / 0.22),
+        inset -10px 0 14px -10px rgb(15 10 5 / 0.22);
+    transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.2s ease;
+}
+
+:root[data-theme='midnight'] .turned-back-page {
+    background-image:
+        linear-gradient(
+            to bottom,
+            rgb(0 0 0 / 0.45) 0%,
+            rgb(255 255 255 / 0.16) 20%,
+            rgb(255 255 255 / 0.08) 34%,
+            rgb(0 0 0 / 0.14) 62%,
+            rgb(0 0 0 / 0.42) 100%
+        ),
+        radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    border-top-color: rgb(255 255 255 / 0.14);
+    border-bottom-color: rgb(0 0 0 / 0.55);
+}
+
+.turned-back-wrap:hover .turned-back-page {
+    transform: translateY(2px) scaleY(1.06);
+}
+
+.pad-top-curl-shadow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 24px;
+    pointer-events: none;
+    z-index: 18;
+    background: linear-gradient(to bottom, rgb(15 10 5 / 0.22) 0%, rgb(15 10 5 / 0.08) 45%, transparent 100%);
+}
+
+.spiral-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 0 18px;
+    height: 20px;
+    position: relative;
+    z-index: 44;
+    margin-top: -16px;
+    margin-bottom: -10px;
+    pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+    .spiral-bar {
+        display: none;
+    }
+}
+
+.spiral-ring {
+    position: relative;
+    width: 9px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--ring-metal);
+    box-shadow:
+        0 3px 6px rgb(0 0 0 / 0.35),
+        inset 0 1px 1px rgb(255 255 255 / 0.65);
+}
+
+.spiral-ring::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    background: rgb(28 25 23 / 0.22);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+    z-index: -1;
+}
+
+.paper-sheet-left {
+    background-color: var(--paper-left);
+    background-image: var(--spine-left), radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size:
+        100% 100%,
+        18px 18px;
+    border-right: 1px solid var(--paper-border);
+}
+
+.paper-sheet-right {
+    background-color: var(--paper-bg);
+    background-image: var(--spine-right), radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size:
+        100% 100%,
+        18px 18px;
+}
+
+.paper-sheet-single {
+    background-color: var(--paper-bg);
+    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+}
+
+.center-spine-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.14));
+    pointer-events: none;
+    z-index: 20;
+}

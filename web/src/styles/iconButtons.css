@@ -1,0 +1,82 @@
+/* Colored icon-only edit & delete buttons */
+.icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex-shrink: 0;
+    border-radius: 0.45rem;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    cursor: pointer;
+    transition:
+        color 0.15s ease,
+        border-color 0.15s ease,
+        background-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.icon-action:hover {
+    background: var(--accent-btn);
+    border-color: var(--accent-btn);
+    color: #ffffff;
+    transform: scale(1.06);
+}
+
+.icon-action-danger {
+    border-color: rgb(225 29 72 / 0.34);
+    background: rgb(244 63 94 / 0.14);
+    color: var(--danger-ink);
+}
+
+.icon-action-danger:hover {
+    background: #be123c;
+    border-color: #be123c;
+    color: #ffffff;
+}
+
+.icon-action-sticky {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 0.42rem;
+    background: var(--sticky-btn-bg);
+    color: var(--sticky-btn-edit);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.icon-action-sticky:hover {
+    background: var(--accent-btn);
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+.icon-action-sticky-danger {
+    color: var(--sticky-btn-del);
+}
+
+.icon-action-sticky-danger:hover {
+    background: #be123c;
+    color: #ffffff;
+}
+
+.stamp-paid {
+    display: inline-block;
+    border: 2px solid var(--positive);
+    color: var(--positive);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    transform: rotate(-4deg);
+    padding: 1px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+}

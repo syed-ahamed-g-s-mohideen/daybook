@@ -1,8 +1,8 @@
+import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
+import type { Checklist } from '../../../shared/schemas';
+import { EditIcon, TrashIcon } from '../icons';
 import type { FormEvent, ReactNode } from 'react';
-import type { Checklist } from '../../shared/schemas';
-import { api } from './api';
-import { BUTTON, INPUT, QUIET_BUTTON, useLock, type SaveChange } from './forms';
-import { EditIcon, TrashIcon } from './icons';
+import { api } from '../api';
 
 /**
  * Reads the one text field of a form, sends it, and empties the form once it is saved.

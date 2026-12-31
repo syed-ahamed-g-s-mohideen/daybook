@@ -1,0 +1,62 @@
+import type { Chapter } from '../book/chapter';
+import type { Note } from '../../../shared/schemas';
+import { STICKY_COLORS } from '../modal/labels';
+
+/**
+ * Sorts, searches and pages the notes, and says how to move one.
+ * @param chapter - The book and what the pages need of it.
+ * @returns What it shows.
+ */
+export function notesLists(chapter: Chapter) {
+    const { data, meta, mode, subPages, noteSearch, onReorderNote } = chapter;
+    const orderIndex = new Map(meta.noteOrder.map((id, i) => [id, i]));
+    const orderedNotes = [...data.notes].sort(
+        (a, b) => (orderIndex.get(a.id) ?? 9999) - (orderIndex.get(b.id) ?? 9999),
+    );
+    const q = noteSearch.trim().toLowerCase();
+    const matchingNotes = q
+        ? orderedNotes.filter((n) => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
+        : orderedNotes;
+    const pinnedNotes = matchingNotes.filter((n) => n.pinned);
+    const otherNotes = matchingNotes.filter((n) => !n.pinned);
+
+    const pinnedPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 2 : 1;
+    const otherPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 4 : 2;
+    const pPages = Math.max(1, Math.ceil(pinnedNotes.length / pinnedPerPage));
+    const oPages = Math.max(1, Math.ceil(otherNotes.length / otherPerPage));
+    const safeP = Math.min(subPages.pinnedNotes, pPages - 1);
+    const safeO = Math.min(subPages.notes, oPages - 1);
+    const visiblePinned = pinnedNotes.slice(safeP * pinnedPerPage, (safeP + 1) * pinnedPerPage);
+    const visibleOther = otherNotes.slice(safeO * otherPerPage, (safeO + 1) * otherPerPage);
+
+    // A note without a chosen color gets one from its id, so it keeps it when it is pinned, moved or searched for.
+    const colorFor = (note: Note) =>
+        meta.noteColors[note.id] ??
+        [...note.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % STICKY_COLORS.length;
+
+    // A note goes in front of the one before it, or the one after it goes in front of this note.
+    const moveNote = (note: Note, step: -1 | 1) => {
+        const zone = note.pinned ? pinnedNotes : otherNotes;
+        const neighbour = zone[zone.indexOf(note) + step] as Note | undefined;
+        if (!neighbour) return;
+        const [first, second] = step < 0 ? [note, neighbour] : [neighbour, note];
+        onReorderNote(first.id, second.id, note.pinned);
+    };
+
+    return {
+        q,
+        pinnedNotes,
+        otherNotes,
+        pPages,
+        oPages,
+        safeP,
+        safeO,
+        visiblePinned,
+        visibleOther,
+        colorFor,
+        moveNote,
+    };
+}
+
+/** What both halves of the Notes chapter are drawn from. */
+export type NoteLists = ReturnType<typeof notesLists>;

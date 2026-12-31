@@ -1,12 +1,12 @@
+import { EditIcon, TrashIcon } from '../icons';
+import { PRIORITIES, type Todo } from '../../../shared/schemas';
 import type { ReactNode } from 'react';
-import { PRIORITIES, type Todo } from '../../shared/schemas';
-import { displayLabel } from './BookModal';
-import { EditIcon, TrashIcon } from './icons';
+import { displayLabel } from '../modal/labels';
 
 export const TODO_FILTERS = ['All', 'Open', 'Done'] as const;
 export type TodoFilter = (typeof TODO_FILTERS)[number];
 
-type TaskActions = {
+export type TaskActions = {
     onToggle: (todo: Todo) => void;
     onEdit: (todo: Todo) => void;
     onDelete: (id: string) => void;
