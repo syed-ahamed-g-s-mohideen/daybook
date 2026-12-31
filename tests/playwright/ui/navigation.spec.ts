@@ -43,11 +43,11 @@ for (const route of ROUTES) {
     });
 }
 
-// Test Description: legacy removed routes redirect cleanly back to Today.
+// Test Description: an address without a page leads to Today.
 test('unknown routes redirect to Today', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const shell = new BookShell(page);
-    await page.goto('./#/checklists');
+    await page.goto('./#/does-not-exist');
 
     await expect(page).toHaveURL(/#\/$/);
     await shell.verifyCurrentChapter('Today');
