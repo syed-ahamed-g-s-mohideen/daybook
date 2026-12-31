@@ -40,6 +40,9 @@ export function renderSpiralPad(view: BookView) {
     const underClosedFront = padSide === 'front' && coverState === 'front';
 
     // The rolled page at the top and the corner under it do the same.
+    /**
+     * Turns the last turned page back down.
+     */
     const pullTopDown = () => {
         if (padSide === 'front') {
             if (coverState === 'back') openFromCover(CHAPTERS.length - 1);

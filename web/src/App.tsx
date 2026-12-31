@@ -15,11 +15,20 @@ export function App() {
     const [workspace, setWorkspace] = useState(readWorkspace);
     const [profiles, setProfiles] = useState(() => loadProfiles(workspace));
 
+    /**
+     * Opens another profile and remembers it.
+     * @param id - Which profile.
+     */
     const switchProfile = (id: string) => {
         writeWorkspace(id);
         setWorkspace(id);
     };
 
+    /**
+     * Makes a profile and opens it.
+     * @param name - Its name.
+     * @param icon - Its sign.
+     */
     const createProfile = (name: string, icon: string) => {
         const id = slugifyProfile(
             name,

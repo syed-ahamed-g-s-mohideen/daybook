@@ -46,6 +46,9 @@ export function useBillForm(form: FormContext): Form {
     const makeAccount = useMadeAccounts();
     const categoryListFor = categoryLister(extraCategories);
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const cents = parseAmount(billAmount);
         if (!cents || cents <= 0) {

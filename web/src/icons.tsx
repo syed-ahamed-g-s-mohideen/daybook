@@ -48,6 +48,7 @@ export function TrashIcon() {
 /**
  * Pushpin icon for sticky notes (solid when pinned, outline when unpinned).
  * @param props - Whether the note is currently pinned.
+ * @param props.pinned - Whether the note is pinned now.
  * @returns SVG pushpin icon.
  */
 export function PinIcon({ pinned }: { pinned: boolean }) {

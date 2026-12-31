@@ -16,6 +16,11 @@ export type TaskActions = {
 /**
  * One task with its box, due date, priority and buttons.
  * @param props - The task, the current date and what the buttons do.
+ * @param props.todo - The task.
+ * @param props.today - Date of today.
+ * @param props.onToggle - Ticks or clears it.
+ * @param props.onEdit - Opens its form.
+ * @param props.onDelete - Removes it.
  * @returns The row.
  */
 export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Todo; today: string } & TaskActions) {
@@ -88,6 +93,11 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
 /**
  * Builds the To-do pages: open tasks on the left page and done ones on the right.
  * @param props - The tasks, the chosen filter, what to show while they load, and what the buttons do.
+ * @param props.todos - The tasks.
+ * @param props.today - Date of today.
+ * @param props.filter - Which of them are shown.
+ * @param props.waiting - Stands in while the data loads, else nothing.
+ * @param props.filterBar - The row that chooses the filter.
  * @returns The left and the right page.
  */
 export function todoPages({
@@ -106,6 +116,13 @@ export function todoPages({
 } & TaskActions) {
     const inOrder = tasksInOrder(todos);
 
+    /**
+     * The card of the open or the done tasks.
+     * @param title - Which.
+     * @param tasks - The tasks on it.
+     * @param empty - Said when there is none.
+     * @returns The card.
+     */
     const card = (title: 'Open' | 'Done', tasks: Todo[], empty: string) => (
         <section
             data-test={`todo-${title.toLowerCase()}`}

@@ -5,6 +5,14 @@ import { useState } from 'react';
 /**
  * Custom book-themed calendar date-picker popover field.
  * @param props - Field key, label, ISO date value, alignment, optional clear support, open key, and callbacks.
+ * @param props.fieldKey - Name of the field, which says whether it is the open one.
+ * @param props.label - Label of the field.
+ * @param props.value - Date as YYYY-MM-DD, or empty.
+ * @param props.align - Edge the calendar lines up with.
+ * @param props.allowClear - Whether the date can be left empty.
+ * @param props.openKey - The field whose list is open.
+ * @param props.onToggle - Opens or closes a list.
+ * @param props.onPick - Takes the value chosen.
  * @returns Book-themed calendar popover field.
  */
 export function BookDateField({

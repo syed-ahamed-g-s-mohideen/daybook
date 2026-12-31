@@ -8,6 +8,14 @@ import { useCallback, useState } from 'react';
 /**
  * Pastel sticky-note card with washi tape, pushpin button, edit/delete actions, and drag-reorder support.
  * @param props - Note item, resolved color index, and interaction callbacks.
+ * @param props.note - The note.
+ * @param props.colorIdx - Place of its colour.
+ * @param props.onTogglePin - Pins or unpins it.
+ * @param props.onEdit - Opens its form.
+ * @param props.onDelete - Removes it.
+ * @param props.onDragStart - Notes that it is being dragged.
+ * @param props.onDropOnNote - Drops the dragged note before this one.
+ * @param props.onMove - Moves it one place, by keyboard or button.
  * @returns Sticky note article.
  */
 export function StickyNoteCard({

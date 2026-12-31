@@ -42,11 +42,39 @@ export default defineConfig(
     },
     { files: ['web/**/*.{ts,tsx}'], extends: [reactHooks.configs.flat.recommended] },
     {
-        files: ['web/src/**/*.{ts,tsx}'],
+        // The app, and the unit tests of its code with their helpers.
+        files: [
+            'web/src/**/*.{ts,tsx}',
+            'tests/unit/web/**/*.ts',
+            'tests/unit/{foldGeometry,testNames,useBook}.test.ts',
+        ],
         rules: {
             // Keeps the pages of the app small enough to read in one go.
             'max-lines': ['error', 400],
             'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
+            'jsdoc/require-jsdoc': [
+                'error',
+                {
+                    checkConstructors: true,
+                    exemptEmptyConstructors: false,
+                    minLineCount: 0,
+                    require: {
+                        ArrowFunctionExpression: true,
+                        ClassDeclaration: true,
+                        ClassExpression: true,
+                        FunctionDeclaration: true,
+                        FunctionExpression: true,
+                        MethodDefinition: true,
+                    },
+                },
+            ],
+            'jsdoc/require-description': 'error',
+            // The options are spelled out, because a severity alone would keep the looser ones from above.
+            'jsdoc/require-param': ['error', { checkDestructured: true }],
+            'jsdoc/require-param-description': 'error',
+            'jsdoc/require-returns': 'error',
+            'jsdoc/require-returns-description': 'error',
+            'jsdoc/check-param-names': ['error', { checkDestructured: true }],
         },
     },
     { files: ['cypress/**/*.ts'], extends: [cypress.configs.recommended] },

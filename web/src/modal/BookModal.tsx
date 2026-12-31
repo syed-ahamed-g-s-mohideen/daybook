@@ -15,6 +15,14 @@ import { useTransactionForm } from './TransactionForm';
 /**
  * Renders the book-themed entry modal dialog (Transaction, Recurring Bill, Task, Event, Sticker Note, or New Profile).
  * @param props - Active modal request, accounts, custom categories, metadata, and completion callbacks.
+ * @param props.request - Which form, and what it edits.
+ * @param props.accounts - Accounts to choose from.
+ * @param props.extraCategories - Categories the user made.
+ * @param props.meta - What this profile stores in the browser.
+ * @param props.onUpdateMeta - Changes what the profile stores.
+ * @param props.onCreateProfile - Makes a profile.
+ * @param props.onSaved - Runs after a save, with what to say.
+ * @param props.onClose - Closes the form.
  * @returns Modal dialog overlay.
  */
 export function BookModal({
@@ -46,6 +54,11 @@ export function BookModal({
     // The entry was deleted in another window while it was being edited, so it can only be saved as a new one.
     const [isGone, setIsGone] = useState(false);
 
+    /**
+     * Opens one drop-down of the form, or closes it when it is open.
+     * @param key - Which one.
+     * @returns Nothing.
+     */
     const toggleDd = (key: string) => setOpenDd((cur) => (cur === key ? null : key));
 
     const shared = {
@@ -78,6 +91,9 @@ export function BookModal({
     const fields = JSON.stringify(form.fields);
     const [firstFields] = useState(fields);
 
+    /**
+     * Closes the form, after asking when something was typed.
+     */
     const askToClose = () => {
         if (isGone || fields !== firstFields) setAsking(true);
         else onClose();
@@ -100,6 +116,10 @@ export function BookModal({
         else if (document.activeElement!.matches('body, dialog')) opener.current!.focus();
     }, [openDd]);
 
+    /**
+     * Closes on Escape, and keeps Tab inside the form.
+     * @param ev - The key pressed.
+     */
     const onKeyDown = (ev: KeyboardEvent) => {
         if (ev.key !== 'Escape' || asking) return;
         ev.preventDefault();

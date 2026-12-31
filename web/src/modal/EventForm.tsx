@@ -22,6 +22,9 @@ export function useEventForm(form: FormContext): Form {
     const [evEnd, setEvEnd] = useState(evEdit?.end ?? '');
     const [evRepeat, setEvRepeat] = useState<Event['repeat']>(evEdit?.repeat ?? 'none');
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         if (evEdit && !isGone) {
             await api(

@@ -81,6 +81,12 @@ describe('clampToCircle', () => {
 describe('pcHalfPageStackShadow', () => {
     // Test Description: the stack on each side has one edge for each chapter that lies there.
     it('draws one edge for each chapter on that side', () => {
+        /**
+         * Counts the edges drawn for one side.
+         * @param side - Which side of the book.
+         * @param idx - Chapter that is open.
+         * @returns How many.
+         */
         const sheets = (side: 'left' | 'right', idx: number) =>
             pcHalfPageStackShadow(side, idx, 5).split('var(--page-edge)').length - 1;
 

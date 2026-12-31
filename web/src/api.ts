@@ -5,6 +5,11 @@ import { readWorkspace } from './profiles';
  * A refusal or failure that the server answered with.
  */
 export class ApiError extends Error {
+    /**
+     * Keeps what the server said.
+     * @param message - The reason it gave.
+     * @param status - The HTTP status.
+     */
     constructor(
         message: string,
         readonly status: number,

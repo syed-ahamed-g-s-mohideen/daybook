@@ -13,6 +13,9 @@ export function useProfileForm(form: FormContext): Form {
     const [profName, setProfName] = useState('');
     const [profIcon, setProfIcon] = useState('📔');
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const trimmed = profName.trim();
         if (!trimmed) {

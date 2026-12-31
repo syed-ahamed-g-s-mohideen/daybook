@@ -24,6 +24,11 @@ export const QUIET_BUTTON =
 export function useLock(key: string, onSave: SaveChange) {
     const [isLocked, setIsLocked] = useState(false);
 
+    /**
+     * Saves once, however often the button is pressed, and keeps the reason of a refusal.
+     * @param change - Sends the change.
+     * @returns Once the change is answered.
+     */
     const save = async (change: () => Promise<unknown>) => {
         const focused = document.activeElement as HTMLElement;
         const keepRow = holdRowFocus();

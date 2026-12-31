@@ -4,6 +4,13 @@ import { moveInList } from '../focus';
 /**
  * Custom compact ledger filter dropdown for Chapter 5 (Money).
  * @param props - Filter key, label, options, current value, open dropdown state, and callbacks.
+ * @param props.which - Name of this filter.
+ * @param props.label - Its label.
+ * @param props.options - What can be chosen.
+ * @param props.value - What is chosen.
+ * @param props.openWhich - The filter whose list is open.
+ * @param props.onToggle - Opens or closes a list.
+ * @param props.onPick - Takes the value chosen.
  * @returns Book-themed filter dropdown.
  */
 export function MoneyFilterDropdown({

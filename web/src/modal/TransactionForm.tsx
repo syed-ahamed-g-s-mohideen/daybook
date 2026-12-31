@@ -58,6 +58,9 @@ export function useTransactionForm(form: FormContext): Form {
         { value: '__custom_acc__', label: 'Custom Account…', icon: '＋', isAction: true },
     ];
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const cents = parseAmount(txAmount);
         if (!cents || cents <= 0) {

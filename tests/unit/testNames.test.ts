@@ -46,6 +46,12 @@ it('looks only for elements that the pages have', () => {
     const tests = namesInTests();
 
     // Either side can hold a value: the page may write `peel-prev` and the test `peel-${dir}`, or the other way round.
+    /**
+     * Whether a name fits a pattern, where `${...}` in either stands for part of a name.
+     * @param text - The name.
+     * @param pattern - The pattern.
+     * @returns True when it fits.
+     */
     const fits = (text: string, pattern: string) => new RegExp(`^${fill(pattern, '[^-]+')}$`).test(fill(text, 'x'));
     const unknown = tests.filter(({ name, isStart }) => {
         const wanted = isStart ? `${name}x` : name;

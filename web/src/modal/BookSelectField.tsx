@@ -4,6 +4,13 @@ import { moveInList } from '../focus';
 /**
  * Custom book-themed dropdown select widget matching the redesign preview.
  * @param props - Field key, label, options, current value, open dropdown state, and selection callback.
+ * @param props.fieldKey - Name of the field, which says whether it is the open one.
+ * @param props.label - Label of the field.
+ * @param props.options - What can be chosen.
+ * @param props.value - What is chosen.
+ * @param props.openKey - The field whose list is open.
+ * @param props.onToggle - Opens or closes a list.
+ * @param props.onPick - Takes the value chosen.
  * @returns Book-themed dropdown field.
  */
 export function BookSelectField({

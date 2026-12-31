@@ -62,37 +62,66 @@ export function useBookActions(context: ActionContext) {
         return !failure;
     };
 
+    /**
+     * Address that loads the sample data around today.
+     * @returns The path.
+     */
     const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
 
     // Without "replace" the server refuses when another window has added something in the meantime.
+    /**
+     * Fills an empty journal with sample data.
+     */
     const handleLoadSample = () => {
         void runAction('data', () => api(sampleDataPath(), 'POST'));
     };
 
+    /**
+     * Asks before replacing everything with sample data.
+     */
     const handleResetSample = () => {
         setQuestion({
             text: 'Replace everything in this journal with sample data?',
             yes: 'Replace everything',
             no: 'Cancel',
+            /**
+             * Replaces the journal with sample data.
+             * @returns Nothing.
+             */
             onYes: () => void runAction('data', () => api(`${sampleDataPath()}&replace=true`, 'POST')),
         });
     };
 
+    /**
+     * Asks before deleting everything in the profile.
+     */
     const handleClearWorkspace = () => {
         setOpenProfileDd(false);
         setQuestion({
             text: `Delete everything in ${activeProfile.name}?`,
             yes: 'Delete everything',
             no: 'Cancel',
+            /**
+             * Deletes everything.
+             * @returns Nothing.
+             */
             onYes: () => void runAction('data', () => api('/data', 'DELETE'), 'Everything was deleted'),
         });
     };
 
+    /**
+     * Changes the currency of the profile.
+     * @param currency - The one chosen.
+     */
     const handleChangeCurrency = (currency: Currency) => {
         setOpenProfileDd(false);
         void runAction('currency', () => api('/settings', 'PUT', { currency }));
     };
 
+    /**
+     * Enters the payment of a bill that is due.
+     * @param bill - The bill.
+     */
     const handleMarkBillPaid = (bill: Due) => {
         void runAction(`pay ${bill.recurringId} ${bill.due}`, () =>
             api('/transactions', 'POST', {
@@ -108,6 +137,12 @@ export function useBookActions(context: ActionContext) {
         );
     };
 
+    /**
+     * Puts a dragged note in its new place, pinned or not as where it lands.
+     * @param draggedId - The note moved.
+     * @param targetId - The note it is dropped before, or null for the end.
+     * @param targetPinned - Whether it lands among the pinned notes.
+     */
     const handleReorderNote = (draggedId: string, targetId: string | null, targetPinned: boolean) => {
         const dragged = data.notes.find((n) => n.id === draggedId);
         if (!dragged) return;

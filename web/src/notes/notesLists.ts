@@ -30,11 +30,21 @@ export function notesLists(chapter: Chapter) {
     const visibleOther = otherNotes.slice(safeO * otherPerPage, (safeO + 1) * otherPerPage);
 
     // A note without a chosen color gets one from its id, so it keeps it when it is pinned, moved or searched for.
+    /**
+     * Colour of a note, as chosen or else by its id.
+     * @param note - The note.
+     * @returns Its place among the colours.
+     */
     const colorFor = (note: Note) =>
         meta.noteColors[note.id] ??
         [...note.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % STICKY_COLORS.length;
 
     // A note goes in front of the one before it, or the one after it goes in front of this note.
+    /**
+     * Moves a note one place within the pinned or the other notes.
+     * @param note - The note.
+     * @param step - Back or on.
+     */
     const moveNote = (note: Note, step: -1 | 1) => {
         const zone = note.pinned ? pinnedNotes : otherNotes;
         const neighbour = zone[zone.indexOf(note) + step] as Note | undefined;

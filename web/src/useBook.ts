@@ -6,17 +6,98 @@ import type { BookData, BookPart, BookParts } from './book/types';
 const AGENDA_DAYS = 30; // the first day counts as well
 
 const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => string }[] = [
-    { part: 'settings', path: () => '/settings' },
-    { part: 'todayData', path: (today) => `/today?date=${today}` },
-    { part: 'accounts', path: () => '/accounts' },
-    { part: 'transactions', path: () => '/transactions' },
-    { part: 'recurring', path: () => '/recurring' },
-    { part: 'todos', path: () => '/todos' },
-    { part: 'checklists', path: () => '/checklists' },
-    { part: 'events', path: () => '/events' },
-    { part: 'agenda', path: (_, from) => `/agenda?from=${from}&to=${addDays(from, AGENDA_DAYS - 1)}` },
-    { part: 'notes', path: () => '/notes' },
-    { part: 'yearSummary', path: (today) => `/summary/year?year=${today.slice(0, 4)}` },
+    {
+        part: 'settings',
+        /**
+         * Address of the settings.
+         * @returns The path.
+         */
+        path: () => '/settings',
+    },
+    {
+        part: 'todayData',
+        /**
+         * Address of what is due today.
+         * @param today - Date of today.
+         * @returns The path.
+         */
+        path: (today) => `/today?date=${today}`,
+    },
+    {
+        part: 'accounts',
+        /**
+         * Address of the accounts.
+         * @returns The path.
+         */
+        path: () => '/accounts',
+    },
+    {
+        part: 'transactions',
+        /**
+         * Address of the ledger.
+         * @returns The path.
+         */
+        path: () => '/transactions',
+    },
+    {
+        part: 'recurring',
+        /**
+         * Address of the recurring rules.
+         * @returns The path.
+         */
+        path: () => '/recurring',
+    },
+    {
+        part: 'todos',
+        /**
+         * Address of the tasks.
+         * @returns The path.
+         */
+        path: () => '/todos',
+    },
+    {
+        part: 'checklists',
+        /**
+         * Address of the checklists.
+         * @returns The path.
+         */
+        path: () => '/checklists',
+    },
+    {
+        part: 'events',
+        /**
+         * Address of the events.
+         * @returns The path.
+         */
+        path: () => '/events',
+    },
+    {
+        part: 'agenda',
+        /**
+         * Address of the agenda from the day chosen.
+         * @param _ - Date of today, not used.
+         * @param from - Day the agenda starts.
+         * @returns The path.
+         */
+        path: (_, from) => `/agenda?from=${from}&to=${addDays(from, AGENDA_DAYS - 1)}`,
+    },
+    {
+        part: 'notes',
+        /**
+         * Address of the notes.
+         * @returns The path.
+         */
+        path: () => '/notes',
+    },
+    {
+        part: 'yearSummary',
+        /**
+         * Address of the sums of this year.
+         * @param today - Date of today.
+         * @returns The path.
+         */
+        path: (today) => `/summary/year?year=${today.slice(0, 4)}`,
+    },
 ];
 
 const NEW_DAY_CHECK = 30_000; // how often to see whether midnight has passed, in milliseconds
@@ -99,6 +180,10 @@ export function useBook() {
     }, []);
 
     useEffect(() => {
+        /**
+         * Loads the book again, without waiting for it.
+         * @returns Nothing.
+         */
         const again = () => void refresh();
         const onNewDay = setInterval(() => {
             if (localDate(new Date()) !== day.current) again();

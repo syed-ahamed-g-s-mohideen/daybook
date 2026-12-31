@@ -20,6 +20,11 @@ export function todayChapter(chapter: Chapter): Spread {
     const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
+    /**
+     * Heading of a page of today.
+     * @param title - Its words.
+     * @returns The heading.
+     */
     const todayHead = (title: string) => (
         <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
@@ -34,6 +39,11 @@ export function todayChapter(chapter: Chapter): Spread {
     );
     const taskActions = {
         onToggle: onToggleTask,
+        /**
+         * Opens the form of a task.
+         * @param todo - The task.
+         * @returns Nothing.
+         */
         onEdit: (todo: Todo) => onOpenModal({ type: 'task', editing: todo }),
         onDelete: onDeleteTask,
     };

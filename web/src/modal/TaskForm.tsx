@@ -19,6 +19,9 @@ export function useTaskForm(form: FormContext): Form {
     const [taskPriority, setTaskPriority] = useState<Todo['priority']>(taskEdit?.priority ?? 'normal');
     const [taskDue, setTaskDue] = useState(taskEdit?.due ?? today);
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         if (taskEdit && !isGone) {
             await api(

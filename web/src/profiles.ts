@@ -10,8 +10,18 @@ export type WorkspaceMeta = {
 };
 
 const PROFILES_KEY = 'daybook:profiles';
+/**
+ * Name under which the settings of a profile are stored.
+ * @param workspace - Id of the profile.
+ * @returns The key.
+ */
 const metaKey = (workspace: string) => `daybook:meta:${workspace}`;
-const oldOrderKey = (workspace: string) => `daybook:note-order:${workspace}`; // where the order was kept before
+/**
+ * Where the order was kept before.
+ * @param workspace - Id of the profile.
+ * @returns The key.
+ */
+const oldOrderKey = (workspace: string) => `daybook:note-order:${workspace}`;
 
 export const PROFILE_ICONS = ['📔', '💼', '🏡', '✈️', '🎯', '💰', '📚', '🏋️', '🎨', '🌱', '🚀', '❤️'];
 export const ACCOUNT_ICON_CHOICES = ['🏛️', '💵', '💳', '📱', '🏦', '🪙', '💼', '💰', '🛍️', '✈️', '🏡', '📊'];

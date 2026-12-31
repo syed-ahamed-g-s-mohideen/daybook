@@ -18,6 +18,9 @@ export function useNoteForm(form: FormContext): Form {
     const [noteBody, setNoteBody] = useState(noteEdit?.body ?? '');
     const [noteColorIdx, setNoteColorIdx] = useState(request.type === 'note' ? request.colorIdx : 0);
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         // request.type === 'note'
         if (noteEdit && !isGone) {

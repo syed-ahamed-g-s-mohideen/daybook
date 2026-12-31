@@ -9,6 +9,11 @@ import { formatMoney } from '../../../shared/money';
 /**
  * Builds the Month page: what came in, what went out and what is still to pay, beside the twelve months of the year.
  * @param props - The book, the month, what to show while it loads, and what to do.
+ * @param props.data - The book.
+ * @param props.month - Month shown, as YYYY-MM.
+ * @param props.waiting - Stands in while the data loads, else nothing.
+ * @param props.onPick - Shows another month.
+ * @param props.onPay - Enters the payment of a bill.
  * @returns The left and the right page.
  */
 export function monthPages({
@@ -24,6 +29,11 @@ export function monthPages({
     onPick: (month: string) => void;
     onPay: (due: Due) => void;
 }) {
+    /**
+     * An amount of this book in its currency.
+     * @param cents - The amount in cents.
+     * @returns The text shown.
+     */
     const money = (cents: number) => formatMoney(cents, data.settings.currency);
     const summary = monthSummary(data, month);
     const year = yearSummary(data, month.slice(0, 4));
