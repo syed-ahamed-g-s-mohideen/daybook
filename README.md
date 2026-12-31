@@ -50,6 +50,13 @@ screen-reader phrasing, or visual hierarchy on their own.
 
 [Use cases](USE_CASES.md): what a person does on each page, and the test that checks it.
 
+## Stories
+
+- [The commit that checked less](docs/stories/fewer-tests.md): an AI tool cut the Cypress suite from 127 tests to 44,
+  how that was repaired, and what stops it now.
+- [March's figures under April](docs/stories/march-under-april.md): a wrong total that needs three steps in the right
+  order.
+
 ## CI
 
 Pushes to `main` and pull requests run lint, types, unit tests, the three browser suites and the load test. When all
