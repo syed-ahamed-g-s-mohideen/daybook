@@ -20,6 +20,11 @@ export function todayChapter(chapter: Chapter): Spread {
     const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
+    /**
+     * Heading of a page of today.
+     * @param title - Its words.
+     * @returns The heading.
+     */
     const todayHead = (title: string) => (
         <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
@@ -34,47 +39,53 @@ export function todayChapter(chapter: Chapter): Spread {
     );
     const taskActions = {
         onToggle: onToggleTask,
+        /**
+         * Opens the form of a task.
+         * @param todo - The task.
+         * @returns Nothing.
+         */
         onEdit: (todo: Todo) => onOpenModal({ type: 'task', editing: todo }),
         onDelete: onDeleteTask,
     };
 
-    if (subPages.today === 1) {
-        const pages = todoPages({
-            todos: data.todos,
-            today: data.today,
-            filter: todoFilter,
-            waiting: waitFor('todos'),
-            filterBar: todoFilterBar(chapter),
-            ...taskActions,
-        });
-        return {
-            left: (
-                <>
-                    {todayHead('To-do')}
-                    {pages.left}
-                </>
-            ),
-            right: pages.right,
-        };
-    }
-
-    if (subPages.today === 2) {
-        const pages = checklistPages({
-            lists: data.checklists,
-            renaming: renamingList,
-            waiting: waitFor('checklists'),
-            onRename: setRenamingList,
-            onSave,
-        });
-        return {
-            left: (
-                <>
-                    {todayHead('Checklists')}
-                    {pages.left}
-                </>
-            ),
-            right: pages.right,
-        };
+    switch (subPages.today) {
+        case 1: {
+            const pages = todoPages({
+                todos: data.todos,
+                today: data.today,
+                filter: todoFilter,
+                waiting: waitFor('todos'),
+                filterBar: todoFilterBar(chapter),
+                ...taskActions,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('To-do')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
+        case 2: {
+            const pages = checklistPages({
+                lists: data.checklists,
+                renaming: renamingList,
+                waiting: waitFor('checklists'),
+                onRename: setRenamingList,
+                onSave,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('Checklists')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
     }
 
     const emptyBanner = emptyBannerOf(chapter);

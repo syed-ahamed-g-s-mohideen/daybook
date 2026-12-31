@@ -3,27 +3,107 @@ import { addDays, localDate } from '../../shared/dates';
 import { api } from './api';
 import type { BookData, BookPart, BookParts } from './book/types';
 
-const AGENDA_DAYS = 30; // the first day counts as well
+const AGENDA_DAYS = 30; // Includes the first day.
 
 const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => string }[] = [
-    { part: 'settings', path: () => '/settings' },
-    { part: 'todayData', path: (today) => `/today?date=${today}` },
-    { part: 'accounts', path: () => '/accounts' },
-    { part: 'transactions', path: () => '/transactions' },
-    { part: 'recurring', path: () => '/recurring' },
-    { part: 'todos', path: () => '/todos' },
-    { part: 'checklists', path: () => '/checklists' },
-    { part: 'events', path: () => '/events' },
-    { part: 'agenda', path: (_, from) => `/agenda?from=${from}&to=${addDays(from, AGENDA_DAYS - 1)}` },
-    { part: 'notes', path: () => '/notes' },
-    { part: 'yearSummary', path: (today) => `/summary/year?year=${today.slice(0, 4)}` },
+    {
+        part: 'settings',
+        /**
+         * Address of the settings.
+         * @returns The path.
+         */
+        path: () => '/settings',
+    },
+    {
+        part: 'todayData',
+        /**
+         * Address of what is due today.
+         * @param today - Date of today.
+         * @returns The path.
+         */
+        path: (today) => `/today?date=${today}`,
+    },
+    {
+        part: 'accounts',
+        /**
+         * Address of the accounts.
+         * @returns The path.
+         */
+        path: () => '/accounts',
+    },
+    {
+        part: 'transactions',
+        /**
+         * Address of the ledger.
+         * @returns The path.
+         */
+        path: () => '/transactions',
+    },
+    {
+        part: 'recurring',
+        /**
+         * Address of the recurring rules.
+         * @returns The path.
+         */
+        path: () => '/recurring',
+    },
+    {
+        part: 'todos',
+        /**
+         * Address of the tasks.
+         * @returns The path.
+         */
+        path: () => '/todos',
+    },
+    {
+        part: 'checklists',
+        /**
+         * Address of the checklists.
+         * @returns The path.
+         */
+        path: () => '/checklists',
+    },
+    {
+        part: 'events',
+        /**
+         * Address of the events.
+         * @returns The path.
+         */
+        path: () => '/events',
+    },
+    {
+        part: 'agenda',
+        /**
+         * Address of the agenda from the day chosen.
+         * @param _ - Date of today, not used.
+         * @param from - Day the agenda starts.
+         * @returns The path.
+         */
+        path: (_, from) => `/agenda?from=${from}&to=${addDays(from, AGENDA_DAYS - 1)}`,
+    },
+    {
+        part: 'notes',
+        /**
+         * Address of the notes.
+         * @returns The path.
+         */
+        path: () => '/notes',
+    },
+    {
+        part: 'yearSummary',
+        /**
+         * Address of the sums of this year.
+         * @param today - Date of today.
+         * @returns The path.
+         */
+        path: (today) => `/summary/year?year=${today.slice(0, 4)}`,
+    },
 ];
 
-const NEW_DAY_CHECK = 30_000; // how often to see whether midnight has passed, in milliseconds
+const NEW_DAY_CHECK = 30_000; // Midnight check interval, ms.
 
 /**
- * Creates the book as it is before anything has loaded. The pages look at the state of each part first, so none of
- * these empty lists and zeros is ever shown as if it were true.
+ * The book before anything has loaded.
  * @param today - Current ISO date string.
  * @returns A book without entries.
  */
@@ -56,10 +136,8 @@ function emptyBook(today: string): BookData {
 const ALL_LOADING = Object.fromEntries(PARTS.map(({ part }) => [part, 'loading'])) as BookParts;
 
 /**
- * Loads every part of the book on its own, so that one failure does not hide the others. It loads again when the
- * person comes back to the window and when a new day starts.
- * @returns The book, the state of each part, the last failure, and ways to load again, to set the failure and to move the
- * list of coming events.
+ * Loads and refreshes the book.
+ * @returns The book, its state and actions.
  */
 export function useBook() {
     const [data, setData] = useState(() => emptyBook(localDate(new Date())));
@@ -67,11 +145,11 @@ export function useBook() {
     const [error, setError] = useState('');
     const latest = useRef(0);
     const day = useRef(data.today);
-    const agendaFrom = useRef(''); // empty while it follows today
+    const agendaFrom = useRef(''); // Empty follows today.
 
     /**
-     * Loads everything. Answers can arrive out of order, so only the newest request may change the pages.
-     * @param refusal - Why the change before it was refused, to show once the pages are up to date.
+     * Loads everything; only the newest request wins.
+     * @param refusal - Error to show afterwards.
      */
     const refresh = useCallback(async (refusal = '') => {
         const request = ++latest.current;
@@ -89,7 +167,7 @@ export function useBook() {
                 } catch (problem) {
                     if (request !== latest.current) return;
                     failure ||= (problem as Error).message;
-                    // What has loaded before stays on the page.
+                    // Loaded parts stay visible.
                     setParts((states) => (states[part] === 'ready' ? states : { ...states, [part]: 'failed' }));
                 }
             }),
@@ -99,6 +177,10 @@ export function useBook() {
     }, []);
 
     useEffect(() => {
+        /**
+         * Loads the book again, without waiting for it.
+         * @returns Nothing.
+         */
         const again = () => void refresh();
         const onNewDay = setInterval(() => {
             if (localDate(new Date()) !== day.current) again();

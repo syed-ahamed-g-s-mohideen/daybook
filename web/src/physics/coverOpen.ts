@@ -7,13 +7,13 @@ import { rollPadPage } from './padCoverClose';
 import { scrollCopies, stripSnapshotIds } from './pageCopies';
 
 /**
- * Syncs the continuous crimson silk bookmark ribbon position & z-index across 0°..180° PC cover swing.
+ * Moves the ribbon with a swinging cover.
  * @param spRibbon - Inner spine ribbon element.
  * @param tailVis - Optional closed ribbon tail element.
  * @param tipEl - Optional hover tooltip badge.
- * @param isFront - True when swinging Front Cover, false for Back Cover.
- * @param isBm - True when the target chapter has the bookmark ribbon laid in its crease.
- * @param absDeg - Current cover opening angle in degrees [0..180].
+ * @param isFront - Front or back cover.
+ * @param isBm - Whether the ribbon marks it.
+ * @param absDeg - Opening angle.
  */
 export function syncPcCoverRibbon(
     spRibbon: HTMLElement | null,
@@ -62,8 +62,18 @@ export function syncPcCoverRibbon(
 }
 
 /**
- * Animates opening or closing the PC 3D spine-locked hardcover (0° <-> ±180°).
- * @param opts - Flipper board element, ribbon elements, direction, bookmark flag, and completion callback.
+ * Swings a cover open or shut.
+ * @param opts - The swing.
+ * @param opts.boardEl - The cover that swings.
+ * @param opts.spRibbonEl - Ribbon on the spine.
+ * @param opts.tailVisEl - End of the ribbon below the book.
+ * @param opts.tipEl - Tip of the ribbon.
+ * @param opts.isFront - Whether it is the front cover.
+ * @param opts.opening - Whether it opens rather than closes.
+ * @param opts.isBm - Whether the ribbon marks this chapter.
+ * @param opts.startDeg - Angle to start at, where a drag left it.
+ * @param opts.checkToken - Claim check.
+ * @param opts.onDone - Runs when the cover has arrived.
  */
 export function animatePcCoverSwing(opts: {
     boardEl: HTMLElement | null;
@@ -101,14 +111,21 @@ export function animatePcCoverSwing(opts: {
 }
 
 /**
- * Animates the Tablet & Phone 3D top-spiral hinged Front Cover (rotateX 0° <-> 94°).
- * @param opts - Turn layer, cover HTML, opening direction, start progress, token check, and completion callback.
+ * Swings the front cover of the pad.
+ * @param opts - The swing.
+ * @param opts.turnLayer - Layer that holds the moving cover.
+ * @param opts.coverHtml - Markup of the cover.
+ * @param opts.opening - Whether it opens rather than closes.
+ * @param opts.pageHtml - Page that the cover comes down on.
+ * @param opts.startProgress - How far along it starts.
+ * @param opts.checkToken - Claim check.
+ * @param opts.onDone - Runs when the cover has arrived.
  */
 export function animatePadFrontCoverHinge(opts: {
     turnLayer: HTMLElement | null;
     coverHtml: string;
     opening: boolean;
-    pageHtml?: string; // page that the cover comes down on
+    pageHtml?: string; // Page under the cover.
     startProgress?: number;
     checkToken: () => boolean;
     onDone: () => void;
@@ -175,8 +192,21 @@ export function animatePadFrontCoverHinge(opts: {
 }
 
 /**
- * Orchestrates opening from Closed Front/Back Cover across PC (3D spine swing) and Pad (3D top-spiral hinge).
- * @param opts - Refs, viewport mode, cover state, bookmark match, token factory, and synchronous navigation callback.
+ * Opens the closed book.
+ * @param opts - The opening.
+ * @param opts.isPc - Whether the book is the two-page one.
+ * @param opts.coverState - Which cover lies on top, or open.
+ * @param opts.isBm - Whether it is bookmarked.
+ * @param opts.resolvedIdx - Chapter to open at.
+ * @param opts.startDeg - Angle at which a drag left the cover.
+ * @param opts.stageEl - The stage that holds the book.
+ * @param opts.closedBoardEl - The closed cover of the two-page book.
+ * @param opts.closedSpRibbonEl - Ribbon on its spine.
+ * @param opts.closedTailVisEl - End of the ribbon below it.
+ * @param opts.turnLayerEl - Layer for moving copies.
+ * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.nextToken - Claims the book.
+ * @param opts.navigateSync - Shows a chapter.
  */
 export function runCoverOpenAnimation(opts: {
     isPc: boolean;
@@ -236,6 +266,9 @@ export function runCoverOpenAnimation(opts: {
             coverHtml,
             opening: true,
             checkToken: checkTok,
+            /**
+             * The page is already shown.
+             */
             onDone: () => {},
         });
         return;

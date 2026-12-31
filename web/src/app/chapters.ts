@@ -10,7 +10,7 @@ export const CHAPTERS: ChapterMeta[] = [
 ];
 
 /**
- * Chapters with pages that have their own address, by where the chapter is in the book.
+ * Chapters whose pages have addresses, by position.
  */
 export const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to: string; label: string }[] }> = {
     0: { key: 'today', pages: TODAY_PAGES },
@@ -20,7 +20,7 @@ export const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to
 /**
  * Finds the page an address belongs to.
  * @param path - Address after the "#".
- * @returns Position of the chapter, or -1 when there is none, and which of its pages it is.
+ * @returns Chapter, or -1, and its page.
  */
 export function placeOf(path: string) {
     for (const [idx, { key, pages }] of Object.entries(ADDRESSED)) {

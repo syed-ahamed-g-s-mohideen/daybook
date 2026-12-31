@@ -2,8 +2,17 @@ import { CURRENCIES, type Currency } from '../../../shared/money';
 import type { Profile } from '../profiles';
 
 /**
- * Renders the Journal Profile & Currency book dropdown menu used in PC and Spiral Pad headers.
- * @param props - Profiles, active workspace id, current currency, open state, and action callbacks.
+ * Menu of profiles and currency.
+ * @param props - Choices and actions.
+ * @param props.profiles - All profiles.
+ * @param props.workspace - Id of the open one.
+ * @param props.currency - Currency in use.
+ * @param props.isOpen - Whether the list is open.
+ * @param props.onToggle - Opens or closes it.
+ * @param props.onSwitchProfile - Opens another profile.
+ * @param props.onChangeCurrency - Changes the currency.
+ * @param props.onNewProfile - Opens the form of a new profile.
+ * @param props.onClearWorkspace - Asks to delete everything.
  * @returns Book-styled profile switcher dropdown.
  */
 export function ProfileDropdown({

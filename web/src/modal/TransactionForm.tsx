@@ -14,9 +14,9 @@ import { useMadeAccounts } from './useMadeAccounts';
 import { useState } from 'react';
 
 /**
- * The form for a transaction: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * Transaction form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useTransactionForm(form: FormContext): Form {
     const {
@@ -34,7 +34,6 @@ export function useTransactionForm(form: FormContext): Form {
         onSaved,
         onClose,
     } = form;
-    // Transaction draft state
     const txEdit = request.type === 'tx' ? request.editing : undefined;
     const [txKind, setTxKind] = useState<Transaction['kind']>(txEdit?.kind ?? 'expense');
     const [txAmount, setTxAmount] = useState(txEdit ? centsToInput(txEdit.amount) : '');
@@ -58,28 +57,33 @@ export function useTransactionForm(form: FormContext): Form {
         { value: '__custom_acc__', label: 'Custom Account…', icon: '＋', isAction: true },
     ];
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const cents = parseAmount(txAmount);
-        if (!cents || cents <= 0) {
-            setError('Enter a valid positive amount.');
-            return;
-        }
-        if (txAccount === '__custom_acc__' && !customAccName.trim()) {
-            setError('Enter a custom account name.');
-            return;
-        }
-        if (txKind === 'transfer') {
-            if (txToAccount === '__custom_acc__' && !customToAccName.trim()) {
-                setError('Enter a custom destination account name.');
-                return;
-            }
-            if (txAccount !== '__custom_acc__' && txAccount === txToAccount) {
-                setError('Choose a different To Account for a transfer.');
-                return;
-            }
-        }
-        if (txCategory === '__custom__' && !customCatName.trim()) {
-            setError('Enter a custom category name.');
+        /**
+         * Whether a new account still lacks its name.
+         * @param choice - Account chosen.
+         * @param typed - Name typed.
+         * @returns True when it does.
+         */
+        const isUnnamed = (choice: string, typed: string) => choice === '__custom_acc__' && !typed.trim();
+        const isTransfer = txKind === 'transfer';
+        // The first rule that is broken is the one told.
+        const rules: [isBroken: boolean, message: string][] = [
+            [!cents || cents <= 0, 'Enter a valid positive amount.'],
+            [isUnnamed(txAccount, customAccName), 'Enter a custom account name.'],
+            [isTransfer && isUnnamed(txToAccount, customToAccName), 'Enter a custom destination account name.'],
+            [
+                isTransfer && txAccount !== '__custom_acc__' && txAccount === txToAccount,
+                'Choose a different To Account for a transfer.',
+            ],
+            [txCategory === '__custom__' && !customCatName.trim(), 'Enter a custom category name.'],
+        ];
+        const broken = rules.find(([isBroken]) => isBroken);
+        if (broken) {
+            setError(broken[1]);
             return;
         }
         let fromId = txAccount;

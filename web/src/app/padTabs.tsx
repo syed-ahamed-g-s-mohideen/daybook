@@ -4,7 +4,7 @@ import { CHAPTERS } from './chapters';
 /**
  * The chapter tabs below the pad.
  * @param view - What the book is drawn from.
- * @param underClosedFront - Whether the closed front cover lies over them.
+ * @param underClosedFront - Whether the cover covers them.
  * @returns What it shows.
  */
 export function padTabs(view: BookView, underClosedFront: boolean) {

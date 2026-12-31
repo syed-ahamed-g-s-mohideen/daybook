@@ -12,9 +12,9 @@ import { scrollCopies } from './pageCopies';
  * @param ctrlPt - Quadratic control point [x, y].
  * @param endPt - Destination corner [x, y].
  * @param durationMs - Duration in milliseconds.
- * @param checkToken - Token guard returning whether this turn is still current.
+ * @param checkToken - Claim check.
  * @param onDone - Completion callback.
- * @param easeMode - Cubic ease-out or fast multi-page riffle.
+ * @param easeMode - Easing curve.
  */
 export function animateCornerArc(
     session: CurlSession,
@@ -31,6 +31,10 @@ export function animateCornerArc(
         return;
     }
     const t0 = performance.now();
+    /**
+     * Draws one frame.
+     * @param now - Time of the frame.
+     */
     const tick = (now: number) => {
         if (!checkToken()) return;
         const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
@@ -50,8 +54,21 @@ export function animateCornerArc(
 }
 
 /**
- * Creates a PC dual-page flexible diagonal paper-curl session with physically attached die-cut side bookmark tab.
- * @param opts - Turn layer, shell, outgoing/incoming half-page HTML, direction, chapter indices, and tab metadata.
+ * Builds a diagonal page curl.
+ * @param opts - The curl.
+ * @param opts.turnLayer - Layer that holds the fold.
+ * @param opts.shellEl - The paper of the book.
+ * @param opts.stageEl - The stage that holds the book.
+ * @param opts.oldHalfHtml - Half that lifts.
+ * @param opts.oldOppositeHalfHtml - Half that it comes down on.
+ * @param opts.newOppositeHalfHtml - Half on the back of the sheet.
+ * @param opts.forward - Whether it goes on in the book.
+ * @param opts.fromIdx - Chapter before.
+ * @param opts.toIdx - Chapter after.
+ * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.includeTab - Whether the tab moves too.
+ * @param opts.anchorY - Height at which the tab sits.
+ * @param opts.isTabGrab - Whether the sheet is held by its tab.
  * @returns Interactive curl session controller.
  */
 export function createPcPaperCurlSession(opts: {
@@ -93,7 +110,7 @@ export function createPcPaperCurlSession(opts: {
     const H = rect.height;
     const half = W / 2;
 
-    // Keep the non-turning opposite half on the outgoing chapter until the sheet completes its turn!
+    // The other half stays until the sheet lands.
     let staticHalfEl: HTMLDivElement | null = null;
     if (oldOppositeHalfHtml) {
         staticHalfEl = document.createElement('div');
@@ -243,6 +260,11 @@ export function createPcPaperCurlSession(opts: {
     const rBot = Math.hypot(half, H - cy);
     const rTop = Math.hypot(half, cy);
 
+    /**
+     * Folds the page so that its corner follows a point.
+     * @param rawX - Where the corner is pulled to across.
+     * @param rawY - Where it is pulled to down.
+     */
     const update = (rawX: number, rawY: number) => {
         const clampedX = forward ? Math.min(W - 2, rawX) : Math.max(2, rawX);
         const horizSpan = Math.max(4, Math.abs(cx - clampedX));

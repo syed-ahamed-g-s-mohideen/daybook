@@ -4,7 +4,7 @@ import type { DashRange } from '../book/types';
 import type { Figures } from './figures';
 
 /**
- * The choice of account and range, with two dates for a range of one’s own.
+ * Account, range and date filters.
  * @param chapter - The book and what the pages need of it.
  * @param figures - What the Dashboard adds up.
  * @returns What it shows.

@@ -36,21 +36,35 @@ export type Chapter = SpreadProps & ChapterState & ReturnType<typeof readBook>;
 export type Spread = { left: ReactNode; right: ReactNode };
 
 /**
- * Reads the book: what has loaded, how to show an amount and what to show in place of a missing list.
- * @param props - The data, how far each part has loaded and how to load again.
+ * Helpers that the chapters share.
+ * @param props - Data and load state.
+ * @param props.data - The book.
+ * @param props.parts - How far each part has loaded.
+ * @param props.onRetry - Loads again what failed.
  * @returns The helpers that the chapters share.
  */
 export function readBook({ data, parts, onRetry }: SpreadProps) {
     const currency = data.settings.currency;
+    /**
+     * Whether parts of the book are loaded.
+     * @param needed - The parts.
+     * @returns True when all are.
+     */
     const isReady = (...needed: BookPart[]) => needed.every((part) => parts[part] === 'ready');
-    // An amount is shown only once everything it is made of is known, and the currency with it.
+    // Shown only when every part is known.
+    /**
+     * An amount in the currency of the book.
+     * @param cents - The amount in cents.
+     * @param needed - Parts it is made of.
+     * @returns The amount, or dots.
+     */
     const fmt = (cents: number, ...needed: BookPart[]) =>
         isReady('settings', ...needed) ? formatMoney(cents, currency) : '…';
 
     /**
-     * Stands in for a list that is not there yet, so that the page never calls it empty before it knows.
-     * @param needed - Parts of the book that the list is made of.
-     * @returns What to show in its place, or nothing once all of them have loaded.
+     * Stands in for a list that is not loaded.
+     * @param needed - Parts the list needs.
+     * @returns The placeholder, if any.
      */
     const waitFor = (...needed: BookPart[]) => {
         if (isReady(...needed)) return null;

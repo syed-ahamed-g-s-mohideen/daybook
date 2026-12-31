@@ -10,7 +10,7 @@ type Request = { path: string; answer: (body: unknown) => Promise<void>; fail: (
 
 let requests: Request[];
 
-// Every request waits until the test answers it, so the test decides the order.
+// The test decides the order of answers.
 beforeEach(() => {
     requests = [];
     vi.useFakeTimers({ now: new Date(2026, 5, 15, 12) });
@@ -19,7 +19,17 @@ beforeEach(() => {
             new Promise((resolve, reject) => {
                 requests.push({
                     path,
+                    /**
+                     * Answers the request.
+                     * @param body - What the server sends.
+                     * @returns Once the hook has taken it in.
+                     */
                     answer: (body) => act(async () => resolve(body as never)),
+                    /**
+                     * Refuses the request.
+                     * @param message - What went wrong.
+                     * @returns Once the hook has taken it in.
+                     */
                     fail: (message) => act(async () => reject(new Error(message))),
                 });
             }),
@@ -31,13 +41,28 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const PARTS = 11; // requests of one load
+const PARTS = 11; // Requests of one load.
+/**
+ * The request of one load for a path.
+ * @param load - Which load, from 1.
+ * @param path - How the path starts.
+ * @returns The request.
+ */
 const find = (load: number, path: string) => {
     const found = requests.slice((load - 1) * PARTS, load * PARTS).find((request) => request.path.startsWith(path));
     if (!found) throw new Error(`Load ${load} did not ask for ${path}`);
     return found;
 };
+/**
+ * The notes of a server that holds one note.
+ * @param title - Its title, which is its id as well.
+ * @returns The list.
+ */
 const note = (title: string) => [{ id: title, title, body: '', pinned: false }];
+/**
+ * Draws the hook.
+ * @returns What the hook holds, as it changes.
+ */
 const open = () => renderHook(() => useBook()).result;
 
 describe('useBook', () => {

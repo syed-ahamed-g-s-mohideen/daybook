@@ -1,8 +1,14 @@
 import { clockParts, clockText, formatDisplayTime, twoDigits } from '../utils/dates';
 
 /**
- * Custom book-themed 12-hour AM/PM Hour + Minute time-picker popover field.
- * @param props - Field key, label, 24-hour HH:MM value, open key, and callbacks.
+ * Time picker with AM and PM.
+ * @param props - The field and its actions.
+ * @param props.fieldKey - Id of the field.
+ * @param props.label - Label of the field.
+ * @param props.value - Time as HH:MM, 24 hours, or empty.
+ * @param props.openKey - The field whose list is open.
+ * @param props.onToggle - Opens or closes a list.
+ * @param props.onChange - Takes the new time.
  * @returns Book-themed time-picker field.
  */
 export function BookTimeField({
@@ -25,7 +31,7 @@ export function BookTimeField({
     const minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
     /**
-     * Updates hour, minute, or AM/PM period while keeping the other components intact.
+     * Changes one part of the time.
      * @param part - Which time component changed.
      * @param nextVal - Chosen value.
      */

@@ -8,13 +8,12 @@ import { changedFields } from '../forms';
 import { useState } from 'react';
 
 /**
- * The form for an event: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * Event form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useEventForm(form: FormContext): Form {
     const { request, today, openDd, setOpenDd, toggleDd, isGone, onSaved, onClose } = form;
-    // Event draft state
     const evEdit = request.type === 'ev' ? request.editing : undefined;
     const [evTitle, setEvTitle] = useState(evEdit?.title ?? '');
     const [evDate, setEvDate] = useState(evEdit?.start ?? today);
@@ -22,6 +21,9 @@ export function useEventForm(form: FormContext): Form {
     const [evEnd, setEvEnd] = useState(evEdit?.end ?? '');
     const [evRepeat, setEvRepeat] = useState<Event['repeat']>(evEdit?.repeat ?? 'none');
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         if (evEdit && !isGone) {
             await api(

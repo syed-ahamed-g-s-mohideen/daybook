@@ -27,6 +27,9 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
           ? '← Turn Notebook Over'
           : 'Pull Last Page Down ↓';
 
+    /**
+     * Opens the closed pad at its first chapter.
+     */
     const handleBoardClick = () => {
         if (isFrontBoard) openFromCover(0);
         else if (padSide === 'back') flipPadOver(1);

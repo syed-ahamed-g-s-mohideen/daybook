@@ -5,7 +5,7 @@ import { tasksInOrder } from '../../../web/src/utils/tasks';
 /**
  * Makes a task named by what decides its place.
  * @param id - Its name in the result.
- * @param changes - What differs from an open task of normal priority without a date.
+ * @param changes - Fields to override.
  * @returns The task.
  */
 function task(id: string, changes: Partial<Todo> = {}): Todo {

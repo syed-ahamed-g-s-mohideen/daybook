@@ -10,7 +10,6 @@ import { prefersReducedMotion } from '../motion';
 export function bindPadCoverDrag(gesture: Gesture): void {
     const { isPc, coverState, stageEl, listen, suppressNextClick, book } = gesture;
 
-    // 1c. Tablet & Phone Closed Front Cover interactive drag up to open
     if (!isPc && coverState === 'front') {
         const padFrontBoard = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');
         if (padFrontBoard) {
@@ -22,6 +21,10 @@ export function bindPadCoverDrag(gesture: Gesture): void {
                 let moved = false;
                 let released = false;
 
+                /**
+                 * Opens the pad once the pointer has gone far enough up.
+                 * @param ev - Where the pointer is now.
+                 */
                 const onMove = (ev: PointerEvent) => {
                     if (released) return;
                     const dy = startY - ev.clientY;
@@ -33,6 +36,9 @@ export function bindPadCoverDrag(gesture: Gesture): void {
                     }
                 };
 
+                /**
+                 * Takes the drag handlers off.
+                 */
                 const onUp = () => {
                     if (released) return;
                     released = true;

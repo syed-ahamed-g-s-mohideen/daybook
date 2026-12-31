@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { ChapterMeta } from '../physics/types';
 import type { CoverState } from './chapters';
 import type { Profile } from '../profiles';
 import type { Spread } from '../book/chapter';
+import type { SubPagesState } from '../book/types';
 import { headerParts } from './headerParts';
 import { useBookTurns } from './useBookTurns';
 
@@ -26,3 +27,27 @@ export type BookView = ReturnType<typeof useBookTurns> &
         spread: Spread;
         errorBanner: ReactNode;
     };
+
+/**
+ * What the turns of the book are decided by.
+ */
+export type TurnState = {
+    isPc: boolean;
+    coverState: CoverState;
+    setCoverState: Dispatch<SetStateAction<CoverState>>;
+    padSide: 'front' | 'back';
+    setPadSide: Dispatch<SetStateAction<'front' | 'back'>>;
+    setPadBackIdx: Dispatch<SetStateAction<number>>;
+    setSyncRouteIdx: Dispatch<SetStateAction<number>>;
+    frontIdx: number;
+    safeBackIdx: number;
+    displayedIdx: number;
+    padTurnedCount: number;
+    bookmarkedIdx: number | null;
+    saveBookmark: (next: number | null) => void;
+    subPages: SubPagesState;
+    setSubPages: Dispatch<SetStateAction<SubPagesState>>;
+    setOpenProfileDd: Dispatch<SetStateAction<boolean>>;
+    activeProfile: Profile;
+    curThemeObj: { label: string; icon: string };
+};

@@ -3,14 +3,13 @@
 import type { Gesture } from './context';
 
 /**
- * Pulls the ribbon of the open hardcover down to lay the bookmark, or up to lift it.
+ * Drags the ribbon to set the bookmark.
  * @param gesture - What the drag handlers work with.
  */
 export function bindRibbonDrag(gesture: Gesture): void {
     const { stageEl, isPc, coverState, bookmarkedIdx, activeIdx, listen, paperShellEl, suppressNextClick, book } =
         gesture;
 
-    // 2. PC Open Spine Bookmark Ribbon pull/lift
     const spineRibbon = stageEl.querySelector<HTMLElement>('[data-test="spine-ribbon"]');
     if (isPc && coverState === 'open' && spineRibbon) {
         const isLaid = bookmarkedIdx === activeIdx;
@@ -24,6 +23,10 @@ export function bindRibbonDrag(gesture: Gesture): void {
             let lastDy = 0;
             let released = false;
 
+            /**
+             * Draws the ribbon where it is pulled to.
+             * @param ev - Where the pointer is now.
+             */
             const onMove = (ev: PointerEvent) => {
                 if (released) return;
                 const dy = ev.clientY - startY;
@@ -47,6 +50,9 @@ export function bindRibbonDrag(gesture: Gesture): void {
                 }
             };
 
+            /**
+             * Releases the ribbon.
+             */
             const onUp = () => {
                 if (released) return;
                 released = true;

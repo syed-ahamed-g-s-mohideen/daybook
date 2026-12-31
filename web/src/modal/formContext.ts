@@ -22,7 +22,7 @@ export type FormContext = {
     setOpenDd: Dispatch<SetStateAction<string | null>>;
     toggleDd: (key: string) => void;
     setError: (message: string) => void;
-    isGone: boolean; // the edited entry was deleted elsewhere, so it is saved as a new one
+    isGone: boolean; // Deleted elsewhere, so saved as new.
 };
 
 /**
@@ -31,8 +31,8 @@ export type FormContext = {
 export type Form = { fields: unknown[]; save: () => Promise<void>; body: ReactNode };
 
 /**
- * Lists the categories of a type of entry, with the ones that the person has added.
- * @param extraCategories - Categories that are in use besides the built-in ones.
+ * Lists the categories of an entry type.
+ * @param extraCategories - Added categories.
  * @returns Gives the categories of a type.
  */
 export function categoryLister(extraCategories: string[]) {

@@ -37,6 +37,10 @@ export function moneyChapter(chapter: Chapter): Spread {
     if (subPages.moneyPage > 0) {
         const { label } = MONEY_PAGES[subPages.moneyPage];
         const pages = {
+            /**
+             * The page of the month.
+             * @returns The page.
+             */
             Month: () =>
                 monthPages({
                     data,
@@ -45,14 +49,27 @@ export function moneyChapter(chapter: Chapter): Spread {
                     onPick: setOverviewMonth,
                     onPay: onMarkBillPaid,
                 }),
+            /**
+             * The page of the recurring rules.
+             * @returns The page.
+             */
             Recurring: () =>
                 recurringPages({
                     data,
                     meta,
                     waiting: waitFor('settings', 'transactions', 'recurring'),
+                    /**
+                     * Opens the form of a rule.
+                     * @param rule - The rule.
+                     * @returns Nothing.
+                     */
                     onEdit: (rule) => onOpenModal({ type: 'bill', editing: rule }),
                     onSave,
                 }),
+            /**
+             * The page of the accounts.
+             * @returns The page.
+             */
             Accounts: () =>
                 accountPages({
                     data,

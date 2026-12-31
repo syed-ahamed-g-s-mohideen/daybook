@@ -11,9 +11,9 @@ import { useMadeAccounts } from './useMadeAccounts';
 import { useState } from 'react';
 
 /**
- * The form for a recurring payment: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * Recurring payment form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useBillForm(form: FormContext): Form {
     const {
@@ -31,7 +31,6 @@ export function useBillForm(form: FormContext): Form {
         onSaved,
         onClose,
     } = form;
-    // Bill (recurring) draft state
     const billEdit = request.type === 'bill' ? request.editing : undefined;
     const [billTitle, setBillTitle] = useState(billEdit?.name ?? '');
     const [billAmount, setBillAmount] = useState(billEdit ? centsToInput(billEdit.amount) : '');
@@ -46,6 +45,9 @@ export function useBillForm(form: FormContext): Form {
     const makeAccount = useMadeAccounts();
     const categoryListFor = categoryLister(extraCategories);
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const cents = parseAmount(billAmount);
         if (!cents || cents <= 0) {
@@ -126,7 +128,7 @@ export function useBillForm(form: FormContext): Form {
                     onPick={(val) => {
                         const kind = val as Recurring['kind'];
                         setBillKind(kind);
-                        // A category that the other type does not have would make no sense there.
+                        // The category may not exist for the other type.
                         if (!categoryListFor(kind).includes(billCategory)) {
                             setBillCategory(TYPE_CATEGORIES[kind][0]);
                         }

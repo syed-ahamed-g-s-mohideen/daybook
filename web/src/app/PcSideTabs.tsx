@@ -1,9 +1,12 @@
 import { CHAPTERS } from './chapters';
 
 /**
- * Renders the PC vertical chapter bookmark tabs along the left or right outer margin.
- * @param props - Side, active chapter index, and click handler.
- * @returns Accessible navigation column of 5 die-cut chapter tabs.
+ * Chapter tabs along one side.
+ * @param props - The tabs and their click.
+ * @param props.side - Which side of the book.
+ * @param props.highlightIdx - Chapter shown as open.
+ * @param props.onSelectTab - Goes to a chapter.
+ * @returns The navigation.
  */
 export function PcSideTabs({
     side,

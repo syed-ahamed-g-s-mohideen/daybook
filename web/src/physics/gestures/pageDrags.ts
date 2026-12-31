@@ -3,13 +3,13 @@
 import type { CurlSession } from '../types';
 import type { Gesture } from './context';
 import { animateCornerArc, createPcPaperCurlSession } from '../pcCurl';
-import { animateScalar, prefersReducedMotion, registerTurnCleanup } from '../motion';
+import { animateScalar, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';
 import { mountUnifiedPadSheetRoll } from '../padRoll';
 import { rememberScroll, takePage } from '../pageCopies';
 
 /**
- * Drags a page corner or a chapter tab, so that the page follows the pointer.
+ * Drags a page corner or tab.
  * @param gesture - What the drag handlers work with.
  */
 export function bindPageDrags(gesture: Gesture): void {
@@ -34,9 +34,15 @@ export function bindPageDrags(gesture: Gesture): void {
         suppressNextClick,
     } = gesture;
 
-    // 4. Interactive Page & Tab Dragging (PC diagonal 2D fold + Pad unified sheet+tab roll)
+    /**
+     * Lets a handle drag a page or a tab over.
+     * @param handle - What can be grabbed.
+     * @param forward - Whether the turn goes on in the book.
+     * @param targetIdx - Destination chapter or cover.
+     * @param isTabGrab - Whether the handle is a chapter tab.
+     */
     const attachPageOrTabDrag = (handle: HTMLElement, forward: boolean, targetIdx: number, isTabGrab: boolean) => {
-        // The back of the pad holds only the pages that are turned.
+        // The back holds only turned pages.
         if (!isPc && padSide === 'back' && (targetIdx < 0 || targetIdx >= padTurnedCount)) return;
         listen(handle, (startEv) => {
             if (startEv.button !== 0 || prefersReducedMotion()) return;
@@ -56,12 +62,23 @@ export function bindPageDrags(gesture: Gesture): void {
             let rafId = 0;
             let lastTime = performance.now();
             let vx = 0;
+            /**
+             * Whether this drag owns the book.
+             * @returns False.
+             */
             let checkTok: () => boolean = () => false;
             let released = false;
             const origIdx = activeIdx;
             const isLastPadPage = !isPc && targetIdx >= chapters.length;
+            /**
+             * Restores the scroll positions.
+             */
             let putScrollBack = () => {};
-            // Shows the page that comes, or the one that was there, while nothing is decided.
+            // Previews either page while undecided.
+            /**
+             * Draws the page of a chapter.
+             * @param idx - Position of the chapter.
+             */
             const show = (idx: number) => {
                 if (isLastPadPage) book.current.onCoverState(idx === origIdx ? 'open' : 'back');
                 else book.current.onShowChapter(idx);
@@ -75,6 +92,9 @@ export function bindPageDrags(gesture: Gesture): void {
             const maxBottomBound = Math.max(coverBox.bottom + 36, startY + 32);
             const minTopBound = Math.min(coverBox.top - 48, startY - 48);
 
+            /**
+             * Eases the corner toward the pointer.
+             */
             const pumpDrag = () => {
                 rafId = 0;
                 if (!session || !targetPt || !renderPt || !checkTok()) return;
@@ -86,6 +106,10 @@ export function bindPageDrags(gesture: Gesture): void {
                 }
             };
 
+            /**
+             * Starts the turn once the pointer has moved, and follows it.
+             * @param ev - Where the pointer is now.
+             */
             const onMove = (ev: PointerEvent) => {
                 if (released) return;
                 if (
@@ -108,7 +132,7 @@ export function bindPageDrags(gesture: Gesture): void {
                         /* ignore */
                     }
                     if (coverState !== 'open') {
-                        // The cover opens where a click opens it, and a tab at its own chapter.
+                        // Opens as a click would.
                         book.current.onOpenCover(isTabGrab ? targetIdx : undefined);
                         onUp();
                         return;
@@ -235,6 +259,9 @@ export function bindPageDrags(gesture: Gesture): void {
                 if (!rafId) rafId = requestAnimationFrame(pumpDrag);
             };
 
+            /**
+             * Ends the drag, and lets the move finish or take itself back.
+             */
             const onUp = () => {
                 if (released) return;
                 released = true;
@@ -273,31 +300,10 @@ export function bindPageDrags(gesture: Gesture): void {
                 if (!moved || !session || !renderPt) return;
                 suppressNextClick();
 
-                const { W, H, cx, cy } = session;
                 const curPt = renderPt;
-                let commit: boolean;
-                let endPt: [number, number];
-                let ctrlPt: [number, number];
-                if (isPc) {
-                    const progress = forward ? (W - curPt[0]) / W : curPt[0] / W;
-                    const flick = forward ? -vx : vx;
-                    commit = progress > 0.15 || flick > 0.25;
-                    const destX = commit ? (forward ? 0 : W) : cx;
-                    endPt = [destX, cy];
-                    ctrlPt = [(curPt[0] + destX) / 2, (curPt[1] + cy) / 2];
-                } else if (forward) {
-                    const progress = Math.max(0, (H - curPt[1]) / (H * 1.95));
-                    commit = progress > 0.2;
-                    endPt = commit ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-                    ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
-                } else {
-                    const progress = Math.max(0, (curPt[1] + H * 0.95) / (H * 1.95));
-                    commit = progress > 0.2;
-                    endPt = commit ? [W * 0.5, H] : [W * 0.5, -H * 1.02];
-                    ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
-                }
+                const { commit, endPt, ctrlPt } = releasePath(session, curPt, isPc, forward, vx);
                 const activeSess = session;
-                // It also runs when something else starts before the page has settled.
+                // Also runs if another turn starts first.
                 const settle = registerTurnCleanup(() => {
                     if (!commit) {
                         show(origIdx);
@@ -308,7 +314,16 @@ export function bindPageDrags(gesture: Gesture): void {
                     activeSess.cleanup();
                 });
                 animateCornerArc(
-                    { ...activeSess, update: (x, y) => activeSess.update(x, y, grabAnchorX) },
+                    {
+                        ...activeSess,
+                        /**
+                         * Draws the settling page, held across where the pointer took it.
+                         * @param x - Across.
+                         * @param y - Down.
+                         * @returns Nothing.
+                         */
+                        update: (x, y) => activeSess.update(x, y, grabAnchorX),
+                    },
                     curPt,
                     ctrlPt,
                     endPt,

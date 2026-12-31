@@ -5,6 +5,11 @@ import { readWorkspace } from './profiles';
  * A refusal or failure that the server answered with.
  */
 export class ApiError extends Error {
+    /**
+     * Keeps what the server said.
+     * @param message - The reason it gave.
+     * @param status - The HTTP status.
+     */
     constructor(
         message: string,
         readonly status: number,
@@ -31,7 +36,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
     if (response.status === 204) return undefined as T;
 
-    // A proxy or a server that is starting may answer with a page instead of JSON.
+    // A starting server may answer with a page instead of JSON.
     const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
     if (!response.ok || !answer) {
         throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);

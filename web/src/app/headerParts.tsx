@@ -26,7 +26,7 @@ export type HeaderContext = {
 };
 
 /**
- * Makes the buttons and lines that both kinds of book put at the top of a page.
+ * The buttons and lines at the top of a page.
  * @param header - What they show and do.
  * @returns What it shows.
  */
@@ -35,7 +35,14 @@ export function headerParts(header: HeaderContext) {
     const { openProfileDd, setOpenProfileDd, onSwitchProfile, handleChangeCurrency, setModalReq } = header;
     const { handleClearWorkspace, notice, activeProfile } = header;
 
-    // The same for a button and for its picture on a page that is turning, or the text would jump at the end.
+    // Shared with the turning copy, so the text does not jump.
+    /**
+     * Sign and label of a pill at the head of a page.
+     * @param icon - The sign.
+     * @param label - The words.
+     * @param labelClass - Classes of the words.
+     * @returns The two.
+     */
     const renderPillText = (icon: string, label: string, labelClass = '') => (
         <span className="mx-auto flex min-w-0 items-center gap-1.5 truncate">
             <span className="shrink-0" aria-hidden>
@@ -105,12 +112,23 @@ export function headerParts(header: HeaderContext) {
         </p>
     );
 
+    /**
+     * A pill as a turning page shows it, which cannot be pressed.
+     * @param icon - The sign.
+     * @param label - The words.
+     * @param extraClass - More classes of the pill.
+     * @returns The pill.
+     */
     const renderStaticPill = (icon: string, label: string, extraClass = '') => (
         <span className={`book-dd-trigger pointer-events-none shrink-0 text-xs sm:text-sm ${extraClass}`} aria-hidden>
             {renderPillText(icon, label)}
         </span>
     );
 
+    /**
+     * The profile pill as a turning page shows it.
+     * @returns The pill.
+     */
     const renderStaticProfilePill = () => (
         <span
             className="book-dd-trigger pointer-events-none w-full max-w-[150px] text-xs sm:max-w-[205px] sm:text-sm"

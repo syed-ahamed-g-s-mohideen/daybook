@@ -1,9 +1,14 @@
 import type { SubPageKey } from './types';
 
 /**
- * Compact sub-page pager (`< 1/2 >`) that triggers realistic paper-curl sub-page turns.
- * @param props - Section key, zero-based page, total pages, accessible label, and turn callback.
- * @returns Inline pager or null when everything fits on 1 page.
+ * Pager that turns a sub-page.
+ * @param props - Position and turn action.
+ * @param props.pageKey - Which list of pages.
+ * @param props.safePage - Page shown, from 0.
+ * @param props.pages - How many there are.
+ * @param props.label - Spoken name of the pager.
+ * @param props.onSubPageTurn - Turns a page on or back.
+ * @returns The pager, if needed.
  */
 export function InlinePager({
     pageKey,

@@ -11,12 +11,19 @@ import { formatMoney, parseAmount } from '../../../shared/money';
 
 /**
  * Adds an account, or changes one.
- * @param props - The account to change, if any, and what to do.
+ * @param props - Account and actions.
+ * @param props.editing - Account being changed.
+ * @param props.onSave - Sends a change.
+ * @param props.onClose - Closes the form.
  * @returns The form.
  */
 function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: SaveChange; onClose: () => void }) {
     const { isLocked, save } = useLock('account', onSave);
 
+    /**
+     * Saves the account typed.
+     * @param event - The sending of the form.
+     */
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -84,8 +91,14 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
 }
 
 /**
- * Builds the Accounts page: a form on the left and the accounts on the right.
- * @param props - The book, icons, the account being changed, what to show while it loads, and what to do.
+ * Accounts form and list.
+ * @param props - Data and actions.
+ * @param props.data - The book.
+ * @param props.meta - What this profile stores in the browser.
+ * @param props.editing - The account being changed.
+ * @param props.waiting - Loading placeholder.
+ * @param props.onEdit - Takes the account to change.
+ * @param props.onSave - Sends a change.
  * @returns The left and the right page.
  */
 export function accountPages({
@@ -104,6 +117,11 @@ export function accountPages({
     onSave: SaveChange;
 }) {
     const { accounts } = data;
+    /**
+     * An amount of this book in its currency.
+     * @param cents - The amount in cents.
+     * @returns The text shown.
+     */
     const money = (cents: number) => formatMoney(cents, data.settings.currency);
 
     return {

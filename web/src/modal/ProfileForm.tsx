@@ -3,16 +3,18 @@ import { PROFILE_ICONS } from '../profiles';
 import { useState } from 'react';
 
 /**
- * The form for a new profile: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * New profile form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useProfileForm(form: FormContext): Form {
     const { setError, onCreateProfile, onClose } = form;
-    // Profile draft state
     const [profName, setProfName] = useState('');
     const [profIcon, setProfIcon] = useState('📔');
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         const trimmed = profName.trim();
         if (!trimmed) {

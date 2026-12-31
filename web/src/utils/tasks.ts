@@ -1,7 +1,7 @@
 import { PRIORITIES, type Todo } from '../../../shared/schemas';
 
 /**
- * Puts tasks in the order in which they need doing: open ones first, then by priority, then by the soonest date.
+ * Sorts tasks by state, priority and date.
  * @param todos - The tasks.
  * @returns A sorted copy.
  */

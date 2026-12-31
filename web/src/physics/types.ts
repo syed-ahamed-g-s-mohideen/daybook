@@ -23,7 +23,7 @@ export type CurlSession = {
 export type BookMoves = {
     nextToken: () => () => boolean;
     navigateSync: (idx: number) => void;
-    onShowChapter: (idx: number) => void; // while a page is held, so without a new address
+    onShowChapter: (idx: number) => void; // No new address while held.
     onOpenCover: (targetIdx?: number, startDeg?: number) => void;
     onCoverState: (state: 'front' | 'open' | 'back') => void;
     onCloseCover: (which: 'front' | 'back') => void;

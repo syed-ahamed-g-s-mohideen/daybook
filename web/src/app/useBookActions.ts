@@ -24,7 +24,7 @@ export type ActionContext = {
 };
 
 /**
- * Saves the changes that the pages ask for, one at a time for each thing.
+ * Sends the changes that the pages ask for.
  * @param context - The book and what to tell afterwards.
  * @returns What was said last, and the changes.
  */
@@ -34,10 +34,8 @@ export function useBookActions(context: ActionContext) {
     const [notice, setNotice] = useState('');
     const runningRef = useRef(new Set<string>());
 
-    // CRUD action handlers
     /**
-     * Saves a change and loads the pages again, also when it was refused, since another window may have been first.
-     * A second press on the same thing is ignored until that is done.
+     * Saves a change once, then reloads the pages.
      * @param key - What is being changed.
      * @param change - Sends the change.
      * @param done - What to say afterwards.
@@ -55,44 +53,73 @@ export function useBookActions(context: ActionContext) {
             failure = (err as Error).message;
         }
         await refresh(failure);
-        // Drawn at once, because the focus can move only to what is there.
+        // Drawn at once, so that focus can move there.
         flushSync(() => setNotice(failure ? '' : done));
         if (isKeyboardUsedRef.current) keepRow();
         runningRef.current.delete(key);
         return !failure;
     };
 
+    /**
+     * Address that loads the sample data around today.
+     * @returns The path.
+     */
     const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
 
-    // Without "replace" the server refuses when another window has added something in the meantime.
+    // Without "replace" the server refuses if data exists.
+    /**
+     * Fills an empty journal with sample data.
+     */
     const handleLoadSample = () => {
         void runAction('data', () => api(sampleDataPath(), 'POST'));
     };
 
+    /**
+     * Asks before replacing everything with sample data.
+     */
     const handleResetSample = () => {
         setQuestion({
             text: 'Replace everything in this journal with sample data?',
             yes: 'Replace everything',
             no: 'Cancel',
+            /**
+             * Replaces the journal with sample data.
+             * @returns Nothing.
+             */
             onYes: () => void runAction('data', () => api(`${sampleDataPath()}&replace=true`, 'POST')),
         });
     };
 
+    /**
+     * Asks before deleting everything in the profile.
+     */
     const handleClearWorkspace = () => {
         setOpenProfileDd(false);
         setQuestion({
             text: `Delete everything in ${activeProfile.name}?`,
             yes: 'Delete everything',
             no: 'Cancel',
+            /**
+             * Deletes everything.
+             * @returns Nothing.
+             */
             onYes: () => void runAction('data', () => api('/data', 'DELETE'), 'Everything was deleted'),
         });
     };
 
+    /**
+     * Changes the currency of the profile.
+     * @param currency - The one chosen.
+     */
     const handleChangeCurrency = (currency: Currency) => {
         setOpenProfileDd(false);
         void runAction('currency', () => api('/settings', 'PUT', { currency }));
     };
 
+    /**
+     * Enters the payment of a bill that is due.
+     * @param bill - The bill.
+     */
     const handleMarkBillPaid = (bill: Due) => {
         void runAction(`pay ${bill.recurringId} ${bill.due}`, () =>
             api('/transactions', 'POST', {
@@ -108,6 +135,12 @@ export function useBookActions(context: ActionContext) {
         );
     };
 
+    /**
+     * Puts a dragged note in its new place, pinned or not as where it lands.
+     * @param draggedId - The note moved.
+     * @param targetId - Note to drop before.
+     * @param targetPinned - Whether it lands among the pinned notes.
+     */
     const handleReorderNote = (draggedId: string, targetId: string | null, targetPinned: boolean) => {
         const dragged = data.notes.find((n) => n.id === draggedId);
         if (!dragged) return;

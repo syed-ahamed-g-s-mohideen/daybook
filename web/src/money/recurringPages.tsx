@@ -10,8 +10,13 @@ import { formatMoney } from '../../../shared/money';
 import { yearSummary } from '../../../shared/budget';
 
 /**
- * Builds the Recurring page: what goes out on the left and what comes in on the right.
- * @param props - The book, icons, what to show while it loads, and what to do.
+ * Recurring payments and income.
+ * @param props - Data and actions.
+ * @param props.data - The book.
+ * @param props.meta - What this profile stores in the browser.
+ * @param props.waiting - Loading placeholder.
+ * @param props.onEdit - Opens the form of a rule.
+ * @param props.onSave - Sends a change.
  * @returns The left and the right page.
  */
 export function recurringPages({
@@ -28,9 +33,21 @@ export function recurringPages({
     onSave: SaveChange;
 }) {
     const { today, recurring } = data;
+    /**
+     * An amount of this book in its currency.
+     * @param cents - The amount in cents.
+     * @returns The text shown.
+     */
     const money = (cents: number) => formatMoney(cents, data.settings.currency);
     const year = yearSummary(data, today.slice(0, 4));
 
+    /**
+     * The card of the rules of one kind.
+     * @param kind - Bills or income.
+     * @param title - Heading of the card.
+     * @param empty - Said when there is none.
+     * @returns The card.
+     */
     const list = (kind: Recurring['kind'], title: string, empty: string) => {
         const rules = recurring.filter((rule) => rule.kind === kind);
 

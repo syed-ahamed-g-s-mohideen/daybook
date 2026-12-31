@@ -7,12 +7,20 @@ import { api } from '../api';
 
 /**
  * Makes a list, or gives one another name.
- * @param props - The list to rename, if any, and what to do.
+ * @param props - List and actions.
+ * @param props.renaming - List being renamed.
+ * @param props.onSave - Sends a change.
+ * @param props.onClose - Closes the form.
  * @returns The form.
  */
 function NameForm({ renaming, onSave, onClose }: { renaming?: Checklist; onSave: SaveChange; onClose: () => void }) {
     const { isLocked, save } = useLock('checklist name', onSave);
 
+    /**
+     * Saves the name of the list.
+     * @param name - The name typed.
+     * @returns Once the save is answered.
+     */
     const saveName = async (name: string) => {
         const isSaved = await save(() =>
             renaming
@@ -53,8 +61,11 @@ function NameForm({ renaming, onSave, onClose }: { renaming?: Checklist; onSave:
 }
 
 /**
- * One checklist with its items, what is done, and a field for a new item.
+ * One checklist.
  * @param props - The list and what to do.
+ * @param props.list - The list and its items.
+ * @param props.onSave - Sends a change.
+ * @param props.onRename - Starts renaming it.
  * @returns The card.
  */
 function ChecklistCard({
@@ -69,8 +80,13 @@ function ChecklistCard({
     const { isLocked, save } = useLock(`checklist ${list.id}`, onSave);
     const done = list.items.filter((item) => item.done).length;
 
-    // Only what changed is sent, so a change made in another window is kept.
+    // Sends only changes, keeping other windows' edits.
     const items = `/checklists/${list.id}/items`;
+    /**
+     * Address of one item of the list.
+     * @param id - The item.
+     * @returns The path.
+     */
     const itemAt = (id: string) => `${items}/${encodeURIComponent(id)}`;
 
     return (
@@ -165,8 +181,13 @@ function ChecklistCard({
 }
 
 /**
- * Builds the Checklists pages. The lists fill the left and the right page in turn.
- * @param props - The lists, the one being renamed, what to show while they load, and what to do.
+ * Checklists across both pages.
+ * @param props - Lists and actions.
+ * @param props.lists - The checklists.
+ * @param props.renaming - The one being renamed.
+ * @param props.waiting - Loading placeholder.
+ * @param props.onRename - Starts or ends renaming.
+ * @param props.onSave - Sends a change.
  * @returns The left and the right page.
  */
 export function checklistPages({
@@ -182,6 +203,11 @@ export function checklistPages({
     onRename: (list?: Checklist) => void;
     onSave: SaveChange;
 }) {
+    /**
+     * One of the two columns of lists.
+     * @param side - 0 for the left, 1 for the right.
+     * @returns The column.
+     */
     const column = (side: number) => (
         <div className="space-y-2.5 pr-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {lists

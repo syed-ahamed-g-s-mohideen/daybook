@@ -10,7 +10,7 @@ import { tasksInOrder } from '../utils/tasks';
  */
 export function tasksCardOf(chapter: Chapter, taskActions: TaskActions) {
     const { data, mode, waitFor, onOpenModal, onSubPageTurn } = chapter;
-    // One that is ticked today stays, so that a wrong tick can be undone on the spot.
+    // Ticked today stays, to allow undo.
     const dueTasks = tasksInOrder(
         data.todos.filter(({ due, done }) => due && (done ? due === data.today : due <= data.today)),
     );

@@ -7,18 +7,20 @@ import { changedFields } from '../forms';
 import { useState } from 'react';
 
 /**
- * The form for a task: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * Task form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useTaskForm(form: FormContext): Form {
     const { request, today, openDd, setOpenDd, toggleDd, isGone, onSaved, onClose } = form;
-    // Task draft state
     const taskEdit = request.type === 'task' ? request.editing : undefined;
     const [taskTitle, setTaskTitle] = useState(taskEdit?.title ?? '');
     const [taskPriority, setTaskPriority] = useState<Todo['priority']>(taskEdit?.priority ?? 'normal');
     const [taskDue, setTaskDue] = useState(taskEdit?.due ?? today);
 
+    /**
+     * Sends the form, and closes it once the server has taken it.
+     */
     const save = async () => {
         if (taskEdit && !isGone) {
             await api(

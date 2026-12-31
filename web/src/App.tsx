@@ -7,7 +7,7 @@ import { reopenLastPage } from './app/settings';
 import { useState } from 'react';
 
 /**
- * Root Daybook application mounting the 5-chapter Open-Book & Spiral-Pad routes and workspace profile switcher.
+ * Routes of the app and its profile switching.
  * @returns Daybook React root tree.
  */
 export function App() {
@@ -15,11 +15,20 @@ export function App() {
     const [workspace, setWorkspace] = useState(readWorkspace);
     const [profiles, setProfiles] = useState(() => loadProfiles(workspace));
 
+    /**
+     * Opens another profile and remembers it.
+     * @param id - Which profile.
+     */
     const switchProfile = (id: string) => {
         writeWorkspace(id);
         setWorkspace(id);
     };
 
+    /**
+     * Makes a profile and opens it.
+     * @param name - Its name.
+     * @param icon - Its sign.
+     */
     const createProfile = (name: string, icon: string) => {
         const id = slugifyProfile(
             name,
@@ -49,7 +58,7 @@ export function App() {
                         }
                     />
                 ))}
-                {/* Addresses of pages that now belong to another one. */}
+                {/* Old addresses. */}
                 <Route path="/money/transactions" element={<Navigate to="/money" replace />} />
                 <Route path="/settings" element={<Navigate to="/" replace state="settings" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

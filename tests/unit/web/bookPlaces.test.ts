@@ -16,7 +16,7 @@ import type { ModalRequest } from '../../../web/src/modal/types';
 const FIRST_PAGES: SubPagesState = { today: 0, schedule: 0, pinnedNotes: 0, notes: 0, money: 0, moneyPage: 0 };
 
 /**
- * Says whether the device asks for dark colours, which jsdom cannot say by itself.
+ * Fakes the device colour preference.
  * @param isDark - What it answers.
  */
 function setDeviceColours(isDark: boolean) {

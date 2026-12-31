@@ -27,9 +27,9 @@ export type SpreadContext = Pick<
     };
 
 /**
- * Keeps the filters of the pages and makes the two pages of the open chapter.
- * @param context - The book, and the changes that the pages can ask for.
- * @returns The pages, and a way to show the ledger of another month.
+ * Makes the two pages of the open chapter.
+ * @param context - The book and its actions.
+ * @returns The pages and the month setter.
  */
 export function useBookSpread(context: SpreadContext) {
     const { mode, data, parts, meta, subPages, activeProfile, today, refresh, showAgendaFrom } = context;
@@ -51,18 +51,30 @@ export function useBookSpread(context: SpreadContext) {
         mode,
         data,
         parts,
+        /**
+         * Loads again what failed.
+         * @returns Nothing.
+         */
         onRetry: () => void refresh(),
         meta,
         profileName: activeProfile.name,
         subPages,
         onSubPageTurn: handleSubPageTurn,
         agendaFrom,
+        /**
+         * Starts the agenda at another day.
+         * @param iso - The day chosen.
+         */
         onChangeAgendaFrom: (iso) => {
             const from = iso === today ? '' : iso;
             setAgendaFrom(from);
             setSubPages((prev) => ({ ...prev, schedule: 0 }));
             showAgendaFrom(from);
         },
+        /**
+         * Opens a form, unless it needs accounts that did not load.
+         * @param req - Which form, and what it edits.
+         */
         onOpenModal: (req) => {
             setOpenProfileDd(false);
             if (needsAccounts(req) && parts.accounts === 'failed') {
@@ -73,16 +85,51 @@ export function useBookSpread(context: SpreadContext) {
         },
         onLoadSample: handleLoadSample,
         onMarkBillPaid: handleMarkBillPaid,
+        /**
+         * Removes a recurring rule at once.
+         * @param id - Which one.
+         * @returns Nothing.
+         */
         onDeleteRecurring: (id) => void runAction(`delete ${id}`, () => api(`/recurring/${id}`, 'DELETE')),
+        /**
+         * Ticks a task, or clears its tick.
+         * @param todo - The task.
+         * @returns Nothing.
+         */
         onToggleTask: (todo) =>
             void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
+        /**
+         * Removes a task at once.
+         * @param id - Which one.
+         * @returns Nothing.
+         */
         onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
         onSave: runAction,
+        /**
+         * Removes an event at once.
+         * @param id - Which one.
+         * @returns Nothing.
+         */
         onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
+        /**
+         * Pins a note, or unpins it.
+         * @param note - The note.
+         * @returns Nothing.
+         */
         onToggleNotePin: (note) =>
             void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
+        /**
+         * Removes a note at once.
+         * @param id - Which one.
+         * @returns Nothing.
+         */
         onDeleteNote: (id) => void runAction(`delete ${id}`, () => api(`/notes/${id}`, 'DELETE')),
         onReorderNote: handleReorderNote,
+        /**
+         * Removes an entry of the ledger at once.
+         * @param id - Which one.
+         * @returns Nothing.
+         */
         onDeleteTransaction: (id) => void runAction(`delete ${id}`, () => api(`/transactions/${id}`, 'DELETE')),
         selectedAccount,
         onSelectAccount: setSelectedAccount,
@@ -93,21 +140,37 @@ export function useBookSpread(context: SpreadContext) {
         onChangeDashFrom: setDashFrom,
         onChangeDashTo: setDashTo,
         moneyMonth,
+        /**
+         * Shows the ledger of another month, from its first page.
+         * @param ym - The month, as YYYY-MM.
+         */
         onChangeMoneyMonth: (ym) => {
             setMoneyMonth(ym);
             setSubPages((s) => ({ ...s, money: 0 }));
         },
         moneyKind,
+        /**
+         * Filters the ledger by kind.
+         * @param k - The kind chosen.
+         */
         onChangeMoneyKind: (k) => {
             setMoneyKind(k);
             setSubPages((s) => ({ ...s, money: 0 }));
         },
         moneyCategory,
+        /**
+         * Filters the ledger by category.
+         * @param c - The category chosen.
+         */
         onChangeMoneyCategory: (c) => {
             setMoneyCategory(c);
             setSubPages((s) => ({ ...s, money: 0 }));
         },
         noteSearch,
+        /**
+         * Searches the notes, and goes back to the first page of each list.
+         * @param q - The words searched for.
+         */
         onChangeNoteSearch: (q) => {
             setNoteSearch(q);
             setSubPages((s) => ({ ...s, pinnedNotes: 0, notes: 0 }));

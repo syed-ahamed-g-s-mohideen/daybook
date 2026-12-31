@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changedFields, submitText } from '../../../web/src/forms';
 
 /**
- * Makes a form with one typed text field, and the event that submitting it raises.
+ * Makes a one-field form and its submit event.
  * @param typed - What is in the field.
  * @returns The field, and the event.
  */

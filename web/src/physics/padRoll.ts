@@ -4,12 +4,26 @@ import type { ChapterMeta, CurlSession } from './types';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
 import { scrollCopies } from './pageCopies';
 
-export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7'); // as the live page of the pad has it
+/**
+ * Spacing of a page of the pad, as its live page has it.
+ * @returns The classes.
+ */
+export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7');
 
 /**
- * Mounts the unified Tablet & Phone top-spiral cylindrical roll session (page + die-cut bottom tab curling together as one continuous piece).
- * @param opts - Turn layer, curling sheet HTML, lifted tab indices, chapter list, and roll parameters.
- * @returns Unified roll controller and cleanup function.
+ * Rolls a sheet and its tab over the top.
+ * @param opts - The roll.
+ * @param opts.turnLayer - Layer that holds the moving sheet.
+ * @param opts.shellEl - The pad.
+ * @param opts.navEl - Its row of tabs.
+ * @param opts.curlingHtml - Markup of the sheet that rolls.
+ * @param opts.liftedIndices - Tabs that leave with the sheet.
+ * @param opts.topCurlingIdx - Chapter of the sheet.
+ * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.vanishAtTop - Whether the sheet leaves no roll behind.
+ * @param opts.fromHasRoll - Whether a roll shows before.
+ * @param opts.toHasRoll - Whether they show there after.
+ * @returns Roll controls.
  */
 export function mountUnifiedPadSheetRoll(opts: {
     turnLayer: HTMLElement;
@@ -47,7 +61,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     const rollShadowEl = shellEl.querySelector<HTMLElement>('.pad-top-curl-shadow');
     const prevWrapOpacity = wrapEl?.style.opacity ?? '';
     const prevShadowOpacity = rollShadowEl?.style.opacity ?? '';
-    // Keep a transient top-roll visual alive when dragging backward from Ch 02 -> Ch 01 (React unmounts the live one immediately).
+    // Keeps the roll React has already removed.
     let tempTopRoll: HTMLDivElement | null = null;
     if (fromHasRoll && !toHasRoll && wrapEl && !rollVisualEl) {
         tempTopRoll = document.createElement('div');
@@ -151,6 +165,10 @@ export function mountUnifiedPadSheetRoll(opts: {
     turnLayer.appendChild(flapOuter);
     scrollCopies(turnLayer);
 
+    /**
+     * Whether the theme in use is a dark one, where the roll is shaded more.
+     * @returns True when dark.
+     */
     const isDarkTheme = () => {
         const t = document.documentElement.dataset.theme;
         if (t === 'midnight') return true;
@@ -158,6 +176,12 @@ export function mountUnifiedPadSheetRoll(opts: {
         return window.matchMedia('(prefers-color-scheme: dark)').matches;
     };
 
+    /**
+     * Shading of the rolled part of the sheet.
+     * @param yStart - Where the roll begins.
+     * @param spanLen - How long it is.
+     * @returns Background layers.
+     */
     const buildRollBackground = (yStart: number, spanLen: number) => {
         const stops = isDarkTheme()
             ? 'rgba(0,0,0,0.44) 0%, rgba(0,0,0,0.16) 18%, rgba(255,255,255,0.08) 58%, rgba(255,255,255,0.18) 80%, rgba(0,0,0,0.42) 100%'
@@ -169,6 +193,11 @@ export function mountUnifiedPadSheetRoll(opts: {
         };
     };
 
+    /**
+     * Draws the sheet and its tab as far rolled as asked.
+     * @param rawP - Progress, 0 flat and 1 gone.
+     * @param rawX - Pointer position.
+     */
     const setProgress = (rawP: number, rawX = W / 2) => {
         const p = Math.max(0, Math.min(1, rawP));
         if (p <= 0.002) {
@@ -191,6 +220,11 @@ export function mountUnifiedPadSheetRoll(opts: {
         const tiltEnv = Math.sin(Math.max(0, (p - 0.05) / 0.95) * Math.PI);
         const tiltDeg = -(rawBias * 1.9 * tiltEnv);
         const slope = Math.tan((-tiltDeg * Math.PI) / 180);
+        /**
+         * Height of the tilted crease at a distance across the page.
+         * @param x - The distance from the left edge.
+         * @returns The height.
+         */
         const yAtX = (x: number) => creaseY + slope * (x - W / 2);
         const leftY = yAtX(0);
         const rightY = yAtX(W);
@@ -282,9 +316,7 @@ export function mountUnifiedPadSheetRoll(opts: {
             ).toFixed(3);
         }
 
-        // Keep top rolled paper cylinder consistent with the sheet's actual position:
-        // - Turning Ch 01 -> Ch 02 (fromHasRoll=false, toHasRoll=true): do NOT pop the roll out until pPage >= 0.82!
-        // - Turning Ch 02 -> Ch 01 (fromHasRoll=true, toHasRoll=false): keep the roll visible until pPage <= 0.25!
+        // The roll appears or goes late, to match the sheet.
         if (fromHasRoll !== undefined && toHasRoll !== undefined && wrapEl) {
             if (!fromHasRoll && toHasRoll) {
                 const show = pPage >= 0.82 ? Math.min(1, (pPage - 0.82) / 0.18) : 0;
@@ -313,6 +345,12 @@ export function mountUnifiedPadSheetRoll(opts: {
         H,
         cx: W / 2,
         cy: H,
+        /**
+         * Draws the roll under the pointer.
+         * @param rawX - Where the pointer is across the page.
+         * @param rawY - Where it is down the page.
+         * @param anchorX - Used across when the pointer gives none.
+         */
         update: (rawX: number, rawY: number, anchorX = W / 2) => {
             const dy = Math.max(0, H - rawY);
             const p = Math.max(0, Math.min(1, dy / (H * 1.95)));
