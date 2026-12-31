@@ -1,5 +1,15 @@
 import { send } from '#transport';
 
+/** A refusal or failure that the server answered with. */
+export class ApiError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+    ) {
+        super(message);
+    }
+}
+
 /**
  * Calls the API and returns what it answered.
  * @param path - Path after "/api".
@@ -20,6 +30,8 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
     // A proxy or a server that is starting may answer with a page instead of JSON.
     const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
-    if (!response.ok || !answer) throw new Error(answer?.error ?? `The server could not answer (${response.status})`);
+    if (!response.ok || !answer) {
+        throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);
+    }
     return answer;
 }

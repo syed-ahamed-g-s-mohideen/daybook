@@ -330,7 +330,7 @@ export function ProfileDropdown({
                     <button
                         type="button"
                         data-test="clear-workspace-btn"
-                        className="mt-0.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
+                        className="mt-3 flex w-full cursor-pointer items-center gap-2 border-t border-[var(--paper-border)] px-2.5 pt-2.5 pb-1.5 text-left text-[11.5px] font-semibold text-[var(--danger-ink)] hover:bg-rose-500/10"
                         onClick={onClearWorkspace}
                     >
                         <span aria-hidden>🗑️</span>

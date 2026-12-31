@@ -58,6 +58,7 @@ describe('Profiles & Workspace Isolation', () => {
         settingsPage.switchProfile(bizSlug);
         todayPage.verifySection('tasks', { text: 'Business invoice' });
         settingsPage.clearWorkspaceData();
+        appPage.answerQuestion('yes');
         todayPage.verifyEmptyBanner(true);
 
         cy.reload();

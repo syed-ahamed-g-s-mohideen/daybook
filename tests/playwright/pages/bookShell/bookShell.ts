@@ -91,9 +91,11 @@ export class BookShell {
         await this.selectors.currencyButton(code).click();
     }
 
+    /** Empties the journal from the profile menu, and says yes when the page asks. */
     async clearWorkspace() {
         await this.openProfileMenu();
         await this.selectors.clearWorkspaceBtn.click();
+        await this.selectors.confirmYes.click();
     }
 
     async switchProfile(name: string) {

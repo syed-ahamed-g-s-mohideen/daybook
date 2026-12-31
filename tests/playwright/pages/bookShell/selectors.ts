@@ -13,6 +13,7 @@ const selectors = (page: Page) => ({
         page.locator('[data-test="profile-menu"] button[data-test^="profile-option-"]', { hasText: name }), // profile row by label
     currencyButton: (code: 'INR' | 'USD' | 'EUR' | 'GBP') => page.locator(`[data-test="currency-${code}"]`), // currency picker button
     newProfileBtn: page.locator('[data-test="new-profile-btn"]'), // opens New Journal Profile modal
+    confirmYes: page.locator('[data-test="confirm-yes"]'), // goes on with what the page asked about
     clearWorkspaceBtn: page.locator('[data-test="clear-workspace-btn"]'), // clears all workspace data
     // Closed covers & book chrome
     closedCoverFront: page.locator('[data-test="closed-cover-front"]'),

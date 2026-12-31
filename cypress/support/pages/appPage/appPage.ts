@@ -77,7 +77,15 @@ class AppPage {
         cy.get(where === 'closed' ? selectors.closedRibbon : selectors.spineRibbon).click();
     }
 
-    /** Clicks the reset button in the header to restore sample entries. */
+    /**
+     * Answers the question that stands in front of the page.
+     * @param which - "no" changes nothing.
+     */
+    answerQuestion(which: 'yes' | 'no') {
+        cy.get(selectors.answer(which)).click();
+    }
+
+    /** Clicks the reset button in the header. It asks before it replaces anything. */
     clickReset() {
         cy.get(selectors.resetData).click();
     }
@@ -145,6 +153,26 @@ class AppPage {
     verifyRibbon(where: 'closed' | 'spine', visible = true) {
         const target = where === 'closed' ? selectors.closedRibbon : selectors.spineRibbon;
         cy.get(target).should(visible ? (where === 'spine' ? 'be.visible' : 'exist') : 'not.exist');
+    }
+
+    /**
+     * Checks the question that stands in front of the page.
+     * @param text - Expected question, or nothing when none should show.
+     */
+    verifyQuestion(text?: string) {
+        if (text) {
+            cy.get(selectors.question).should('be.visible').and('contain.text', text);
+        } else {
+            cy.get(selectors.question).should('not.exist');
+        }
+    }
+
+    /**
+     * Checks the line that says what was done.
+     * @param text - Expected text.
+     */
+    verifyNotice(text: string) {
+        cy.get(selectors.status).should('be.visible').and('have.text', text);
     }
 
     /**

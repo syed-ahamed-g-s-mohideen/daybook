@@ -264,8 +264,5 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
 
     await recurring.verifyPaid('Rent', '2026-06-05');
     await expect(recurring.selectors.error).toBeHidden();
-    // NOTE: The current UI (web/src/App.tsx handleMarkBillPaid) does not lock or disable the
-    // Mark Paid button while POST /api/transactions is in flight, so a double-click may send
-    // more than one request until the server-side duplicate check or UI guard handles it.
-    expect(held.count).toBeGreaterThanOrEqual(1);
+    expect(held.count).toBe(1);
 });

@@ -64,6 +64,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         todayPage.verifySection('tasks', { text: 'Temporary item' });
 
         settingsPage.clearWorkspaceData();
+        appPage.answerQuestion('yes');
         todayPage.verifyEmptyBanner(true);
     });
 

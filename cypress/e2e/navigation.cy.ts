@@ -123,6 +123,7 @@ describe('Navigation & Book Shell', () => {
         appPage.verifyChapter('schedule', 'Schedule');
 
         appPage.clickReset();
+        appPage.answerQuestion('yes');
         appPage.goTo('today');
         todayPage.verifySection('tasks', { text: 'Renew the bike insurance' });
     });

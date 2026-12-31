@@ -32,6 +32,22 @@ class NotesPage {
     }
 
     /**
+     * Presses the pin of a note twice in a row.
+     * @param id - Id of the note.
+     */
+    togglePinTwice(id: string) {
+        cy.get(selectors.pinNote(id)).dblclick();
+    }
+
+    /**
+     * Presses the delete button of a note twice in a row.
+     * @param id - Id of the note.
+     */
+    deleteNoteTwice(id: string) {
+        cy.get(selectors.delNote(id)).dblclick();
+    }
+
+    /**
      * Opens the edit dialog for a note.
      * @param id - Id of the note.
      */

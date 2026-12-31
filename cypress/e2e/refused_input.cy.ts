@@ -1,3 +1,4 @@
+import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
@@ -24,6 +25,7 @@ describe('Refused Input & Modal Validation', () => {
             modalPage.verifyError('Enter a valid positive amount.');
 
             modalPage.clickBackdrop();
+            appPage.answerQuestion('yes');
             modalPage.verifyClosed();
 
             transactionsPage.openModal('tx');
@@ -51,6 +53,7 @@ describe('Refused Input & Modal Validation', () => {
             modalPage.submit();
             modalPage.verifyError('Enter a custom category name.');
             modalPage.cancel();
+            appPage.answerQuestion('yes');
             modalPage.verifyClosed();
         },
     );
@@ -68,6 +71,7 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.submit();
         modalPage.verifyError('Enter a profile name.');
         modalPage.close();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
         recurringPage.openModal('money');
@@ -80,6 +84,7 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.submit();
         modalPage.verifyError('Enter a custom category name.');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
     });
 
@@ -94,6 +99,7 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.verifyOpen('New Task');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
         schedulePage.open();
@@ -103,6 +109,7 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.verifyOpen('New Event');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
 
         notesPage.open();
@@ -112,6 +119,7 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.verifyOpen('Stick New Note');
         modalPage.verifyError('title');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
     });
 });

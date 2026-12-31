@@ -53,6 +53,7 @@ describe('Loading & API Errors', () => {
         modalPage.submit();
         modalPage.verifyError('Cannot create');
         modalPage.cancel();
+        appPage.answerQuestion('yes');
         modalPage.verifyClosed();
     });
 

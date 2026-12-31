@@ -42,6 +42,10 @@ class ModalPage {
         cy.get(selectors.submit).click();
     }
 
+    submitTwice() {
+        cy.get(selectors.submit).dblclick();
+    }
+
     chooseOption(field: string, value: string) {
         cy.get(selectors.select(field)).click();
         cy.get(selectors.option(field, value)).click();
@@ -243,6 +247,15 @@ class ModalPage {
         if (icon) cy.get(selectors.profileIcon(icon)).click();
         cy.get(selectors.profileName).clear();
         if (name) cy.get(selectors.profileName).type(name);
+    }
+
+    /**
+     * Checks what the note form holds.
+     * @param note - Expected title and text.
+     */
+    verifyNote({ title, body }: { title: string; body: string }) {
+        cy.get(selectors.noteTitle).should('have.value', title);
+        cy.get(selectors.noteBody).should('have.value', body);
     }
 
     verifyBillAccountSelector(exists: boolean) {

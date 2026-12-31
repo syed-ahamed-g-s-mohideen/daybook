@@ -7,6 +7,7 @@ import type { Currency } from '../../shared/money';
 import type { Event, Note, Recurring, Settings, Todo, Transaction } from '../../shared/schemas';
 import { api } from './api';
 import { BookModal, type ModalRequest } from './BookModal';
+import { ConfirmDialog, type Question } from './ConfirmDialog';
 import {
     bindInteractiveBookGestures,
     flushActiveTurnCleanup,
@@ -261,6 +262,9 @@ function BookShell({
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
     const [openProfileDd, setOpenProfileDd] = useState(false);
     const [modalReq, setModalReq] = useState<ModalRequest | null>(null);
+    const [question, setQuestion] = useState<Question | null>(null);
+    const [notice, setNotice] = useState('');
+    const runningRef = useRef(new Set<string>());
 
     // Chapter filter & sub-page states
     const [subPages, setSubPages] = useState<SubPagesState>({ schedule: 0, pinnedNotes: 0, notes: 0, money: 0 });
@@ -312,14 +316,14 @@ function BookShell({
 
     /**
      * Fetches all workspace collections in parallel so turning chapters is instantaneous.
+     * @param failure - Why the action before it failed, to show once the pages are up to date.
      */
-    const refreshData = async () => {
+    const refreshData = async (failure = '') => {
         try {
-            const next = await fetchBookData();
-            setError('');
-            setData(next);
+            setData(await fetchBookData());
+            setError(failure);
         } catch (err) {
-            setError((err as Error).message);
+            setError(failure || (err as Error).message);
         }
     };
 
@@ -586,38 +590,62 @@ function BookShell({
     });
 
     // CRUD action handlers
-    const runAction = async (fn: () => Promise<void>) => {
+    /**
+     * Saves a change and loads the pages again, also when it was refused, since another window may have been first.
+     * A second press on the same thing is ignored until that is done.
+     * @param key - What is being changed.
+     * @param change - Sends the change.
+     * @param done - What to say afterwards.
+     */
+    const runAction = async (key: string, change: () => Promise<unknown>, done = '') => {
+        if (runningRef.current.has(key)) return;
+        runningRef.current.add(key);
+        setNotice('');
+        let failure = '';
         try {
-            await fn();
-            await refreshData();
+            await change();
         } catch (err) {
-            setError((err as Error).message);
+            failure = (err as Error).message;
         }
+        await refreshData(failure);
+        if (!failure) setNotice(done);
+        runningRef.current.delete(key);
+    };
+
+    const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
+
+    // Without "replace" the server refuses when another window has added something in the meantime.
+    const handleLoadSample = () => {
+        void runAction('data', () => api(sampleDataPath(), 'POST'));
     };
 
     const handleResetSample = () => {
-        void runAction(async () => {
-            await api(`/data/sample?date=${localDate(new Date())}&replace=true`, 'POST');
+        setQuestion({
+            text: 'Replace everything in this journal with sample data?',
+            yes: 'Replace everything',
+            no: 'Cancel',
+            onYes: () => void runAction('data', () => api(`${sampleDataPath()}&replace=true`, 'POST')),
         });
     };
 
     const handleClearWorkspace = () => {
         setOpenProfileDd(false);
-        void runAction(async () => {
-            await api('/data', 'DELETE');
+        setQuestion({
+            text: `Delete everything in ${activeProfile.name}?`,
+            yes: 'Delete everything',
+            no: 'Cancel',
+            onYes: () => void runAction('data', () => api('/data', 'DELETE'), 'Everything was deleted'),
         });
     };
 
     const handleChangeCurrency = (currency: Currency) => {
         setOpenProfileDd(false);
-        void runAction(async () => {
-            await api('/settings', 'PUT', { currency });
-        });
+        void runAction('currency', () => api('/settings', 'PUT', { currency }));
     };
 
     const handleMarkBillPaid = (bill: Due) => {
-        void runAction(async () => {
-            await api('/transactions', 'POST', {
+        void runAction(`pay ${bill.recurringId} ${bill.due}`, () =>
+            api('/transactions', 'POST', {
                 date: localDate(new Date()),
                 kind: bill.kind,
                 amount: bill.amount,
@@ -626,8 +654,8 @@ function BookShell({
                 note: bill.name,
                 recurringId: bill.recurringId,
                 due: bill.due,
-            });
-        });
+            }),
+        );
     };
 
     const handleReorderNote = (draggedId: string, targetId: string | null, targetPinned: boolean) => {
@@ -645,9 +673,7 @@ function BookShell({
         }
         updateMeta((m) => ({ ...m, noteOrder: ids }));
         if (dragged.pinned !== targetPinned) {
-            void runAction(async () => {
-                await api(`/notes/${dragged.id}`, 'PATCH', { pinned: targetPinned });
-            });
+            void runAction(`pin ${dragged.id}`, () => api(`/notes/${dragged.id}`, 'PATCH', { pinned: targetPinned }));
         }
     };
 
@@ -663,16 +689,18 @@ function BookShell({
             setOpenProfileDd(false);
             setModalReq(req);
         },
-        onLoadSample: handleResetSample,
+        onLoadSample: handleLoadSample,
         onMarkBillPaid: handleMarkBillPaid,
-        onDeleteRecurring: (id) => void runAction(() => api(`/recurring/${id}`, 'DELETE')),
-        onToggleTask: (todo) => void runAction(() => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
-        onDeleteTask: (id) => void runAction(() => api(`/todos/${id}`, 'DELETE')),
-        onDeleteEvent: (id) => void runAction(() => api(`/events/${id}`, 'DELETE')),
-        onToggleNotePin: (note) => void runAction(() => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
-        onDeleteNote: (id) => void runAction(() => api(`/notes/${id}`, 'DELETE')),
+        onDeleteRecurring: (id) => void runAction(`delete ${id}`, () => api(`/recurring/${id}`, 'DELETE')),
+        onToggleTask: (todo) =>
+            void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
+        onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
+        onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
+        onToggleNotePin: (note) =>
+            void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
+        onDeleteNote: (id) => void runAction(`delete ${id}`, () => api(`/notes/${id}`, 'DELETE')),
         onReorderNote: handleReorderNote,
-        onDeleteTransaction: (id) => void runAction(() => api(`/transactions/${id}`, 'DELETE')),
+        onDeleteTransaction: (id) => void runAction(`delete ${id}`, () => api(`/transactions/${id}`, 'DELETE')),
         selectedAccount,
         onSelectAccount: setSelectedAccount,
         dashRange,
@@ -753,6 +781,20 @@ function BookShell({
         />
     );
 
+    const noticeLine = (
+        <p
+            role="status"
+            data-test="status"
+            className={
+                notice
+                    ? 'mb-2.5 rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)]'
+                    : ''
+            }
+        >
+            {notice}
+        </p>
+    );
+
     const errorBanner = error ? (
         <div
             role="alert"
@@ -828,6 +870,7 @@ function BookShell({
                     {interactive ? profileDropdown : renderStaticProfilePill()}
                 </div>
             </div>
+            {interactive && noticeLine}
             {interactive && errorBanner}
             {displayedIdx === 0 && (
                 <h2 className="mb-2.5 shrink-0 font-serif text-base font-bold tracking-tight">{spread.leftTitle}</h2>
@@ -1390,6 +1433,7 @@ function BookShell({
                                                         {profileDropdown}
                                                     </div>
                                                 </div>
+                                                {noticeLine}
                                                 {errorBanner}
                                                 <div
                                                     className={`flex min-h-0 flex-1 flex-col ${isPhone ? 'gap-3' : 'gap-4'}`}
@@ -1454,6 +1498,7 @@ function BookShell({
                                                     ← Open on Front
                                                 </button>
                                             </div>
+                                            {noticeLine}
                                             {errorBanner}
                                             <div
                                                 className={`flex min-h-0 flex-1 flex-col ${isPhone ? 'gap-3' : 'gap-4'}`}
@@ -1703,6 +1748,7 @@ function BookShell({
                     onClose={() => setModalReq(null)}
                 />
             )}
+            {question && <ConfirmDialog question={question} onClose={() => setQuestion(null)} />}
         </div>
     );
 }

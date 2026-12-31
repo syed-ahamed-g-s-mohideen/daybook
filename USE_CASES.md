@@ -115,6 +115,20 @@ each chapter in turn.
 | Reset button restores sample data                                  | `ui/settings.spec.ts`: reset button restores sample data                                     |
 | Clear workspace empties all data                                   | `ui/settings.spec.ts`: clear workspace empties all data                                      |
 
+## Protecting what the person has
+
+| Case                                                            | Test                                                                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Reset asks before it replaces everything                        | `protect_data.cy.ts`: Asks before Reset replaces everything                         |
+| Clear Workspace Data asks, and says when everything was deleted | `protect_data.cy.ts`: Asks before the workspace is cleared and says when it is done |
+| Sample data never replaces what another window added            | `protect_data.cy.ts`: Does not load sample data over what another window added      |
+| Closing a dialog asks before it throws away what was typed      | `protect_data.cy.ts`: Asks before a dialog throws away what was typed               |
+| An entry that another window deleted can be saved as new        | `protect_data.cy.ts`: Offers to save an entry as new when another window deleted it |
+| Pressing save twice saves once                                  | `protect_data.cy.ts`: Saves an entry once when the button is pressed twice          |
+| Pressing the pin twice pins once                                | `protect_data.cy.ts`: Pins a note once when the pin is pressed twice                |
+| Pressing delete twice deletes once                              | `protect_data.cy.ts`: Deletes a note once when the button is pressed twice          |
+| A refused transaction does not make its new accounts twice      | `protect_data.cy.ts`: Does not make new accounts again after a refused transaction  |
+
 ## Loading, errors and refused input
 
 | Case                                                                | Test                                                                                                         |

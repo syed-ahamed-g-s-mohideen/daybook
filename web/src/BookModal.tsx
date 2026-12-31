@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { localDate } from '../../shared/dates';
 import { parseAmount } from '../../shared/money';
 import type { Account, Event, Note, Recurring, Todo, Transaction } from '../../shared/schemas';
-import { api } from './api';
+import { api, ApiError } from './api';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
     ACCOUNT_ICON_CHOICES,
     BASE_ACCOUNT_ICONS,
@@ -602,6 +603,12 @@ export function BookModal({
     const isEdit = 'editing' in request && Boolean(request.editing);
     const [openDd, setOpenDd] = useState<string | null>(null);
     const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [asking, setAsking] = useState(false);
+    // The entry was deleted in another window while it was being edited, so it can only be saved as a new one.
+    const [isGone, setIsGone] = useState(false);
+    // Accounts made for an entry that was then refused, so that the next try does not make them again.
+    const madeAccounts = useRef<Partial<Record<'from' | 'to', Account>>>({});
 
     // Transaction draft state
     const txEdit = request.type === 'tx' ? request.editing : undefined;
@@ -653,6 +660,20 @@ export function BookModal({
     const [profName, setProfName] = useState('');
     const [profIcon, setProfIcon] = useState('📔');
 
+    const fields = JSON.stringify([
+        [txKind, txAmount, txDate, txAccount, txToAccount, txCategory, txNote],
+        [customAccName, customAccIcon, customToAccName, customToAccIcon, customCatName, customCatIcon],
+        [billTitle, billAmount, billEvery, billCategory, billAccount, billStart],
+        [taskTitle, taskPriority, taskDue, evTitle, evDate, evTime, evRepeat],
+        [noteTitle, noteBody, noteColorIdx, profName, profIcon],
+    ]);
+    const [firstFields] = useState(fields);
+
+    const askToClose = () => {
+        if (isGone || fields !== firstFields) setAsking(true);
+        else onClose();
+    };
+
     const toggleDd = (key: string) => setOpenDd((cur) => (cur === key ? null : key));
 
     const categoryListFor = (kind: Transaction['kind']) => {
@@ -661,11 +682,30 @@ export function BookModal({
     };
 
     /**
+     * Makes the account that is typed into the form, or gives the one that an earlier try made.
+     * @param side - Which account of the entry it is.
+     * @param name - Its name.
+     * @param type - Its type.
+     * @returns The account.
+     */
+    const makeAccount = async (side: 'from' | 'to', name: string, type: Account['type']) => {
+        const made = madeAccounts.current[side];
+        if (made?.name === name) return made;
+        const account = made
+            ? await api<Account>(`/accounts/${made.id}`, 'PATCH', { name })
+            : await api<Account>('/accounts', 'POST', { name, type, opening: 0 });
+        madeAccounts.current[side] = account;
+        return account;
+    };
+
+    /**
      * Submits the active modal form to the API and updates workspace metadata when needed.
      * @param ev - Form submit event.
      */
     const submit = async (ev: FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
+        if (busy) return;
+        setBusy(true);
         setError('');
         try {
             if (request.type === 'profile') {
@@ -705,11 +745,7 @@ export function BookModal({
                 }
                 let fromId = txAccount;
                 if (fromId === '__custom_acc__') {
-                    const created = await api<Account>('/accounts', 'POST', {
-                        name: customAccName.trim(),
-                        type: 'bank',
-                        opening: 0,
-                    });
+                    const created = await makeAccount('from', customAccName.trim(), 'bank');
                     fromId = created.id;
                     onUpdateMeta((m) => ({ ...m, accountIcons: { ...m.accountIcons, [created.id]: customAccIcon } }));
                 }
@@ -717,11 +753,7 @@ export function BookModal({
                 if (txKind === 'transfer') {
                     toId = txToAccount;
                     if (toId === '__custom_acc__') {
-                        const created = await api<Account>('/accounts', 'POST', {
-                            name: customToAccName.trim(),
-                            type: 'savings',
-                            opening: 0,
-                        });
+                        const created = await makeAccount('to', customToAccName.trim(), 'savings');
                         toId = created.id;
                         onUpdateMeta((m) => ({
                             ...m,
@@ -734,7 +766,7 @@ export function BookModal({
                     cat = customCatName.trim().toLowerCase();
                     onUpdateMeta((m) => ({ ...m, categoryIcons: { ...m.categoryIcons, [cat]: customCatIcon } }));
                 }
-                if (txEdit) {
+                if (txEdit && !isGone) {
                     await api(`/transactions/${txEdit.id}`, 'PATCH', {
                         date: txDate,
                         kind: txKind,
@@ -769,7 +801,7 @@ export function BookModal({
                 let accId = billAccount;
                 if (accId === '__custom_acc__') {
                     const name = customAccName.trim() || 'Bank';
-                    const created = await api<Account>('/accounts', 'POST', { name, type: 'bank', opening: 0 });
+                    const created = await makeAccount('from', name, 'bank');
                     accId = created.id;
                 }
                 let cat = billCategory;
@@ -790,7 +822,7 @@ export function BookModal({
                     every: billEvery,
                     start: billStart,
                 };
-                if (billEdit) await api(`/recurring/${billEdit.id}`, 'PATCH', payload);
+                if (billEdit && !isGone) await api(`/recurring/${billEdit.id}`, 'PATCH', payload);
                 else await api('/recurring', 'POST', payload);
                 await onSaved();
                 onClose();
@@ -798,7 +830,7 @@ export function BookModal({
             }
 
             if (request.type === 'task') {
-                if (taskEdit) {
+                if (taskEdit && !isGone) {
                     await api(`/todos/${taskEdit.id}`, 'PATCH', {
                         title: taskTitle.trim(),
                         priority: taskPriority,
@@ -818,7 +850,7 @@ export function BookModal({
             }
 
             if (request.type === 'ev') {
-                if (evEdit) {
+                if (evEdit && !isGone) {
                     await api(`/events/${evEdit.id}`, 'PATCH', {
                         title: evTitle.trim(),
                         start: evDate,
@@ -839,7 +871,7 @@ export function BookModal({
             }
 
             // request.type === 'note'
-            if (noteEdit) {
+            if (noteEdit && !isGone) {
                 await api(`/notes/${noteEdit.id}`, 'PATCH', {
                     title: noteTitle.trim(),
                     body: noteBody,
@@ -856,7 +888,14 @@ export function BookModal({
             await onSaved();
             onClose();
         } catch (err) {
-            setError((err as Error).message);
+            if (isEdit && !isGone && err instanceof ApiError && err.status === 404) {
+                setIsGone(true);
+                setError('This entry was deleted in another window. You can save it as a new one.');
+            } else {
+                setError((err as Error).message);
+            }
+        } finally {
+            setBusy(false);
         }
     };
 
@@ -870,7 +909,7 @@ export function BookModal({
     };
     const [newHeading, editHeading, addBtnLabel] = titles[request.type];
     const modalHeading = isEdit ? editHeading : newHeading;
-    const submitLabel = isEdit ? 'Save Changes' : addBtnLabel;
+    const submitLabel = isGone ? 'Save as New' : isEdit ? 'Save Changes' : addBtnLabel;
 
     const accOptions: DropdownOption[] = [
         ...accounts.map((a) => ({ value: a.id, label: a.name, icon: iconForAccount(a, meta) })),
@@ -885,7 +924,7 @@ export function BookModal({
             aria-label={modalHeading}
             className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/55 p-3 py-6 backdrop-blur-xs sm:items-center sm:p-4"
             onClick={(ev) => {
-                if (ev.target === ev.currentTarget) onClose();
+                if (ev.target === ev.currentTarget) askToClose();
             }}
         >
             <div className="my-auto w-full max-w-md">
@@ -919,7 +958,7 @@ export function BookModal({
                             data-test="modal-close"
                             aria-label="Close dialog"
                             className="shrink-0 cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-xs font-bold"
-                            onClick={onClose}
+                            onClick={askToClose}
                         >
                             ✕
                         </button>
@@ -1537,14 +1576,15 @@ export function BookModal({
                                 type="button"
                                 data-test="modal-cancel"
                                 className="cursor-pointer rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-3.5 py-1.5 text-xs font-semibold"
-                                onClick={onClose}
+                                onClick={askToClose}
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 data-test="modal-submit"
-                                className="cursor-pointer rounded-xl px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
+                                aria-disabled={busy}
+                                className="cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-70 rounded-xl px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
                                 style={{ background: isEdit ? 'var(--edit-border)' : 'var(--accent-btn)' }}
                             >
                                 {submitLabel}
@@ -1553,6 +1593,12 @@ export function BookModal({
                     </form>
                 </div>
             </div>
+            {asking && (
+                <ConfirmDialog
+                    question={{ text: 'Discard what you typed?', yes: 'Discard', no: 'Keep editing', onYes: onClose }}
+                    onClose={() => setAsking(false)}
+                />
+            )}
         </div>
     );
 }

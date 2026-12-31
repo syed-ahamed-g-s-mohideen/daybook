@@ -10,6 +10,17 @@ export function failRequest(method: string, pathname: string, message: string) {
 }
 
 /**
+ * Makes one API address answer with a server failure the first time only.
+ * @param method - HTTP method.
+ * @param pathname - Path, such as "/api/todos".
+ * @param message - Reason the pages are expected to show.
+ * @returns The chain.
+ */
+export function failOnce(method: string, pathname: string, message: string) {
+    return cy.intercept({ method, pathname, times: 1 }, { statusCode: 500, body: { error: message } });
+}
+
+/**
  * Holds requests to an address until the returned step runs.
  * @param method - HTTP method.
  * @param pathname - Path, such as "/api/todos". A "*" stands for one part of it.

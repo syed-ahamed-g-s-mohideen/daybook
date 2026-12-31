@@ -40,7 +40,7 @@ class SettingsPage {
         cy.get(selectors.newProfileBtn).click();
     }
 
-    /** Empties all entries in the active journal. */
+    /** Chooses to empty the active journal. The page asks before it does so. */
     clearWorkspaceData() {
         this.openProfileMenu();
         cy.get(selectors.clearWorkspaceBtn).click();
