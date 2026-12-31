@@ -227,7 +227,7 @@ export function checklistPages({
     onSave: SaveChecklist;
 }) {
     const column = (side: number) => (
-        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+        <div className="space-y-2.5 pr-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {lists
                 .filter((_, index) => index % 2 === side)
                 .map((list) => (
