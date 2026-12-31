@@ -298,6 +298,10 @@ run them.
 | A window keeps its profile when another one switches                  | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
 | The last profile is open after the browser was closed                 | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
 | The README's way to run the app can save                              | `devServer.test.ts`: saves what its own page sends                              |
+| Repeating dates stay in order and in range, for any schedule          | `properties.test.ts`: stay in order, inside the range and before the end        |
+| Any range of repeating dates gives the same as its two parts          | `properties.test.ts`: are the same for a whole range and for its two parts      |
+| Any amount that is shown can be typed back                            | `properties.test.ts`: reads every amount that it writes                         |
+| A transfer never changes what the accounts hold together              | `properties.test.ts`: never appears or goes away when it moves between accounts |
 | A change that adds tests passes the comparison with the branch before | `testsKept.test.ts`: finds nothing when a test is added                         |
 | A test that is gone stops a change                                    | `testsKept.test.ts`: finds a test that is gone                                  |
 | An exact check that became a loose one stops a change                 | `testsKept.test.ts`: finds an exact check that became a loose one               |
