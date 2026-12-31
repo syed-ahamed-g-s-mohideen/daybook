@@ -35,3 +35,14 @@ export function useLock(key: string, onSave: SaveChange) {
 
     return { isLocked, save };
 }
+
+/**
+ * Picks the fields that the person has changed, so that saving them keeps what another window did to the others.
+ * @param before - The item as the form opened with it.
+ * @param after - What the form holds now. A null clears a field.
+ * @returns The changed fields.
+ */
+export function changedFields(before: object, after: Record<string, unknown>) {
+    const old = before as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(after).filter(([key, value]) => (old[key] ?? null) !== (value ?? null)));
+}

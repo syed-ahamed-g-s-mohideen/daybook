@@ -73,10 +73,10 @@ test('keeps what two windows add at once', { tag: '@regression' }, async ({ page
     ]);
     await page.reload();
 
-    await first.search('Left ');
-    await expect(first.selectors.notesPager).toContainText('1/3');
-    await first.search('Right ');
-    await expect(first.selectors.notesPager).toContainText('1/3');
+    for (const side of ['Left ', 'Right ']) {
+        await first.search(side);
+        await expect(first.selectors.allNotesHeading).toHaveText('All Notes (10)');
+    }
 });
 
 // Test Description: once the demo is open it needs no network.

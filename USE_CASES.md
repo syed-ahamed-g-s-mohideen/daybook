@@ -65,14 +65,14 @@ run them.
 
 ## Dashboard
 
-| Case                                                         | Test                                                                                          |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Empty states before accounts or transactions exist           | `dashboard.cy.ts`: Shows empty states when no data exists                                     |
-| Multi-account overview and individual account filter         | `dashboard.cy.ts`: Computes multi-account overview and filters by individual account          |
-| Dashboard summarizes net worth, cash flow, and categories    | `ui/money.spec.ts`: the dashboard summarizes finances                                         |
-| Date range presets and custom calendar range filter spending | `dashboard.cy.ts`: Filters spending by date range presets and custom calendar range           |
-| Overview totals and account/range filters sync with Money    | `money_overview.cy.ts`: Keeps overview totals and account/range filters synced with Money     |
-| Overview stays consistent during slow network requests       | `money_overview.cy.ts`: Stays consistent when switching chapters during slow network requests |
+| Case                                                         | Test                                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Empty states before accounts or transactions exist           | `dashboard.cy.ts`: Shows empty states when no data exists                                    |
+| Multi-account overview and individual account filter         | `dashboard.cy.ts`: Computes multi-account overview and filters by individual account         |
+| Dashboard summarizes net worth, cash flow, and categories    | `ui/money.spec.ts`: the dashboard summarizes finances                                        |
+| Date range presets and custom calendar range filter spending | `dashboard.cy.ts`: Filters spending by date range presets and custom calendar range          |
+| Overview totals and account/range filters sync with Money    | `money_overview.cy.ts`: Keeps overview totals and account/range filters synced with Money    |
+| Overview stays consistent during slow network requests       | `money_overview.cy.ts`: Shows the same totals while one list loads slowly and after a reload |
 
 ## Schedule
 
@@ -90,28 +90,31 @@ run them.
 | A time that does not exist is refused                          | `api/validation.spec.ts`: refuses 24:00                                                  |
 | An event two months ahead can be found and deleted             | `schedule.cy.ts`: Finds and deletes an event two months ahead                            |
 | The list holds thirty days, today included                     | `schedule.cy.ts`: Lists thirty days, today included                                      |
+| The 31st falls on the last day of a shorter month              | `schedule.cy.ts`: Puts a monthly event of the 31st on the last day of February           |
+| An event that ends before it starts is refused                 | `schedule.cy.ts`: Refuses an event that ends before it starts                            |
 | An event can repeat until a chosen day                         | `schedule.cy.ts`: Repeats an event until the chosen day                                  |
 | Every repeating event is listed                                | `schedule.cy.ts`: Lists every repeating event                                            |
 
 ## Notes
 
-| Case                                                          | Test                                                                            |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Create, edit, pin, unpin, and delete sticky notes             | `notes.cy.ts`: Creates, edits, pins, unpins, and deletes sticky notes           |
-| A note can be added                                           | `ui/notes.spec.ts`: a note can be added                                         |
-| A note can be only a title                                    | `ui/notes.spec.ts`: a note can be only a title                                  |
-| A pinned note moves to Pinned Notes                           | `ui/notes.spec.ts`: a pinned note moves to Pinned Notes                         |
-| A note can be edited while keeping its pin                    | `ui/notes.spec.ts`: an edit keeps the pin                                       |
-| A refused edit keeps what was typed                           | `ui/notes.spec.ts`: a refused edit keeps what was typed                         |
-| Search across pinned and unpinned notes and handle no matches | `notes.cy.ts`: Searches across pinned and unpinned notes and handles no matches |
-| Reorder and pin/unpin sticky notes by drag and drop           | `notes.cy.ts`: Reorders and pins/unpins notes via drag and drop                 |
-| Dropping a note that is gone changes nothing                  | `notes.cy.ts`: Ignores the drop of a note that another window has deleted       |
-| Sticky notes can be reordered by dragging (Playwright)        | `ui/notes.spec.ts`: sticky notes can be reordered by dragging                   |
-| Paginate pinned and unpinned sticky notes across viewports    | `notes.cy.ts`: Paginates pinned and unpinned sticky notes across viewports      |
-| The order from before the new look is kept                    | `notes.cy.ts`: Keeps the order from before the new look                         |
-| A note keeps its color when others move                       | `notes.cy.ts`: Keeps the color of a note when others move                       |
-| A long note can be read without the editor                    | `notes.cy.ts`: Shows the whole of a long note                                   |
-| Notes can be put in order without dragging                    | `keyboard.cy.ts`: Moves a note with its buttons                                 |
+| Case                                                               | Test                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Create, edit, pin, unpin, and delete sticky notes                  | `notes.cy.ts`: Creates, edits, pins, unpins, and deletes sticky notes           |
+| A note can be added                                                | `ui/notes.spec.ts`: a note can be added                                         |
+| A note can be only a title                                         | `ui/notes.spec.ts`: a note can be only a title                                  |
+| A pinned note moves to Pinned Notes                                | `ui/notes.spec.ts`: a pinned note moves to Pinned Notes                         |
+| A note can be edited while keeping its pin                         | `ui/notes.spec.ts`: an edit keeps the pin                                       |
+| A refused edit keeps what was typed                                | `ui/notes.spec.ts`: a refused edit keeps what was typed                         |
+| Search across pinned and unpinned notes and handle no matches      | `notes.cy.ts`: Searches across pinned and unpinned notes and handles no matches |
+| Reorder and pin/unpin sticky notes by drag and drop                | `notes.cy.ts`: Reorders and pins/unpins notes via drag and drop                 |
+| Dropping a note that is gone changes nothing                       | `notes.cy.ts`: Ignores the drop of a note that another window has deleted       |
+| Sticky notes can be reordered by dragging (Playwright)             | `ui/notes.spec.ts`: sticky notes can be reordered by dragging                   |
+| Paginate pinned and unpinned sticky notes across viewports         | `notes.cy.ts`: Paginates pinned and unpinned sticky notes across viewports      |
+| The order from before the new look is kept                         | `notes.cy.ts`: Keeps the order from before the new look                         |
+| A note keeps its color when others move                            | `notes.cy.ts`: Keeps the color of a note when others move                       |
+| Saving a note keeps what another window changed in the other field | `notes.cy.ts`: Keeps what another window changed in a field left alone          |
+| A long note can be read without the editor                         | `notes.cy.ts`: Shows the whole of a long note                                   |
+| Notes can be put in order without dragging                         | `keyboard.cy.ts`: Moves a note with its buttons                                 |
 
 ## Money
 
@@ -154,6 +157,7 @@ run them.
 | Stop is offered only while a payment runs                      | `recurring.cy.ts`: Offers Stop only while a payment runs                                            |
 | Type and last date of a payment can be changed                 | `recurring.cy.ts`: Changes the type and the last date of a recurring payment                        |
 | A payment may not end before it starts                         | `recurring.cy.ts`: Refuses a payment that ends before it starts                                     |
+| A payment already made elsewhere says so and is shown as paid  | `recurring.cy.ts`: Drops a payment that was already made elsewhere                                  |
 | A list of payments that failed is not called empty             | `recurring.cy.ts`: Does not call the list empty when it cannot be loaded                            |
 | A recurring payment can be stopped (Playwright)                | `ui/money.spec.ts`: a recurring payment can be stopped                                              |
 | Accounts of every type can be added and deleted                | `accounts.cy.ts`: Adds and deletes accounts                                                         |
@@ -319,6 +323,8 @@ run them.
 | Separate journal profiles stay isolated in the demo                 | `demo/demo.spec.ts`: keeps separate journal profiles isolated in the demo                    |
 | Data saved by an earlier visit moves to the new place on the device | `browser.test.ts`: moves what an earlier visit left in localStorage, and keeps no copy there |
 | Works with no network once open                                     | `demo/demo.spec.ts`: keeps working without a network                                         |
+| Bad input is refused as the server does                             | `demo/demo.spec.ts`: refuses bad input like the server does                                  |
+| A device that cannot open its database at first recovers            | `browser.test.ts`: recovers on a later request after opening fails once                      |
 
 ## Selenium
 
@@ -335,5 +341,8 @@ run them.
 ## Not tested
 
 - Speed: `tests/load/api.js` (k6) measures the API with 20 people at once. It has limits, not named tests.
+- The same field of one item changed in two windows: the last one that is saved stays.
+- The Tab key in Safari, which leaves links and buttons out unless a setting is on.
+- Thousands of rows on one page.
 - A real phone or tablet: their sizes and touch are imitated by a desktop browser.
 - Dragging a page by hand on a slow device. The page turns are tested with a stopped clock.

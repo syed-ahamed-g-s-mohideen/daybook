@@ -100,6 +100,32 @@ describe('Chapter 03: Schedule', () => {
     });
 
     /**
+     * Test Description: An event on the 31st of every month falls on the last day of a shorter month.
+     */
+    it('Puts a monthly event of the 31st on the last day of February', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Month end', start: '2026-01-31', repeat: 'monthly' });
+
+        schedulePage.open();
+        modalPage.openCalendar('agendaFrom');
+        modalPage.shiftCalendarNext();
+        modalPage.pickCalendarDayDirect('2026-02-10');
+
+        schedulePage.verifyAgenda({ count: 1, text: '2026-02-28' });
+    });
+
+    /**
+     * Test Description: Gives a repeating event a last day before its first one, and reads why that is refused.
+     */
+    it('Refuses an event that ends before it starts', TEST_TAG_REGRESSION, () => {
+        schedulePage.open();
+        schedulePage.openNewEventModal();
+        modalPage.fillEvent({ title: 'Course', date: '2026-01-20', repeat: 'daily', until: '2026-01-10' });
+        modalPage.submit();
+
+        modalPage.verifyError('end: is before the start');
+    });
+
+    /**
      * Test Description: The list holds thirty days, today included, so the thirty-first day is not on it.
      */
     it('Lists thirty days, today included', TEST_TAG_REGRESSION, () => {

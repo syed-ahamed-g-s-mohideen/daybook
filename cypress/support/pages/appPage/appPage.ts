@@ -16,11 +16,10 @@ class AppPage {
      * Switches to a chapter using the side tab on desktop or bottom tab on smaller screens.
      * @param name - Chapter to open.
      * @param mode - "pc" for the side tabs, "pad" for the bottom tabs.
-     * @param force - Clicks even while a page is turning over the tab.
      */
-    goTo(name: ChapterName, mode: 'pc' | 'pad' = 'pc', force = false) {
+    goTo(name: ChapterName, mode: 'pc' | 'pad' = 'pc') {
         const target = mode === 'pc' ? selectors.pcTab(name) : selectors.padTab(name);
-        cy.get(target).click(force ? { force: true } : undefined);
+        cy.get(target).click();
     }
 
     /**
@@ -45,7 +44,7 @@ class AppPage {
      * @param which - Cover to close the book to.
      */
     closeCover(which: 'front' | 'back') {
-        cy.get(selectors.closeStrip(which)).click({ force: true });
+        cy.get(selectors.closeStrip(which)).click();
     }
 
     /**
@@ -53,7 +52,7 @@ class AppPage {
      * @param dir - Direction to turn.
      */
     turnByPeel(dir: 'prev' | 'next') {
-        cy.get(selectors.peel(dir)).click({ force: true });
+        cy.get(selectors.peel(dir)).click();
     }
 
     /**
@@ -148,7 +147,7 @@ class AppPage {
 
     /** Pulls the last rolled page of the notebook down again by its top edge. */
     clickRolledPage() {
-        cy.get(selectors.rolledPage).click({ force: true });
+        cy.get(selectors.rolledPage).click();
     }
 
     /**
@@ -156,7 +155,7 @@ class AppPage {
      * @param side - Edge to flip it by.
      */
     flipPad(side: 'left' | 'right') {
-        cy.get(selectors.padFlip(side)).click({ force: true });
+        cy.get(selectors.padFlip(side)).click();
     }
 
     /** Brings the currently viewed page on the back of the notebook back to the front. */
@@ -192,7 +191,7 @@ class AppPage {
 
     /** Clicks the blank desk area outside the book to close open menus. */
     clickStageOutside() {
-        cy.get(selectors.stage).click('topLeft', { force: true });
+        cy.get(selectors.stage).click('topLeft');
     }
 
     /**

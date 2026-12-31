@@ -85,7 +85,7 @@ describe('Navigation & Book Shell', () => {
         appPage.closeCover('front');
         appPage.verifyCover('front', true);
         appPage.verifyRibbon('closed', false);
-        appPage.goTo('today', 'pc', true);
+        appPage.goTo('today', 'pc');
         appPage.verifyChapter('today', 'Today');
 
         appPage.clickRibbon('spine');
@@ -249,7 +249,7 @@ describe('Navigation & Book Shell', () => {
             appPage.turnByPeel('prev');
             appPage.verifyCover('front', true);
 
-            appPage.goTo('schedule', 'pad', true);
+            appPage.goTo('schedule', 'pad');
             appPage.verifyChapter('schedule', 'Routines & Highlights', 'pad');
 
             appPage.flipPad('right');

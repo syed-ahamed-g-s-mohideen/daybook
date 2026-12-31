@@ -20,6 +20,7 @@ const selectors = (page: Page) => {
         deleteButton: (title: string) => note(title).getByRole('button', { name: `Delete ${title}` }),
         pinnedPager: page.locator('[data-test="pager-pinnedNotes"]'),
         pinnedNext: page.locator('[data-test="subpage-next-pinnedNotes"]'),
+        allNotesHeading: page.locator('[data-test="all-notes-zone"] h3'), // it counts the notes
         notesPager: page.locator('[data-test="pager-notes"]'),
         notesNext: page.locator('[data-test="subpage-next-notes"]'),
         noteTitleInput: page.locator('[data-test="note-title"]'),

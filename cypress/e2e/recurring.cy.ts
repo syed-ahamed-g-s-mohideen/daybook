@@ -274,4 +274,23 @@ describe('Recurring Bills', () => {
         appPage.verifyError('Could not load the payments');
         recurringPage.verifyNoList();
     });
+
+    /**
+     * Test Description: Pays a bill that another window has paid already. The page says so and shows it as paid.
+     */
+    it('Drops a payment that was already made elsewhere', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000).then(({ id: accountId }) => {
+            const money = { kind: 'expense', amount: 10_000, accountId, category: 'rent' };
+            seed('recurring', { ...money, name: 'Rent', every: 'yearly', start: TODAY }).then(({ id }) => {
+                todayPage.open();
+                todayPage.verifySection('bills', { count: 1, paidCount: 0 });
+                seed('transactions', { ...money, date: TODAY, note: '', recurringId: id, due: TODAY });
+
+                recurringPage.pay(id);
+            });
+        });
+
+        appPage.verifyError('due: is already paid');
+        todayPage.verifySection('bills', { count: 1, paidCount: 1 });
+    });
 });

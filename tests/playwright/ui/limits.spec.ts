@@ -38,6 +38,8 @@ const seedLongest = async (api: Api) => {
 
 const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money', 'Month', 'Recurring', 'Accounts']);
 
+const ROW_ROUTES = new Set(['Today', 'To-do', 'Schedule']);
+
 const readyFor = (page: Page) =>
     page
         .locator(
@@ -106,7 +108,8 @@ for (const route of ROUTES) {
             await expect(route.ready(page).first()).toBeVisible();
 
             await verifyShortWordsUnbroken(page);
-            await verifyRowButtonsBesideText(page);
+            const rows = await verifyRowButtonsBesideText(page);
+            expect(rows, 'rows checked').toBeGreaterThanOrEqual(ROW_ROUTES.has(route.name) ? 1 : 0);
         },
     );
 }

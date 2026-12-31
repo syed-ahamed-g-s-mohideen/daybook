@@ -5,6 +5,7 @@ import type { Account, Event, Note, Recurring, Todo, Transaction } from '../../s
 import { api, ApiError } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
 import { moveInList } from './focus';
+import { changedFields } from './forms';
 import {
     ACCOUNT_ICON_CHOICES,
     BASE_ACCOUNT_ICONS,
@@ -809,15 +810,19 @@ export function BookModal({
                     onUpdateMeta((m) => ({ ...m, categoryIcons: { ...m.categoryIcons, [cat]: customCatIcon } }));
                 }
                 if (txEdit && !isGone) {
-                    await api(`/transactions/${txEdit.id}`, 'PATCH', {
-                        date: txDate,
-                        kind: txKind,
-                        amount: cents,
-                        accountId: fromId,
-                        toAccountId: txKind === 'transfer' ? toId : null,
-                        category: cat,
-                        note: txNote.trim(),
-                    });
+                    await api(
+                        `/transactions/${txEdit.id}`,
+                        'PATCH',
+                        changedFields(txEdit, {
+                            date: txDate,
+                            kind: txKind,
+                            amount: cents,
+                            accountId: fromId,
+                            toAccountId: txKind === 'transfer' ? toId : null,
+                            category: cat,
+                            note: txNote.trim(),
+                        }),
+                    );
                 } else {
                     await api('/transactions', 'POST', {
                         date: txDate,
@@ -865,7 +870,8 @@ export function BookModal({
                     start: billStart,
                 };
                 if (billEdit && !isGone) {
-                    await api(`/recurring/${billEdit.id}`, 'PATCH', { ...payload, end: billEnd || null });
+                    const changed = changedFields(billEdit, { ...payload, end: billEnd || null });
+                    await api(`/recurring/${billEdit.id}`, 'PATCH', changed);
                 } else {
                     await api('/recurring', 'POST', { ...payload, end: billEnd || undefined });
                 }
@@ -876,11 +882,15 @@ export function BookModal({
 
             if (request.type === 'task') {
                 if (taskEdit && !isGone) {
-                    await api(`/todos/${taskEdit.id}`, 'PATCH', {
-                        title: taskTitle.trim(),
-                        priority: taskPriority,
-                        due: taskDue || null,
-                    });
+                    await api(
+                        `/todos/${taskEdit.id}`,
+                        'PATCH',
+                        changedFields(taskEdit, {
+                            title: taskTitle.trim(),
+                            priority: taskPriority,
+                            due: taskDue || null,
+                        }),
+                    );
                 } else {
                     await api('/todos', 'POST', {
                         title: taskTitle.trim(),
@@ -896,13 +906,17 @@ export function BookModal({
 
             if (request.type === 'ev') {
                 if (evEdit && !isGone) {
-                    await api(`/events/${evEdit.id}`, 'PATCH', {
-                        title: evTitle.trim(),
-                        start: evDate,
-                        time: evTime || null,
-                        repeat: evRepeat,
-                        end: (evRepeat !== 'none' && evEnd) || null,
-                    });
+                    await api(
+                        `/events/${evEdit.id}`,
+                        'PATCH',
+                        changedFields(evEdit, {
+                            title: evTitle.trim(),
+                            start: evDate,
+                            time: evTime || null,
+                            repeat: evRepeat,
+                            end: (evRepeat !== 'none' && evEnd) || null,
+                        }),
+                    );
                 } else {
                     await api('/events', 'POST', {
                         title: evTitle.trim(),
@@ -919,10 +933,14 @@ export function BookModal({
 
             // request.type === 'note'
             if (noteEdit && !isGone) {
-                await api(`/notes/${noteEdit.id}`, 'PATCH', {
-                    title: noteTitle.trim(),
-                    body: noteBody,
-                });
+                await api(
+                    `/notes/${noteEdit.id}`,
+                    'PATCH',
+                    changedFields(noteEdit, {
+                        title: noteTitle.trim(),
+                        body: noteBody,
+                    }),
+                );
                 onUpdateMeta((m) => ({ ...m, noteColors: { ...m.noteColors, [noteEdit.id]: noteColorIdx } }));
             } else {
                 const created = await api<Note>('/notes', 'POST', {

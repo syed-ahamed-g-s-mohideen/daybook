@@ -187,6 +187,23 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
+     * Test Description: Saves the text of a note while another window has changed its title. Both changes are kept.
+     */
+    it('Keeps what another window changed in a field left alone', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'Plan', body: 'Old text', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.editNote(id);
+            cy.request('PATCH', `/api/notes/${id}`, { title: 'Better plan' });
+
+            modalPage.fillNote({ body: 'New text' });
+            modalPage.submit();
+
+            modalPage.verifyClosed();
+            notesPage.verifyZone('all', { titles: ['Better plan'], text: 'New text' });
+        });
+    });
+
+    /**
      * Test Description: A note keeps its color when another note before it is pinned.
      */
     it('Keeps the color of a note when others move', TEST_TAG_REGRESSION, () => {
