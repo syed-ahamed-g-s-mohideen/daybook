@@ -33,18 +33,24 @@ export type BookData = {
     yearSummary: YearSummary;
 };
 
-/** The parts of the book that load on their own. */
+/**
+ * The parts of the book that load on their own.
+ */
 export type BookPart = Exclude<keyof BookData, 'today'>;
 export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
 
 export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage';
-/** The pages of Today, each with its own address. */
+/**
+ * The pages of Today, each with its own address.
+ */
 export const TODAY_PAGES = [
     { to: '/', label: 'Today' },
     { to: '/tasks', label: 'To-do' },
     { to: '/checklists', label: 'Checklists' },
 ];
-/** The pages of Money, each with its own address. */
+/**
+ * The pages of Money, each with its own address.
+ */
 export const MONEY_PAGES = [
     { to: '/money', label: 'Money' },
     { to: '/money/month', label: 'Month' },

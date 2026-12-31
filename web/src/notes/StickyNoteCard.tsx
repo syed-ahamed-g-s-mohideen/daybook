@@ -1,6 +1,6 @@
 import { EditIcon, MoveIcon, PinIcon, TrashIcon } from '../icons';
 import type { Note } from '../../../shared/schemas';
-import { STICKY_COLORS } from '../modal/labels';
+import { STICKY_COLORS } from '../utils/labels';
 import { flushSync } from 'react-dom';
 import { holdRowFocus } from '../focus';
 import { useCallback, useState } from 'react';

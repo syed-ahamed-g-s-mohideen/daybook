@@ -1,4 +1,4 @@
-import { formatDisplayTime } from './labels';
+import { clockParts, clockText, formatDisplayTime, twoDigits } from '../utils/dates';
 
 /**
  * Custom book-themed 12-hour AM/PM Hour + Minute time-picker popover field.
@@ -21,9 +21,7 @@ export function BookTimeField({
     onChange: (hhmm: string) => void;
 }) {
     const isOpen = openKey === fieldKey;
-    const [hRaw, mRaw] = (value || '09:30').split(':').map(Number);
-    const curPeriod = hRaw >= 12 ? 'PM' : 'AM';
-    const curH12 = hRaw % 12 === 0 ? 12 : hRaw % 12;
+    const { hour12: curH12, minute: mRaw, period: curPeriod } = clockParts(value || '09:30');
     const minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
     /**
@@ -35,8 +33,7 @@ export function BookTimeField({
         const period = part === 'period' ? String(nextVal) : curPeriod;
         const h12 = part === 'hour' ? Number(nextVal) : curH12;
         const min = part === 'minute' ? Number(nextVal) : mRaw;
-        const h24 = period === 'PM' ? (h12 === 12 ? 12 : h12 + 12) : h12 === 12 ? 0 : h12;
-        onChange(`${String(h24).padStart(2, '0')}:${String(min).padStart(2, '0')}`);
+        onChange(clockText(h12, min, period));
     };
 
     return (
@@ -114,7 +111,7 @@ export function BookTimeField({
                                     style={curH12 === h ? { background: 'var(--accent-btn)' } : { color: 'var(--ink)' }}
                                     onClick={() => applyPart('hour', h)}
                                 >
-                                    {String(h).padStart(2, '0')}
+                                    {twoDigits(h)}
                                 </button>
                             ))}
                         </div>
@@ -131,7 +128,7 @@ export function BookTimeField({
                                     style={mRaw === mm ? { background: 'var(--accent-btn)' } : { color: 'var(--ink)' }}
                                     onClick={() => applyPart('minute', mm)}
                                 >
-                                    :{String(mm).padStart(2, '0')}
+                                    :{twoDigits(mm)}
                                 </button>
                             ))}
                         </div>

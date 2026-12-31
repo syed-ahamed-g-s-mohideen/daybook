@@ -6,7 +6,9 @@ import type { Spread } from '../book/chapter';
 import { headerParts } from './headerParts';
 import { useBookTurns } from './useBookTurns';
 
-/** What the book is drawn from, on a computer and on the pad. */
+/**
+ * What the book is drawn from, on a computer and on the pad.
+ */
 export type BookView = ReturnType<typeof useBookTurns> &
     ReturnType<typeof headerParts> & {
         isPhone: boolean;

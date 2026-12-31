@@ -1,7 +1,9 @@
 import { send } from '#transport';
 import { readWorkspace } from './profiles';
 
-/** A refusal or failure that the server answered with. */
+/**
+ * A refusal or failure that the server answered with.
+ */
 export class ApiError extends Error {
     constructor(
         message: string,

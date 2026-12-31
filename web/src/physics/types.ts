@@ -17,7 +17,9 @@ export type CurlSession = {
     cleanup: () => void;
 };
 
-/** What the book can be told to do. */
+/**
+ * What the book can be told to do.
+ */
 export type BookMoves = {
     nextToken: () => () => boolean;
     navigateSync: (idx: number) => void;

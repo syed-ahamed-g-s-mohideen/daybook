@@ -5,7 +5,7 @@ import type { Recurring } from '../../../shared/schemas';
 import type { SaveChange } from '../forms';
 import type { WorkspaceMeta } from '../profiles';
 import { api } from '../api';
-import { displayLabel, iconForCategory } from '../modal/labels';
+import { displayLabel, iconForCategory } from '../utils/labels';
 import { formatMoney } from '../../../shared/money';
 import { yearSummary } from '../../../shared/budget';
 

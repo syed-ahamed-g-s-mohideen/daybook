@@ -2,7 +2,7 @@ import { BookDateField } from '../modal/BookDateField';
 import type { Chapter } from '../book/chapter';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
-import { formatDisplayDate, formatDisplayTime } from '../modal/labels';
+import { formatDisplayDate, formatDisplayTime } from '../utils/dates';
 
 /**
  * The events of the thirty days from the first day.

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 
-/** Something to ask before it is done. */
+/**
+ * Something to ask before it is done.
+ */
 export type Question = {
     text: string;
     yes: string;

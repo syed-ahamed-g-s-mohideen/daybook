@@ -1,8 +1,11 @@
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { holdRowFocus } from './focus';
 
-/** Sends one change and loads the book again. The key names what is changed. It returns whether that worked. */
+/**
+ * Sends one change and loads the book again. The key names what is changed. It returns whether that worked.
+ */
 export type SaveChange = (key: string, change: () => Promise<unknown>) => Promise<boolean>;
 
 export const INPUT =
@@ -45,4 +48,17 @@ export function useLock(key: string, onSave: SaveChange) {
 export function changedFields(before: object, after: Record<string, unknown>) {
     const old = before as Record<string, unknown>;
     return Object.fromEntries(Object.entries(after).filter(([key, value]) => (old[key] ?? null) !== (value ?? null)));
+}
+
+/**
+ * Reads the one text field of a form, sends it, and empties the form once it is saved.
+ * @param event - The submit.
+ * @param onText - Saves the text.
+ */
+export async function submitText(event: FormEvent<HTMLFormElement>, onText: (text: string) => Promise<boolean>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const [text] = new FormData(form).values();
+
+    if (await onText(text as string)) form.reset();
 }

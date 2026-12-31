@@ -8,7 +8,9 @@ import { needsAccounts } from './viewport';
 import { useBookActions } from './useBookActions';
 import { useChapterSpread } from '../book/useChapterSpread';
 
-/** What the pages of the open chapter are made from. */
+/**
+ * What the pages of the open chapter are made from.
+ */
 export type SpreadContext = Pick<
     SpreadProps,
     'tabIndex' | 'mode' | 'data' | 'parts' | 'meta' | 'subPages' | 'onSubPageTurn'

@@ -1,5 +1,6 @@
 import type { Chapter } from '../book/chapter';
-import { type TaskActions, TaskRow, tasksInOrder } from './todo';
+import { type TaskActions, TaskRow } from './todo';
+import { tasksInOrder } from '../utils/tasks';
 
 /**
  * The first of the tasks that are due.

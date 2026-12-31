@@ -1,5 +1,5 @@
-import { MONTHS_LONG, formatDisplayDate } from './labels';
-import { localDate } from '../../../shared/dates';
+import { MONTHS_LONG, firstWeekday, formatDisplayDate } from '../utils/dates';
+import { daysInMonth, localDate, parts, toDate } from '../../../shared/dates';
 import { useState } from 'react';
 
 /**
@@ -27,13 +27,13 @@ export function BookDateField({
     onPick: (iso: string) => void;
 }) {
     const today = localDate(new Date());
-    const initialParts = (value || today).split('-').map(Number);
-    const [viewYear, setViewYear] = useState(initialParts[0]);
-    const [viewMonth, setViewMonth] = useState(initialParts[1] - 1);
+    const initial = parts(value || today);
+    const [viewYear, setViewYear] = useState(initial.year);
+    const [viewMonth, setViewMonth] = useState(initial.month - 1);
     const isOpen = openKey === fieldKey;
 
-    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const firstDay = firstWeekday(viewYear, viewMonth);
+    const dayCount = daysInMonth(viewYear, viewMonth + 1);
 
     /**
      * Navigates the calendar popover by delta months.
@@ -127,9 +127,9 @@ export function BookDateField({
                             {Array.from({ length: firstDay }, (_, idx) => (
                                 <span key={`pad-${idx}`} />
                             ))}
-                            {Array.from({ length: daysInMonth }, (_, idx) => {
+                            {Array.from({ length: dayCount }, (_, idx) => {
                                 const day = idx + 1;
-                                const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                const iso = toDate(viewYear, viewMonth + 1, day);
                                 const isSel = iso === value;
                                 return (
                                     <button

@@ -9,7 +9,9 @@ import { flushSync } from 'react-dom';
 import { holdRowFocus } from '../focus';
 import { localDate } from '../../../shared/dates';
 
-/** What the changes to the journal need. */
+/**
+ * What the changes to the journal need.
+ */
 export type ActionContext = {
     refresh: (refusal?: string) => Promise<void>;
     isKeyboardUsedRef: RefObject<boolean>;

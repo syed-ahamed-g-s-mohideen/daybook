@@ -1,9 +1,9 @@
 import type { Chapter } from '../book/chapter';
-import { MONTHS_SHORT, formatDisplayDate } from '../modal/labels';
+import { formatDisplayDate, formatMonthLabel, formatShortMonth } from '../utils/dates';
+import { totalOf, totalsByCategory } from '../utils/money';
 import type { Transaction } from '../../../shared/schemas';
 import { addMonths, monthRange } from '../../../shared/dates';
 import { dueBetween } from '../../../shared/budget';
-import { formatMonthLabel } from '../book/months';
 
 /**
  * Adds up what the Dashboard shows for the chosen account and range.
@@ -46,7 +46,6 @@ export function dashboardFigures(chapter: Chapter) {
 
     let totalInc = 0;
     let totalExp = 0;
-    const catTotals = new Map<string, number>();
     const expensesInRange: Transaction[] = [];
     const monthlySpend = new Map<string, number>();
 
@@ -62,29 +61,23 @@ export function dashboardFigures(chapter: Chapter) {
             totalInc += tx.amount;
         } else if (tx.kind === 'expense') {
             totalExp += tx.amount;
-            catTotals.set(tx.category, (catTotals.get(tx.category) ?? 0) + tx.amount);
             expensesInRange.push(tx);
         }
     }
 
-    const totalAllBal = data.accounts.reduce((sum, a) => sum + a.balance, 0);
+    const totalAllBal = totalOf(data.accounts.map((a) => a.balance));
     const netWorth = pickedAccount ? pickedAccount.balance : totalAllBal;
     const cashFlow = totalInc - totalExp;
-    const cats = [...catTotals.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .map(([cat, amt]) => ({
-            cat,
-            amt,
-            pct: Math.round((amt / totalExp) * 100),
-        }));
+    const cats = totalsByCategory(expensesInRange).map(([cat, amt]) => ({
+        cat,
+        amt,
+        pct: Math.round((amt / totalExp) * 100),
+    }));
     const topExpenses = [...expensesInRange].sort((a, b) => b.amount - a.amount).slice(0, 3);
     const trend = [...monthlySpend.entries()]
         .sort((a, b) => a[0].localeCompare(b[0]))
         .slice(-3)
-        .map(([ym, amt]) => {
-            const [y, m] = ym.split('-').map(Number);
-            return { ym, label: `${MONTHS_SHORT[(m - 1) % 12]} ${String(y).slice(2)}`, amt };
-        });
+        .map(([ym, amt]) => ({ ym, label: formatShortMonth(ym), amt }));
     const maxTrend = Math.max(1, ...trend.map((x) => x.amt));
     const isTablet = mode === 'tablet';
 
@@ -105,5 +98,7 @@ export function dashboardFigures(chapter: Chapter) {
     };
 }
 
-/** What the cards of the Dashboard are drawn from. */
+/**
+ * What the cards of the Dashboard are drawn from.
+ */
 export type Figures = ReturnType<typeof dashboardFigures>;

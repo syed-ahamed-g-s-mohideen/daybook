@@ -2,7 +2,9 @@
 
 import type { BookMoves, ChapterMeta } from '../types';
 
-/** What a drag needs to know about the book at the time the handlers are put on. */
+/**
+ * What a drag needs to know about the book at the time the handlers are put on.
+ */
 export type GestureOptions = {
     book: { current: BookMoves }; // read at the moment of a drag, so it is always the latest
     stageEl: HTMLElement | null;
@@ -25,7 +27,9 @@ export type GestureOptions = {
     themeIcon?: string;
 };
 
-/** The options with their defaults filled in, and the way to listen for a press. */
+/**
+ * The options with their defaults filled in, and the way to listen for a press.
+ */
 export type Gesture = GestureOptions & {
     stageEl: HTMLElement;
     profileName: string;
@@ -36,7 +40,9 @@ export type Gesture = GestureOptions & {
     suppressNextClick: () => void;
 };
 
-/** Swallows the click that the browser sends at the end of a drag. */
+/**
+ * Swallows the click that the browser sends at the end of a drag.
+ */
 export const suppressNextClick = () => {
     const swallow = (ev: Event) => {
         ev.preventDefault();

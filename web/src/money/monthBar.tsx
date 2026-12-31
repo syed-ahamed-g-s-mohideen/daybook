@@ -1,5 +1,5 @@
 import type { Chapter } from '../book/chapter';
-import { formatMonthLabel, shiftMonthKey } from '../book/months';
+import { formatMonthLabel, shiftMonthKey } from '../utils/dates';
 
 /**
  * Steps through the months of the ledger.

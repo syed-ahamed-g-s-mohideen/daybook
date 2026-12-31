@@ -1,3 +1,4 @@
+import { centsToInput, totalOf } from '../utils/money';
 import { ACCOUNT_TYPES, type Account } from '../../../shared/schemas';
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
 import type { AccountWithBalance, BookData } from '../book/types';
@@ -5,7 +6,7 @@ import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms'
 import type { FormEvent, ReactNode } from 'react';
 import type { WorkspaceMeta } from '../profiles';
 import { api } from '../api';
-import { displayLabel, iconForAccount } from '../modal/labels';
+import { displayLabel, iconForAccount } from '../utils/labels';
 import { formatMoney, parseAmount } from '../../../shared/money';
 
 /**
@@ -63,7 +64,7 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
                         name="opening"
                         inputMode="decimal"
                         required
-                        defaultValue={((editing?.opening ?? 0) / 100).toFixed(2)}
+                        defaultValue={centsToInput(editing?.opening ?? 0)}
                         className={INPUT}
                     />
                 </label>
@@ -120,7 +121,7 @@ export function accountPages({
                     <h3 className={HEADING}>Your accounts</h3>
                     {!waiting && (
                         <span data-test="accounts-total" className={AMOUNT}>
-                            {money(accounts.reduce((sum, { balance }) => sum + balance, 0))}
+                            {money(totalOf(accounts.map(({ balance }) => balance)))}
                         </span>
                     )}
                 </div>

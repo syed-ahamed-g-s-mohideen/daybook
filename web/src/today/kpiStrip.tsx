@@ -1,5 +1,6 @@
 import type { Chapter } from '../book/chapter';
-import { displayLabel } from '../modal/labels';
+import { displayLabel } from '../utils/labels';
+import { totalsByCategory } from '../utils/money';
 
 /**
  * The amounts spent and received this month.
@@ -9,9 +10,7 @@ import { displayLabel } from '../modal/labels';
 export function kpiStripOf(chapter: Chapter) {
     const { data, currentYm, isReady, fmt } = chapter;
     const monthExp = data.transactions.filter((t) => t.kind === 'expense' && t.date.startsWith(currentYm));
-    const catSums = new Map<string, number>();
-    for (const tx of monthExp) catSums.set(tx.category, (catSums.get(tx.category) ?? 0) + tx.amount);
-    const topCatEntry = [...catSums.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topCatEntry = totalsByCategory(monthExp)[0];
     const topCatText = topCatEntry
         ? `${displayLabel(topCatEntry[0])} highest`
         : isReady('transactions')

@@ -1,6 +1,6 @@
 import type { Chapter } from '../book/chapter';
 import type { Figures } from './figures';
-import { displayLabel, iconForCategory } from '../modal/labels';
+import { displayLabel, iconForCategory } from '../utils/labels';
 
 /**
  * The five categories that took the most.

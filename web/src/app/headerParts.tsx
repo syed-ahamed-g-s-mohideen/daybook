@@ -4,7 +4,9 @@ import type { ModalRequest } from '../modal/types';
 import type { Profile } from '../profiles';
 import { ProfileDropdown } from '../book/ProfileDropdown';
 
-/** What the buttons and lines at the top of a page are drawn from. */
+/**
+ * What the buttons and lines at the top of a page are drawn from.
+ */
 export type HeaderContext = {
     cycleTheme: () => void;
     curThemeObj: { label: string; icon: string };

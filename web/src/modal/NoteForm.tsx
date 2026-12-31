@@ -1,6 +1,6 @@
 import type { Form, FormContext } from './formContext';
 import type { Note } from '../../../shared/schemas';
-import { STICKY_COLORS } from './labels';
+import { STICKY_COLORS } from '../utils/labels';
 import { api } from '../api';
 import { changedFields } from '../forms';
 import { useState } from 'react';

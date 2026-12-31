@@ -13,7 +13,9 @@ import { runPadCoverCloseAnimation } from '../physics/padCoverClose';
 import { runPadFlipAnimation } from '../physics/padFlip';
 import { useNavigate } from 'react-router-dom';
 
-/** What the turns of the book are decided by. */
+/**
+ * What the turns of the book are decided by.
+ */
 export type TurnState = {
     isPc: boolean;
     coverState: CoverState;

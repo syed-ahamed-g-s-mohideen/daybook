@@ -1,6 +1,7 @@
+import { totalOf } from '../utils/money';
 import type { Chapter } from '../book/chapter';
 import type { DropdownOption } from '../modal/types';
-import { TYPE_CATEGORIES, displayLabel, iconForCategory } from '../modal/labels';
+import { TYPE_CATEGORIES, displayLabel, iconForCategory } from '../utils/labels';
 import type { Transaction } from '../../../shared/schemas';
 
 /**
@@ -12,8 +13,8 @@ export function ledgerFigures(chapter: Chapter) {
     const { data, meta, mode, subPages, moneyMonth, moneyKind, moneyCategory } = chapter;
     const byMonth =
         moneyMonth === 'all' ? data.transactions : data.transactions.filter((t) => t.date.startsWith(moneyMonth));
-    const monthInc = byMonth.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amount, 0);
-    const monthExp = byMonth.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amount, 0);
+    const monthInc = totalOf(byMonth.filter((t) => t.kind === 'income').map((t) => t.amount));
+    const monthExp = totalOf(byMonth.filter((t) => t.kind === 'expense').map((t) => t.amount));
     const monthNet = monthInc - monthExp;
 
     const byType = moneyKind === 'all' ? byMonth : byMonth.filter((t) => t.kind === moneyKind);
@@ -64,5 +65,7 @@ export function ledgerFigures(chapter: Chapter) {
     };
 }
 
-/** What the two ledger pages are drawn from. */
+/**
+ * What the two ledger pages are drawn from.
+ */
 export type LedgerFigures = ReturnType<typeof ledgerFigures>;

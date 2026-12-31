@@ -1,6 +1,6 @@
 import type { Chapter } from '../book/chapter';
 import type { Figures } from './figures';
-import { displayLabel } from '../modal/labels';
+import { displayLabel } from '../utils/labels';
 
 /**
  * The three largest expenses of the range.

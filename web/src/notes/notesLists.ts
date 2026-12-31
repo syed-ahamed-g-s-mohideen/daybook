@@ -1,6 +1,6 @@
 import type { Chapter } from '../book/chapter';
 import type { Note } from '../../../shared/schemas';
-import { STICKY_COLORS } from '../modal/labels';
+import { STICKY_COLORS } from '../utils/labels';
 
 /**
  * Sorts, searches and pages the notes, and says how to move one.
@@ -58,5 +58,7 @@ export function notesLists(chapter: Chapter) {
     };
 }
 
-/** What both halves of the Notes chapter are drawn from. */
+/**
+ * What both halves of the Notes chapter are drawn from.
+ */
 export type NoteLists = ReturnType<typeof notesLists>;

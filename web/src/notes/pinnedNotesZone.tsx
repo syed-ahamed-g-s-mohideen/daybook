@@ -1,7 +1,7 @@
 import type { Chapter } from '../book/chapter';
 import { InlinePager } from '../book/InlinePager';
 import type { NoteLists } from './notesLists';
-import { STICKY_COLORS } from '../modal/labels';
+import { STICKY_COLORS } from '../utils/labels';
 import { StickyNoteCard } from './StickyNoteCard';
 
 /**

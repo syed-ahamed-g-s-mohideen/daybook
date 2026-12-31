@@ -1,6 +1,7 @@
 import type { Chapter } from '../book/chapter';
 import { EditIcon, TrashIcon } from '../icons';
-import { displayLabel, formatDisplayTime } from '../modal/labels';
+import { displayLabel } from '../utils/labels';
+import { formatDisplayTime } from '../utils/dates';
 
 /**
  * The events of today.

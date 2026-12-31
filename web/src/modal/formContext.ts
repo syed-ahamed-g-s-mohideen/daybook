@@ -1,11 +1,13 @@
 import type { Account, Transaction } from '../../../shared/schemas';
 import type { ModalRequest } from './types';
-import { TYPE_CATEGORIES } from './labels';
+import { TYPE_CATEGORIES } from '../utils/labels';
 import type { WorkspaceMeta } from '../profiles';
 
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
-/** What every form of the dialog works with. */
+/**
+ * What every form of the dialog works with.
+ */
 export type FormContext = {
     request: ModalRequest;
     today: string;
@@ -23,7 +25,9 @@ export type FormContext = {
     isGone: boolean; // the edited entry was deleted elsewhere, so it is saved as a new one
 };
 
-/** One form of the dialog. */
+/**
+ * One form of the dialog.
+ */
 export type Form = { fields: unknown[]; save: () => Promise<void>; body: ReactNode };
 
 /**

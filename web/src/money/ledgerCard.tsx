@@ -2,8 +2,8 @@ import type { Chapter } from '../book/chapter';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
 import type { LedgerFigures } from './ledgerFigures';
-import { displayLabel, iconForCategory } from '../modal/labels';
-import { formatMonthLabel } from '../book/months';
+import { displayLabel, iconForCategory } from '../utils/labels';
+import { formatMonthLabel } from '../utils/dates';
 
 /**
  * The entries of the ledger.

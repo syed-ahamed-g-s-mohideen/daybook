@@ -9,7 +9,9 @@ export const CHAPTERS: ChapterMeta[] = [
     { to: '/money', label: 'Money', num: '05', icon: '💳', tabVar: 'var(--tab-4)' },
 ];
 
-/** Chapters with pages that have their own address, by where the chapter is in the book. */
+/**
+ * Chapters with pages that have their own address, by where the chapter is in the book.
+ */
 export const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to: string; label: string }[] }> = {
     0: { key: 'today', pages: TODAY_PAGES },
     4: { key: 'moneyPage', pages: MONEY_PAGES },

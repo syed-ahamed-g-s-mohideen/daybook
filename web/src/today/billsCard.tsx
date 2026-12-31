@@ -1,7 +1,7 @@
 import type { Chapter } from '../book/chapter';
 import { EditIcon, TrashIcon } from '../icons';
 import { billList } from '../../../shared/budget';
-import { displayLabel } from '../modal/labels';
+import { displayLabel } from '../utils/labels';
 
 /**
  * The bills that wait to be paid.

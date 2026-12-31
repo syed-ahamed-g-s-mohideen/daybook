@@ -1,5 +1,5 @@
 import type { Chapter } from '../book/chapter';
-import { iconForAccount } from '../modal/labels';
+import { iconForAccount } from '../utils/labels';
 
 /**
  * The balance of each account.

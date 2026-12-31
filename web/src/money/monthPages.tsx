@@ -1,7 +1,7 @@
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, nothing } from './rows';
 import type { BookData } from '../book/types';
 import { type Due, monthSummary, yearSummary } from '../../../shared/budget';
-import { MONTHS_LONG, MONTHS_SHORT } from '../modal/labels';
+import { MONTHS_LONG, MONTHS_SHORT } from '../utils/dates';
 import { MonthPicker } from './MonthPicker';
 import type { ReactNode } from 'react';
 import { formatMoney } from '../../../shared/money';

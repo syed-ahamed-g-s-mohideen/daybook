@@ -1,7 +1,8 @@
 import { EditIcon, TrashIcon } from '../icons';
-import { PRIORITIES, type Todo } from '../../../shared/schemas';
+import type { Todo } from '../../../shared/schemas';
+import { tasksInOrder } from '../utils/tasks';
 import type { ReactNode } from 'react';
-import { displayLabel } from '../modal/labels';
+import { displayLabel } from '../utils/labels';
 
 export const TODO_FILTERS = ['All', 'Open', 'Done'] as const;
 export type TodoFilter = (typeof TODO_FILTERS)[number];
@@ -11,20 +12,6 @@ export type TaskActions = {
     onEdit: (todo: Todo) => void;
     onDelete: (id: string) => void;
 };
-
-/**
- * Puts tasks in the order in which they need doing: open ones first, then by priority, then by the soonest date.
- * @param todos - The tasks.
- * @returns A sorted copy.
- */
-export function tasksInOrder(todos: Todo[]): Todo[] {
-    return [...todos].sort(
-        (a, b) =>
-            Number(a.done) - Number(b.done) ||
-            PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority) ||
-            (a.due ?? '9999').localeCompare(b.due ?? '9999'),
-    );
-}
 
 /**
  * One task with its box, due date, priority and buttons.

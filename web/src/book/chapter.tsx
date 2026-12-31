@@ -5,7 +5,9 @@ import type { TodoFilter } from '../today/todo';
 import { formatMoney } from '../../../shared/money';
 import type { Dispatch, SetStateAction } from 'react';
 
-/** What the chapters keep while the book is open. */
+/**
+ * What the chapters keep while the book is open.
+ */
 export type ChapterState = {
     openDate: string | null;
     setOpenDate: Dispatch<SetStateAction<string | null>>;
@@ -23,10 +25,14 @@ export type ChapterState = {
     setDraggedNoteId: Dispatch<SetStateAction<string | null>>;
 };
 
-/** Everything a chapter is drawn from. */
+/**
+ * Everything a chapter is drawn from.
+ */
 export type Chapter = SpreadProps & ChapterState & ReturnType<typeof readBook>;
 
-/** The two pages of a chapter. */
+/**
+ * The two pages of a chapter.
+ */
 export type Spread = { left: ReactNode; right: ReactNode };
 
 /**
