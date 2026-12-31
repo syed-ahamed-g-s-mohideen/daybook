@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { tabTo } from '@pw/utils/keyboard';
 import { ROUTES } from '@pw/utils/routes';
@@ -92,6 +93,35 @@ test('tabs under the closed cover cannot take the focus', { tag: '@regression' }
 
     await book.selectors.pcTab('money').focus();
     await expect(book.selectors.pcTab('money')).not.toBeFocused();
+});
+
+// Test Description: the closed book and its ribbon fit the window. With a scrollbar the book would move when it opens.
+test('the closed book needs no scrollbar', { tag: '@regression' }, async ({ page }) => {
+    const { closedCoverFront, closedRibbon } = new BookShell(page).selectors;
+    const overflow = () => page.evaluate(() => document.body.scrollHeight - window.innerHeight);
+    await page.setViewportSize({ width: 1440, height: 813 });
+    await page.goto('./');
+    await expect(closedCoverFront).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+
+    await closedRibbon.hover();
+
+    expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
+// Test Description: the page under the cover is the one that shows once the book is open, down to its buttons.
+test('nothing on the page moves when the cover has opened', { tag: '@regression' }, async ({ page }) => {
+    const { closedCoverFront, openJournalBtn, themeToggle } = new BookShell(page).selectors;
+    const leftOf = async (text: Locator) => (await text.boundingBox())!.x;
+    await page.setViewportSize({ width: 1440, height: 813 });
+    await page.goto('./');
+    await expect(closedCoverFront).toBeVisible();
+    const before = await leftOf(page.locator('#pc-closed-under').getByText('Forest', { exact: true }));
+
+    await openJournalBtn.click();
+    await expect(closedCoverFront).toBeHidden();
+
+    expect(Math.abs((await leftOf(themeToggle.getByText('Forest', { exact: true }))) - before)).toBeLessThan(1);
 });
 
 // Test Description: spine bookmark ribbon places a bookmark and reopening from the closed cover returns to it.
