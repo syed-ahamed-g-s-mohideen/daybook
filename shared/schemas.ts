@@ -80,8 +80,8 @@ export const transactionInput = z.strictObject({
     category,
     note: z.string().max(200),
     // Set when the purchase pays one occurrence of a recurring payment.
-    recurringId: id.optional(),
-    due: date.optional(),
+    recurringId: id.optional().describe('The recurring payment that this pays, together with due'),
+    due: date.optional().describe('Which due date of the recurring payment this pays. Each one can be paid once.'),
 });
 
 export const recurringInput = z.strictObject({
