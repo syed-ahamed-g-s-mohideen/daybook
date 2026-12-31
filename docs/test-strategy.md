@@ -19,10 +19,12 @@ toy examples.
 - **Pure rules belong in Vitest, not browsers.** Calendar edge cases (29 February, month-end clamping, timezone
   rollovers across UTC, `Asia/Kolkata` and `America/New_York`), money hundredths, write concurrency, CSRF origin
   checks and input schema boundaries run in milliseconds and enforce 100% Istanbul coverage of `shared` and `server`.
+- **Page turns belong in one Playwright project.** Every other project asks for reduced motion, so its tests do not wait
+  for animations. The `motion` project keeps them on and stops the clock, to look at a page half way through a turn.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
-  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind it, `Dashboard`,
+  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind it, `Money` with `Month`, `Recurring` and `Accounts`, `Dashboard`,
   `Schedule`, `Notes` and `Money`.
 - **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
   objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,

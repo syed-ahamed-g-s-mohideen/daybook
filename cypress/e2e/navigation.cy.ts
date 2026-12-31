@@ -155,6 +155,18 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
+     * Test Description: Closes the book from the keyboard, and finds the focus on the button that opens it again.
+     */
+    it('Closes the book from the keyboard and keeps the focus', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        appPage.verifyChapter('today', 'Today');
+
+        appPage.pressPeel('prev');
+        appPage.verifyCover('front', true);
+        appPage.verifyCoverHasFocus();
+    });
+
+    /**
      * Test Description: Drags the edge of the open book until the front cover is shut.
      */
     it('Closes the book by dragging its edge', TEST_TAG_REGRESSION, () => {

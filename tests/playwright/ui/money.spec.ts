@@ -1,5 +1,6 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
 import { DashboardPage } from '@pw/pages/dashboardPage/dashboardPage';
+import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
@@ -16,6 +17,7 @@ const seedAccounts = async (api: Api) => {
 
 // Test Description: from nothing: create accounts via modal, add salary, transfer, lunch, recurring rent, pay it, and check balances.
 test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) => {
+    test.slow(); // five forms in one journey take WebKit almost the usual 30 seconds
     const accounts = new AccountsPage(page);
     const transactions = new TransactionsPage(page);
     const recurring = new RecurringPage(page);
@@ -265,4 +267,53 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
     await recurring.verifyPaid('Rent', '2026-06-05');
     await expect(recurring.selectors.error).toBeHidden();
     expect(held.count).toBe(1);
+});
+
+// Test Description: the Month page totals the month, and the year follows a payment without a reload.
+test('the month adds up and follows a payment', { tag: '@smoke' }, async ({ page, api }) => {
+    await api.loadSample();
+    const { selectors } = new MoneyPage(page);
+    await page.goto('./#/money/month');
+    await expect(selectors.monthTotal('income')).toHaveText('₹60,000.00');
+    await expect(selectors.monthTotal('to-pay')).toHaveText('₹16,199.00');
+
+    await selectors.due('Rent').getByRole('button').click();
+
+    await expect(selectors.due('Rent')).toContainText('PAID');
+    await expect(selectors.monthTotal('expense')).toHaveText('₹17,750.00');
+    await expect(selectors.monthTotal('to-pay')).toHaveText('₹1,199.00');
+    await expect(selectors.yearRow('Jun')).toContainText('₹17,750.00');
+
+    await selectors.nextMonth.click();
+    await expect(selectors.monthTotal('to-pay')).toHaveText('₹15,000.00');
+});
+
+// Test Description: Stop ends a recurring payment today, and what is left to come this year no longer counts.
+test('a recurring payment can be stopped', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const { selectors } = new RecurringPage(page);
+    await page.goto('./#/money/recurring');
+    await expect(selectors.cost).toContainText('₹1,36,199.00');
+
+    await selectors.stopButton('Rent').click();
+
+    await expect(selectors.listed('Rent')).toContainText(`until ${TODAY}`);
+    await expect(selectors.stopButton('Rent')).toBeHidden();
+    await expect(selectors.cost).not.toContainText('₹1,36,199.00');
+});
+
+// Test Description: an account with payments is kept; an unused one goes and the message clears.
+test('an account in use is kept', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    await api.add('accounts', { name: 'Spare', type: 'card', opening: 0 });
+    const { selectors } = new AccountsPage(page);
+    await page.goto('./#/money/accounts');
+
+    await selectors.deleteButton('Bank').click();
+    await expect(selectors.error).toContainText('This account has payments. Remove them first.');
+    await expect(selectors.listed('Bank')).toContainText('₹77,700.00');
+
+    await selectors.deleteButton('Spare').click();
+    await expect(selectors.listed('Spare')).toBeHidden();
+    await expect(selectors.error).toBeHidden();
 });

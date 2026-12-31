@@ -180,8 +180,11 @@ class ModalPage {
         category?: string;
         accountId?: string;
         due?: string;
+        end?: string;
+        kind?: 'expense' | 'income';
         customCategoryName?: string;
     }) {
+        if (fields.kind) this.chooseOption('billKind', fields.kind);
         if (fields.title !== undefined) {
             cy.get(selectors.billTitle).clear();
             if (fields.title) cy.get(selectors.billTitle).type(fields.title);
@@ -198,6 +201,7 @@ class ModalPage {
         }
         if (fields.accountId) this.chooseOption('billAccount', fields.accountId);
         if (fields.due) this.pickCalendarDay('due', fields.due);
+        if (fields.end) this.pickCalendarDay('end', fields.end);
     }
 
     /**

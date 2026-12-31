@@ -9,6 +9,9 @@ const selectors = (page: Page) => ({
     billsCard: page.locator('[data-test="bills-card"]'), // Bills Needing Action section on Today
     rows: page.locator('[data-test="bill-row"]'), // all recurring bill rows
     row: (name: string) => page.locator('[data-test="bill-row"]', { hasText: name }), // one recurring bill row
+    listed: (name: string) => page.locator('[data-test="payment-row"]', { hasText: name }), // one payment of the Recurring page
+    stopButton: (name: string) => page.getByRole('button', { name: `Stop ${name}`, exact: true }), // ends that payment today
+    cost: page.locator('[data-test="recurring-cost"]'), // what all of them cost in this year
     stampPaid: (name: string) =>
         page.locator('[data-test="bill-row"]', { hasText: name }).locator('[data-test="stamp-paid"]'), // PAID stamp
     payButton: (name: string) =>

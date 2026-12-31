@@ -28,7 +28,9 @@ import {
 } from './BookModal';
 import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
-import { checklistPages, type SaveChecklist } from './checklists';
+import { checklistPages } from './checklists';
+import type { SaveChange } from './forms';
+import { accountPages, monthPages, recurringPages } from './moneyPages';
 import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
@@ -64,12 +66,19 @@ export type BookData = {
 export type BookPart = Exclude<keyof BookData, 'today'>;
 export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
 
-export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money';
+export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage';
 /** The pages of Today, each with its own address. */
 export const TODAY_PAGES = [
     { to: '/', label: 'Today' },
     { to: '/tasks', label: 'To-do' },
     { to: '/checklists', label: 'Checklists' },
+];
+/** The pages of Money, each with its own address. */
+export const MONEY_PAGES = [
+    { to: '/money', label: 'Money' },
+    { to: '/money/month', label: 'Month' },
+    { to: '/money/recurring', label: 'Recurring' },
+    { to: '/money/accounts', label: 'Accounts' },
 ];
 export type SubPagesState = Record<SubPageKey, number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
@@ -480,7 +489,7 @@ export type SpreadProps = {
     onDeleteRecurring: (id: string) => void;
     onToggleTask: (todo: Todo) => void;
     onDeleteTask: (id: string) => void;
-    onSaveChecklist: SaveChecklist;
+    onSave: SaveChange;
     onDeleteEvent: (id: string) => void;
     onToggleNotePin: (note: Note) => void;
     onDeleteNote: (id: string) => void;
@@ -530,7 +539,7 @@ export function useChapterSpread(props: SpreadProps): {
         onDeleteRecurring,
         onToggleTask,
         onDeleteTask,
-        onSaveChecklist,
+        onSave,
         onDeleteEvent,
         onToggleNotePin,
         onDeleteNote,
@@ -558,6 +567,8 @@ export function useChapterSpread(props: SpreadProps): {
     const [openMoneyDd, setOpenMoneyDd] = useState<'type' | 'category' | null>(null);
     const [todoFilter, setTodoFilter] = useState<TodoFilter>('All');
     const [renamingList, setRenamingList] = useState<Checklist>();
+    const [overviewMonth, setOverviewMonth] = useState(data.today.slice(0, 7));
+    const [editingAccount, setEditingAccount] = useState<AccountWithBalance>();
     const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
     const currency = data.settings.currency;
@@ -978,7 +989,7 @@ export function useChapterSpread(props: SpreadProps): {
                 renaming: renamingList,
                 waiting: waitFor('checklists'),
                 onRename: setRenamingList,
-                onSave: onSaveChecklist,
+                onSave,
             });
             return {
                 left: (
@@ -1771,6 +1782,73 @@ export function useChapterSpread(props: SpreadProps): {
     // -------------------------------------------------------------------------
     // CHAPTER 05: MONEY (Accounts & Month | Transaction Ledger)
     // -------------------------------------------------------------------------
+    const moneyPager = (
+        <InlinePager
+            pageKey="moneyPage"
+            safePage={subPages.moneyPage}
+            pages={MONEY_PAGES.length}
+            label="page of Money"
+            onSubPageTurn={onSubPageTurn}
+        />
+    );
+    const newRecurring = (
+        <button
+            type="button"
+            data-test="money-new-bill"
+            className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold"
+            onClick={() => onOpenModal({ type: 'bill' })}
+        >
+            + Recurring
+        </button>
+    );
+
+    if (subPages.moneyPage > 0) {
+        const { label } = MONEY_PAGES[subPages.moneyPage];
+        const pages = {
+            Month: () =>
+                monthPages({
+                    data,
+                    month: overviewMonth,
+                    waiting: waitFor('settings', 'transactions', 'recurring'),
+                    onPick: setOverviewMonth,
+                    onPay: onMarkBillPaid,
+                }),
+            Recurring: () =>
+                recurringPages({
+                    data,
+                    meta,
+                    waiting: waitFor('settings', 'transactions', 'recurring'),
+                    onEdit: (rule) => onOpenModal({ type: 'bill', editing: rule }),
+                    onSave,
+                }),
+            Accounts: () =>
+                accountPages({
+                    data,
+                    meta,
+                    editing: editingAccount,
+                    waiting: waitFor('settings', 'accounts'),
+                    onEdit: setEditingAccount,
+                    onSave,
+                }),
+        }[label]!();
+
+        return {
+            left: (
+                <>
+                    <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                        <h2 className="truncate font-serif text-base font-bold tracking-tight">{label}</h2>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            {label === 'Recurring' && newRecurring}
+                            {moneyPager}
+                        </div>
+                    </div>
+                    {pages.left}
+                </>
+            ),
+            right: pages.right,
+        };
+    }
+
     const byMonth =
         moneyMonth === 'all' ? data.transactions : data.transactions.filter((t) => t.date.startsWith(moneyMonth));
     const monthInc = byMonth.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amount, 0);
@@ -1818,16 +1896,12 @@ export function useChapterSpread(props: SpreadProps): {
                 }}
             >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-                    <h3 className="font-serif text-base font-bold">Accounts &amp; Month</h3>
+                    <div className="flex items-center gap-2">
+                        <h3 className="font-serif text-base font-bold">Accounts &amp; Month</h3>
+                        {moneyPager}
+                    </div>
                     <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            data-test="money-new-bill"
-                            className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold"
-                            onClick={() => onOpenModal({ type: 'bill' })}
-                        >
-                            + Recurring
-                        </button>
+                        {newRecurring}
                         <button
                             type="button"
                             data-test="money-new-tx"

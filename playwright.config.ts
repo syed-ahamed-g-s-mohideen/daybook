@@ -29,6 +29,11 @@ export default defineConfig({
         { name: 'firefox', testDir: 'tests/playwright/ui', use: devices['Desktop Firefox'] },
         { name: 'webkit', testDir: 'tests/playwright/ui', use: devices['Desktop Safari'] },
         { name: 'phone', testDir: 'tests/playwright/ui', use: devices['Pixel 7'] },
+        {
+            name: 'motion', // the page turns themselves, which every other project leaves out
+            testDir: 'tests/playwright/motion',
+            use: { ...devices['Desktop Chrome'], contextOptions: { reducedMotion: 'no-preference' } },
+        },
         { name: 'accessibility', testDir: 'tests/playwright/a11y', use: devices['Desktop Chrome'] },
         { name: 'demo', testDir: 'tests/playwright/demo', use: { ...devices['Desktop Chrome'], baseURL: DEMO } },
     ],
