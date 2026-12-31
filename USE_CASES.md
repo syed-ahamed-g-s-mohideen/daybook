@@ -160,6 +160,7 @@ each chapter in turn.
 | The ledger are not called empty when they fail to load              | `loading.cy.ts`: Does not call the ledger empty when they cannot be loaded                                   |
 | One list that fails does not hide the others                        | `loading.cy.ts`: Shows everything else when one list fails                                                   |
 | Sample data is offered only once everything has loaded              | `loading.cy.ts`: Offers sample data only once everything has loaded                                          |
+| Coming dates show before the events have loaded                     | `loading.cy.ts`: Lists what is coming before the events themselves have loaded                               |
 | No amount is shown in the wrong currency                            | `loading.cy.ts`: Shows amounts only once the currency is known                                               |
 | The transaction form waits for the accounts                         | `loading.cy.ts`: Opens the transaction form once the accounts have loaded                                    |
 | The transaction form does not open without the accounts             | `loading.cy.ts`: Does not open the transaction form without the accounts                                     |

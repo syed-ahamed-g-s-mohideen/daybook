@@ -157,6 +157,19 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
+     * Test Description: Holds the events back and verifies that the coming dates, which load on their own, are listed.
+     */
+    it('Lists what is coming before the events themselves have loaded', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Dentist', start: TODAY, repeat: 'none' });
+        const release = holdRequest('GET', '/api/events');
+        appPage.visit('/schedule');
+
+        appPage.verifyText('Dentist', true);
+        release();
+        appPage.verifyPart('ready');
+    });
+
+    /**
      * Test Description: Holds the saved currency back and verifies that no amount is shown in another one.
      */
     it('Shows amounts only once the currency is known', TEST_TAG_REGRESSION, () => {
