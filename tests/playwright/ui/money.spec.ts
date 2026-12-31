@@ -16,6 +16,7 @@ const seedAccounts = async (api: Api) => {
 
 // Test Description: from nothing: create accounts via modal, add salary, transfer, lunch, recurring rent, pay it, and check balances.
 test('a month of money from an empty app', { tag: '@smoke' }, async ({ page }) => {
+    test.slow(); // five forms in one journey take WebKit almost the usual 30 seconds
     const accounts = new AccountsPage(page);
     const transactions = new TransactionsPage(page);
     const recurring = new RecurringPage(page);
