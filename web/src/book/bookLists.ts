@@ -10,7 +10,7 @@ import { notesLists } from '../notes/notesLists';
 import { tasksInOrder } from '../utils/tasks';
 
 // Heights in pixels of what is listed, gap included, and the room that the shortest book leaves for it.
-const PAGE = 490;
+const PAGE = 420;
 const ITEMS_PER_CARD = 9;
 
 /**
@@ -103,7 +103,7 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
             even('bills', billList(data, data.today).length, 56, 340),
             even('events', data.todayData.events.length, 40, 160),
         ],
-        [tasks('open', open, 400), tasks('done', done, 480)],
+        [tasks('open', open, 400), tasks('done', done, 400)],
         [
             { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE },
             { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
@@ -114,14 +114,14 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
         ],
         [
             even('series', data.events.filter((event) => event.repeat !== 'none').length, 54, 460),
-            even('agenda', data.agenda.length, 42, 420),
+            even('agenda', data.agenda.length, 42, 378, 378),
         ],
         [even('pinned', notes.pinnedNotes.length, 1, 4, 4), even('notes', notes.otherNotes.length, 1, 4, 4)],
         [
             even('ledger', ledgerFigures(chapter).filtered.length, 58, 406),
             even('tiles', data.accounts.length, 1, 6, 16),
         ],
-        [even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 336)],
+        [even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290)],
         [even('expense', rules('expense'), 56, 392), even('income', rules('income'), 56, 448)],
         [even('accounts', data.accounts.length, 56, PAGE)],
     ];

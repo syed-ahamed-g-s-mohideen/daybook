@@ -43,6 +43,15 @@
     border-bottom: 1px solid var(--ink-line);
 }
 
+/* A list is ruled off where it goes on to the next page, and left open where it ends. */
+.page-list:not(.is-continued) {
+    border-bottom-width: 0;
+}
+
+.page-list:not(.is-continued) .page-rows > :last-child {
+    border-bottom-width: 0;
+}
+
 /* A button is a word with a ring drawn around it, never quite round. */
 .pen-button,
 :is(.paper-sheet-left, .paper-sheet-right, .paper-sheet-single) button.fill-accent {
@@ -86,7 +95,7 @@
 }
 
 /* The lists that open from a dialog are written on the same lines. */
-.modal-panel .book-dd-trigger {
+:is(.modal-panel, .paper-sheet-left, .paper-sheet-right, .paper-sheet-single) .book-dd-trigger {
     background: transparent;
     border: 0;
     border-bottom: 1.5px solid var(--ink-line);
