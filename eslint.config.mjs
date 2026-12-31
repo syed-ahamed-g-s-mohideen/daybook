@@ -42,15 +42,18 @@ export default defineConfig(
     },
     { files: ['web/**/*.{ts,tsx}'], extends: [reactHooks.configs.flat.recommended] },
     {
-        // The app, and the unit tests of its code with their helpers.
+        // Keeps the pages of the app, and the unit tests of its code, small enough to read in one go.
         files: [
             'web/src/**/*.{ts,tsx}',
             'tests/unit/web/**/*.ts',
             'tests/unit/{foldGeometry,testNames,useBook}.test.ts',
         ],
+        rules: { 'max-lines': ['error', 400] },
+    },
+    {
+        // Every function says what it is for, what it takes and what it gives back.
+        files: ['**/*.{ts,tsx,js,mjs}'],
         rules: {
-            // Keeps the pages of the app small enough to read in one go.
-            'max-lines': ['error', 400],
             'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-jsdoc': [
                 'error',
@@ -81,6 +84,6 @@ export default defineConfig(
     {
         files: ['tests/playwright/**/*.ts'],
         extends: [playwright.configs['flat/recommended']],
-        rules: { 'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^verify'] }] },
+        rules: { 'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^check[A-Z]', '^verify'] }] },
     },
 );

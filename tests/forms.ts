@@ -1,6 +1,5 @@
 /**
- * What the dialogs of the app take, shared by the Cypress, Playwright and Selenium page objects, so that a form is
- * filled with the same names in all three. A field that is left out (undefined) is left as it is.
+ * Dialog options shared by the three tools; undefined fields are left alone.
  */
 import { REPEATS } from '../shared/recurrence';
 import { EVERY, KINDS, PRIORITIES } from '../shared/schemas';
@@ -63,13 +62,12 @@ export type SubmitOptions = {
 };
 
 /**
- * How a new or changed entry is finished: saved as `submit` says, or left open in its dialog when it is false.
+ * How to save an entry, or false to leave the dialog open.
  */
 export type EntryOptions = { submit?: SubmitOptions | false };
 
 /**
- * How a dialog is left without saving. `discard` answers the question whether to throw away what was typed; a form
- * that was not typed into closes without one, and `discard` is then left out.
+ * How to leave a dialog; `discard` answers its question.
  */
 export type DismissOptions = {
     by?: 'cross' | 'cancel' | 'device' | 'backdrop';
@@ -82,7 +80,7 @@ export type DismissOptions = {
 export const DISCARD_QUESTION = 'Discard what you typed?';
 
 /**
- * The choices of a drop-down that make something new, instead of picking what is there.
+ * Drop-down choices that create something new.
  */
 export const NEW_ACCOUNT = { value: '__custom_acc__', label: 'Custom Account…' };
 export const NEW_CATEGORY = { value: '__custom__', label: 'Custom Category…' };
@@ -118,7 +116,7 @@ function verifyNotBoth(config: object, first: string, second: string) {
 /**
  * Refuses transaction options that the form cannot hold.
  * @param config - The transaction options.
- * @throws {Error} When a value is not offered, two options clash, or a destination is given without a transfer.
+ * @throws {Error} For an unknown value or clashing options.
  */
 export function verifyTransactionOptions(config: TransactionForm) {
     verifyOneOf('kind', config.kind, KINDS);

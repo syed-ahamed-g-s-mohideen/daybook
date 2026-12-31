@@ -1,5 +1,5 @@
 /**
- * Turns values into the texts that the app shows, for the page objects of all three tools.
+ * Formats values as the app shows them.
  */
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,7 +55,7 @@ export function timeParts(time: string) {
 
 /**
  * Writes a time as a time field shows it.
- * @param time - Time as HH:MM on a 24-hour clock, or an empty string for the whole day.
+ * @param time - HH:MM, or empty for all day.
  * @returns Such as "06:15 PM", or "All Day".
  */
 export function shownTime(time: string) {
@@ -66,7 +66,7 @@ export function shownTime(time: string) {
 }
 
 /**
- * Counts the months from one month to another, as the arrows of a calendar step through them.
+ * Counts the months between two months.
  * @param from - Month as YYYY-MM, or a date in it.
  * @param to - Month as YYYY-MM, or a date in it.
  * @returns How many months forward; negative for backward.

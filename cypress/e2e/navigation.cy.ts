@@ -2,6 +2,7 @@ import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import todayPage from '@support/pages/todayPage/todayPage';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+import { SAMPLE } from '../../tests/sample';
 
 describe('Navigation & Book Shell', () => {
     const CHAPTERS: { name: ChapterName; label: string }[] = [
@@ -121,7 +122,7 @@ describe('Navigation & Book Shell', () => {
 
         appPage.resetData({ answer: 'yes' });
         appPage.goTo('today');
-        todayPage.checkSection('tasks', { text: 'Renew the bike insurance' });
+        todayPage.checkSection('tasks', { text: SAMPLE.task });
     });
 
     /**

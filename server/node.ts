@@ -10,7 +10,7 @@ import type { Store } from './store';
  * @param store - Where data is kept.
  * @param webRoot - Folder holding the built web app.
  * @param port - Port to listen on. 0 picks a free one.
- * @param hostname - Interface to bind to. Defaults to localhost so other machines on the network cannot reach it.
+ * @param hostname - Interface to bind; localhost keeps others out.
  * @returns The running server.
  */
 export function startServer(store: Store, webRoot: string, port: number, hostname = 'localhost') {

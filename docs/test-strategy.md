@@ -27,16 +27,19 @@ toy examples.
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
   GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
   it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it.
+- **One vocabulary for forms.** In all three tools a form or panel has one `configure*` method that takes one options
+  object, where a field that is left out stays as it is, and a `check*` method that says what should be shown. The types
+  of the options are shared in `tests/forms.ts`.
 - **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
   objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
   `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
   (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
   while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a browser, in
   `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
-- **Selenium is intentionally lean.** Four critical-path specs (`money`, `tasks`, `notes`, `schedule`) backed by
-  per-feature page objects (`bookShell`, `todayPage`, `tasksPage`, `recurringPage`, `accountsPage`, `overviewPage`,
-  `transactionsPage`, `dashboardPage`, `schedulePage`, `notesPage`, `moneyPage`) verify real installed Chrome and
-  Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
+- **Selenium is intentionally lean.** Five critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`)
+  backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
+  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`) verify real
+  installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 
@@ -68,7 +71,7 @@ book UI:
 2. **Money & recurring bills lifecycle:** create accounts, record income/expense/transfer, filter ledger, view
    Dashboard overview, mark a recurring bill paid, and delete entries to restore balances.
    - Playwright: `tests/playwright/ui/money.spec.ts` (using `AccountsPage`, `TransactionsPage`, `RecurringPage`,
-     `DashboardPage`, and `TodayPage`)
+     `OverviewPage`, and `TodayPage`)
    - Cypress: `cypress/e2e/accounts.cy.ts`, `transactions.cy.ts`, `recurring.cy.ts`, `money_month.cy.ts`, and
      `money_overview.cy.ts`
    - Selenium: `tests/selenium/specs/money.test.ts` (using `AccountsPage`, `TransactionsPage`, `OverviewPage`, and

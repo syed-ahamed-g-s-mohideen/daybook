@@ -62,7 +62,7 @@ describe.each<[string, (setup: Setup) => Record<string, unknown>, Record<string,
     ['recurring', (setup) => setup.rent, { every: 'yearly' }],
 ])('/api/%s', (collection, build, change) => {
     /**
-     * Makes an app holding one item of this collection, and a way to find it in the list.
+     * Makes an app with one item and a way to find it.
      * @returns The client, the item and the finder.
      */
     const withItem = async () => {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 /**
- * Prints the result of `npm run test:mutation` as a Markdown table, with every planted fault that no test noticed.
+ * Prints the mutation results as a Markdown table.
  */
 type Mutant = { status: string; mutatorName: string; replacement?: string; location: { start: { line: number } } };
 type Report = { files: Record<string, { source: string; mutants: Mutant[] }> };

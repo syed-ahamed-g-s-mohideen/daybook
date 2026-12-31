@@ -33,7 +33,7 @@ class Refusal extends Error {
 }
 
 /**
- * Checks a value against a schema, and turns the first thing wrong with it into a refusal.
+ * Validates a value, refusing with its first error.
  * @param schema - What the value must look like.
  * @param value - What was sent.
  * @returns The value, checked.
@@ -48,7 +48,7 @@ function check<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 /**
- * Await this before reading the data. A write made while the body was still arriving would be lost.
+ * Await before reading data, or a write made meanwhile is lost.
  * @param c - The request.
  * @returns What was sent.
  */
@@ -79,7 +79,7 @@ const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: nev
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
     /**
-     * Refuses a recurring payment without its account or with its dates the wrong way round.
+     * Refuses a recurring payment without an account or with reversed dates.
      * @param data - Everything the person has.
      * @param item - The payment to save.
      */
@@ -88,7 +88,7 @@ const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: nev
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
     /**
-     * Refuses a transaction that its account, its recurring payment or its kind does not allow.
+     * Refuses a transaction its account, payment or kind does not allow.
      * @param data - Everything the person has.
      * @param item - The transaction to save.
      * @param previous - The transaction as it was, when it is changed.
@@ -106,7 +106,7 @@ const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: nev
             const bill = data.recurring.find((entry) => entry.id === item.recurringId);
             if (bill && bill.kind !== item.kind) throw new Refusal(400, 'kind: does not match the recurring payment');
 
-            // The amount may differ from the bill's. A payment can still be edited after its bill was removed or moved.
+            // The amount may differ, and a payment outlives its bill.
             const unchangedBill = previous?.recurringId === item.recurringId && previous.due === item.due;
             if (!unchangedBill) {
                 if (!bill) throw new Refusal(400, 'recurringId: no such recurring payment');
@@ -144,7 +144,7 @@ const INPUTS = {
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Extracts the host (`hostname[:port]`) from an Origin header, or an empty string if malformed.
+ * Extracts the host of an Origin header, or an empty string.
  * @param value - Raw Origin header value.
  * @returns Host string or empty string.
  */
@@ -270,8 +270,7 @@ export function createApp(store: Store) {
         });
     }
 
-    // A checklist's items are changed one at a time, in the list as it is saved now. Sending the whole list back
-    // would undo what another window changed since it was read.
+    // Items change one at a time, so another window's changes are kept.
     /**
      * Changes the items of the checklist that the address names, and saves the list.
      * @param c - The request.
@@ -362,7 +361,7 @@ export function createApp(store: Store) {
 
         return c.json({
             date,
-            // Loading sample data replaces everything, so it is offered only when there is nothing to lose.
+            // Sample data replaces everything, so it is offered only for an empty journal.
             empty: isEmpty(data),
             tasks: data.todos.filter((item) => !item.done && item.due && item.due <= date),
             events: data.events
@@ -395,7 +394,7 @@ export function createApp(store: Store) {
         return c.body(null, 204);
     });
 
-    // A route, because a notFound handler is lost when this app is mounted inside another server.
+    // A route, since a mounted app loses its notFound handler.
     app.all('*', (c) => c.json({ error: 'No such address' }, 404));
 
     return app;

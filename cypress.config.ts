@@ -11,7 +11,7 @@ export default defineConfig({
          * Wires coverage collection and the report of flaky tests into the run.
          * @param on - Registers tasks and run hooks.
          * @param config - The resolved configuration.
-         * @returns The configuration, with coverage collection and flaky-test reporting added.
+         * @returns The configuration with coverage and flake reporting.
          */
         setupNodeEvents(on, config) {
             codeCoverage(on, config);

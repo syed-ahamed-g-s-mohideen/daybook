@@ -83,7 +83,7 @@ function json(schema: z.ZodType) {
 }
 
 /**
- * Builds a PATCH request schema from a collection input: every field is optional, and optional fields may also be null.
+ * Builds a PATCH schema with every field optional.
  * @param input - Full collection input schema.
  * @returns Partial PATCH schema.
  */

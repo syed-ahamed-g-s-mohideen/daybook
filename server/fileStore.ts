@@ -3,8 +3,7 @@ import { join } from 'node:path';
 import { parseData, type Store } from './store';
 
 /**
- * One JSON file for each workspace. Writes go through a sibling temporary file and atomic rename so an
- * interrupted save cannot empty or truncate an existing data file.
+ * Stores one JSON file per workspace, written atomically.
  * @param folder - Where the files are kept.
  * @returns The store.
  */
@@ -27,7 +26,7 @@ export function fileStore(folder: string): Store {
             return parseData(text);
         },
         /**
-         * Saves the data of a workspace, so that a reader sees either the old file or the new one.
+         * Saves a workspace atomically.
          * @param workspace - Name of the workspace.
          * @param data - What to keep.
          */

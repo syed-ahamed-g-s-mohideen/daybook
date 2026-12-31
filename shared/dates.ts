@@ -1,5 +1,5 @@
 /**
- * Calendar dates are plain "YYYY-MM-DD" text, worked out in UTC so a time zone never moves a day.
+ * Works with "YYYY-MM-DD" dates in UTC, free of time zones.
  */
 
 const DAY_MS = 86_400_000;
@@ -62,7 +62,7 @@ export function addDays(date: string, days: number) {
 }
 
 /**
- * Adds months and keeps the day of the month, or the last day when the month is shorter.
+ * Adds months, clamping to the month's last day.
  * @param date - Starting date.
  * @param months - Months to add.
  * @returns The new date.

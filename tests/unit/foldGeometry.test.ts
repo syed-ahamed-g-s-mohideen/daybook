@@ -22,7 +22,7 @@ const area = (corners: [number, number][]) =>
     ) / 2;
 
 describe('clipHalfPlane', () => {
-    // Test Description: a fold across the page keeps the side that was asked for, up to the crease.
+    // Test Description: a fold keeps the asked side.
     it('cuts a page at the crease', () => {
         const left = clipHalfPlane(page, 1, 0, 30, true);
         const right = clipHalfPlane(page, 1, 0, 30, false);
@@ -69,7 +69,7 @@ describe('toClipPath', () => {
 });
 
 describe('clampToCircle', () => {
-    // Test Description: paper does not stretch, so a corner stays within its distance from the spine.
+    // Test Description: a corner stays in reach of the spine.
     it('pulls a point back to the edge of the circle', () => {
         expect(clampToCircle(30, 40, 0, 0, 25)).toEqual([15, 20]);
         expect(clampToCircle(130, 240, 100, 200, 25)).toEqual([115, 220]);

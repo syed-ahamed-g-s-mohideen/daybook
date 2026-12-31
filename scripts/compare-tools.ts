@@ -3,8 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import cypress from 'cypress';
 
 /**
- * Runs the same ten journeys in Playwright, Cypress and Selenium against a server that is already running, and prints a
- * Markdown table: `REPEAT=50 npm run test:compare`. The tools take turns, each in one process with one browser at a time.
+ * Times the same ten journeys in three tools: `REPEAT=50 npm run test:compare`.
  */
 const URL = process.env.BASE_URL ?? 'http://localhost:4360';
 const FOLDER = 'test-results/compare';

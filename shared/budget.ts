@@ -17,7 +17,7 @@ export type Due = {
 };
 
 /**
- * Works out what an account holds from its opening amount and every entry that touches it.
+ * Computes an account balance.
  * @param account - Account to total.
  * @param transactions - Every purchase, income and transfer.
  * @returns What the account holds, in hundredths.
@@ -64,13 +64,12 @@ export function dueBetween(
 const BILL_STATES = ['overdue', 'coming', 'later', 'paid', 'ended'] as const; // in the order the list shows them
 
 /**
- * One row of the bills list. "coming" is due within a week, "later" is the next date after that.
+ * One row of the bills list.
  */
 export type Bill = Due & { state: (typeof BILL_STATES)[number] };
 
 /**
- * Lists every recurring expense by what it needs: a row for each unpaid date in the last 90 days and one for the
- * next date within a week, or else one row that says it is paid, when it is due next, or that it has ended.
+ * Lists unpaid and next dates of each recurring expense.
  * @param data - Everything the person has.
  * @param today - Current date.
  * @returns The rows, late ones first.
@@ -148,7 +147,7 @@ export function monthSummary(data: Data, month: string) {
  * Sums one year, month by month.
  * @param data - Everything the person has.
  * @param year - Full year.
- * @returns Each month of the year, the year's totals and what recurring payments cost.
+ * @returns Months, year totals and recurring cost.
  */
 export function yearSummary(data: Data, year: string) {
     const months = Array.from({ length: 12 }, (_, index) => {

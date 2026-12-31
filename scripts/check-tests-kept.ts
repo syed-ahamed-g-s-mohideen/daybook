@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 
-// Compares the tests of a change with those of the branch it goes to, and fails when they check less than before.
-// Usage: tsx scripts/check-tests-kept.ts <folder before> <folder after>
+// Fails when a change checks less than its base: `check-tests-kept.ts <before> <after>`
 
 const LABEL = 'tests-changed-on-purpose';
 const LIMIT_FILES = ['vitest.config.ts', '.nycrc.json'];
@@ -66,7 +65,7 @@ function readChain(node: ts.Expression): string[] {
 /**
  * Counts the tests that one call adds.
  * @param node - A call.
- * @returns The rows of an `each` table, 1 for a plain test and 0 for any other call.
+ * @returns Row count of an `each` table, 1 for a test, else 0.
  */
 function countTests(node: ts.CallExpression): number {
     if (ts.isCallExpression(node.expression)) {
@@ -114,7 +113,7 @@ function findIgnoreComments(source: ts.SourceFile): string[] {
     const comments = new Map<number, string>();
 
     /**
-     * Collects the comments before each token. Text inside strings and between tags has none.
+     * Collects the comments before each token.
      * @param node - The part of the code to look in.
      */
     const visit = (node: ts.Node): void => {

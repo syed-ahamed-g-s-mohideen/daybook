@@ -4,11 +4,10 @@ import { createApp } from './app';
 import { sampleData } from './sample';
 import { browserStore } from './store';
 
-// The saved text while a request is answered. The store must answer at once and the database cannot, so the
-// database is read before the request and written after it.
+// The database is async, so it is read before the request and written after.
 let saved: string | null = null;
 
-// A first visit to the default demo workspace has something to look at; newly created profiles start empty.
+// Only the default demo workspace starts with sample data.
 const memory = {
     /**
      * Gives the text of the request that is being answered.
@@ -76,7 +75,7 @@ function openDatabase() {
 }
 
 /**
- * Returns the cached database connection, clearing the cache if opening fails so later requests can recover.
+ * Returns the cached database connection, dropping a failed one.
  * @returns The open IndexedDB connection.
  */
 function getDatabase() {
@@ -87,7 +86,7 @@ function getDatabase() {
 }
 
 /**
- * Opens an object store transaction, retrying once with a fresh connection if the browser closed the old one.
+ * Opens a transaction, reconnecting once if the connection closed.
  * @param mode - Whether the data will be changed.
  * @returns The started transaction.
  */
@@ -150,8 +149,7 @@ async function answer(path: string, init?: RequestInit) {
     return response;
 }
 
-// The demo's transport: the API runs inside the page and keeps data on this device. Every open tab shares that
-// data, so one request at a time holds it, from the read to the saved write.
+// The demo runs the API in the page; open tabs share data, so requests take turns.
 /**
  * Sends a request of the page to the API that runs inside it.
  * @param path - Address within the page.

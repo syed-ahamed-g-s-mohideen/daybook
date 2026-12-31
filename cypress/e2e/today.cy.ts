@@ -6,6 +6,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import schedulePage from '@support/pages/schedulePage/schedulePage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
+import { sampleTotals } from '../../tests/sample';
 
 describe('Chapter 01: Today', () => {
     it('Shows empty states and loads sample data with updated KPIs', TEST_TAG_SMOKE, () => {
@@ -23,7 +24,7 @@ describe('Chapter 01: Today', () => {
 
         todayPage.configureToday({ sample: true });
         todayPage.checkToday({ isEmpty: false });
-        todayPage.checkToday({ spent: '₹2,750.00', received: '₹60,000.00', receivedNote: '1 income entry' });
+        todayPage.checkToday({ ...sampleTotals(), receivedNote: '1 income entry' });
         todayPage.checkSection('bills', { text: '1 Overdue' });
     });
 

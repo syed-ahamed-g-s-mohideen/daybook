@@ -46,7 +46,7 @@ export function memoryStore(): Store {
 /**
  * Makes a store over a key and text storage, such as the one of a browser.
  * @param storage - Holds each workspace's data as text.
- * @param firstVisit - What a workspace starts with if nothing was ever saved. An emptied one was saved.
+ * @param firstVisit - Data for a workspace never saved.
  * @returns A store over that text.
  */
 export function browserStore(

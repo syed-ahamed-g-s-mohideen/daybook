@@ -23,7 +23,7 @@ export const tempFolder = () => {
 };
 
 /**
- * Calls the API the way one browser would: always with the same workspace cookie, or none.
+ * Calls the API with one workspace cookie, or none.
  * @param app - The app to call.
  * @param workspace - Value of the cookie, if one is sent.
  * @returns The sender and the adder.
@@ -64,9 +64,8 @@ export const client = (app = createApp(memoryStore()), workspace?: string) => {
 };
 
 /**
- * Stands in for the parts of IndexedDB and Web Locks that the demo uses. As with the real ones, every answer
- * comes a moment later, so two tabs can get in each other's way.
- * @returns The two stand-ins, what the database holds, and switches that make it fail.
+ * Asynchronous stand-ins for IndexedDB and Web Locks.
+ * @returns The stand-ins, their data and failure switches.
  */
 export const fakeDevice = () => {
     const saved = new Map<string, string>();
