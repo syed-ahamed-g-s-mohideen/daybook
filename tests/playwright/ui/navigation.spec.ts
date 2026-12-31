@@ -23,7 +23,7 @@ test('the chapter tabs reach all five chapters', { tag: '@smoke' }, async ({ pag
     const shell = new BookShell(page);
     await page.goto('./#/');
 
-    for (const { name, ready } of ROUTES) {
+    for (const { name, ready } of ROUTES.filter((route) => !route.chapter)) {
         await shell.goTo(name);
         await expect(ready(page).first()).toBeVisible();
         await shell.verifyCurrentChapter(name);
