@@ -160,7 +160,7 @@ describe('A second press does nothing', () => {
     });
 
     /**
-     * Test Description: Refuses a transfer after both of its new accounts were made and confirms that the next try does not make them again.
+     * Test Description: Refuses a transfer after both of its new accounts were made and confirms that the next try does not make them again, also when one gets another name.
      */
     it('Does not make new accounts again after a refused transaction', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
@@ -178,8 +178,9 @@ describe('A second press does nothing', () => {
         modalPage.submit();
         modalPage.verifyError('Not this time');
 
+        modalPage.fillTransaction({ customAccountName: 'Purse' });
         modalPage.submit();
         modalPage.verifyClosed();
-        accountsPage.verifyAccounts({ count: 3, text: ['Bank', 'Wallet', 'Jar'] });
+        accountsPage.verifyAccounts({ count: 3, text: ['Bank', 'Purse', 'Jar'] });
     });
 });
