@@ -249,6 +249,8 @@ run them.
 | Side bookmark tabs reach all 5 chapters                                 | `navigation.cy.ts`: Navigates across all 5 chapters via side bookmark tabs                              |
 | Closed cover opens the journal on Today                                 | `ui/navigation.spec.ts`: closed cover opens the journal on Today                                        |
 | Tabs under the closed cover cannot take the focus                       | `ui/navigation.spec.ts`: tabs under the closed cover cannot take the focus                              |
+| The closed book fits the window without a scrollbar                     | `ui/navigation.spec.ts`: the closed book needs no scrollbar                                             |
+| Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
 | Chapter tabs reach all five chapters (Playwright)                       | `ui/navigation.spec.ts`: the chapter tabs reach all five chapters                                       |
 | Preserves chapter across reload, history navigation, and unknown routes | `navigation.cy.ts`: Preserves chapter across reload, history navigation, and unknown routes             |
 | Unknown routes redirect to Today                                        | `ui/navigation.spec.ts`: unknown routes redirect to Today                                               |

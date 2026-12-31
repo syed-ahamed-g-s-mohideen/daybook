@@ -769,17 +769,26 @@ function BookShell({
 
     const activeCh = CHAPTERS[displayedIdx];
 
+    // The same for a button and for its picture on a page that is turning, or the text would jump at the end.
+    const renderPillText = (icon: string, label: string, labelClass = '') => (
+        <span className="mx-auto flex min-w-0 items-center gap-1.5 truncate">
+            <span className="shrink-0" aria-hidden>
+                {icon}
+            </span>
+            <span className={`truncate ${labelClass}`}>{label}</span>
+        </span>
+    );
+
     const themeButton = (
         <button
             type="button"
             data-test="theme-toggle"
             title={`Switch to ${nextThemeObj.label} theme`}
             aria-label={`Book theme: ${curThemeObj.label}. Switch to ${nextThemeObj.label}`}
-            className="book-dd-trigger shrink-0 justify-center whitespace-nowrap text-xs sm:min-w-[118px] sm:text-sm"
+            className="book-dd-trigger shrink-0 whitespace-nowrap text-xs sm:min-w-[118px] sm:text-sm"
             onClick={cycleTheme}
         >
-            <span aria-hidden>{curThemeObj.icon}</span>
-            <span className="hidden sm:inline">{curThemeObj.label}</span>
+            {renderPillText(curThemeObj.icon, curThemeObj.label, 'hidden sm:inline')}
         </button>
     );
 
@@ -792,8 +801,7 @@ function BookShell({
             className="book-dd-trigger shrink-0 text-xs sm:text-sm"
             onClick={handleResetSample}
         >
-            <span aria-hidden>↺</span>
-            <span className="hidden md:inline">Reset</span>
+            {renderPillText('↺', 'Reset', 'hidden md:inline')}
         </button>
     );
 
@@ -852,10 +860,7 @@ function BookShell({
 
     const renderStaticPill = (icon: string, label: string, extraClass = '') => (
         <span className={`book-dd-trigger pointer-events-none shrink-0 text-xs sm:text-sm ${extraClass}`} aria-hidden>
-            <span className="flex min-w-0 items-center gap-1.5 truncate">
-                <span className="shrink-0">{icon}</span>
-                <span className="truncate">{label}</span>
-            </span>
+            {renderPillText(icon, label)}
         </span>
     );
 
@@ -922,11 +927,7 @@ function BookShell({
                 <div className="flex shrink-0 items-center gap-1.5">
                     {interactive
                         ? themeButton
-                        : renderStaticPill(
-                              curThemeObj.icon,
-                              curThemeObj.label,
-                              'justify-center whitespace-nowrap sm:min-w-[118px]',
-                          )}
+                        : renderStaticPill(curThemeObj.icon, curThemeObj.label, 'whitespace-nowrap sm:min-w-[118px]')}
                     {interactive ? resetButton : renderStaticPill('↺', 'Reset')}
                     <span className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-[var(--ink-muted)]">
                         p. {Number(activeCh.num) * 2 - 1}–{Number(activeCh.num) * 2}
@@ -987,7 +988,7 @@ function BookShell({
                                 )}
                                 <span
                                     className="closed-ribbon-tip"
-                                    style={isFront ? { left: '14px' } : { right: '14px' }}
+                                    style={isFront ? { left: '60px' } : { right: '60px' }}
                                     aria-hidden
                                 >
                                     🔖 {bmCh.label}
