@@ -221,13 +221,19 @@ class ModalPage {
      * Fills the Event modal form fields provided.
      * @param fields - Optional event inputs.
      */
-    fillEvent(fields: { title?: string; date?: string; repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' }) {
+    fillEvent(fields: {
+        title?: string;
+        date?: string;
+        repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+        until?: string;
+    }) {
         if (fields.title !== undefined) {
             cy.get(selectors.eventTitle).clear();
             if (fields.title) cy.get(selectors.eventTitle).type(fields.title);
         }
         if (fields.date) this.pickCalendarDay('evDate', fields.date);
         if (fields.repeat) this.chooseOption('repeat', fields.repeat);
+        if (fields.until) this.pickCalendarDay('evEnd', fields.until);
     }
 
     /**

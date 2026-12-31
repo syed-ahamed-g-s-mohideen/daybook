@@ -82,4 +82,14 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         appPage.verifyError('Could not save the currency');
         accountsPage.verifyAccounts({ text: '₹1,000.00' });
     });
+
+    /**
+     * Test Description: The currency menu says that only the sign changes.
+     */
+    it('Says that amounts are not converted', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        settingsPage.openProfileMenu();
+
+        settingsPage.verifyCurrencyNote('Amounts are not converted.');
+    });
 });

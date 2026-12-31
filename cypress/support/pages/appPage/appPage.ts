@@ -65,6 +65,15 @@ class AppPage {
         cy.press(Cypress.Keyboard.Keys.ENTER);
     }
 
+    /** Checks that the message of a failure is on the screen, and not scrolled away. */
+    verifyErrorInView() {
+        cy.get(selectors.error).should(([message]) => {
+            const { top, bottom } = message.getBoundingClientRect();
+            expect(top).to.be.at.least(0);
+            expect(bottom).to.be.at.most(Cypress.config('viewportHeight'));
+        });
+    }
+
     pressEnter() {
         cy.press(Cypress.Keyboard.Keys.ENTER);
     }

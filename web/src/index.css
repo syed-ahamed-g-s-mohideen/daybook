@@ -1261,6 +1261,10 @@ main {
     }
 }
 
+.sticker-body.is-open {
+    display: block;
+}
+
 .sticker::after {
     content: '';
     position: absolute;

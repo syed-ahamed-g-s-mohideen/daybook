@@ -651,6 +651,7 @@ export function BookModal({
     const [evTitle, setEvTitle] = useState(evEdit?.title ?? '');
     const [evDate, setEvDate] = useState(evEdit?.start ?? today);
     const [evTime, setEvTime] = useState(evEdit?.time ?? '');
+    const [evEnd, setEvEnd] = useState(evEdit?.end ?? '');
     const [evRepeat, setEvRepeat] = useState<Event['repeat']>(evEdit?.repeat ?? 'none');
 
     // Note draft state
@@ -667,7 +668,7 @@ export function BookModal({
         [txKind, txAmount, txDate, txAccount, txToAccount, txCategory, txNote],
         [customAccName, customAccIcon, customToAccName, customToAccIcon, customCatName, customCatIcon],
         [billTitle, billAmount, billKind, billEvery, billCategory, billAccount, billStart, billEnd],
-        [taskTitle, taskPriority, taskDue, evTitle, evDate, evTime, evRepeat],
+        [taskTitle, taskPriority, taskDue, evTitle, evDate, evTime, evRepeat, evEnd],
         [noteTitle, noteBody, noteColorIdx, profName, profIcon],
     ]);
     const [firstFields] = useState(fields);
@@ -863,6 +864,7 @@ export function BookModal({
                         start: evDate,
                         time: evTime || null,
                         repeat: evRepeat,
+                        end: (evRepeat !== 'none' && evEnd) || null,
                     });
                 } else {
                     await api('/events', 'POST', {
@@ -870,6 +872,7 @@ export function BookModal({
                         start: evDate,
                         time: evTime || undefined,
                         repeat: evRepeat,
+                        end: (evRepeat !== 'none' && evEnd) || undefined,
                     });
                 }
                 await onSaved();
@@ -1497,6 +1500,21 @@ export function BookModal({
                                         setOpenDd(null);
                                     }}
                                 />
+                                {evRepeat !== 'none' && (
+                                    <BookDateField
+                                        fieldKey="evEnd"
+                                        label="Repeat until"
+                                        value={evEnd}
+                                        align="left"
+                                        allowClear
+                                        openKey={openDd}
+                                        onToggle={toggleDd}
+                                        onPick={(iso) => {
+                                            setEvEnd(iso);
+                                            setOpenDd(null);
+                                        }}
+                                    />
+                                )}
                             </div>
                         )}
 

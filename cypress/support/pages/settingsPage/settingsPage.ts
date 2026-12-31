@@ -34,6 +34,11 @@ class SettingsPage {
         cy.get(selectors.currencyBtn(code)).click();
     }
 
+    verifyCurrencyNote(text: string) {
+        cy.get(selectors.currencyGroup).should('be.visible');
+        cy.get(selectors.currencyNote).should('contain.text', text);
+    }
+
     /** Opens the dialog to create a new journal profile. */
     openNewProfileModal() {
         this.openProfileMenu();

@@ -11,6 +11,7 @@ export type WorkspaceMeta = {
 
 const PROFILES_KEY = 'daybook:profiles';
 const metaKey = (workspace: string) => `daybook:meta:${workspace}`;
+const oldOrderKey = (workspace: string) => `daybook:note-order:${workspace}`; // where the order was kept before
 
 export const PROFILE_ICONS = ['📔', '💼', '🏡', '✈️', '🎯', '💰', '📚', '🏋️', '🎨', '🌱', '🚀', '❤️'];
 export const ACCOUNT_ICON_CHOICES = ['🏛️', '💵', '💳', '📱', '🏦', '🪙', '💼', '💰', '🛍️', '✈️', '🏡', '📊'];
@@ -109,11 +110,11 @@ export function slugifyProfile(name: string, taken: string[]): string {
  */
 export function loadWorkspaceMeta(workspace: string): WorkspaceMeta {
     const raw = localStorage.getItem(metaKey(workspace));
-    if (!raw) return { noteColors: {}, noteOrder: [], categoryIcons: {}, accountIcons: {} };
-    const parsed = JSON.parse(raw) as Partial<WorkspaceMeta>;
+    const parsed = JSON.parse(raw ?? '{}') as Partial<WorkspaceMeta>;
+    const oldOrder = localStorage.getItem(oldOrderKey(workspace)) ?? '[]';
     return {
         noteColors: parsed.noteColors ?? {},
-        noteOrder: parsed.noteOrder ?? [],
+        noteOrder: parsed.noteOrder?.length ? parsed.noteOrder : (JSON.parse(oldOrder) as string[]),
         categoryIcons: parsed.categoryIcons ?? {},
         accountIcons: parsed.accountIcons ?? {},
     };

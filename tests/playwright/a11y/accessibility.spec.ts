@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
@@ -72,6 +73,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
             await verifyAccessible(page);
         });
+
+        // Test Description: behind the closed cover nothing can take the focus, on a computer and on a phone.
+        for (const width of [1280, 375]) {
+            test(`the closed cover is accessible at ${width} pixels`, { tag: '@regression' }, async ({ page, api }) => {
+                await page.setViewportSize({ width, height: 800 });
+                await api.loadSample();
+                await page.goto('./');
+                await expect(new BookShell(page).selectors.closedCoverFront).toBeVisible();
+
+                await verifyAccessible(page);
+            });
+        }
 
         // Test Description: Today at phone width (375×800) has no accessibility violation.
         test('phone width is accessible', { tag: '@regression' }, async ({ page, api }) => {

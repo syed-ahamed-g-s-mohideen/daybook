@@ -110,8 +110,9 @@ function loadBookmark(): number | null {
     const raw = localStorage.getItem(BOOKMARK_KEY);
     if (raw === null) return 0;
     if (raw === 'none') return null;
-    const idx = Number(raw);
-    return idx >= 0 && idx < CHAPTERS.length ? idx : 0;
+    // It was a number before it was an address.
+    const idx = CHAPTERS.findIndex(({ to }, index) => raw === to || raw === String(index));
+    return Math.max(0, idx);
 }
 
 /**
@@ -217,9 +218,11 @@ function BookShell({
     const [padBackIdx, setPadBackIdx] = useState(0);
 
     const today = localDate(new Date());
-    const { data, parts, error, setError, refresh } = useBook();
+    const { data, parts, error, setError, refresh, showAgendaFrom } = useBook();
+    const [agendaFrom, setAgendaFrom] = useState('');
+    const errorRef = useRef<HTMLDivElement | null>(null);
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
-    const [openProfileDd, setOpenProfileDd] = useState(false);
+    const [openProfileDd, setOpenProfileDd] = useState(location.state === 'settings'); // the profile menu holds them
     const [modalReq, setModalReq] = useState<ModalRequest | null>(null);
     const [question, setQuestion] = useState<Question | null>(null);
     const [notice, setNotice] = useState('');
@@ -320,7 +323,7 @@ function BookShell({
 
     const saveBookmark = (next: number | null) => {
         setBookmarkedIdx(next);
-        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : String(next));
+        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : CHAPTERS[next].to);
     };
 
     const showChapter = (targetIdx: number) => {
@@ -584,6 +587,11 @@ function BookShell({
         });
     }, [displayedIdx, padSide, subPages]);
 
+    // A failure is told at the top of the page, which can be scrolled away.
+    useEffect(() => {
+        if (error) errorRef.current!.scrollIntoView({ block: 'nearest' });
+    }, [error]);
+
     const wasMoved = useRef(false);
     useEffect(() => {
         if (wasMoved.current) keepFocus();
@@ -690,6 +698,13 @@ function BookShell({
         profileName: activeProfile.name,
         subPages,
         onSubPageTurn: handleSubPageTurn,
+        agendaFrom,
+        onChangeAgendaFrom: (iso) => {
+            const from = iso === today ? '' : iso;
+            setAgendaFrom(from);
+            setSubPages((prev) => ({ ...prev, schedule: 0 }));
+            showAgendaFrom(from);
+        },
         onOpenModal: (req) => {
             setOpenProfileDd(false);
             if (needsAccounts(req) && parts.accounts === 'failed') {
@@ -807,6 +822,7 @@ function BookShell({
 
     const errorBanner = error ? (
         <div
+            ref={errorRef}
             role="alert"
             data-test="error"
             className="mb-2.5 flex items-center justify-between gap-2 rounded-xl bg-[var(--error-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--error-ink)]"
@@ -1002,6 +1018,7 @@ function BookShell({
 
                         <div
                             aria-hidden
+                            inert
                             className={`closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}`}
                         >
                             <div className="relative h-full w-full">
@@ -1196,6 +1213,7 @@ function BookShell({
 
                             <div
                                 aria-hidden
+                                inert
                                 className={`closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}`}
                             >
                                 <div className="relative h-full w-full">
@@ -1807,6 +1825,9 @@ export function App() {
                         }
                     />
                 ))}
+                {/* Addresses of pages that now belong to another one. */}
+                <Route path="/money/transactions" element={<Navigate to="/money" replace />} />
+                <Route path="/settings" element={<Navigate to="/" replace state="settings" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </HashRouter>

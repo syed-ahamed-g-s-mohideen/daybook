@@ -279,4 +279,27 @@ describe('Navigation & Book Shell', () => {
             appPage.verifyRibbon('spine', true);
         },
     );
+
+    /**
+     * Test Description: Opens saved addresses of pages that now belong to another one.
+     */
+    it('Leads old addresses to the page that holds the content', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/money/transactions');
+        appPage.verifyChapter('money', 'Money');
+
+        appPage.visit('/settings');
+        appPage.verifyChapter('today', 'Today');
+        settingsPage.verifyProfile({ menuOpen: true });
+    });
+
+    /**
+     * Test Description: Opens the bookmark that was saved as a number before it was saved as an address.
+     */
+    it('Understands a bookmark saved as a number', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        cy.window().then((win) => win.localStorage.setItem('daybook:bookmark', '3'));
+        cy.reload();
+        appPage.clickRibbon('closed');
+        appPage.verifyChapter('notes', 'Notes');
+    });
 });
