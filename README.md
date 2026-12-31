@@ -55,6 +55,13 @@ screen-reader phrasing, or visual hierarchy on their own.
 Pushes to `main` and pull requests run lint, types, unit tests, the three browser suites and the load test. When all
 pass on `main`, the demo is published to GitHub Pages and tested on the live page.
 
+A pull request also has its tests compared with those of the branch it goes to. The check fails when there are fewer
+tests, a new `.skip`, a forced click, a fixed wait, a comment that hides code from coverage, a lower coverage limit, or
+exact checks that became loose ones. A person can allow it with the label `tests-changed-on-purpose` and a line in the
+description that starts with `Tests changed:` and gives the reason. The script is taken from the target branch, so a
+change cannot loosen the check that judges it. `npx tsx scripts/check-tests-kept.ts <before> <after>` compares two
+checkouts on your own machine.
+
 ## Limits
 
 - There are no sign-ins. A workspace cookie keeps data apart but does not protect it.

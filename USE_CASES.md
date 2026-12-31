@@ -292,16 +292,20 @@ run them.
 
 ## Two windows and API rules
 
-| Case                                                         | Test                                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Each browser workspace has its own data                      | `api/workspaces.spec.ts`: workspaces do not share data                          |
-| A window keeps its profile when another one switches         | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
-| The last profile is open after the browser was closed        | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
-| The README's way to run the app can save                     | `devServer.test.ts`: saves what its own page sends                              |
-| A bill's payment cannot become a transfer                    | `api.test.ts`: refuses to turn the payment of a bill into a transfer            |
-| Demo transport isolates separate browser profiles            | `browser.test.ts`: keeps separate workspaces isolated and starts new ones empty |
-| Changes arriving together are all kept                       | `api.test.ts`: keeps every change when two items are changed at once            |
-| Saved data that cannot be read is reported as a server fault | `api.test.ts`: does not blame the request for saved data that cannot be read    |
+| Case                                                                  | Test                                                                            |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Each browser workspace has its own data                               | `api/workspaces.spec.ts`: workspaces do not share data                          |
+| A window keeps its profile when another one switches                  | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
+| The last profile is open after the browser was closed                 | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
+| The README's way to run the app can save                              | `devServer.test.ts`: saves what its own page sends                              |
+| A change that adds tests passes the comparison with the branch before | `testsKept.test.ts`: finds nothing when a test is added                         |
+| A test that is gone stops a change                                    | `testsKept.test.ts`: finds a test that is gone                                  |
+| An exact check that became a loose one stops a change                 | `testsKept.test.ts`: finds an exact check that became a loose one               |
+| A lower coverage limit stops a change                                 | `testsKept.test.ts`: finds coverage with a lower limit                          |
+| A bill's payment cannot become a transfer                             | `api.test.ts`: refuses to turn the payment of a bill into a transfer            |
+| Demo transport isolates separate browser profiles                     | `browser.test.ts`: keeps separate workspaces isolated and starts new ones empty |
+| Changes arriving together are all kept                                | `api.test.ts`: keeps every change when two items are changed at once            |
+| Saved data that cannot be read is reported as a server fault          | `api.test.ts`: does not blame the request for saved data that cannot be read    |
 
 ## Phone width, long text and accessibility
 
