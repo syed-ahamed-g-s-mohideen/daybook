@@ -6,13 +6,12 @@ import { changedFields } from '../forms';
 import { useState } from 'react';
 
 /**
- * The form for a note: what is typed into it, how it is saved and how it looks.
- * @param form - What every form of the dialog works with.
- * @returns The typed fields, the save and the fields to show.
+ * Note form.
+ * @param form - Shared form context.
+ * @returns Fields, save and view.
  */
 export function useNoteForm(form: FormContext): Form {
     const { request, isGone, onUpdateMeta, onSaved, onClose } = form;
-    // Note draft state
     const noteEdit = request.type === 'note' ? request.editing : undefined;
     const [noteTitle, setNoteTitle] = useState(noteEdit?.title ?? '');
     const [noteBody, setNoteBody] = useState(noteEdit?.body ?? '');
@@ -22,7 +21,6 @@ export function useNoteForm(form: FormContext): Form {
      * Sends the form, and closes it once the server has taken it.
      */
     const save = async () => {
-        // request.type === 'note'
         if (noteEdit && !isGone) {
             await api(
                 `/notes/${noteEdit.id}`,

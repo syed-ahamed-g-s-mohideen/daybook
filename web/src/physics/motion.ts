@@ -3,7 +3,7 @@
 let activeTurnCleanup: (() => void) | null = null;
 
 /**
- * Synchronously flushes any in-flight turn/hinge/flip DOM cleanup before starting a new transition.
+ * Finishes any running transition.
  */
 export function flushActiveTurnCleanup(): void {
     if (activeTurnCleanup) {
@@ -14,7 +14,7 @@ export function flushActiveTurnCleanup(): void {
 }
 
 /**
- * Registers an active transition cleanup callback and returns an idempotent wrapper.
+ * Registers a cleanup that runs once.
  * @param fn - Cleanup function to run once.
  * @returns Idempotent cleanup wrapper.
  */
@@ -35,21 +35,21 @@ export function registerTurnCleanup(fn: () => void): () => void {
 
 /**
  * Checks whether the user prefers reduced motion.
- * @returns True when animations should complete immediately.
+ * @returns Whether to skip animation.
  */
 export function prefersReducedMotion(): boolean {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
- * Animates a scalar from start to end with cubic ease-out, cancelling cleanly if the token changes.
+ * Eases a value over time.
  * @param fromVal - Initial value.
  * @param toVal - Target value.
  * @param durationMs - Animation duration in milliseconds.
- * @param checkToken - Returns true while this animation remains active.
- * @param onStep - Callback receiving interpolated value each frame.
+ * @param checkToken - Claim check.
+ * @param onStep - Takes each value.
  * @param onDone - Callback invoked once complete.
- * @param onCancel - Optional callback invoked when superseded by a newer token.
+ * @param onCancel - Runs if superseded.
  */
 export function animateScalar(
     fromVal: number,
@@ -90,9 +90,8 @@ export function animateScalar(
 }
 
 /**
- * Where a page that was let go of ends up, and whether that finishes its turn. A computer folds the page sideways,
- * and the pad rolls it over its top edge.
- * @param page - Width, height and the resting corner of the page.
+ * Where a released page ends up.
+ * @param page - Page size and corner.
  * @param page.W - Its width.
  * @param page.H - Its height.
  * @param page.cx - Where the corner rests across.
@@ -100,8 +99,8 @@ export function animateScalar(
  * @param curPt - Where the corner is now.
  * @param isPc - Whether the book is the two-page one.
  * @param forward - Whether the turn goes on in the book.
- * @param vx - Speed of the pointer across, in pixels for each millisecond.
- * @returns Whether the turn is made, the end of the path and the point that bends it.
+ * @param vx - Pointer speed, px per ms.
+ * @returns Outcome and path.
  */
 export function releasePath(
     page: { W: number; H: number; cx: number; cy: number },

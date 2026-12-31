@@ -1,4 +1,4 @@
-/* Tablet & Phone 18px concentric rounded 3D notebook flip + 3D top-spiral hinged cover */
+/* Pad flip and hinged cover. */
 .pad-3d-stage {
     perspective: 2000px;
 }

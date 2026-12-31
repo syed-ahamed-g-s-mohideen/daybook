@@ -10,13 +10,13 @@ import { formatMoney } from '../../../shared/money';
 import { yearSummary } from '../../../shared/budget';
 
 /**
- * Builds the Recurring page: what goes out on the left and what comes in on the right.
- * @param props - The book, icons, what to show while it loads, and what to do.
+ * Recurring payments and income.
+ * @param props - Data and actions.
  * @param props.data - The book.
  * @param props.meta - What this profile stores in the browser.
- * @param props.waiting - Stands in while the data loads, else nothing.
+ * @param props.waiting - Loading placeholder.
  * @param props.onEdit - Opens the form of a rule.
- * @param props.onSave - Sends a change and says whether it was taken.
+ * @param props.onSave - Sends a change.
  * @returns The left and the right page.
  */
 export function recurringPages({

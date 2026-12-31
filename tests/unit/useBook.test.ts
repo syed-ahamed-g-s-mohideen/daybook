@@ -10,7 +10,7 @@ type Request = { path: string; answer: (body: unknown) => Promise<void>; fail: (
 
 let requests: Request[];
 
-// Every request waits until the test answers it, so the test decides the order.
+// The test decides the order of answers.
 beforeEach(() => {
     requests = [];
     vi.useFakeTimers({ now: new Date(2026, 5, 15, 12) });
@@ -41,7 +41,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const PARTS = 11; // requests of one load
+const PARTS = 11; // Requests of one load.
 /**
  * The request of one load for a path.
  * @param load - Which load, from 1.

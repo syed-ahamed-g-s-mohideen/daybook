@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { holdRowFocus } from './focus';
 
 /**
- * Sends one change and loads the book again. The key names what is changed. It returns whether that worked.
+ * Sends a change and reloads.
  */
 export type SaveChange = (key: string, change: () => Promise<unknown>) => Promise<boolean>;
 
@@ -16,16 +16,16 @@ export const QUIET_BUTTON =
     'shrink-0 cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold';
 
 /**
- * Locks a form or a card while its change is saving, so that the next change is made to what is on the page.
+ * Locks a form while it saves.
  * @param key - What is changed.
  * @param onSave - Sends the change.
- * @returns Whether it is locked, and the way to save.
+ * @returns Lock state and save.
  */
 export function useLock(key: string, onSave: SaveChange) {
     const [isLocked, setIsLocked] = useState(false);
 
     /**
-     * Saves once, however often the button is pressed, and keeps the reason of a refusal.
+     * Saves once and keeps any refusal.
      * @param change - Sends the change.
      * @returns Once the change is answered.
      */
@@ -34,10 +34,10 @@ export function useLock(key: string, onSave: SaveChange) {
         const keepRow = holdRowFocus();
         setIsLocked(true);
         const isSaved = await onSave(key, change);
-        // Disabling the controls drops the focus. It goes back unless the person has moved elsewhere.
+        // Disabling drops focus, so it is restored.
         flushSync(() => setIsLocked(false));
         if (document.activeElement === document.body) focused.focus();
-        keepRow(); // what had the focus may be gone
+        keepRow(); // The element may be gone.
         return isSaved;
     };
 
@@ -45,9 +45,9 @@ export function useLock(key: string, onSave: SaveChange) {
 }
 
 /**
- * Picks the fields that the person has changed, so that saving them keeps what another window did to the others.
+ * Picks only the changed fields.
  * @param before - The item as the form opened with it.
- * @param after - What the form holds now. A null clears a field.
+ * @param after - Current values.
  * @returns The changed fields.
  */
 export function changedFields(before: object, after: Record<string, unknown>) {
@@ -56,7 +56,7 @@ export function changedFields(before: object, after: Record<string, unknown>) {
 }
 
 /**
- * Reads the one text field of a form, sends it, and empties the form once it is saved.
+ * Submits a one-field form, then empties it.
  * @param event - The submit.
  * @param onText - Saves the text.
  */

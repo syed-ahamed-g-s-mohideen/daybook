@@ -19,26 +19,25 @@ export const LAST_PAGE_KEY = 'daybook:last-page';
 export function loadTheme(): BookTheme {
     const saved = localStorage.getItem(THEME_KEY);
     const picked = THEME_CYCLE.find(({ id }) => id === saved);
-    // Until the person picks one, the book is dark where the device is.
+    // Dark follows the device until one is picked.
     return picked?.id ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'forest');
 }
 
 /**
- * Loads the persisted silk-ribbon bookmarked chapter index (defaults to 0 = Today).
+ * Reads which chapter the ribbon marks.
  * @returns Chapter index or null when unplaced.
  */
 export function loadBookmark(): number | null {
     const raw = localStorage.getItem(BOOKMARK_KEY);
     if (raw === null) return 0;
     if (raw === 'none') return null;
-    // It was a number before it was an address.
+    // Older versions stored a number.
     const idx = CHAPTERS.findIndex(({ to }, index) => raw === to || raw === String(index));
     return Math.max(0, idx);
 }
 
 /**
- * The cover is for the first visit of a browser session. A later visit without a page in its address goes on where the
- * last one was.
+ * Reopens the last page after the first visit of a session.
  */
 export function reopenLastPage() {
     const last = sessionStorage.getItem(LAST_PAGE_KEY);

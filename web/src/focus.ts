@@ -4,8 +4,8 @@ import { flushSync } from 'react-dom';
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity };
 
 /**
- * Moves through the choices of a list with the arrow keys, Home and End. The first press opens it at the chosen one.
- * @param event - Key pressed on the button of the list or on a choice.
+ * Moves through a list by keyboard.
+ * @param event - The key press.
  * @param isOpen - Whether the choices are shown.
  * @param onToggle - Opens or closes the list.
  */
@@ -24,9 +24,8 @@ export function moveInList(event: KeyboardEvent<HTMLElement>, isOpen: boolean, o
 }
 
 /**
- * Remembers which row holds the focus, before a change that may take the row away.
- * @returns Puts the focus on the row that took its place, or on the title when none is left. It does nothing while
- * something else has the focus.
+ * Keeps focus when its row goes away.
+ * @returns Restores the focus.
  */
 export function holdRowFocus(): () => void {
     const button = document.activeElement as HTMLElement;
@@ -40,7 +39,7 @@ export function holdRowFocus(): () => void {
         if (document.activeElement !== document.body) return;
         const next = rows?.children[position] ?? rows?.lastElementChild;
         const target = next?.querySelector<HTMLElement>('[title="Delete"]');
-        if (!target) fallback.tabIndex = -1; // a title takes the focus only then
+        if (!target) fallback.tabIndex = -1; // Makes the title focusable.
         (target ?? fallback).focus();
     };
 }

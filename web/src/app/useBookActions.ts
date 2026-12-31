@@ -24,7 +24,7 @@ export type ActionContext = {
 };
 
 /**
- * Saves the changes that the pages ask for, one at a time for each thing.
+ * Sends the changes that the pages ask for.
  * @param context - The book and what to tell afterwards.
  * @returns What was said last, and the changes.
  */
@@ -34,10 +34,8 @@ export function useBookActions(context: ActionContext) {
     const [notice, setNotice] = useState('');
     const runningRef = useRef(new Set<string>());
 
-    // CRUD action handlers
     /**
-     * Saves a change and loads the pages again, also when it was refused, since another window may have been first.
-     * A second press on the same thing is ignored until that is done.
+     * Saves a change once, then reloads the pages.
      * @param key - What is being changed.
      * @param change - Sends the change.
      * @param done - What to say afterwards.
@@ -55,7 +53,7 @@ export function useBookActions(context: ActionContext) {
             failure = (err as Error).message;
         }
         await refresh(failure);
-        // Drawn at once, because the focus can move only to what is there.
+        // Drawn at once, so that focus can move there.
         flushSync(() => setNotice(failure ? '' : done));
         if (isKeyboardUsedRef.current) keepRow();
         runningRef.current.delete(key);
@@ -68,7 +66,7 @@ export function useBookActions(context: ActionContext) {
      */
     const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
 
-    // Without "replace" the server refuses when another window has added something in the meantime.
+    // Without "replace" the server refuses if data exists.
     /**
      * Fills an empty journal with sample data.
      */
@@ -140,7 +138,7 @@ export function useBookActions(context: ActionContext) {
     /**
      * Puts a dragged note in its new place, pinned or not as where it lands.
      * @param draggedId - The note moved.
-     * @param targetId - The note it is dropped before, or null for the end.
+     * @param targetId - Note to drop before.
      * @param targetPinned - Whether it lands among the pinned notes.
      */
     const handleReorderNote = (draggedId: string, targetId: string | null, targetPinned: boolean) => {

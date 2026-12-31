@@ -1,4 +1,4 @@
-/* 3D cylindrical paper roll turned over to the back of the spiral pad (pages 2+) */
+/* Rolled pages at the top of the pad. */
 .turned-back-wrap {
     position: relative;
     width: calc(100% - 28px);

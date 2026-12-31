@@ -5,7 +5,7 @@ import { animateScalar, prefersReducedMotion } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';
 
 /**
- * Drags an outer strip of the open hardcover to close it, following the pointer.
+ * Drags an outer strip to close the book.
  * @param gesture - What the drag handlers work with.
  */
 export function bindCloseStripDrags(gesture: Gesture): void {
@@ -26,7 +26,6 @@ export function bindCloseStripDrags(gesture: Gesture): void {
         suppressNextClick,
     } = gesture;
 
-    // 1b. PC Open-Book outer leather close strips (smooth interactive 3D cover close following cursor!)
     if (isPc && coverState === 'open' && paperShellEl) {
         stageEl.querySelectorAll<HTMLElement>('[data-cover-close]').forEach((strip) => {
             const which = strip.dataset.coverClose === 'back' ? 'back' : 'front';
@@ -41,7 +40,7 @@ export function bindCloseStripDrags(gesture: Gesture): void {
                 let progress = 0;
                 let closeSess: { update: (p: number) => void; cleanup: () => void } | null = null;
                 /**
-                 * Whether this drag still owns the book. A drag that has not started owns nothing.
+                 * Whether this drag owns the book.
                  * @returns False.
                  */
                 let checkTok: () => boolean = () => false;

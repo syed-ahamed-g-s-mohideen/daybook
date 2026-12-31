@@ -13,8 +13,8 @@ import { useTaskForm } from './TaskForm';
 import { useTransactionForm } from './TransactionForm';
 
 /**
- * Renders the book-themed entry modal dialog (Transaction, Recurring Bill, Task, Event, Sticker Note, or New Profile).
- * @param props - Active modal request, accounts, custom categories, metadata, and completion callbacks.
+ * Entry dialog of the book.
+ * @param props - Request, data and actions.
  * @param props.request - Which form, and what it edits.
  * @param props.accounts - Accounts to choose from.
  * @param props.extraCategories - Categories the user made.
@@ -49,9 +49,9 @@ export function BookModal({
     const [openDd, setOpenDd] = useState<string | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
-    const isSaving = useRef(false); // known at once, while "busy" is known only after the next drawing
+    const isSaving = useRef(false); // Set at once, unlike "busy".
     const [asking, setAsking] = useState(false);
-    // The entry was deleted in another window while it was being edited, so it can only be saved as a new one.
+    // Deleted elsewhere, so it can only be saved as new.
     const [isGone, setIsGone] = useState(false);
 
     /**
@@ -77,7 +77,7 @@ export function BookModal({
         setError,
         isGone,
     };
-    // Every form keeps its own fields, and the request says which one is shown.
+    // One form per request type.
     const forms = {
         tx: useTransactionForm(shared),
         bill: useBillForm(shared),
@@ -100,9 +100,9 @@ export function BookModal({
     };
 
     const dialog = useRef<HTMLDialogElement>(null);
-    const opener = useRef<HTMLElement>(null); // button of the list or calendar that is open, or was open last
+    const opener = useRef<HTMLElement>(null); // Button of the last open list.
 
-    // The browser keeps the focus inside, and gives it back to the button that opened the dialog.
+    // Focus returns to the opener on close.
     useLayoutEffect(() => {
         const element = dialog.current!;
         element.showModal();
@@ -110,7 +110,7 @@ export function BookModal({
         return () => element.close();
     }, []);
 
-    // A choice that was pressed is gone with its list, so the button of the list takes the focus.
+    // The list is gone, so focus its button.
     useLayoutEffect(() => {
         if (openDd) opener.current = dialog.current!.querySelector('form [aria-expanded="true"]');
         else if (document.activeElement!.matches('body, dialog')) opener.current!.focus();
@@ -128,7 +128,7 @@ export function BookModal({
     };
 
     /**
-     * Submits the active modal form to the API and updates workspace metadata when needed.
+     * Saves the form and its metadata.
      * @param ev - Form submit event.
      */
     const submit = async (ev: FormEvent<HTMLFormElement>) => {

@@ -12,7 +12,7 @@ import { dueBetween } from '../../../shared/budget';
  */
 export function dashboardFigures(chapter: Chapter) {
     const { data, mode, accById, currentYm, selectedAccount, dashRange, dashFrom, dashTo } = chapter;
-    const pickedAccount = accById.get(selectedAccount); // none for "all", or once another window has deleted it
+    const pickedAccount = accById.get(selectedAccount); // None for "all" or a deleted account.
     const validAccFilter = pickedAccount ? selectedAccount : 'all';
     const curMonthBounds = monthRange(currentYm);
     const threeMonthsStart = `${addMonths(`${currentYm}-01`, -2).slice(0, 7)}-01`;
@@ -26,22 +26,23 @@ export function dashboardFigures(chapter: Chapter) {
     let fromBound = '';
     let toBound = '';
     let rangeLabel = 'All Time';
-    if (dashRange === 'month') {
-        fromBound = curMonthBounds.from;
-        toBound = curMonthBounds.to;
-        rangeLabel = formatMonthLabel(currentYm);
-    } else if (dashRange === '3m') {
-        fromBound = threeMonthsStart;
-        toBound = curMonthBounds.to;
-        rangeLabel = 'Last 3 Months';
-    } else if (dashRange === 'year') {
-        fromBound = `${yearStr}-01-01`;
-        toBound = `${yearStr}-12-31`;
-        rangeLabel = `Full Year ${yearStr}`;
-    } else if (dashRange === 'custom') {
-        fromBound = dashFrom <= dashTo ? dashFrom : dashTo;
-        toBound = dashFrom <= dashTo ? dashTo : dashFrom;
-        rangeLabel = `${formatDisplayDate(fromBound)} – ${formatDisplayDate(toBound)}`;
+    switch (dashRange) {
+        case 'month':
+            ({ from: fromBound, to: toBound } = curMonthBounds);
+            rangeLabel = formatMonthLabel(currentYm);
+            break;
+        case '3m':
+            [fromBound, toBound] = [threeMonthsStart, curMonthBounds.to];
+            rangeLabel = 'Last 3 Months';
+            break;
+        case 'year':
+            [fromBound, toBound] = [`${yearStr}-01-01`, `${yearStr}-12-31`];
+            rangeLabel = `Full Year ${yearStr}`;
+            break;
+        case 'custom':
+            [fromBound, toBound] = dashFrom <= dashTo ? [dashFrom, dashTo] : [dashTo, dashFrom];
+            rangeLabel = `${formatDisplayDate(fromBound)} – ${formatDisplayDate(toBound)}`;
+            break;
     }
 
     let totalInc = 0;
@@ -57,11 +58,14 @@ export function dashboardFigures(chapter: Chapter) {
         }
         const inRange = (!fromBound || tx.date >= fromBound) && (!toBound || tx.date <= toBound);
         if (!inRange || !accMatch) continue;
-        if (tx.kind === 'income') {
-            totalInc += tx.amount;
-        } else if (tx.kind === 'expense') {
-            totalExp += tx.amount;
-            expensesInRange.push(tx);
+        switch (tx.kind) {
+            case 'income':
+                totalInc += tx.amount;
+                break;
+            case 'expense':
+                totalExp += tx.amount;
+                expensesInRange.push(tx);
+                break;
         }
     }
 

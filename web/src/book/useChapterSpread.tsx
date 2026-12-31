@@ -10,8 +10,8 @@ import { todayChapter } from '../today/todayChapter';
 import { useState } from 'react';
 
 /**
- * Builds the Left Page and Right Page React nodes for any of the 5 chapters, matching the approved preview 1:1.
- * @param props - Active chapter index, viewport mode, workspace data, filters, and CRUD handlers.
+ * Makes the two pages of a chapter.
+ * @param props - Data, filters and actions.
  * @returns `{ left, right }` spread fragments.
  */
 export function useChapterSpread(props: SpreadProps): Spread {
@@ -44,9 +44,6 @@ export function useChapterSpread(props: SpreadProps): Spread {
         setDraggedNoteId,
     };
 
-    if (tabIndex === 0) return todayChapter(chapter);
-    if (tabIndex === 1) return dashboardChapter(chapter);
-    if (tabIndex === 2) return scheduleChapter(chapter);
-    if (tabIndex === 3) return notesChapter(chapter);
-    return moneyChapter(chapter);
+    const chapterPages = [todayChapter, dashboardChapter, scheduleChapter, notesChapter];
+    return (chapterPages[tabIndex] ?? moneyChapter)(chapter);
 }

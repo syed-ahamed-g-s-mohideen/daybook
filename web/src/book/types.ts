@@ -71,7 +71,7 @@ export type SpreadProps = {
     profileName: string;
     subPages: SubPagesState;
     onSubPageTurn: (key: SubPageKey, delta: number) => void;
-    agendaFrom: string; // empty for today
+    agendaFrom: string; // Empty for today.
     onChangeAgendaFrom: (iso: string) => void;
     onOpenModal: (req: ModalRequest) => void;
     onLoadSample: () => void;
@@ -85,7 +85,7 @@ export type SpreadProps = {
     onDeleteNote: (id: string) => void;
     onReorderNote: (draggedId: string, targetId: string | null, targetPinned: boolean) => void;
     onDeleteTransaction: (id: string) => void;
-    // Shared interactive filter state across PC left/right halves and Spiral Pad
+    // Filters shared by both pages.
     selectedAccount: string;
     onSelectAccount: (accId: string) => void;
     dashRange: DashRange;

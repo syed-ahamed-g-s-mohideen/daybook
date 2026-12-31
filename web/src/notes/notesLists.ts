@@ -29,7 +29,7 @@ export function notesLists(chapter: Chapter) {
     const visiblePinned = pinnedNotes.slice(safeP * pinnedPerPage, (safeP + 1) * pinnedPerPage);
     const visibleOther = otherNotes.slice(safeO * otherPerPage, (safeO + 1) * otherPerPage);
 
-    // A note without a chosen color gets one from its id, so it keeps it when it is pinned, moved or searched for.
+    // The default colour follows the id, so it stays.
     /**
      * Colour of a note, as chosen or else by its id.
      * @param note - The note.
@@ -39,7 +39,7 @@ export function notesLists(chapter: Chapter) {
         meta.noteColors[note.id] ??
         [...note.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % STICKY_COLORS.length;
 
-    // A note goes in front of the one before it, or the one after it goes in front of this note.
+    // Moving swaps a note with its neighbour.
     /**
      * Moves a note one place within the pinned or the other notes.
      * @param note - The note.

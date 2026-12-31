@@ -1,4 +1,4 @@
-/* Colours and surfaces that never change. Imported last, so that they win as the style attributes did. */
+/* Fixed colours; imported last so that they win. */
 .ink-muted {
     color: var(--ink-muted);
 }

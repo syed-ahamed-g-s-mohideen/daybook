@@ -2,7 +2,7 @@ import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
 
 /**
- * The silk ribbon that hangs from a closed book, to open it where it was left.
+ * The ribbon that reopens a closed book.
  * @param view - What the book is drawn from.
  * @param which - The closed cover.
  * @returns What it shows.

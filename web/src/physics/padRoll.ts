@@ -11,8 +11,8 @@ import { scrollCopies } from './pageCopies';
 export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7');
 
 /**
- * Mounts the unified Tablet & Phone top-spiral cylindrical roll session (page + die-cut bottom tab curling together as one continuous piece).
- * @param opts - Turn layer, curling sheet HTML, lifted tab indices, chapter list, and roll parameters.
+ * Rolls a sheet and its tab over the top.
+ * @param opts - The roll.
  * @param opts.turnLayer - Layer that holds the moving sheet.
  * @param opts.shellEl - The pad.
  * @param opts.navEl - Its row of tabs.
@@ -21,9 +21,9 @@ export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-
  * @param opts.topCurlingIdx - Chapter of the sheet.
  * @param opts.chapters - The chapters of the book, in order.
  * @param opts.vanishAtTop - Whether the sheet leaves no roll behind.
- * @param opts.fromHasRoll - Whether turned pages show at the top before.
+ * @param opts.fromHasRoll - Whether a roll shows before.
  * @param opts.toHasRoll - Whether they show there after.
- * @returns Unified roll controller and cleanup function.
+ * @returns Roll controls.
  */
 export function mountUnifiedPadSheetRoll(opts: {
     turnLayer: HTMLElement;
@@ -61,7 +61,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     const rollShadowEl = shellEl.querySelector<HTMLElement>('.pad-top-curl-shadow');
     const prevWrapOpacity = wrapEl?.style.opacity ?? '';
     const prevShadowOpacity = rollShadowEl?.style.opacity ?? '';
-    // Keep a transient top-roll visual alive when dragging backward from Ch 02 -> Ch 01 (React unmounts the live one immediately).
+    // Keeps the roll React has already removed.
     let tempTopRoll: HTMLDivElement | null = null;
     if (fromHasRoll && !toHasRoll && wrapEl && !rollVisualEl) {
         tempTopRoll = document.createElement('div');
@@ -180,7 +180,7 @@ export function mountUnifiedPadSheetRoll(opts: {
      * Shading of the rolled part of the sheet.
      * @param yStart - Where the roll begins.
      * @param spanLen - How long it is.
-     * @returns The image, size and position of the background.
+     * @returns Background layers.
      */
     const buildRollBackground = (yStart: number, spanLen: number) => {
         const stops = isDarkTheme()
@@ -196,7 +196,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     /**
      * Draws the sheet and its tab as far rolled as asked.
      * @param rawP - Progress, 0 flat and 1 gone.
-     * @param rawX - Where the pointer holds it, which tilts the roll.
+     * @param rawX - Pointer position.
      */
     const setProgress = (rawP: number, rawX = W / 2) => {
         const p = Math.max(0, Math.min(1, rawP));
@@ -316,9 +316,7 @@ export function mountUnifiedPadSheetRoll(opts: {
             ).toFixed(3);
         }
 
-        // Keep top rolled paper cylinder consistent with the sheet's actual position:
-        // - Turning Ch 01 -> Ch 02 (fromHasRoll=false, toHasRoll=true): do NOT pop the roll out until pPage >= 0.82!
-        // - Turning Ch 02 -> Ch 01 (fromHasRoll=true, toHasRoll=false): keep the roll visible until pPage <= 0.25!
+        // The roll appears or goes late, to match the sheet.
         if (fromHasRoll !== undefined && toHasRoll !== undefined && wrapEl) {
             if (!fromHasRoll && toHasRoll) {
                 const show = pPage >= 0.82 ? Math.min(1, (pPage - 0.82) / 0.18) : 0;

@@ -2,9 +2,9 @@ import type { DropdownOption } from './types';
 import { moveInList } from '../focus';
 
 /**
- * Custom book-themed dropdown select widget matching the redesign preview.
- * @param props - Field key, label, options, current value, open dropdown state, and selection callback.
- * @param props.fieldKey - Name of the field, which says whether it is the open one.
+ * Drop-down in the style of the book.
+ * @param props - The field and its actions.
+ * @param props.fieldKey - Id of the field.
  * @param props.label - Label of the field.
  * @param props.options - What can be chosen.
  * @param props.value - What is chosen.
@@ -31,7 +31,7 @@ export function BookSelectField({
     onPick: (val: string) => void;
 }) {
     const isOpen = openKey === fieldKey;
-    const activeOpt = options.find((opt) => opt.value === value) ?? { icon: '', label: 'Choose one' }; // it may be deleted by now
+    const activeOpt = options.find((opt) => opt.value === value) ?? { icon: '', label: 'Choose one' }; // May be deleted by now.
 
     return (
         <div className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">

@@ -29,8 +29,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 /**
- * Renders the Open-Book Hardcover Spread (PC) and 3D Top-Spiral Notebook Pad (Tablet & Phone).
- * @param props - Active workspace, profiles, and profile management callbacks.
+ * The open book and the spiral pad.
+ * @param props - The profiles and their actions.
  * @param props.workspace - Id of the open profile.
  * @param props.profiles - All profiles.
  * @param props.onSwitchProfile - Opens another one.
@@ -63,11 +63,10 @@ export function BookShell({
     const { data, parts, error, setError, refresh, showAgendaFrom } = useBook();
     const errorRef = useRef<HTMLDivElement | null>(null);
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
-    const [openProfileDd, setOpenProfileDd] = useState(location.state === 'settings'); // the profile menu holds them
+    const [openProfileDd, setOpenProfileDd] = useState(location.state === 'settings');
     const [modalReq, setModalReq] = useState<ModalRequest | null>(null);
     const [question, setQuestion] = useState<Question | null>(null);
 
-    // Chapter filter & sub-page states
     const [subPages, setSubPages] = useState<SubPagesState>(() => ({
         today: 0,
         schedule: 0,
@@ -185,7 +184,7 @@ export function BookShell({
     });
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
 
-    // A failure is told at the top of the page, which can be scrolled away.
+    // The page can be scrolled away from a failure.
     useEffect(() => {
         if (error) errorRef.current!.scrollIntoView({ block: 'nearest' });
     }, [error]);

@@ -1,4 +1,4 @@
-/* PC Closed Front & Back Hardcover Book — spine at 50% center */
+/* Closed hardcover on a computer. */
 .closed-book-stage {
     display: flex;
     align-items: stretch;
@@ -18,7 +18,7 @@
     display: flex;
     align-items: stretch;
     width: 50%;
-    height: calc(var(--book-height) + 28px); /* the cover goes 14px past the pages */
+    height: calc(var(--book-height) + 28px); /* The cover overhangs the pages by 14px. */
 }
 
 .closed-cover-flipper {

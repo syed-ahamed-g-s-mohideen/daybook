@@ -26,7 +26,7 @@ export const MONTHS_LONG = [
 /**
  * Writes a number with at least two digits, as clocks and dates do.
  * @param value - A whole number from 0.
- * @returns The number, with a zero in front when it has one digit.
+ * @returns Padded number.
  */
 export function twoDigits(value: number): string {
     return String(value).padStart(2, '0');
@@ -35,7 +35,7 @@ export function twoDigits(value: number): string {
 /**
  * Formats a date for reading, as "05 Mar 2026".
  * @param iso - Date as YYYY-MM-DD, if one was picked.
- * @returns The date, or "Optional date" when there is none.
+ * @returns The date, or "Optional date".
  */
 export function formatDisplayDate(iso?: string): string {
     if (!iso) return 'Optional date';
@@ -46,7 +46,7 @@ export function formatDisplayDate(iso?: string): string {
 /**
  * Reads a time of day as a 12-hour clock shows it.
  * @param hhmm - Time as HH:MM on the 24-hour clock.
- * @returns The hour from 1 to 12, the minute and the half of the day.
+ * @returns Hour, minute and period.
  */
 export function clockParts(hhmm: string): { hour12: number; minute: number; period: 'AM' | 'PM' } {
     const [hour, minute] = hhmm.split(':').map(Number);
@@ -67,8 +67,8 @@ export function clockText(hour12: number, minute: number, period: string): strin
 
 /**
  * Formats a time of day for reading, as "09:30 AM".
- * @param hhmm - Time as HH:MM on the 24-hour clock, if one was picked.
- * @returns The time, or "All Day" when there is none.
+ * @param hhmm - 24-hour time.
+ * @returns The time, or "All Day".
  */
 export function formatDisplayTime(hhmm?: string): string {
     if (!hhmm) return 'All Day';
@@ -89,7 +89,7 @@ export function firstWeekday(year: number, month: number): number {
 /**
  * Names a month for a heading, as "March 2026".
  * @param ym - Month as YYYY-MM, or "all".
- * @returns The heading, which is "All Months" for "all".
+ * @returns The heading.
  */
 export function formatMonthLabel(ym: string): string {
     if (ym === 'all') return 'All Months';
@@ -100,7 +100,7 @@ export function formatMonthLabel(ym: string): string {
 /**
  * Names a month where there is little room, as "Mar 26".
  * @param ym - Month as YYYY-MM.
- * @returns The short name of the month and the last two digits of the year.
+ * @returns Month and short year.
  */
 export function formatShortMonth(ym: string): string {
     const [year, month] = ym.split('-').map(Number);
@@ -110,7 +110,7 @@ export function formatShortMonth(ym: string): string {
 /**
  * Moves a month key some months forwards or back.
  * @param ym - Month as YYYY-MM, or "all".
- * @param today - Date whose month is the start when the key is "all".
+ * @param today - Month used for "all".
  * @param delta - Months to move, negative for back.
  * @returns The new month as YYYY-MM.
  */

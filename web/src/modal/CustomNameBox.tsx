@@ -1,6 +1,6 @@
 /**
  * A name and an icon of one’s own, for an account or a category.
- * @param props - Heading, icons to choose from, what is picked and typed, and how to change it.
+ * @param props - Name and icon choice.
  * @param props.title - Heading of the box.
  * @param props.choices - Signs to choose from.
  * @param props.iconLabel - Spoken name of the signs.

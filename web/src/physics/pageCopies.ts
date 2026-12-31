@@ -1,18 +1,18 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 /**
- * Strips test/id attributes from transient animation snapshot HTML so E2E locators only match live DOM nodes.
+ * Removes test names and ids from a copy.
  * @param html - Raw snapshot HTML string.
- * @returns Sanitized HTML string without data-test or id attributes.
+ * @returns The cleaned markup.
  */
 export function stripSnapshotIds(html: string): string {
     return html.replace(/\s(?:data-test|id)="[^"]*"/g, '');
 }
 
 /**
- * Copies a page as it looks now. How far it is scrolled is written into the copy, first for the page itself.
+ * Copies a page with its scroll position.
  * @param page - The page, if it is there.
- * @returns HTML of its content, without names that tests look for.
+ * @returns The markup.
  */
 export function takePage(page: HTMLElement | null | undefined): string {
     if (!page) return '';
@@ -25,7 +25,7 @@ export function takePage(page: HTMLElement | null | undefined): string {
 }
 
 /**
- * Scrolls copied pages to where the real ones were. A copy can be scrolled only once it is in the document.
+ * Scrolls inserted copies into place.
  * @param root - What holds the copies.
  */
 export function scrollCopies(root: HTMLElement): void {
@@ -42,7 +42,7 @@ export function scrollCopies(root: HTMLElement): void {
 /**
  * Remembers how far the pages are scrolled, for a drag that is let go.
  * @param shell - What holds the pages.
- * @returns Puts them back once the same pages are shown again.
+ * @returns Restores them.
  */
 export function rememberScroll(shell: HTMLElement): () => void {
     const tops = [...shell.querySelectorAll('*')].map((element) => element.scrollTop);

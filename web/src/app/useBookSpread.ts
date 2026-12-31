@@ -27,9 +27,9 @@ export type SpreadContext = Pick<
     };
 
 /**
- * Keeps the filters of the pages and makes the two pages of the open chapter.
- * @param context - The book, and the changes that the pages can ask for.
- * @returns The pages, and a way to show the ledger of another month.
+ * Makes the two pages of the open chapter.
+ * @param context - The book and its actions.
+ * @returns The pages and the month setter.
  */
 export function useBookSpread(context: SpreadContext) {
     const { mode, data, parts, meta, subPages, activeProfile, today, refresh, showAgendaFrom } = context;
@@ -63,7 +63,7 @@ export function useBookSpread(context: SpreadContext) {
         agendaFrom,
         /**
          * Starts the agenda at another day.
-         * @param iso - The day. Today is kept as no choice.
+         * @param iso - The day chosen.
          */
         onChangeAgendaFrom: (iso) => {
             const from = iso === today ? '' : iso;
@@ -150,7 +150,7 @@ export function useBookSpread(context: SpreadContext) {
         },
         moneyKind,
         /**
-         * Changes the kind filter of the ledger, and goes back to its first page.
+         * Filters the ledger by kind.
          * @param k - The kind chosen.
          */
         onChangeMoneyKind: (k) => {
@@ -159,7 +159,7 @@ export function useBookSpread(context: SpreadContext) {
         },
         moneyCategory,
         /**
-         * Changes the category filter of the ledger, and goes back to its first page.
+         * Filters the ledger by category.
          * @param c - The category chosen.
          */
         onChangeMoneyCategory: (c) => {

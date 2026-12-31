@@ -39,7 +39,7 @@ export function renderSpiralPad(view: BookView) {
     const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
     const underClosedFront = padSide === 'front' && coverState === 'front';
 
-    // The rolled page at the top and the corner under it do the same.
+    // Shared by the rolled page and the corner.
     /**
      * Turns the last turned page back down.
      */

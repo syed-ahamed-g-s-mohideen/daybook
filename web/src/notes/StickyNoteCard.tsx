@@ -6,8 +6,8 @@ import { holdRowFocus } from '../focus';
 import { useCallback, useState } from 'react';
 
 /**
- * Pastel sticky-note card with washi tape, pushpin button, edit/delete actions, and drag-reorder support.
- * @param props - Note item, resolved color index, and interaction callbacks.
+ * One sticky note.
+ * @param props - Note and actions.
  * @param props.note - The note.
  * @param props.colorIdx - Place of its colour.
  * @param props.onTogglePin - Pins or unpins it.
@@ -15,7 +15,7 @@ import { useCallback, useState } from 'react';
  * @param props.onDelete - Removes it.
  * @param props.onDragStart - Notes that it is being dragged.
  * @param props.onDropOnNote - Drops the dragged note before this one.
- * @param props.onMove - Moves it one place, by keyboard or button.
+ * @param props.onMove - Moves it one place.
  * @returns Sticky note article.
  */
 export function StickyNoteCard({
@@ -41,7 +41,7 @@ export function StickyNoteCard({
     const [isOpen, setIsOpen] = useState(false);
     const [isCut, setIsCut] = useState(false);
 
-    // Whether the text is cut depends on the width of the card, which changes with the window.
+    // Truncation changes with the window width.
     const watchText = useCallback((text: HTMLParagraphElement) => {
         const watcher = new ResizeObserver(() => setIsCut(text.scrollHeight > text.clientHeight + 1));
         watcher.observe(text);
@@ -117,7 +117,7 @@ export function StickyNoteCard({
                                 const keepRow = holdRowFocus();
                                 flushSync(() => onMove(note, step));
                                 ev.currentTarget.focus();
-                                keepRow(); // the note may have gone to another page
+                                keepRow(); // The note may be on another page.
                             }}
                         >
                             <MoveIcon isDown={step > 0} />

@@ -9,9 +9,9 @@ import { bindPageDrags } from './pageDrags';
 import { bindRibbonDrag } from './ribbonDrag';
 
 /**
- * Binds pointer drag gestures for closed/open covers, chapter tabs, page corners/edges, silk bookmark ribbon, and 3D pad flips.
- * @param opts - Container refs, current state, chapter metadata, and state-transition callbacks.
- * @returns Cleanup function removing pointerdown listeners.
+ * Binds every drag of the book.
+ * @param opts - Elements, state and actions.
+ * @returns Removes the handlers.
  */
 export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
     const {
@@ -25,7 +25,7 @@ export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
 
     const cleanups: (() => void)[] = [];
     /**
-     * Puts a pointer-down handler on an element and remembers how to take it off.
+     * Binds a press handler.
      * @param el - The element, where the page has it.
      * @param handler - What a press does.
      */
@@ -51,7 +51,7 @@ export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
         listen,
         suppressNextClick,
     };
-    // The order is the order of the listeners, so it stays as it is.
+    // Listener order matters.
     bindClosedCoverDrag(gesture);
     bindCloseStripDrags(gesture);
     bindPadCoverDrag(gesture);

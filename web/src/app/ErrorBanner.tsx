@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 /**
  * What went wrong, at the top of the page, with a way to try again.
  * @param props - The message and how to retry.
- * @param props.ref - The banner, so that the page can scroll to it.
+ * @param props.ref - Target to scroll to.
  * @param props.error - What went wrong.
  * @param props.onRetry - Loads the journal again.
  * @returns The banner.

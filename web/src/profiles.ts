@@ -49,12 +49,12 @@ export const BASE_ACCOUNT_ICONS: Record<Account['type'], string> = {
     savings: '🏦',
 };
 
-// The workspace of this window. All windows share the cookie, so another window may have changed that since.
+// Another window may have changed the shared cookie.
 let workspaceHere: string | undefined;
 
 /**
- * Tells which workspace this window works in. A new window starts in the one that was picked last.
- * @returns Workspace id, or "default" when none was picked yet.
+ * This window's workspace.
+ * @returns Its id.
  */
 export function readWorkspace(): string {
     const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
@@ -62,7 +62,7 @@ export function readWorkspace(): string {
 }
 
 /**
- * Switches this window to a workspace, and keeps that for a year so the next visit starts there.
+ * Switches workspace and remembers it.
  * @param id - Valid workspace id.
  */
 export function writeWorkspace(id: string): void {
@@ -71,7 +71,7 @@ export function writeWorkspace(id: string): void {
 }
 
 /**
- * Loads saved profiles and ensures the current workspace is selectable with an icon.
+ * Loads the profiles, including the current one.
  * @param current - Active workspace id.
  * @returns Non-empty list of profiles.
  */
@@ -102,7 +102,7 @@ export function saveProfiles(profiles: Profile[]): void {
  * Creates a unique valid workspace slug from a profile name.
  * @param name - Profile name entered by the user.
  * @param taken - Existing workspace ids.
- * @returns Lowercase slug matching workspace cookie rules.
+ * @returns Cookie-safe slug.
  */
 export function slugifyProfile(name: string, taken: string[]): string {
     const base =
@@ -118,7 +118,7 @@ export function slugifyProfile(name: string, taken: string[]): string {
 }
 
 /**
- * Loads visual metadata (sticky note colors, note order, custom icons) for a workspace.
+ * Loads the stored settings of a workspace.
  * @param workspace - Workspace id.
  * @returns Workspace visual metadata.
  */

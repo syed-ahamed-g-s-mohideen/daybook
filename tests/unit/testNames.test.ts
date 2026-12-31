@@ -3,14 +3,14 @@ import { expect, it } from 'vitest';
 
 /**
  * Replaces the parts of a name that are only known when the page runs.
- * @param text - A name as written in the code, where `${...}` stands for a value.
+ * @param text - Name with placeholders.
  * @param value - What to put in its place.
  * @returns The name.
  */
 const fill = (text: string, value: string) => text.replace(/\$\{[^}]*\}/g, value);
 
 /**
- * Finds the names the pages give to their elements. An attribute can hold a condition, so every text in it counts.
+ * Finds the element names used by the pages.
  * @returns The names as written in the code.
  */
 function namesInPages() {
@@ -29,7 +29,7 @@ function namesInPages() {
 
 /**
  * Finds the names the browser tests look for.
- * @returns File, name, and whether only the start of the name is given.
+ * @returns The names found.
  */
 function namesInTests() {
     const files = globSync(['cypress/**/*.ts', 'tests/playwright/**/*.ts', 'tests/selenium/**/*.ts']);
@@ -45,9 +45,9 @@ it('looks only for elements that the pages have', () => {
     const pages = namesInPages();
     const tests = namesInTests();
 
-    // Either side can hold a value: the page may write `peel-prev` and the test `peel-${dir}`, or the other way round.
+    // Either side may hold a placeholder.
     /**
-     * Whether a name fits a pattern, where `${...}` in either stands for part of a name.
+     * Whether a name fits a pattern.
      * @param text - The name.
      * @param pattern - The pattern.
      * @returns True when it fits.

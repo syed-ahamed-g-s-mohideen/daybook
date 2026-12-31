@@ -7,20 +7,18 @@ import { scrollCopies, takePage } from './pageCopies';
 import { syncPcCoverRibbon } from './coverOpen';
 
 /**
- * Creates a smooth spine-locked 3D hardcover closing stage over the real desk (matching the approved preview 1:1).
- * Hides the open book spread underneath so ZERO dangling opposite page sticks out past the closing cover!
- * Progress 0 = wide open (±180°), Progress 1 = fully shut (0°).
- * @param opts - Book shell, which cover is closing, active profile/theme labels, and current chapter index.
+ * Builds the closing cover over the desk.
+ * @param opts - The closing.
  * @param opts.paperShellEl - The paper of the open book.
  * @param opts.which - Which cover is closing.
- * @param opts.profileName - Name of the profile, printed on the cover.
+ * @param opts.profileName - Name on the cover.
  * @param opts.profileIcon - Sign of the profile.
  * @param opts.themeLabel - Name of the theme, printed on the cover.
  * @param opts.themeIcon - Sign of the theme.
  * @param opts.activeIdx - Chapter that is open.
  * @param opts.isBm - Whether the ribbon marks it.
  * @param opts.chapters - The chapters of the book, in order.
- * @returns Close session controller with `update(progress)` and `cleanup()`.
+ * @returns Update and cleanup.
  */
 export function createPcCloseCoverSession(opts: {
     paperShellEl: HTMLElement;
@@ -56,7 +54,7 @@ export function createPcCloseCoverSession(opts: {
     const swingSide: 'left' | 'right' = isFront ? 'left' : 'right';
 
     /**
-     * Column of chapter tabs as it stands beside one half while the cover closes.
+     * Tabs beside one half of a closing book.
      * @param side - Which side of the book.
      * @returns The markup, empty without chapters.
      */
@@ -79,7 +77,7 @@ export function createPcCloseCoverSession(opts: {
         `;
     };
 
-    // Hide the live open book so the swinging half sits over empty desk space (identical to preview)!
+    // Hidden so the cover swings over bare desk.
     const prevVisibility = coverEl.style.visibility;
     coverEl.style.visibility = 'hidden';
 
@@ -195,10 +193,10 @@ export function createPcCloseCoverSession(opts: {
 
 /**
  * Animates closing the open PC spread to Front or Back hardcover in 3D.
- * @param opts - Shell, target cover, profile/theme labels, token factory, and state commit callback.
+ * @param opts - The closing.
  * @param opts.paperShellEl - The paper of the open book.
  * @param opts.which - Which cover is closing.
- * @param opts.profileName - Name of the profile, printed on the cover.
+ * @param opts.profileName - Name on the cover.
  * @param opts.profileIcon - Sign of the profile.
  * @param opts.themeLabel - Name of the theme, printed on the cover.
  * @param opts.themeIcon - Sign of the theme.
@@ -206,7 +204,7 @@ export function createPcCloseCoverSession(opts: {
  * @param opts.isBm - Whether the ribbon marks it.
  * @param opts.chapters - The chapters of the book, in order.
  * @param opts.startProgress - How far a drag has closed it.
- * @param opts.nextToken - Claims the book and says later whether the claim still holds.
+ * @param opts.nextToken - Claims the book.
  * @param opts.commitClose - Draws the closed book.
  */
 export function runCoverCloseAnimation(opts: {
@@ -261,7 +259,7 @@ export function runCoverCloseAnimation(opts: {
         checkTok,
         (p) => sess.update(p),
         () => {
-            // The book is put back first, since a button of a hidden book cannot take the focus.
+            // A hidden button cannot take focus.
             sess.cleanup();
             commitClose();
         },

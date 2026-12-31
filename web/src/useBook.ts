@@ -3,7 +3,7 @@ import { addDays, localDate } from '../../shared/dates';
 import { api } from './api';
 import type { BookData, BookPart, BookParts } from './book/types';
 
-const AGENDA_DAYS = 30; // the first day counts as well
+const AGENDA_DAYS = 30; // Includes the first day.
 
 const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => string }[] = [
     {
@@ -100,11 +100,10 @@ const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => stri
     },
 ];
 
-const NEW_DAY_CHECK = 30_000; // how often to see whether midnight has passed, in milliseconds
+const NEW_DAY_CHECK = 30_000; // Midnight check interval, ms.
 
 /**
- * Creates the book as it is before anything has loaded. The pages look at the state of each part first, so none of
- * these empty lists and zeros is ever shown as if it were true.
+ * The book before anything has loaded.
  * @param today - Current ISO date string.
  * @returns A book without entries.
  */
@@ -137,10 +136,8 @@ function emptyBook(today: string): BookData {
 const ALL_LOADING = Object.fromEntries(PARTS.map(({ part }) => [part, 'loading'])) as BookParts;
 
 /**
- * Loads every part of the book on its own, so that one failure does not hide the others. It loads again when the
- * person comes back to the window and when a new day starts.
- * @returns The book, the state of each part, the last failure, and ways to load again, to set the failure and to move the
- * list of coming events.
+ * Loads and refreshes the book.
+ * @returns The book, its state and actions.
  */
 export function useBook() {
     const [data, setData] = useState(() => emptyBook(localDate(new Date())));
@@ -148,11 +145,11 @@ export function useBook() {
     const [error, setError] = useState('');
     const latest = useRef(0);
     const day = useRef(data.today);
-    const agendaFrom = useRef(''); // empty while it follows today
+    const agendaFrom = useRef(''); // Empty follows today.
 
     /**
-     * Loads everything. Answers can arrive out of order, so only the newest request may change the pages.
-     * @param refusal - Why the change before it was refused, to show once the pages are up to date.
+     * Loads everything; only the newest request wins.
+     * @param refusal - Error to show afterwards.
      */
     const refresh = useCallback(async (refusal = '') => {
         const request = ++latest.current;
@@ -170,7 +167,7 @@ export function useBook() {
                 } catch (problem) {
                     if (request !== latest.current) return;
                     failure ||= (problem as Error).message;
-                    // What has loaded before stays on the page.
+                    // Loaded parts stay visible.
                     setParts((states) => (states[part] === 'ready' ? states : { ...states, [part]: 'failed' }));
                 }
             }),

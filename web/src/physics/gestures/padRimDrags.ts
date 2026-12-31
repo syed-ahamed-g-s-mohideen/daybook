@@ -11,7 +11,6 @@ import { createPadFlip } from '../padFlip';
 export function bindPadRimDrags(gesture: Gesture): void {
     const { isPc, stageEl, listen, book, padTurnedCount, chapters, suppressNextClick } = gesture;
 
-    // 3. Tablet & Phone left/right leather rim drag -> 18px 3D notebook flip!
     if (!isPc) {
         stageEl.querySelectorAll<HTMLElement>('[data-pad-side-drag]').forEach((strip) => {
             listen(strip, (startEv) => {
@@ -22,7 +21,7 @@ export function bindPadRimDrags(gesture: Gesture): void {
                 const box = (stageEl.querySelector('#pad-3d-flipper') ?? stageEl).getBoundingClientRect();
                 let flip: ReturnType<typeof createPadFlip> = null;
                 /**
-                 * Whether this drag still owns the book. A drag that has not started owns nothing.
+                 * Whether this drag owns the book.
                  * @returns False.
                  */
                 let checkTok: () => boolean = () => false;

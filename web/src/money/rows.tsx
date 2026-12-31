@@ -23,7 +23,7 @@ export const nothing = (text: string) => (
 /**
  * The two buttons at the end of a row.
  * @param props - Name of the entry, and what to do.
- * @param props.name - Name of the entry, spoken with the buttons.
+ * @param props.name - Entry name.
  * @param props.onEdit - Changes it.
  * @param props.onDelete - Removes it.
  * @returns The buttons.

@@ -10,7 +10,6 @@ import { prefersReducedMotion } from '../motion';
 export function bindPadCoverDrag(gesture: Gesture): void {
     const { isPc, coverState, stageEl, listen, suppressNextClick, book } = gesture;
 
-    // 1c. Tablet & Phone Closed Front Cover interactive drag up to open
     if (!isPc && coverState === 'front') {
         const padFrontBoard = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');
         if (padFrontBoard) {

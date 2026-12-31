@@ -1,7 +1,7 @@
 import type { Transaction } from '../../../shared/schemas';
 
 /**
- * Writes an amount as it is typed into a field, without currency or grouping.
+ * Writes an amount as typed.
  * @param cents - Amount in hundredths.
  * @returns The amount with two decimals.
  */
@@ -19,9 +19,9 @@ export function totalOf(amounts: number[]): number {
 }
 
 /**
- * Adds up entries by category, the largest first. Categories with the same total keep the order of the entries.
+ * Sums entries by category, largest first.
  * @param entries - The entries to add up.
- * @returns Each category with its total in hundredths.
+ * @returns Category totals in cents.
  */
 export function totalsByCategory(entries: Transaction[]): [category: string, total: number][] {
     const totals = new Map<string, number>();

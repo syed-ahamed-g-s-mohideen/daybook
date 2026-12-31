@@ -5,7 +5,7 @@ import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion } from '../
 import { syncPcCoverRibbon } from '../coverOpen';
 
 /**
- * Drags the closed hardcover open, by its board, a peeking tab or the tail of the ribbon.
+ * Drags the closed cover open.
  * @param gesture - What the drag handlers work with.
  */
 export function bindClosedCoverDrag(gesture: Gesture): void {
@@ -23,14 +23,13 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
         suppressNextClick,
     } = gesture;
 
-    // 1. PC Closed Hardcover interactive drag (board, edge, peeking tabs, and silk ribbon tail)
     if (isPc && coverState !== 'open' && closedBoardEl) {
         const isFront = coverState === 'front';
         const tipEl = stageEl.querySelector<HTMLElement>('.closed-ribbon-tip');
         /**
          * Lets an element of the closed book drag its cover open.
          * @param el - What can be grabbed.
-         * @param targetTab - Chapter to open at, when a tab is grabbed.
+         * @param targetTab - Chapter to open.
          */
         const attachClosedDrag = (el: HTMLElement, targetTab?: number) => {
             listen(el, (startEv) => {
@@ -56,7 +55,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                 const resolvedIdx = targetTab ?? (isFront ? 0 : chapters.length - 1);
 
                 /**
-                 * Swings the cover after the pointer, and lets go when it strays from the book.
+                 * Swings the cover with the pointer.
                  * @param ev - Where the pointer is now.
                  */
                 const onMove = (ev: PointerEvent) => {

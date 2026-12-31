@@ -7,11 +7,11 @@ import type { ReactNode } from 'react';
 import { formatMoney } from '../../../shared/money';
 
 /**
- * Builds the Month page: what came in, what went out and what is still to pay, beside the twelve months of the year.
- * @param props - The book, the month, what to show while it loads, and what to do.
+ * Month totals and the year.
+ * @param props - Data and actions.
  * @param props.data - The book.
  * @param props.month - Month shown, as YYYY-MM.
- * @param props.waiting - Stands in while the data loads, else nothing.
+ * @param props.waiting - Loading placeholder.
  * @param props.onPick - Shows another month.
  * @param props.onPay - Enters the payment of a bill.
  * @returns The left and the right page.
@@ -105,7 +105,7 @@ export function monthPages({
         right: !waiting && (
             <section data-test="year-card" className={CARD}>
                 <h3 className={HEADING}>Year {year.year}</h3>
-                {/* Large amounts scroll inside the card instead of being broken in the middle. */}
+                {/* Large amounts scroll rather than wrap. */}
                 <div tabIndex={0} role="region" aria-label={`Months of ${year.year}`} className="overflow-x-auto">
                     <table className="w-full text-right text-xs whitespace-nowrap [&_td]:py-1 sm:[&_td+td]:pl-3 sm:[&_th+th]:pl-3 [&_td+td]:pl-2 [&_th+th]:pl-2">
                         <thead className="text-[12px] tracking-wide uppercase text-[var(--ink-muted)]">

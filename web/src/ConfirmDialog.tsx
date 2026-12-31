@@ -11,10 +11,9 @@ export type Question = {
 };
 
 /**
- * Asks before something is lost. The browser keeps the focus inside, closes the dialog on Escape, and gives the focus
- * back afterwards. It opens on the answer that changes nothing.
- * @param props - What to ask, and what to do once it is answered.
- * @param props.question - What is asked, the two answers and what yes does.
+ * Asks before something is lost, defaulting to no.
+ * @param props - Question and close action.
+ * @param props.question - Text, answers and action.
  * @param props.onClose - Closes the form.
  * @returns The dialog.
  */

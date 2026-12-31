@@ -26,7 +26,7 @@ export type HeaderContext = {
 };
 
 /**
- * Makes the buttons and lines that both kinds of book put at the top of a page.
+ * The buttons and lines at the top of a page.
  * @param header - What they show and do.
  * @returns What it shows.
  */
@@ -35,7 +35,7 @@ export function headerParts(header: HeaderContext) {
     const { openProfileDd, setOpenProfileDd, onSwitchProfile, handleChangeCurrency, setModalReq } = header;
     const { handleClearWorkspace, notice, activeProfile } = header;
 
-    // The same for a button and for its picture on a page that is turning, or the text would jump at the end.
+    // Shared with the turning copy, so the text does not jump.
     /**
      * Sign and label of a pill at the head of a page.
      * @param icon - The sign.

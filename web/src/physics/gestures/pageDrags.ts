@@ -9,7 +9,7 @@ import { mountUnifiedPadSheetRoll } from '../padRoll';
 import { rememberScroll, takePage } from '../pageCopies';
 
 /**
- * Drags a page corner or a chapter tab, so that the page follows the pointer.
+ * Drags a page corner or tab.
  * @param gesture - What the drag handlers work with.
  */
 export function bindPageDrags(gesture: Gesture): void {
@@ -34,16 +34,15 @@ export function bindPageDrags(gesture: Gesture): void {
         suppressNextClick,
     } = gesture;
 
-    // 4. Interactive Page & Tab Dragging (PC diagonal 2D fold + Pad unified sheet+tab roll)
     /**
      * Lets a handle drag a page or a tab over.
      * @param handle - What can be grabbed.
      * @param forward - Whether the turn goes on in the book.
-     * @param targetIdx - Chapter the turn leads to, past either end for a cover.
+     * @param targetIdx - Destination chapter or cover.
      * @param isTabGrab - Whether the handle is a chapter tab.
      */
     const attachPageOrTabDrag = (handle: HTMLElement, forward: boolean, targetIdx: number, isTabGrab: boolean) => {
-        // The back of the pad holds only the pages that are turned.
+        // The back holds only turned pages.
         if (!isPc && padSide === 'back' && (targetIdx < 0 || targetIdx >= padTurnedCount)) return;
         listen(handle, (startEv) => {
             if (startEv.button !== 0 || prefersReducedMotion()) return;
@@ -64,7 +63,7 @@ export function bindPageDrags(gesture: Gesture): void {
             let lastTime = performance.now();
             let vx = 0;
             /**
-             * Whether this drag still owns the book. A drag that has not started owns nothing.
+             * Whether this drag owns the book.
              * @returns False.
              */
             let checkTok: () => boolean = () => false;
@@ -72,10 +71,10 @@ export function bindPageDrags(gesture: Gesture): void {
             const origIdx = activeIdx;
             const isLastPadPage = !isPc && targetIdx >= chapters.length;
             /**
-             * Puts the pages back as they were scrolled. A drag that never started moved none.
+             * Restores the scroll positions.
              */
             let putScrollBack = () => {};
-            // Shows the page that comes, or the one that was there, while nothing is decided.
+            // Previews either page while undecided.
             /**
              * Draws the page of a chapter.
              * @param idx - Position of the chapter.
@@ -94,7 +93,7 @@ export function bindPageDrags(gesture: Gesture): void {
             const minTopBound = Math.min(coverBox.top - 48, startY - 48);
 
             /**
-             * Moves the drawn corner a step towards the pointer, each frame until it is there.
+             * Eases the corner toward the pointer.
              */
             const pumpDrag = () => {
                 rafId = 0;
@@ -133,7 +132,7 @@ export function bindPageDrags(gesture: Gesture): void {
                         /* ignore */
                     }
                     if (coverState !== 'open') {
-                        // The cover opens where a click opens it, and a tab at its own chapter.
+                        // Opens as a click would.
                         book.current.onOpenCover(isTabGrab ? targetIdx : undefined);
                         onUp();
                         return;
@@ -304,7 +303,7 @@ export function bindPageDrags(gesture: Gesture): void {
                 const curPt = renderPt;
                 const { commit, endPt, ctrlPt } = releasePath(session, curPt, isPc, forward, vx);
                 const activeSess = session;
-                // It also runs when something else starts before the page has settled.
+                // Also runs if another turn starts first.
                 const settle = registerTurnCleanup(() => {
                     if (!commit) {
                         show(origIdx);

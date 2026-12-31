@@ -48,43 +48,44 @@ export function todayChapter(chapter: Chapter): Spread {
         onDelete: onDeleteTask,
     };
 
-    if (subPages.today === 1) {
-        const pages = todoPages({
-            todos: data.todos,
-            today: data.today,
-            filter: todoFilter,
-            waiting: waitFor('todos'),
-            filterBar: todoFilterBar(chapter),
-            ...taskActions,
-        });
-        return {
-            left: (
-                <>
-                    {todayHead('To-do')}
-                    {pages.left}
-                </>
-            ),
-            right: pages.right,
-        };
-    }
-
-    if (subPages.today === 2) {
-        const pages = checklistPages({
-            lists: data.checklists,
-            renaming: renamingList,
-            waiting: waitFor('checklists'),
-            onRename: setRenamingList,
-            onSave,
-        });
-        return {
-            left: (
-                <>
-                    {todayHead('Checklists')}
-                    {pages.left}
-                </>
-            ),
-            right: pages.right,
-        };
+    switch (subPages.today) {
+        case 1: {
+            const pages = todoPages({
+                todos: data.todos,
+                today: data.today,
+                filter: todoFilter,
+                waiting: waitFor('todos'),
+                filterBar: todoFilterBar(chapter),
+                ...taskActions,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('To-do')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
+        case 2: {
+            const pages = checklistPages({
+                lists: data.checklists,
+                renaming: renamingList,
+                waiting: waitFor('checklists'),
+                onRename: setRenamingList,
+                onSave,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('Checklists')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
     }
 
     const emptyBanner = emptyBannerOf(chapter);

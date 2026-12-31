@@ -1,4 +1,4 @@
-/* The open book on a computer. 76px are the desk and the cover above and below the pages. */
+/* Open book; 76px are desk and cover. */
 :root {
     --book-height: max(640px, calc(100dvh - 76px));
 }

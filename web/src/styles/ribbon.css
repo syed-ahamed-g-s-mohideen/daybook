@@ -1,4 +1,4 @@
-/* Woven grosgrain crimson silk bookmark ribbon */
+/* Bookmark ribbon. */
 .silk-ribbon-fabric {
     background-color: var(--ribbon);
     background-image:
@@ -96,7 +96,7 @@
 
 .closed-ribbon-hit {
     position: absolute;
-    bottom: -24px; /* the desk ends 24px below the cover, and past it the page would get a scrollbar */
+    bottom: -24px; /* Longer would add a scrollbar. */
     width: 26px;
     height: 24px;
     z-index: 25;

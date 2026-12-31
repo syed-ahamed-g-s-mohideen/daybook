@@ -3,15 +3,15 @@ import { api } from '../api';
 import { useRef } from 'react';
 
 /**
- * Makes the accounts that are typed into a form, and remembers them for the next try.
+ * Creates the accounts typed into a form.
  * @returns Makes one account.
  */
 export function useMadeAccounts() {
-    // Accounts made for an entry that was then refused, so that the next try does not make them again.
+    // Kept so a retry does not create them again.
     const madeAccounts = useRef<Partial<Record<'from' | 'to', Account>>>({});
 
     /**
-     * Makes the account that is typed into the form, or gives the one that an earlier try made.
+     * Creates a typed account once.
      * @param side - Which account of the entry it is.
      * @param name - Its name.
      * @param type - Its type.
