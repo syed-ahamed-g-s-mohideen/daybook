@@ -72,6 +72,11 @@ describe('billList', () => {
         ]);
     });
 
+    it('shows a weekly payment once, at its next date', () => {
+        expect(rows({ every: 'weekly', start: '2026-12-31' })).toEqual(['2026-12-31 coming']);
+        expect(rows({ every: 'weekly', start: '2026-12-31' }, [paidFor('2026-12-31')])).toEqual(['2027-01-07 coming']);
+    });
+
     it('shows a yearly payment that was paid this year at its next date', () => {
         expect(rows({ every: 'yearly', start: '2025-03-10' }, [paidFor('2026-03-10')])).toEqual(['2027-03-10 later']);
     });
