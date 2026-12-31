@@ -1648,28 +1648,27 @@ export type BookMoves = {
  * @param opts - Container refs, current state, chapter metadata, and state-transition callbacks.
  * @returns Cleanup function removing pointerdown listeners.
  */
-export function bindInteractiveBookGestures(
-    opts: BookMoves & {
-        stageEl: HTMLElement | null;
-        paperShellEl: HTMLElement | null;
-        turnLayerEl: HTMLElement | null;
-        navEl: HTMLElement | null;
-        closedBoardEl: HTMLElement | null;
-        closedSpRibbonEl: HTMLElement | null;
-        closedTailVisEl: HTMLElement | null;
-        isPc: boolean;
-        coverState: 'front' | 'open' | 'back';
-        padSide: 'front' | 'back';
-        activeIdx: number;
-        padTurnedCount: number;
-        bookmarkedIdx: number | null;
-        chapters: ChapterMeta[];
-        profileName?: string;
-        profileIcon?: string;
-        themeLabel?: string;
-        themeIcon?: string;
-    },
-): () => void {
+export function bindInteractiveBookGestures(opts: {
+    book: { current: BookMoves }; // read at the moment of a drag, so it is always the latest
+    stageEl: HTMLElement | null;
+    paperShellEl: HTMLElement | null;
+    turnLayerEl: HTMLElement | null;
+    navEl: HTMLElement | null;
+    closedBoardEl: HTMLElement | null;
+    closedSpRibbonEl: HTMLElement | null;
+    closedTailVisEl: HTMLElement | null;
+    isPc: boolean;
+    coverState: 'front' | 'open' | 'back';
+    padSide: 'front' | 'back';
+    activeIdx: number;
+    padTurnedCount: number;
+    bookmarkedIdx: number | null;
+    chapters: ChapterMeta[];
+    profileName?: string;
+    profileIcon?: string;
+    themeLabel?: string;
+    themeIcon?: string;
+}): () => void {
     const {
         stageEl,
         paperShellEl,
@@ -1685,14 +1684,7 @@ export function bindInteractiveBookGestures(
         padTurnedCount,
         bookmarkedIdx,
         chapters,
-        nextToken,
-        navigateSync,
-        onShowChapter,
-        onOpenCover,
-        onCoverState,
-        onCloseCover,
-        onTurnPadOver,
-        onToggleBookmark,
+        book,
         profileName = 'Personal Journal',
         profileIcon = '📔',
         themeLabel = 'Forest',
@@ -1805,9 +1797,9 @@ export function bindInteractiveBookGestures(
                     suppressNextClick();
                     const flickOpen = isFront ? -vx > 0.25 : vx > 0.25;
                     if (Math.abs(curDeg) > 26 || flickOpen) {
-                        onOpenCover(resolvedIdx, curDeg);
+                        book.current.onOpenCover(resolvedIdx, curDeg);
                     } else {
-                        const checkTok = nextToken();
+                        const checkTok = book.current.nextToken();
                         animateScalar(
                             curDeg,
                             0,
@@ -1882,7 +1874,7 @@ export function bindInteractiveBookGestures(
                     }
                     if (!moved) return;
                     suppressNextClick();
-                    onOpenCover(bookmarkedIdx);
+                    book.current.onOpenCover(bookmarkedIdx);
                 };
                 window.addEventListener('pointermove', onMove);
                 window.addEventListener('pointerup', onUp);
@@ -1919,7 +1911,7 @@ export function bindInteractiveBookGestures(
                         } catch {
                             /* ignore */
                         }
-                        checkTok = nextToken();
+                        checkTok = book.current.nextToken();
                         closeSess = createPcCloseCoverSession({
                             paperShellEl,
                             which,
@@ -1962,7 +1954,7 @@ export function bindInteractiveBookGestures(
                         checkTok,
                         (p) => activeClose.update(p),
                         () => {
-                            if (commit) onCoverState(which);
+                            if (commit) book.current.onCoverState(which);
                             activeClose.cleanup();
                         },
                         () => activeClose.cleanup(),
@@ -1994,7 +1986,7 @@ export function bindInteractiveBookGestures(
                     if (dy > 28 && !moved) {
                         moved = true;
                         suppressNextClick();
-                        onOpenCover(0);
+                        book.current.onOpenCover(0);
                         onUp();
                     }
                 };
@@ -2069,8 +2061,8 @@ export function bindInteractiveBookGestures(
                 window.removeEventListener('pointercancel', onUp);
                 if (!moved) return;
                 suppressNextClick();
-                if (!isLaid && lastDy > 55) onToggleBookmark(activeIdx);
-                else if (isLaid && -lastDy > 75) onToggleBookmark(null);
+                if (!isLaid && lastDy > 55) book.current.onToggleBookmark(activeIdx);
+                else if (isLaid && -lastDy > 75) book.current.onToggleBookmark(null);
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
@@ -2105,11 +2097,9 @@ export function bindInteractiveBookGestures(
                         } catch {
                             /* ignore */
                         }
-                        checkTok = nextToken();
-                        flip = createPadFlip(
-                            stageEl,
-                            padTurnedCount > 0 && padTurnedCount < chapters.length,
-                            onTurnPadOver,
+                        checkTok = book.current.nextToken();
+                        flip = createPadFlip(stageEl, padTurnedCount > 0 && padTurnedCount < chapters.length, () =>
+                            book.current.onTurnPadOver(),
                         );
                     }
                     if (!moved) return;
@@ -2138,7 +2128,7 @@ export function bindInteractiveBookGestures(
                     const commit = Math.abs(curDeg) > 36;
                     const toDeg = commit ? dir * 180 : 0;
                     const finish = registerTurnCleanup(() => {
-                        if (!commit) onTurnPadOver();
+                        if (!commit) book.current.onTurnPadOver();
                         end();
                     });
                     const left = Math.abs(toDeg - curDeg) / 180;
@@ -2188,8 +2178,8 @@ export function bindInteractiveBookGestures(
             let putScrollBack = () => {};
             // Shows the page that comes, or the one that was there, while nothing is decided.
             const show = (idx: number) => {
-                if (isLastPadPage) onCoverState(idx === origIdx ? 'open' : 'back');
-                else onShowChapter(idx);
+                if (isLastPadPage) book.current.onCoverState(idx === origIdx ? 'open' : 'back');
+                else book.current.onShowChapter(idx);
             };
 
             if (!paperShellEl || !turnLayerEl) return;
@@ -2234,17 +2224,17 @@ export function bindInteractiveBookGestures(
                     }
                     if (coverState !== 'open') {
                         // The cover opens where a click opens it, and a tab at its own chapter.
-                        onOpenCover(isTabGrab ? targetIdx : undefined);
+                        book.current.onOpenCover(isTabGrab ? targetIdx : undefined);
                         onUp();
                         return;
                     }
                     if (!isPc && targetIdx < 0) {
                         suppressNextClick();
-                        onCloseCover('front');
+                        book.current.onCloseCover('front');
                         onUp();
                         return;
                     }
-                    checkTok = nextToken();
+                    checkTok = book.current.nextToken();
                     if (!isClosingCover) putScrollBack = rememberScroll(paperShellEl);
                     if (isClosingCover) {
                         closeSess = createPcCloseCoverSession({
@@ -2388,7 +2378,7 @@ export function bindInteractiveBookGestures(
                         checkTok,
                         (p) => activeClose.update(p),
                         () => {
-                            if (commit) onCoverState(closeTarget);
+                            if (commit) book.current.onCoverState(closeTarget);
                             activeClose.cleanup();
                         },
                         () => activeClose.cleanup(),
@@ -2428,7 +2418,7 @@ export function bindInteractiveBookGestures(
                         show(origIdx);
                         putScrollBack();
                     } else if (!isLastPadPage) {
-                        navigateSync(targetIdx);
+                        book.current.navigateSync(targetIdx);
                     }
                     activeSess.cleanup();
                 });

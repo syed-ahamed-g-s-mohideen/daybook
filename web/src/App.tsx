@@ -333,10 +333,10 @@ function BookShell({
 
     // A control that has gone, such as the tab of a turned page, leaves the focus nowhere. The open tab or the button
     // of the closed cover takes it.
+    const isKeyboardUsed = useRef(false);
     const keepFocus = () => {
-        const focused = document.activeElement;
-        if (focused !== document.body && !focused?.matches('.is-hidden-slot')) return;
-        const next = '[data-tab][aria-current="page"], [data-test="open-journal-btn"], .cover-action-btn';
+        if (!isKeyboardUsed.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
+        const next = '[data-tab][aria-current="page"], [data-cover-action]';
         stageRef.current?.querySelector<HTMLElement>(next)?.focus({ preventScroll: true });
     };
 
@@ -530,14 +530,7 @@ function BookShell({
                 padTurnedCount,
                 bookmarkedIdx,
                 chapters: CHAPTERS,
-                nextToken: () => book.current.nextToken(),
-                navigateSync: (idx) => book.current.navigateSync(idx),
-                onShowChapter: (idx) => book.current.onShowChapter(idx),
-                onOpenCover: (idx, deg) => book.current.onOpenCover(idx, deg),
-                onCoverState: (state) => book.current.onCoverState(state),
-                onCloseCover: (which) => book.current.onCloseCover(which),
-                onTurnPadOver: () => book.current.onTurnPadOver(),
-                onToggleBookmark: (next) => book.current.onToggleBookmark(next),
+                book,
                 profileName,
                 profileIcon,
                 themeLabel,
@@ -1078,6 +1071,7 @@ function BookShell({
                                                 <div className="mt-7">
                                                     <button
                                                         type="button"
+                                                        data-cover-action
                                                         data-test="open-journal-btn"
                                                         className="cover-action-btn"
                                                         onClick={(ev) => {
@@ -1148,6 +1142,7 @@ function BookShell({
                                                 <div className="mt-7">
                                                     <button
                                                         type="button"
+                                                        data-cover-action
                                                         data-test="reopen-journal-btn"
                                                         className="cover-action-btn"
                                                         onClick={(ev) => {
@@ -1306,6 +1301,7 @@ function BookShell({
                         <div className="mt-5">
                             <button
                                 type="button"
+                                data-cover-action
                                 data-test={isFrontBoard ? 'open-journal-btn' : 'pad-cover-action'}
                                 className="cover-action-btn"
                                 onClick={(ev) => {
@@ -1590,6 +1586,12 @@ function BookShell({
         <div
             ref={stageRef}
             id="book-stage"
+            onKeyDownCapture={() => {
+                isKeyboardUsed.current = true;
+            }}
+            onPointerDownCapture={() => {
+                isKeyboardUsed.current = false;
+            }}
             data-theme={theme}
             className="desk-surface min-h-screen px-2 py-3 sm:px-5 sm:py-6"
             onClick={() => {
