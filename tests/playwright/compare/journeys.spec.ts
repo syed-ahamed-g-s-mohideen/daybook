@@ -114,6 +114,7 @@ test('an expense shows in the list', async ({ page }) => {
     await page.goto('/#/money');
     await byTest(page, 'money-new-tx').click();
     await byTest(page, 'tx-amount').fill('250');
+    await byTest(page, 'custom-account-name').fill('Cash');
     await byTest(page, 'tx-note').fill('Lunch');
     await save(page);
     await expect(byTest(page, 'ledger-row')).toContainText('Lunch');

@@ -165,6 +165,7 @@ for (let round = 1; round <= Number(process.env.REPEAT ?? 1); round += 1) {
             await driver.get(`${URL}/#/money`);
             await click(css('money-new-tx'));
             await type(css('tx-amount'), '250');
+            await type(css('custom-account-name'), 'Cash');
             await type(css('tx-note'), 'Lunch');
             await save();
             await seen(containing('ledger-row', 'Lunch'));

@@ -114,6 +114,7 @@ Cypress._.times(Number(Cypress.expose('repeat') ?? 1), (round) => {
             cy.visit('/#/money');
             byTest('money-new-tx').click();
             byTest('tx-amount').type('250');
+            byTest('custom-account-name').type('Cash');
             byTest('tx-note').type('Lunch');
             save();
             byTest('ledger-row').should('contain.text', 'Lunch').and('contain.text', '250.00');
