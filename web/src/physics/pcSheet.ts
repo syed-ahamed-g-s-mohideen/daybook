@@ -9,7 +9,7 @@ import { scrollCopies, takePage } from './pageCopies';
 /**
  * Number of strips the sheet bends at. More bends more smoothly and costs more to build.
  */
-const STRIPS = 10;
+const STRIPS = 8;
 
 /**
  * The open spread as it looks at one moment.
@@ -110,8 +110,9 @@ function makeLeaf(opts: {
     half: number;
     height: number;
     forward: boolean;
+    later: (() => void)[];
 }): Leaf {
-    const { front, back, frontTabs, backTabs, half, height, forward } = opts;
+    const { front, back, frontTabs, backTabs, half, height, forward, later } = opts;
     const stripWidth = half / STRIPS;
     const strips: HTMLDivElement[] = [];
     const shades: Leaf['shades'] = [];
@@ -131,11 +132,17 @@ function makeLeaf(opts: {
                 { page: back, offset: forward ? toEdge : fromSpine, side: 'back' },
             ].map(({ page, offset, side }) => {
                 const face = box(`sheet-face sheet-face-${side}`);
-                const slice = page.cloneNode(true) as HTMLElement;
-                slice.style.left = `${-offset}px`;
                 const start = box('sheet-shade sheet-shade-start');
                 const end = box('sheet-shade sheet-shade-end');
-                face.append(slice, start, end);
+                face.append(start, end);
+                const print = () => {
+                    const slice = page.cloneNode(true) as HTMLElement;
+                    slice.style.left = `${-offset}px`;
+                    face.prepend(slice);
+                };
+                // A back is out of sight when the turn starts, so it is painted in the next frame.
+                if (side === 'front') print();
+                else later.push(print);
                 strip.appendChild(face);
                 return { start, end };
             }),
@@ -177,11 +184,13 @@ function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number
         const startShade = shadeAt(index === 0 ? angle : (previous + angle) / 2).toFixed(3);
         const endShade = shadeAt(index === STRIPS - 1 ? angle : (angle + angles[index + 1]) / 2).toFixed(3);
         const [front, back] = leaf.shades[index];
-        front.start.style.opacity = startShade;
-        front.end.style.opacity = endShade;
-        // Seen from behind, the end of the strip is on the other hand.
-        back.start.style.opacity = endShade;
-        back.end.style.opacity = startShade;
+        // A strip that reaches to the left has its spine side on the right.
+        const [leftShade, rightShade] = forward ? [startShade, endShade] : [endShade, startShade];
+        front.start.style.opacity = leftShade;
+        front.end.style.opacity = rightShade;
+        // Seen from behind, left and right change places.
+        back.start.style.opacity = rightShade;
+        back.end.style.opacity = leftShade;
     });
     return angles;
 }
@@ -203,10 +212,10 @@ export function createPcSheet(opts: {
 }): PcSheet {
     const { turnLayer, shellEl, before, after, forward, fromIdx, toIdx, chapters } = opts;
     flushActiveTurnCleanup();
+    const { width, height } = shellEl.getBoundingClientRect();
     turnLayer.innerHTML = '';
     shellEl.classList.add('is-turning');
 
-    const { width, height } = shellEl.getBoundingClientRect();
     const half = width / 2;
     const stripWidth = half / STRIPS;
     const [near, far] = forward ? (['right', 'left'] as const) : (['left', 'right'] as const);
@@ -232,6 +241,7 @@ export function createPcSheet(opts: {
     // Only the outer sides of a bundle are read. The paper in between shows no more than its edge.
     const blank = box('sheet-page paper-sheet-single', { width: `${half}px` });
     const scene = box('sheet-scene');
+    const later: (() => void)[] = [];
     const tabsOf = (spread: Spread, side: string, index: number | undefined) =>
         spread.tabs.filter((tab) => tab.dataset.copyOf === `${side}-${index}`);
     const bundle = Array.from({ length: leaves }, (_, leaf) =>
@@ -243,6 +253,7 @@ export function createPcSheet(opts: {
             half,
             height,
             forward,
+            later,
         }),
     );
     scene.append(...bundle.map((leaf) => leaf.strips[0]));
@@ -252,6 +263,11 @@ export function createPcSheet(opts: {
     if (before.ribbon) turnLayer.appendChild(before.ribbon);
     turnLayer.appendChild(scene);
     scrollCopies(turnLayer);
+    requestAnimationFrame(() => {
+        if (!scene.isConnected) return;
+        later.forEach((print) => print());
+        scrollCopies(scene);
+    });
 
     // What the live book already shows on the far side is not there until the sheet has arrived.
     const hidden = [

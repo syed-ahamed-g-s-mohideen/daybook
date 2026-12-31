@@ -8,7 +8,7 @@ import { prefersReducedMotion } from './motion';
 import { takePage } from './pageCopies';
 
 /**
- * Turns from one chapter to another.
+ * Turns to another chapter: one bent sheet on the open book, page by page on the pad.
  * @param opts - The turn.
  * @param opts.isPc - Whether the book is the two-page one.
  * @param opts.padSide - Side of the pad that is up.
@@ -56,6 +56,32 @@ export function runChapterTurnAnimation(opts: {
         return;
     }
     const checkTok = nextToken();
+    // On the open book a far tab takes every page in between with it, in one turn.
+    if (isPc) {
+        const before = takeSpread(paperShellEl);
+        navigateSync(nextIdx);
+        const sheet = createPcSheet({
+            turnLayer: turnLayerEl,
+            shellEl: paperShellEl,
+            before,
+            after: takeSpread(paperShellEl),
+            forward: nextIdx > activeIdx,
+            fromIdx: activeIdx,
+            toIdx: nextIdx,
+            chapters,
+        });
+        springSheet(sheet, {
+            from: { position: 0, velocity: 1.4 },
+            to: 1,
+            stiffness: 11,
+            checkToken: checkTok,
+            onDone: () => {
+                sheet.cleanup();
+                onTurned();
+            },
+        });
+        return;
+    }
     const totalSteps = Math.abs(nextIdx - activeIdx);
     const stepDelta = nextIdx > activeIdx ? 1 : -1;
 
@@ -68,36 +94,9 @@ export function runChapterTurnAnimation(opts: {
         if (!checkTok()) return;
         const toT = fromT + stepDelta;
         const isLast = stepIdx === totalSteps - 1;
-        const duration = totalSteps === 1 ? (isPc ? 420 : 380) : isLast ? 300 : 140;
+        const duration = totalSteps === 1 ? 380 : isLast ? 300 : 140;
         const easeMode: 'out' | 'riffle' = totalSteps === 1 || isLast ? 'out' : 'riffle';
-        const forward = isPc ? toT > fromT : padSide === 'back' ? toT < fromT : toT > fromT;
-
-        if (isPc) {
-            const before = takeSpread(paperShellEl);
-            navigateSync(toT, stepIdx > 0);
-            const sheet = createPcSheet({
-                turnLayer: turnLayerEl,
-                shellEl: paperShellEl,
-                before,
-                after: takeSpread(paperShellEl),
-                forward,
-                fromIdx: fromT,
-                toIdx: toT,
-                chapters,
-            });
-            springSheet(sheet, {
-                from: { position: 0, velocity: easeMode === 'riffle' ? 5 : 1.4 },
-                to: 1,
-                stiffness: easeMode === 'riffle' ? 24 : 11,
-                checkToken: checkTok,
-                onDone: () => {
-                    sheet.cleanup();
-                    if (isLast) onTurned();
-                    else runStep(toT, stepIdx + 1);
-                },
-            });
-            return;
-        }
+        const forward = padSide === 'back' ? toT < fromT : toT > fromT;
 
         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
         const outgoingHtml = takePage(padLive);
