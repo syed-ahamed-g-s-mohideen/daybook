@@ -1,0 +1,42 @@
+name: Compare the browser tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: How often each tool runs the ten journeys
+        default: '50'
+  pull_request:
+    paths:
+      - .github/workflows/compare-tools.yml
+      - scripts/compare-tools.ts
+      - '**/compare/**'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Ten journeys in three tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Compare
+        shell: bash # with it, a failure before the pipe fails the step
+        run: |
+          npm run test:compare | tee compare.log
+          sed -n '/^### Ten journeys/,$p' compare.log >> "$GITHUB_STEP_SUMMARY"
+        env:
+          REPEAT: ${{ inputs.repeat || '3' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: comparison
+          path: test-results/compare
+          retention-days: 30

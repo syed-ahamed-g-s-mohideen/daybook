@@ -78,6 +78,7 @@
     "test:selenium": "vite build --outDir ../dist-selenium && start-server-and-test serve:selenium http://localhost:4340 selenium:run",
     "serve:selenium": "tsx server/main.ts 4340 dist-selenium localhost data/selenium",
     "selenium:run": "mocha",
+    "test:compare": "npm run build && start-server-and-test \"tsx server/main.ts 4360 dist localhost data/compare\" http://localhost:4360 \"tsx scripts/compare-tools.ts\"",
     "test:load": "vite build --outDir ../dist-load && start-server-and-test serve:load http://127.0.0.1:4350 load:run",
     "serve:load": "tsx server/main.ts 4350 dist-load 127.0.0.1 data/load",
     "load:run": "node -e \"fs.mkdirSync('test-results', { recursive: true })\" && k6 run tests/load/api.js"
