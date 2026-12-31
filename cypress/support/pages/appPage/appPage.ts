@@ -57,16 +57,17 @@ class AppPage {
     }
 
     /**
-     * Presses Enter on a page corner, as someone without a mouse does.
+     * Presses the space bar on a page corner, as someone without a mouse does.
      * @param dir - Direction to turn.
      */
     pressPeel(dir: 'prev' | 'next') {
         cy.get(selectors.peel(dir)).focus();
-        cy.press(Cypress.Keyboard.Keys.ENTER);
+        cy.press(Cypress.Keyboard.Keys.SPACE);
     }
 
-    pressEnter() {
-        cy.press(Cypress.Keyboard.Keys.ENTER);
+    /** Presses the button that has the focus. Cypress sends Enter without a click, so this is the space bar. */
+    pressButton() {
+        cy.press(Cypress.Keyboard.Keys.SPACE);
     }
 
     /**

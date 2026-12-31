@@ -165,7 +165,7 @@ describe('Navigation & Book Shell', () => {
         appPage.verifyCover('front', true);
         appPage.verifyCoverHasFocus();
 
-        appPage.pressEnter();
+        appPage.pressButton();
         appPage.verifyChapter('today', 'Today');
         appPage.verifyTabHasFocus('today');
     });
