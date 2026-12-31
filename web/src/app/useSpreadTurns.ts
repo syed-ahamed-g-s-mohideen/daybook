@@ -70,7 +70,7 @@ export function useSpreadTurns(
         const { chapter, pages } = placeAt(index);
         const { to } = pageAt(chapter, pages);
         showSpread(index);
-        if (to !== (window.location.hash.slice(1) || '/')) void navigate(to);
+        if (to !== window.location.hash.slice(1)) void navigate(to);
     };
 
     /**

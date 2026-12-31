@@ -192,3 +192,22 @@ export const verifyColumnsApart = async (page: Page) => {
 
     expect(touching, 'columns touching the one before').toEqual([]);
 };
+
+// Each page of the open book shows all it holds: nothing on it scrolls or is cut off.
+export const verifyPagesFit = async (page: Page) => {
+    const { hidden, checked } = await page.evaluate(() => {
+        const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];
+        // The tails of handwritten headings reach a little below their line, and dots end a long name.
+        const boxes = parts.filter((part) => part.clientHeight > 12 && !part.closest('h2, h3, .truncate, .sr-only'));
+
+        return {
+            hidden: boxes
+                .filter((part) => part.scrollHeight > part.clientHeight + 6)
+                .map((part) => `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`),
+            checked: boxes.length,
+        };
+    });
+
+    expect(hidden, 'parts of a page that scroll or are cut off').toEqual([]);
+    expect(checked, 'elements checked').toBeGreaterThan(0);
+};
