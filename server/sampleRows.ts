@@ -100,6 +100,8 @@ const ACCOUNTS = [
     ['Travel card', 'card', 300_000],
     ['Coin jar', 'cash', 300_000],
     ['Emergency fund', 'savings', 1_200_000],
+    ['Gift card', 'card', 0],
+    ['Holiday fund', 'savings', 0],
 ] as const;
 const SPENDING = [
     ['Metro card', 'transport', 90_000, 0, 'a1'],

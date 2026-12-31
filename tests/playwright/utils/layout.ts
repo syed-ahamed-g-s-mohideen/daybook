@@ -197,8 +197,14 @@ export const verifyColumnsApart = async (page: Page) => {
 export const verifyPagesFit = async (page: Page) => {
     const { hidden, checked } = await page.evaluate(() => {
         const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];
-        // The tails of handwritten headings reach a little below their line, and dots end a long name.
-        const boxes = parts.filter((part) => part.clientHeight > 12 && !part.closest('h2, h3, .truncate, .sr-only'));
+        // The tails of handwritten headings reach a little below their line, dots end a long name, and a long note
+        // is cut to a few lines under a button that shows the rest.
+        const boxes = parts.filter(
+            (part) =>
+                part.clientHeight > 12 &&
+                !part.closest('h2, h3, .truncate, .sr-only') &&
+                getComputedStyle(part).webkitLineClamp === 'none',
+        );
 
         return {
             hidden: boxes

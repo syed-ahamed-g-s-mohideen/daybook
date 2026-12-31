@@ -53,7 +53,7 @@ const selectors = (page: Page) => ({
     peelPrev: page.locator('[data-test="peel-prev"]'),
     peelNext: page.locator('[data-test="peel-next"]'),
     // Open book of a computer
-    pageNumber: page.locator('#pc-shell [data-test="page-number"]'),
+    spreadNumber: page.locator('#pc-shell [data-test="page-number"]'),
     leftPage: page.locator('#pc-left'),
     rightPage: page.locator('#pc-right'),
     blankPage: page.locator('#pc-right [data-test="blank-page"]'),

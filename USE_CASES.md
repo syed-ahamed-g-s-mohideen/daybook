@@ -266,6 +266,10 @@ run them.
 | A list that ends on the left leaves the right page blank                | `ui/spreads.spec.ts`: a list that ends on the left leaves the right page blank                          |
 | Only the first page of a chapter holds its tab                          | `ui/spreads.spec.ts`: a tab stays with the first page of its chapter                                    |
 | A tab and an address open a first page                                  | `ui/spreads.spec.ts`: a tab and an address open a first page                                            |
+| Every spread is numbered up to the back cover                           | `spreads.cy.ts`: Numbers every spread up to the back cover                                              |
+| Rules between pages and blank pages (Cypress)                           | `spreads.cy.ts`: Rules off a list until its last page and leaves the odd page blank                     |
+| Tabs stay with first pages (Cypress)                                    | `spreads.cy.ts`: Keeps each tab with the first page of its chapter                                      |
+| The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
