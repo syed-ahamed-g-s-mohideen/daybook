@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Compare
+        shell: bash # with it, a failure before the pipe fails the step
         run: |
           npm run test:compare | tee compare.log
           sed -n '/^### Ten journeys/,$p' compare.log >> "$GITHUB_STEP_SUMMARY"
