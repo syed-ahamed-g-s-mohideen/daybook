@@ -9,7 +9,7 @@ import { scrollCopies, takePage } from './pageCopies';
 /**
  * Number of strips the sheet bends at. More bends more smoothly and costs more to build.
  */
-const STRIPS = 8;
+const STRIPS = 10;
 
 /**
  * The open spread as it looks at one moment.

@@ -76,7 +76,7 @@ export function freeEdge(angles: number[], stripWidth: number): number {
  * @returns Opacity of the shade, 0 where the paper lies flat.
  */
 export function shadeAt(angle: number): number {
-    return 0.34 * Math.sin((angle * Math.PI) / 180);
+    return 0.2 * Math.sin((angle * Math.PI) / 180);
 }
 
 /**
