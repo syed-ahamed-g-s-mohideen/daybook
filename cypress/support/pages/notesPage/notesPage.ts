@@ -63,7 +63,7 @@ class NotesPage {
     }
 
     /**
-     * Shows the rest of a long note, or hides it again, and checks how much of it can be seen.
+     * Expands or folds a long note and checks what shows.
      * @param isWhole - Whether all of it should be shown afterwards.
      */
     showWholeText(isWhole: boolean) {
@@ -84,8 +84,15 @@ class NotesPage {
                 expect(text.scrollHeight <= text.clientHeight + 1).to.equal(isWhole);
             });
         }
-        if (button === null) cy.get(selectors.readButton).should('not.exist');
-        else if (button !== undefined) cy.get(selectors.readButton).should('have.text', button);
+        switch (button) {
+            case undefined:
+                break;
+            case null:
+                cy.get(selectors.readButton).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.readButton).should('have.text', button);
+        }
     }
 
     /**
@@ -174,7 +181,7 @@ class NotesPage {
      * @param expected.body - All of its text.
      * @param expected.isPinned - Whether its pin is pressed.
      * @example notesPage.checkNote('Reading list', { body: 'Updated body', isPinned: false });
-     * @param expected.keepsColorThrough - Does something that must not change the color of the note.
+     * @param expected.keepsColorThrough - Action that must not change the color.
      */
     checkNote(title: string, { body, isPinned, keepsColorThrough }: NoteExpectations) {
         this.card(title).find(selectors.title).should('have.text', title);
@@ -214,7 +221,8 @@ class NotesPage {
      * @param title - Title of the note.
      * @param change - What to do.
      * @param change.isPinned - Whether the note should be pinned afterwards.
-     * @param change.times - 2 presses twice in a row, which still changes it once.
+     * @param change.times - 2 presses twice, which still changes it once.
+     * @param change.isSaved - False to not wait for the change.
      */
     private setPinned(title: string, { isPinned, times, isSaved }: PinChange) {
         cy.get(selectors.pinNote(title)).should('have.attr', 'aria-pressed', `${!isPinned}`);

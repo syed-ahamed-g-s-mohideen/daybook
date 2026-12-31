@@ -61,7 +61,7 @@ class TodayPage {
     }
 
     /**
-     * Checks one event of today's schedule: its time, name and how often it comes back.
+     * Checks one event of today's schedule.
      * @param event - The event as it should be listed.
      * @param event.title - Name of the event.
      * @param event.time - Time as HH:MM, or an empty string for the whole day.
@@ -78,7 +78,7 @@ class TodayPage {
 
     /**
      * Checks the monthly spent and received totals and optional helper notes.
-     * @param expected - Totals and the notes under them. Only what is given is checked.
+     * @param expected - Totals and their notes.
      * @param expected.isEmpty - Whether the page offers to load sample data.
      * @param expected.spent - Amount spent this month.
      * @param expected.received - Amount received this month.
@@ -101,14 +101,13 @@ class TodayPage {
         if (isEmpty !== undefined) cy.get(selectors.emptyBanner).should(isEmpty ? 'be.visible' : 'not.exist');
         if (spent !== undefined) cy.get(selectors.kpiSpent).find(selectors.kpiFigure).should('have.text', spent);
         if (spentNote !== undefined) cy.get(selectors.kpiSpent).should('contain.text', spentNote);
-        if (received !== undefined) {
+        if (received !== undefined)
             cy.get(selectors.kpiReceived).find(selectors.kpiFigure).should('have.text', received);
-        }
         if (receivedNote !== undefined) cy.get(selectors.kpiReceived).should('contain.text', receivedNote);
     }
 
     /**
-     * Checks row counts, paid stamps, or visible text in the bills, tasks, or schedule card.
+     * Checks a card of the Today page.
      * @param section - Card to check.
      * @param expected - Only what is given is checked.
      * @param expected.count - Number of rows.

@@ -12,7 +12,7 @@ import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
 describe('Refused Input & Modal Validation', () => {
     /**
-     * Test Description: Rejects invalid amounts and blank custom account, destination, and category names, and dismisses modal on backdrop click.
+     * Test Description: Refuses bad amounts and blank names.
      */
     it(
         'Rejects invalid transaction amounts and blank custom fields and dismisses on backdrop',
@@ -51,9 +51,6 @@ describe('Refused Input & Modal Validation', () => {
         },
     );
 
-    /**
-     * Test Description: Rejects blank profile names, invalid recurring bill amounts, and blank custom bill categories.
-     */
     it('Rejects blank profile names and invalid recurring bill inputs', TEST_TAG_REGRESSION, () => {
         seedAccount('Primary Bank', 100_000);
         appPage.visit('/money');
@@ -78,9 +75,6 @@ describe('Refused Input & Modal Validation', () => {
         recurringPage.checkNothingListed();
     });
 
-    /**
-     * Test Description: Keeps task, event, and note modals open with an error when whitespace-only titles are rejected by the server.
-     */
     it('Keeps task, event, and note modals open with an error on blank titles', TEST_TAG_REGRESSION, () => {
         appPage.visit('/tasks');
         tasksPage.addTask({ title: '   ' }, { submit: { heading: 'New Task', error: 'title' } });
@@ -105,7 +99,7 @@ describe('Refused Input & Modal Validation', () => {
     });
 
     /**
-     * Test Description: Sends a checklist and an item named with spaces, and verifies the reason and that nothing was added.
+     * Test Description: Names of only spaces are refused.
      */
     it('Refuses a checklist and an item of spaces', TEST_TAG_REGRESSION, () => {
         appPage.visit('/checklists');

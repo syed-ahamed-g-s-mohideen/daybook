@@ -15,11 +15,11 @@ type TileExpectations = { count?: number; accounts?: { name: string; balance?: s
 type EditOptions = { isSaved?: boolean; isCancelled?: boolean; opensWith?: AccountForm };
 
 /**
- * Your money accounts and balances shown on the Money page, and the page where they are changed.
+ * Page object of the accounts.
  */
 class AccountsPage {
     /**
-     * Fills the account form and checks that it holds what was given. A field that is left out keeps what it holds.
+     * Fills the account form and checks it.
      * @param config - Field values.
      * @param config.name - Name of the account.
      * @param config.type - Kind of account.
@@ -56,7 +56,7 @@ class AccountsPage {
      * @param config.type - Kind of account.
      * @param config.opening - Opening balance as typed.
      * @param options - What to expect.
-     * @param options.isSaved - False when the app is expected to refuse it, so the form keeps what was typed.
+     * @param options.isSaved - False when a refusal is expected.
      * @example accountsPage.addAccount({ name: 'Purse', type: 'cash' });
      */
     addAccount(config: AccountForm, { isSaved = true }: { isSaved?: boolean } = {}) {
@@ -66,13 +66,13 @@ class AccountsPage {
     }
 
     /**
-     * Opens an account of the list, changes it and saves it, or leaves it as it was with "Cancel".
+     * Edits an account, saving or cancelling.
      * @param name - Name of the account.
      * @param config - What to change, as addAccount takes it.
      * @param options - How to finish.
      * @param options.isSaved - False when the app is expected to refuse the change.
      * @param options.isCancelled - Presses "Cancel" instead of saving.
-     * @param options.opensWith - What else the form should hold when it opens, besides the name.
+     * @param options.opensWith - Other fields expected on opening.
      * @example accountsPage.editAccount('Wallet', { opening: '-300' });
      */
     editAccount(
@@ -91,7 +91,7 @@ class AccountsPage {
      * Presses the delete button of an account.
      * @param name - Name of the account.
      * @param options - What to expect.
-     * @param options.isDeleted - False for an account that is in use, which the app keeps.
+     * @param options.isDeleted - False for an account in use.
      * @example accountsPage.deleteAccount('Rainy day');
      */
     deleteAccount(name: string, { isDeleted = true }: { isDeleted?: boolean } = {}) {
@@ -141,7 +141,7 @@ class AccountsPage {
      * Checks the account tiles of Money, each balance on the tile of its own account.
      * @param expected - Only what is given is checked.
      * @param expected.count - Number of tiles.
-     * @param expected.accounts - Name of each account, and the balance and emoji on its tile.
+     * @param expected.accounts - Name, balance and emoji of each tile.
      * @example accountsPage.checkAccounts({ count: 1, accounts: [{ name: 'Bank', balance: '₹750.00' }] });
      */
     checkAccounts({ count, accounts }: TileExpectations) {

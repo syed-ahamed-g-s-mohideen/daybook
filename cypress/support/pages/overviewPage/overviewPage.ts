@@ -19,13 +19,13 @@ export type OverviewExpectations = {
 };
 
 /**
- * The money overview page: balances, cash flow, spending categories, and date filters.
+ * Page object of the money overview.
  */
 class OverviewPage {
     /**
      * Sets the filters of the overview. A filter that is left out stays as it is.
      * @param config - What to choose.
-     * @param config.clickOutside - Clicks beside the filters first, which closes an open calendar.
+     * @param config.clickOutside - Closes an open calendar first.
      * @param config.account - Name of one account, or "All".
      * @param config.range - Period to show.
      * @param config.from - First day of a custom period, as YYYY-MM-DD.
@@ -52,7 +52,7 @@ class OverviewPage {
     }
 
     /**
-     * Checks any combination of totals, account names, category names, or empty messages.
+     * Checks totals, names or empty messages.
      * @param expected - Only what is given is checked.
      * @param expected.netWorth - All accounts together.
      * @param expected.cashFlow - Received less spent in the period.

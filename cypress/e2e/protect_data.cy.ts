@@ -14,7 +14,7 @@ const NOTE = { title: 'Keep me', body: 'Written by hand', pinned: false };
 
 describe('Nothing is lost without a question', () => {
     /**
-     * Test Description: Declines the question of the Reset button and keeps the note, then accepts it and gets the sample data.
+     * Test Description: No keeps the note; yes loads sample data.
      */
     it('Asks before Reset replaces everything', TEST_TAG_SMOKE, () => {
         seed('notes', NOTE);
@@ -29,7 +29,7 @@ describe('Nothing is lost without a question', () => {
     });
 
     /**
-     * Test Description: Declines the question of Clear Workspace Data and keeps the note, then accepts it and reads that everything was deleted.
+     * Test Description: No keeps the note; yes deletes everything.
      */
     it('Asks before the workspace is cleared and says when it is done', TEST_TAG_SMOKE, () => {
         seed('notes', NOTE);
@@ -44,7 +44,7 @@ describe('Nothing is lost without a question', () => {
     });
 
     /**
-     * Test Description: Adds a note in another window and confirms that the empty page in this one cannot replace it with sample data.
+     * Test Description: A stale empty page cannot overwrite a note with sample data.
      */
     it('Does not load sample data over what another window added', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
@@ -60,7 +60,7 @@ describe('Nothing is lost without a question', () => {
     });
 
     /**
-     * Test Description: Clicks beside a half-filled dialog, goes on editing, then discards it, and closes an untouched dialog without a question.
+     * Test Description: A click beside a half-filled dialog does not close it.
      */
     it('Asks before a dialog throws away what was typed', TEST_TAG_REGRESSION, () => {
         appPage.visit('/notes');
@@ -78,7 +78,7 @@ describe('Nothing is lost without a question', () => {
     });
 
     /**
-     * Test Description: Edits a note that another window deletes meanwhile, keeps the text, and saves it as a new note.
+     * Test Description: A note deleted elsewhere is saved as a new one.
      */
     it('Offers to save an entry as new when another window deleted it', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
@@ -99,7 +99,7 @@ describe('Nothing is lost without a question', () => {
 
 describe('A second press does nothing', () => {
     /**
-     * Test Description: Double clicks the save button while the first request is held and confirms that one task is saved.
+     * Test Description: A double save makes one task.
      */
     it('Saves an entry once when the button is pressed twice', TEST_TAG_SMOKE, () => {
         appPage.visit('/tasks');
@@ -113,7 +113,7 @@ describe('A second press does nothing', () => {
     });
 
     /**
-     * Test Description: Double clicks the pin of a note while the first request is held and confirms that it stays pinned.
+     * Test Description: A double pin stays pinned.
      */
     it('Pins a note once when the pin is pressed twice', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
@@ -129,7 +129,7 @@ describe('A second press does nothing', () => {
     });
 
     /**
-     * Test Description: Double clicks the delete button of a note while the first request is held and confirms that no error shows.
+     * Test Description: A double delete shows no error.
      */
     it('Deletes a note once when the button is pressed twice', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
@@ -145,7 +145,7 @@ describe('A second press does nothing', () => {
     });
 
     /**
-     * Test Description: Refuses a transfer after both of its new accounts were made and confirms that the next try does not make them again, also when one gets another name.
+     * Test Description: A retry does not remake the new accounts.
      */
     it('Does not make new accounts again after a refused transaction', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);

@@ -22,7 +22,7 @@ type MonthExpectations = {
  */
 class MonthPage {
     /**
-     * Makes the picker a plain text box, which is what Firefox and Safari show on a computer.
+     * Makes the picker a text box, as in Firefox and Safari.
      */
     useTextBox() {
         cy.get(selectors.total('income')).should('exist');
@@ -46,19 +46,23 @@ class MonthPage {
     /**
      * Picks or types a month, moves through the months and pays what is due.
      * @param actions - What to do, in this order.
-     * @param actions.pick - Month as YYYY-MM for the month field, or an empty string to empty it and leave it.
-     * @param actions.type - Text typed over what the field holds, for a browser without a month field.
+     * @param actions.pick - YYYY-MM, or empty to clear.
+     * @param actions.type - Text typed into the field.
      * @param actions.leave - Takes the focus from the field.
      * @param actions.step - Arrows to press, one after the other.
      * @param actions.pay - Names of payments to mark as paid.
      * @example monthPage.configureMonth({ step: ['Next'], pay: ['Rent'] });
      */
     configureMonth({ pick, type, leave, step = [], pay = [] }: MonthActions) {
-        if (pick === '') {
-            cy.get(selectors.month).clear();
-            cy.get(selectors.month).blur();
-        } else if (pick !== undefined) {
-            cy.get(selectors.month).type(pick);
+        switch (pick) {
+            case undefined:
+                break;
+            case '':
+                cy.get(selectors.month).clear();
+                cy.get(selectors.month).blur();
+                break;
+            default:
+                cy.get(selectors.month).type(pick);
         }
         if (type !== undefined) cy.get(selectors.month).type(`{selectall}${type}`);
         if (leave) cy.get(selectors.month).blur();
@@ -70,9 +74,9 @@ class MonthPage {
      * Checks what the page shows of a month.
      * @param expected - Only what is given is checked.
      * @param expected.month - What the picker holds.
-     * @param expected.totals - The four totals, or false when neither totals nor year are shown.
-     * @param expected.due - Every due date of the month from the top down. An empty array means none.
-     * @param expected.year - Year of the card beside the month, which lists all twelve months.
+     * @param expected.totals - The four totals, or false for none.
+     * @param expected.due - Due dates of the month, top down.
+     * @param expected.year - Year of the twelve-month card.
      * @param expected.yearRows - Amounts on the rows of some months of that year.
      * @example monthPage.checkMonth({ month: '2026-01', due: [{ text: 'Rent2026-01-20₹900.00' }] });
      */
@@ -81,11 +85,10 @@ class MonthPage {
         if (totals === false) {
             cy.get(selectors.total('income')).should('not.exist');
             cy.get(selectors.year).should('not.exist');
-        } else if (totals) {
-            Object.entries(totals).forEach(([name, amount]) => {
-                cy.get(selectors.total(name)).should('have.text', amount);
-            });
         }
+        Object.entries(totals || {}).forEach(([name, amount]) => {
+            cy.get(selectors.total(name)).should('have.text', amount);
+        });
         if (due) this.checkDue(due);
         if (year !== undefined) {
             cy.get(selectors.year).should('contain.text', `Year ${year}`);

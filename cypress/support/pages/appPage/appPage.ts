@@ -51,16 +51,14 @@ const chapterOf = (path: string): ChapterName => {
 };
 
 /**
- * The book frame around every section: chapter tabs, covers, bookmark ribbon, and error banner.
+ * Page object of the frame around every section.
  */
 class AppPage {
     /**
-     * Opens the app at the closed cover or a hash route such as "/notes". The device keeps its setting across reloads.
-     * For a route, it waits until the tab of that chapter is the current one.
+     * Opens the app at the cover or a hash route.
      * @param path - Hash route such as "/notes", or nothing for the closed cover.
      * @param options - How the device is set and how long to wait.
-     * @param options.isDarkDevice - Whether the device asks for dark colors. When it is left out the device asks for
-     * light ones, whatever the computer that runs the test is set to.
+     * @param options.isDarkDevice - Device prefers dark colors; light by default.
      * @param options.isWaiting - False to return without waiting for the chapter.
      * @example appPage.visit('/', { isDarkDevice: true });
      */
@@ -80,10 +78,10 @@ class AppPage {
     }
 
     /**
-     * Switches to a chapter using the side tab on desktop or bottom tab on smaller screens.
+     * Switches chapter by its side or bottom tab.
      * @param name - Chapter to open.
      * @param mode - "pc" for the side tabs, "pad" for the bottom tabs.
-     * @param isBookClosed - Clicks the tip of a bottom tab, which is all that a closed book shows of it.
+     * @param isBookClosed - Clicks the tip of the tab, as a closed book shows.
      */
     goTo(name: ChapterName, mode: 'pc' | 'pad' = 'pc', isBookClosed = false) {
         const target = mode === 'pc' ? selectors.pcTab(name) : selectors.padTab(name);
@@ -98,8 +96,8 @@ class AppPage {
      */
     turnBook(...turns: BookTurn[]) {
         for (const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut } of turns) {
-            if (open === 'pad') cy.get(selectors.padCoverAction).click();
-            else if (open !== undefined) cy.get(selectors.coverAction(open)).click();
+            if (open !== undefined)
+                cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
             if (board !== undefined) cy.get(selectors.cover(board)).find(selectors.coverBoard).click(120, 80);
             if (close !== undefined) cy.get(selectors.closeStrip(close)).click();
             if (ribbon === 'closed') cy.get(selectors.closedRibbon).click();
@@ -113,7 +111,7 @@ class AppPage {
     }
 
     /**
-     * Uses the keyboard: moves the focus, presses keys and types, one step after the other.
+     * Moves focus, presses keys and types, step by step.
      * @param steps - Each step does its parts in the order focus, keys, type.
      * @example appPage.useKeyboard({ focus: 'open-task-modal', keys: ['SPACE'] }, { type: 'Water the plants' });
      */
@@ -138,7 +136,7 @@ class AppPage {
     }
 
     /**
-     * Presses "Reset", and answers the question that the page asks before it replaces anything.
+     * Presses "Reset" and answers its question.
      * @param options - What to answer.
      * @param options.answer - "no" changes nothing.
      * @example appPage.resetData({ answer: 'yes' });
@@ -151,7 +149,7 @@ class AppPage {
     }
 
     /**
-     * Presses "Try again" on the error banner, or on the first list that could not be loaded.
+     * Retries a failed page or list.
      * @param options - What to retry and what that should lead to.
      * @param options.of - The banner of the page, or a list.
      * @param options.isRecovered - False when the failure is expected to stay.
@@ -188,7 +186,7 @@ class AppPage {
      * @param expected.mode - Layout of the book.
      * @param expected.cover - Which closed covers are shown.
      * @param expected.ribbon - Which bookmark ribbons are there.
-     * @param expected.padBack - Chapter named on the back of the notebook, true for any, false when the front is up.
+     * @param expected.padBack - Chapter on the notebook back, true for any.
      * @example appPage.checkBook({ mode: 'pc', cover: { front: true, back: false } });
      */
     checkBook({ mode, cover, ribbon, padBack }: BookExpectations) {
@@ -203,30 +201,44 @@ class AppPage {
         if (ribbon?.spine !== undefined) {
             cy.get(selectors.spineRibbon).should(ribbon.spine ? 'be.visible' : 'not.exist');
         }
-        if (padBack === false) cy.get(selectors.padBackBanner).should('not.exist');
-        else if (padBack !== undefined) {
-            cy.get(selectors.padBackBanner).should('be.visible');
-            if (typeof padBack === 'string') cy.get(selectors.padBackBanner).should('contain.text', padBack);
+        switch (padBack) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.padBackBanner).should('not.exist');
+                break;
+            case true:
+                cy.get(selectors.padBackBanner).should('be.visible');
+                break;
+            default:
+                cy.get(selectors.padBackBanner).should('be.visible').and('contain.text', padBack);
         }
     }
 
     /**
-     * Checks what the page says: texts, messages, questions and lists that are still on their way.
+     * Checks texts, messages, questions and loading lists.
      * @param expected - Only what is given is checked.
      * @param expected.shown - Texts on the open pages.
      * @param expected.hidden - Texts that must not be on them.
-     * @param expected.error - Part of the message of a failure, or false when there is none.
-     * @param expected.isErrorInView - Whether that message is on the screen, and not scrolled away.
+     * @param expected.error - Part of the failure message, or false.
+     * @param expected.isErrorInView - Whether the message is on screen.
      * @param expected.notice - The line that says what was done.
-     * @param expected.question - Question in front of the page, or false when there is none.
+     * @param expected.question - Question shown, or false.
      * @param expected.part - State of a list, or "ready" when every list has loaded.
      * @example appPage.checkPage({ error: false, part: 'ready' });
      */
     checkPage({ shown, hidden, error, isErrorInView, notice, question, part }: PageExpectations) {
         shown?.forEach((text) => cy.get(selectors.stage).should('contain.text', text));
         hidden?.forEach((text) => cy.get(selectors.stage).should('not.contain.text', text));
-        if (error === false) cy.get(selectors.error).should('not.exist');
-        else if (error !== undefined) cy.get(selectors.error).should('contain.text', error);
+        switch (error) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.error).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.error).should('contain.text', error);
+        }
         if (isErrorInView) {
             cy.get(selectors.error).should(([message]) => {
                 const { top, bottom } = message.getBoundingClientRect();
@@ -235,15 +247,24 @@ class AppPage {
             });
         }
         if (notice !== undefined) cy.get(selectors.status).should('be.visible').and('have.text', notice);
-        if (question === false) cy.get(selectors.question).should('not.exist');
-        else if (question !== undefined) {
-            cy.get(selectors.question).should('be.visible').and('contain.text', question);
+        switch (question) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.question).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.question).should('be.visible').and('contain.text', question);
         }
-        if (part === 'ready') {
-            cy.get(selectors.part('loading')).should('not.exist');
-            cy.get(selectors.part('failed')).should('not.exist');
-        } else if (part !== undefined) {
-            cy.get(selectors.part(part)).should('be.visible');
+        switch (part) {
+            case undefined:
+                break;
+            case 'ready':
+                cy.get(selectors.part('loading')).should('not.exist');
+                cy.get(selectors.part('failed')).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.part(part)).should('be.visible');
         }
     }
 
@@ -252,7 +273,7 @@ class AppPage {
      * @param expected - Only what is given is checked.
      * @param expected.control - data-test name of the control that has it.
      * @param expected.tab - Chapter whose side tab has it.
-     * @param expected.isOnCover - Whether it is on the button that opens the closed book.
+     * @param expected.isOnCover - Focus on the button that opens the book.
      * @param expected.text - Text of whatever has it.
      * @example appPage.checkFocus({ tab: 'notes' });
      */

@@ -15,10 +15,10 @@ type ShellSettings = { theme?: 'next'; isMenuOpen?: boolean; currency?: Currency
  */
 class SettingsPage {
     /**
-     * Sets what the header of the book offers: theme, journal menu, currency and journal.
+     * Changes theme, journal menu, currency or journal.
      * @param settings - What to set. A setting that is left out stays as it is.
      * @param settings.theme - "next" turns to the next theme.
-     * @param settings.isMenuOpen - Opens the menu of journals and currencies, or closes it with a click beside it.
+     * @param settings.isMenuOpen - Opens or closes the menu.
      * @param settings.currency - Currency that amounts are shown in.
      * @param settings.profile - Name of the journal to switch to.
      * @example settingsPage.configureSettings({ currency: 'USD' });
@@ -77,7 +77,7 @@ class SettingsPage {
     }
 
     /**
-     * Opens the menu of journals and currencies, or closes it with a click beside it, if it is not so already.
+     * Opens or closes the menu if needed.
      * @param isOpen - Whether the menu should be shown.
      */
     private setProfileMenu(isOpen: boolean) {

@@ -29,7 +29,7 @@ type PageExpectations = {
 };
 
 /**
- * The Checklists page: lists of items to tick off. A list is always named by its title.
+ * Page object of the checklists, named by title.
  */
 class ChecklistsPage {
     /**
@@ -51,7 +51,7 @@ class ChecklistsPage {
     }
 
     /**
-     * Changes one list: adds, ticks, unticks and removes items, renames it or deletes it.
+     * Changes one list.
      * @param name - Title of the list.
      * @param changes - What to change. A change that is left out is not made.
      * @param changes.add - Texts of new items.
@@ -59,11 +59,11 @@ class ChecklistsPage {
      * @param changes.untick - Items to untick.
      * @param changes.remove - Items to delete.
      * @param changes.rename - New title, given in the name field above the lists.
-     * @param changes.isCancelled - Leaves the new title with "Cancel" instead of saving it.
+     * @param changes.isCancelled - Cancels the new title.
      * @param changes.untickAll - Presses "Untick all".
      * @param changes.isDeleted - Deletes the whole list.
-     * @param changes.focusName - Moves the focus to the field for the name of a list, after the other changes.
-     * @param changes.isSaved - False to press without waiting for the result, for a change that is held or refused.
+     * @param changes.focusName - Focuses the new list name field.
+     * @param changes.isSaved - False when the save is held or refused.
      * @example checklistsPage.configureList('Packing', { add: ['Charger'], tick: ['Charger'] });
      */
     configureList(name: string, changes: ListChanges) {
@@ -106,20 +106,24 @@ class ChecklistsPage {
     /**
      * Checks the page: which lists it holds, what went wrong, and the name field.
      * @param expected - Only what is given is checked.
-     * @param expected.names - Titles of the lists, in the order of the document. An empty array means no list.
+     * @param expected.names - List titles in order; empty for none.
      * @param expected.error - Part of the message of a failure.
      * @param expected.typedName - What the name field holds.
      * @param expected.isNameFocused - Whether the keyboard is in the name field.
      * @example checklistsPage.checkLists({ names: [] });
      */
     checkLists({ names, error, typedName, isNameFocused }: PageExpectations) {
-        if (names?.length === 0) {
-            cy.get(selectors.list).should('not.exist');
-            cy.get(selectors.empty).should('have.text', 'No checklists yet.');
-        } else if (names) {
-            cy.get(selectors.title).should(($titles) => {
-                expect($titles.toArray().map((title) => title.textContent)).to.deep.equal(names);
-            });
+        switch (names?.length) {
+            case undefined:
+                break;
+            case 0:
+                cy.get(selectors.list).should('not.exist');
+                cy.get(selectors.empty).should('have.text', 'No checklists yet.');
+                break;
+            default:
+                cy.get(selectors.title).should(($titles) => {
+                    expect($titles.toArray().map((title) => title.textContent)).to.deep.equal(names);
+                });
         }
         if (error !== undefined) cy.get(selectors.error).should('contain.text', error);
         if (typedName !== undefined) cy.get(selectors.name).should('have.value', typedName);
@@ -127,7 +131,7 @@ class ChecklistsPage {
     }
 
     /**
-     * Checks one list. Given the items, also the count of ticked ones and the progress bar.
+     * Checks one list, its ticks and progress.
      * @param name - Title of the list.
      * @param expected - Only what is given is checked.
      * @param expected.items - Every item from the top down, and whether it is ticked.
@@ -187,7 +191,7 @@ class ChecklistsPage {
     }
 
     /**
-     * Gives a list another title in the name field, or starts to and leaves with "Cancel".
+     * Renames a list, or starts and cancels.
      * @param name - Title of the list.
      * @param title - Title to type.
      * @param finish - How to finish.

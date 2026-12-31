@@ -20,7 +20,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Loading & API Errors', () => {
     /**
-     * Test Description: Displays the inline error banner when /api/today fails and recovers when Retry is clicked.
+     * Test Description: The error banner clears after Retry.
      */
     it('Shows API error banner on /api/today failure and recovers on retry', TEST_TAG_REGRESSION, () => {
         cy.intercept(
@@ -38,7 +38,7 @@ describe('Loading & API Errors', () => {
     });
 
     /**
-     * Test Description: Verifies plain-language error messages for network failures, non-JSON responses, empty 500 bodies, and failed saves.
+     * Test Description: Each kind of failure gets a plain-language message.
      */
     it('Reports plain-language API errors when actions or settings fail', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
@@ -67,7 +67,7 @@ describe('Loading & API Errors', () => {
     });
 
     /**
-     * Test Description: Holds an initial /api/todos request and verifies the page renders cleanly without crashing until the response arrives.
+     * Test Description: The page renders while the first request is held.
      */
     it('Loads cleanly without premature crash during a slow response', TEST_TAG_REGRESSION, () => {
         const release = holdRequest('GET', '/api/todos');
@@ -97,7 +97,7 @@ const LISTS = [
 describe('Lists that have not loaded', () => {
     LISTS.forEach(({ name, path, address, empty }) => {
         /**
-         * Test Description: Holds one list back and verifies that the page does not call it empty before it knows.
+         * Test Description: A held list is not called empty.
          */
         it(`Does not call the ${name} empty before they have loaded`, TEST_TAG_REGRESSION, () => {
             const release = holdRequest('GET', address);
@@ -110,7 +110,7 @@ describe('Lists that have not loaded', () => {
         });
 
         /**
-         * Test Description: Fails one list and verifies that the page says so, does not call it empty, and loads it on retry.
+         * Test Description: A failed list says so and loads on retry.
          */
         it(`Does not call the ${name} empty when they cannot be loaded`, TEST_TAG_REGRESSION, () => {
             failOnce('GET', address, 'Out of order');
@@ -137,7 +137,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Holds the notes back in an empty journal and verifies that sample data is offered only once everything has loaded.
+     * Test Description: Sample data is offered only once everything has loaded.
      */
     it('Offers sample data only once everything has loaded', TEST_TAG_REGRESSION, () => {
         const release = holdRequest('GET', '/api/notes');
@@ -150,7 +150,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Holds the events back and verifies that the coming dates, which load on their own, are listed.
+     * Test Description: Coming dates load on their own.
      */
     it('Lists what is coming before the events themselves have loaded', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Dentist', start: TODAY, repeat: 'none' });
@@ -163,7 +163,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Holds the saved currency back and verifies that no amount is shown in another one.
+     * Test Description: No amount shows before the saved currency arrives.
      */
     it('Shows amounts only once the currency is known', TEST_TAG_REGRESSION, () => {
         cy.request('PUT', '/api/settings', { currency: 'USD' });
@@ -178,7 +178,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Holds the accounts back and verifies that the transaction form waits for them, since it would offer to make a new one.
+     * Test Description: The transaction form waits for the accounts.
      */
     it('Opens the transaction form once the accounts have loaded', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
@@ -193,7 +193,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Fails the accounts and verifies that the transaction form says why it does not open.
+     * Test Description: The transaction form says why it does not open.
      */
     it('Does not open the transaction form without the accounts', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
@@ -213,7 +213,7 @@ describe('Lists that have not loaded', () => {
     });
 
     /**
-     * Test Description: Holds the accounts back and verifies that a transfer is listed before their names are known.
+     * Test Description: A transfer is listed before account names arrive.
      */
     it('Lists a transfer before the names of its accounts are known', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -233,7 +233,7 @@ describe('Lists that have not loaded', () => {
 
 describe('Data that has changed since it was loaded', () => {
     /**
-     * Test Description: Lets the reload after a first change arrive after the reload of a second one and verifies that the old list does not come back.
+     * Test Description: A late older reload does not bring the old list back.
      */
     it('Ignores an answer that is older than the last one', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'First', priority: 'high', done: false }).then(() => {
@@ -253,7 +253,7 @@ describe('Data that has changed since it was loaded', () => {
     });
 
     /**
-     * Test Description: Lets the reload after a first change fail after a second one has succeeded, and verifies that no error shows.
+     * Test Description: A late failed reload shows no error.
      */
     it('Ignores a failure that is older than the last answer', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'First', priority: 'high', done: false }).then(() => {
@@ -289,7 +289,7 @@ describe('Data that has changed since it was loaded', () => {
     });
 
     /**
-     * Test Description: Deletes accounts that are in use as a filter and as a choice in a form, in another window, and verifies that the page moves on.
+     * Test Description: A filter and a form choice survive their account's deletion elsewhere.
      */
     it('Notices that another window has deleted the chosen account', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
@@ -314,7 +314,7 @@ describe('Data that has changed since it was loaded', () => {
     });
 
     /**
-     * Test Description: Adds a task in another window and verifies that it shows when the person comes back to this one.
+     * Test Description: Another window's task shows on return.
      */
     it('Loads again when the person comes back to the window', TEST_TAG_SMOKE, () => {
         appPage.visit('/tasks');
@@ -327,7 +327,7 @@ describe('Data that has changed since it was loaded', () => {
     });
 
     /**
-     * Test Description: Deletes a task that another window has deleted already and verifies that it leaves the list and the page says why.
+     * Test Description: Deleting an already deleted task says why.
      */
     it('Loads again after a refused change', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Gone already', priority: 'normal', done: false }).then(({ id }) => {
@@ -343,7 +343,7 @@ describe('Data that has changed since it was loaded', () => {
     });
 
     /**
-     * Test Description: Leaves the page open over midnight and verifies that it shows the events of the new day by itself.
+     * Test Description: Today's events follow past midnight.
      */
     it('Turns to the new day when the page stays open overnight', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Tomorrow only', start: '2026-01-16', repeat: 'none' });

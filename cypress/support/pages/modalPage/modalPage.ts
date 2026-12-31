@@ -23,7 +23,7 @@ import selectors from './selectors';
 type AccountField = 'account' | 'toAccount';
 
 /**
- * Shared BookModal dialog page object for transactions, bills, tasks, events, notes, and profiles.
+ * Page object of the shared dialog.
  */
 class ModalPage {
     /**
@@ -48,9 +48,9 @@ class ModalPage {
      * Presses the button that saves, then checks what that led to.
      * @param options - How to press and what to expect.
      * @param options.times - 2 presses twice in a row, as someone in a hurry does.
-     * @param options.shouldClose - False when the dialog stays, for an entry that is still on its way.
+     * @param options.shouldClose - False when the dialog should stay.
      * @param options.heading - Name that the dialog should have when it is pressed.
-     * @param options.error - Part of the reason for a refusal; the dialog then stays open.
+     * @param options.error - Reason for a refusal.
      * @example modalPage.submit({ heading: 'New Task', error: 'title:' });
      */
     submit({ times = 1, shouldClose = true, heading, error }: SubmitOptions = {}) {
@@ -58,22 +58,35 @@ class ModalPage {
         if (times === 2) cy.get(selectors.submit).dblclick();
         else cy.get(selectors.submit).click();
 
-        if (error !== undefined) this.checkDialog({ error });
-        else if (shouldClose) this.checkDialog({ isOpen: false });
+        if (error !== undefined) {
+            this.checkDialog({ error });
+            return;
+        }
+        if (shouldClose) this.checkDialog({ isOpen: false });
     }
 
     /**
-     * Leaves the open dialog without saving, and answers the question about what was typed if one is expected.
+     * Leaves the dialog without saving.
      * @param options - How to leave.
-     * @param options.by - The cross, "Cancel", the way of a device such as Escape, or a click beside the dialog.
-     * @param options.discard - Answer to the question whether to throw away what was typed. Left out for a form that
-     * was not typed into, which closes without asking.
+     * @param options.by - Cross, "Cancel", Escape or backdrop.
+     * @param options.discard - Answer to the discard question, if one is asked.
      * @example modalPage.dismiss({ by: 'cancel', discard: true });
      */
     dismiss({ by = 'cross', discard }: DismissOptions = {}) {
-        if (by === 'device') cy.get(selectors.backdrop).trigger('cancel', { force: true, bubbles: false });
-        else if (by === 'backdrop') cy.get(selectors.backdrop).click('topLeft');
-        else cy.get(by === 'cross' ? selectors.close : selectors.cancel).click();
+        switch (by) {
+            case 'device':
+                cy.get(selectors.backdrop).trigger('cancel', { force: true, bubbles: false });
+                break;
+            case 'backdrop':
+                cy.get(selectors.backdrop).click('topLeft');
+                break;
+            case 'cross':
+                cy.get(selectors.close).click();
+                break;
+            case 'cancel':
+                cy.get(selectors.cancel).click();
+                break;
+        }
 
         if (discard !== undefined) {
             cy.get(selectors.question).should('contain.text', DISCARD_QUESTION);
@@ -86,7 +99,7 @@ class ModalPage {
     /**
      * Fills the open transaction form and checks that it holds what was given.
      * @param config - What to set. A field that is left out stays as it is.
-     * @param config.kind - Expense, income or transfer. It is set first, since it changes the other fields.
+     * @param config.kind - Set first, since it changes other fields.
      * @param config.amount - Amount as typed; an empty string empties the field.
      * @param config.account - Name of the account that pays or receives.
      * @param config.newAccount - Makes that account in the form instead.
@@ -96,7 +109,8 @@ class ModalPage {
      * @param config.newCategory - Makes a category in the form instead.
      * @param config.date - Day as YYYY-MM-DD, picked in the calendar.
      * @param config.note - Note; an empty string empties the field.
-     * @example modalPage.configureTransaction({ kind: 'transfer', amount: '200', account: 'Bank', toAccount: 'Cash' });
+     * @example modalPage.configureTransaction({ kind: 'transfer', amount: '200', account: 'Bank', toAccount: 'Cash'
+     *     });
      */
     configureTransaction(config: TransactionForm) {
         verifyTransactionOptions(config);
@@ -126,7 +140,7 @@ class ModalPage {
      * @param expected.account - Name of the chosen account.
      * @param expected.newAccount - Name and icon of the account being made.
      * @param expected.toAccount - Name of the account a transfer goes to.
-     * @param expected.newToAccount - Name and icon of the account being made to transfer to.
+     * @param expected.newToAccount - Account being made as the destination.
      * @param expected.category - Chosen category.
      * @param expected.newCategory - Name and icon of the category being made.
      * @param expected.date - Chosen day as YYYY-MM-DD.
@@ -134,29 +148,27 @@ class ModalPage {
      * @example modalPage.checkTransactionForm({ kind: 'expense', amount: '125', note: '' });
      */
     checkTransactionForm(expected: TransactionForm) {
-        const { kind, amount, account, newAccount, toAccount, newToAccount, category, newCategory, date, note } =
-            expected;
-
-        if (kind !== undefined) this.checkShown('kind', optionLabel(kind));
-        if (amount !== undefined) cy.get(selectors.txAmount).should('have.value', amount);
-        if (account !== undefined) this.checkShown('account', account);
-        if (newAccount !== undefined) this.checkNewAccount('account', newAccount);
-        if (toAccount !== undefined) this.checkShown('toAccount', toAccount);
-        if (newToAccount !== undefined) this.checkNewAccount('toAccount', newToAccount);
-        if (category !== undefined) this.checkShown('category', optionLabel(category));
-        if (newCategory !== undefined) {
+        if (expected.kind !== undefined) this.checkShown('kind', optionLabel(expected.kind));
+        if (expected.amount !== undefined) cy.get(selectors.txAmount).should('have.value', expected.amount);
+        if (expected.account !== undefined) this.checkShown('account', expected.account);
+        if (expected.newAccount !== undefined) this.checkNewAccount('account', expected.newAccount);
+        if (expected.toAccount !== undefined) this.checkShown('toAccount', expected.toAccount);
+        if (expected.newToAccount !== undefined) this.checkNewAccount('toAccount', expected.newToAccount);
+        if (expected.category !== undefined) this.checkShown('category', optionLabel(expected.category));
+        if (expected.newCategory !== undefined) {
             this.checkShown('category', NEW_CATEGORY.label);
-            cy.get(selectors.customCategoryName).should('have.value', newCategory.name);
-            if (newCategory.icon !== undefined) this.checkPressed(selectors.icon('Category icon', newCategory.icon));
+            cy.get(selectors.customCategoryName).should('have.value', expected.newCategory.name);
+            if (expected.newCategory.icon !== undefined)
+                this.checkPressed(selectors.icon('Category icon', expected.newCategory.icon));
         }
-        if (date !== undefined) this.checkShown('date', shownDate(date));
-        if (note !== undefined) cy.get(selectors.txNote).should('have.value', note);
+        if (expected.date !== undefined) this.checkShown('date', shownDate(expected.date));
+        if (expected.note !== undefined) cy.get(selectors.txNote).should('have.value', expected.note);
     }
 
     /**
      * Fills the open recurring payment form and checks that it holds what was given.
      * @param config - What to set. A field that is left out stays as it is.
-     * @param config.kind - Expense or income. It is set first, since it changes the categories.
+     * @param config.kind - Set first, since it changes the categories.
      * @param config.title - Name of the payment.
      * @param config.amount - Amount as typed.
      * @param config.every - Weekly, monthly or yearly.
@@ -185,7 +197,7 @@ class ModalPage {
     }
 
     /**
-     * Checks what the open recurring payment form holds. Only what is given is checked.
+     * Checks what the recurring payment form holds.
      * @param expected - What the fields should hold.
      * @param expected.kind - Chosen type.
      * @param expected.title - Name of the payment.
@@ -200,23 +212,20 @@ class ModalPage {
      * @example modalPage.checkBillForm({ category: 'salary', hasAccountPicker: false });
      */
     checkBillForm(expected: BillExpectations) {
-        const { kind, title, amount, every, category, newCategory, account, due, end, hasAccountPicker } = expected;
-
-        if (kind !== undefined) this.checkShown('billKind', optionLabel(kind));
-        if (title !== undefined) cy.get(selectors.billTitle).should('have.value', title);
-        if (amount !== undefined) cy.get(selectors.billAmount).should('have.value', amount);
-        if (every !== undefined) this.checkShown('every', optionLabel(every));
-        if (category !== undefined) this.checkShown('category', optionLabel(category));
-        if (newCategory !== undefined) {
+        if (expected.kind !== undefined) this.checkShown('billKind', optionLabel(expected.kind));
+        if (expected.title !== undefined) cy.get(selectors.billTitle).should('have.value', expected.title);
+        if (expected.amount !== undefined) cy.get(selectors.billAmount).should('have.value', expected.amount);
+        if (expected.every !== undefined) this.checkShown('every', optionLabel(expected.every));
+        if (expected.category !== undefined) this.checkShown('category', optionLabel(expected.category));
+        if (expected.newCategory !== undefined) {
             this.checkShown('category', NEW_CATEGORY.label);
-            cy.get(selectors.customCategoryName).should('have.value', newCategory.name);
+            cy.get(selectors.customCategoryName).should('have.value', expected.newCategory.name);
         }
-        if (account !== undefined) this.checkShown('billAccount', account);
-        if (due !== undefined) this.checkShown('due', shownDate(due));
-        if (end !== undefined) this.checkShown('end', shownDate(end));
-        if (hasAccountPicker !== undefined) {
-            cy.get(selectors.select('billAccount')).should(hasAccountPicker ? 'be.visible' : 'not.exist');
-        }
+        if (expected.account !== undefined) this.checkShown('billAccount', expected.account);
+        if (expected.due !== undefined) this.checkShown('due', shownDate(expected.due));
+        if (expected.end !== undefined) this.checkShown('end', shownDate(expected.end));
+        if (expected.hasAccountPicker !== undefined)
+            cy.get(selectors.select('billAccount')).should(expected.hasAccountPicker ? 'be.visible' : 'not.exist');
     }
 
     /**
@@ -254,9 +263,9 @@ class ModalPage {
      * @param config - What to set. A field that is left out stays as it is.
      * @param config.title - Name of the event.
      * @param config.date - First day as YYYY-MM-DD.
-     * @param config.time - Time as HH:MM on a 24-hour clock; an empty string means the whole day.
+     * @param config.time - HH:MM, or empty for all day.
      * @param config.repeat - How often it comes back.
-     * @param config.until - Last day of a repeating event; an empty string takes it away.
+     * @param config.until - Last day of a repeat, or empty for none.
      * @example modalPage.configureEvent({ title: 'Swimming', time: '12:30', repeat: 'weekly' });
      */
     configureEvent(config: EventForm) {
@@ -342,7 +351,7 @@ class ModalPage {
     }
 
     /**
-     * Opens the list of a drop-down with its button, or closes it with a click on the heading of the dialog.
+     * Opens or closes a drop-down.
      * @param field - Name of the field.
      * @param state - What it should be like afterwards.
      * @param state.isOpen - Whether its list should be shown.
@@ -396,7 +405,7 @@ class ModalPage {
     }
 
     /**
-     * Opens a calendar, pages to the month with its arrows and picks the day, or empties the field.
+     * Picks a day in a calendar, or empties the field.
      * @param field - Name of the date field.
      * @param iso - Day as YYYY-MM-DD, or an empty string to press "Clear".
      * @example modalPage.chooseDate('agendaFrom', '2026-03-10');
@@ -464,8 +473,7 @@ class ModalPage {
     }
 
     /**
-     * Chooses to make a new account or category. When the form is making one already, as after a refused save,
-     * the choice stays as it is, so that only what differs is typed again.
+     * Chooses to make a new account or category, unless already chosen.
      * @param field - Name of the field.
      * @param option - The entry of the list that makes a new one.
      * @param option.value - Its value.
@@ -502,7 +510,7 @@ class ModalPage {
     }
 
     /**
-     * Chooses to make an account in the transaction form, and gives it a name and an icon.
+     * Makes a named account in the transaction form.
      * @param field - Which side of the transaction it is for.
      * @param account - The new account.
      * @param account.name - Its name.

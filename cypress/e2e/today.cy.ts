@@ -8,9 +8,6 @@ import schedulePage from '@support/pages/schedulePage/schedulePage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 
 describe('Chapter 01: Today', () => {
-    /**
-     * Test Description: Shows fresh empty states, loads sample data, and updates KPIs and cards on Today.
-     */
     it('Shows empty states and loads sample data with updated KPIs', TEST_TAG_SMOKE, () => {
         appPage.visit('/');
         todayPage.checkToday({ isEmpty: true });
@@ -31,7 +28,7 @@ describe('Chapter 01: Today', () => {
     });
 
     /**
-     * Test Description: Covers overdue bills, paid-this-month fallback, and future-start recurring bill overview on Today.
+     * Test Description: Overdue, paid and future bills on Today.
      */
     it('Displays overdue, paid, and out-of-window recurring bills overview', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -80,7 +77,7 @@ describe('Chapter 01: Today', () => {
     });
 
     /**
-     * Test Description: Adds events, transactions, and bills directly from Today modals, handles event edit/delete, and renders tablet layout cleanly.
+     * Test Description: Adds from Today, also on a tablet.
      */
     it('Supports quick-add modals on Today and renders tablet spread cleanly', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);

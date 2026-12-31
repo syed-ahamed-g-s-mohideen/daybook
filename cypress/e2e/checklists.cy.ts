@@ -61,7 +61,7 @@ describe('Checklists', () => {
     });
 
     /**
-     * Test Description: Adds two lists with their items and verifies that each keeps its own, also after a reload.
+     * Test Description: Two lists keep their own items, also after a reload.
      */
     it('Keeps the items and ticks of two lists apart', TEST_TAG_REGRESSION, () => {
         appPage.visit('/checklists');
@@ -82,7 +82,7 @@ describe('Checklists', () => {
     });
 
     /**
-     * Test Description: Resets one finished list and verifies that another list and its ticks are untouched.
+     * Test Description: Resetting one list leaves the other's ticks.
      */
     it('Resets one list to use it again', TEST_TAG_REGRESSION, () => {
         const untouched = { items: [{ text: 'Rice', done: true }] };
@@ -100,8 +100,7 @@ describe('Checklists', () => {
     });
 
     /**
-     * Test Description: Holds a save and verifies that the list cannot be changed until it is done, so a
-     * second tick is not lost.
+     * Test Description: A held save locks the list, so no tick is lost.
      */
     it('Waits for a save before taking the next change', TEST_TAG_REGRESSION, () => {
         seedBoth(false);
@@ -121,7 +120,7 @@ describe('Checklists', () => {
     });
 
     /**
-     * Test Description: Moves to another field while a tick is saving and verifies that the focus stays there.
+     * Test Description: Focus moved during a save stays.
      */
     it('Leaves the focus where it moved during a save', TEST_TAG_REGRESSION, () => {
         seed('checklists', { name: LIST, items: [{ id: 'a', text: FIRST_ITEM, done: false }] });

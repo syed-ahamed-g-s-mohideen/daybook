@@ -5,9 +5,6 @@ import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Money: Months, Filters & Pagination', () => {
-    /**
-     * Test Description: Switches between previous, next, current, and all months on the Money ledger.
-     */
     it('Switches between previous, next, current, and all months', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bankId }) => {
             seed('transactions', {
@@ -45,7 +42,7 @@ describe('Money: Months, Filters & Pagination', () => {
     });
 
     /**
-     * Test Description: Filters ledger rows by type and category, closes filter menu on outside click, and resets filters.
+     * Test Description: Type and category filters, closing and reset.
      */
     it('Filters ledger by type and category and resets filters', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bankId }) => {
@@ -109,9 +106,6 @@ describe('Money: Months, Filters & Pagination', () => {
         transactionsPage.checkTransaction('Cafe', { amount: '-₹125.00', category: 'Food' });
     });
 
-    /**
-     * Test Description: Paginates the transaction ledger across PC, tablet, and phone viewports.
-     */
     it('Paginates transaction ledger across PC, tablet, and phone viewports', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 200_000).then(({ id: bankId }) => {
             seed('transactions', {

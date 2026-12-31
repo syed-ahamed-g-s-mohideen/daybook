@@ -6,9 +6,6 @@ import { returnToWindow } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 04: Notes', () => {
-    /**
-     * Test Description: Adds a sticky note with a chosen color, edits it, pins and unpins it, and deletes it.
-     */
     it('Creates, edits, pins, unpins, and deletes sticky notes', TEST_TAG_SMOKE, () => {
         const body = 'Borrow two.\nReturn in May.';
 
@@ -45,7 +42,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Filters pinned and unpinned sticky notes by case-insensitive title or body search.
+     * Test Description: Searches title and body, ignoring case.
      */
     it('Searches across pinned and unpinned notes and handles no matches', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Pinned Idea', body: 'Solar charger', pinned: true });
@@ -68,7 +65,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Reorders sticky notes by dragging onto another note or zone background, including pinning/unpinning via drag.
+     * Test Description: Dragging reorders, pins and unpins.
      */
     it('Reorders and pins/unpins notes via drag and drop', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Alpha', body: 'First', pinned: false });
@@ -102,7 +99,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Deletes a note in another window while it is being dragged, and verifies that dropping it changes nothing.
+     * Test Description: Dropping a note deleted elsewhere changes nothing.
      */
     it('Ignores the drop of a note that another window has deleted', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Stays', body: 'First', pinned: false });
@@ -122,7 +119,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Paginates both Pinned Notes and All Notes across PC, tablet, and phone viewports.
+     * Test Description: Both note lists paginate on each viewport.
      */
     it('Paginates pinned and unpinned sticky notes across viewports', TEST_TAG_REGRESSION, () => {
         for (let i = 1; i <= 5; i++) {
@@ -153,7 +150,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Uses the order that was saved before the book had its new look, until the notes are moved again.
+     * Test Description: An order saved by the old look still applies.
      */
     it('Keeps the order from before the new look', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
@@ -180,7 +177,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Saves the text of a note while another window has changed its title. Both changes are kept.
+     * Test Description: Edits from two windows are both kept.
      */
     it('Keeps what another window changed in a field left alone', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Plan', body: 'Old text', pinned: false }).then(({ id }) => {

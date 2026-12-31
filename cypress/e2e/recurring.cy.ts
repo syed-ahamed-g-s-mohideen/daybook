@@ -9,7 +9,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Recurring Bills', () => {
     /**
-     * Test Description: Loads sample data and marks overdue and upcoming recurring bills paid, updating stamps and Today KPIs.
+     * Test Description: Marks bills paid and updates Today.
      */
     it('Marks recurring bills paid and updates Today KPIs', TEST_TAG_SMOKE, () => {
         appPage.visit('/');
@@ -25,7 +25,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Covers overdue, paid-this-month, and future recurring bills along with editing and deleting.
+     * Test Description: Overdue, paid and future bills, with edit and delete.
      */
     it('Handles overdue, paid, and future bills with edit and delete', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -92,7 +92,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Lists a recurring payment whose last date has passed as ended, without a way to pay it.
+     * Test Description: An ended payment cannot be paid.
      */
     it('Shows that a recurring payment has ended', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -113,9 +113,6 @@ describe('Recurring Bills', () => {
         recurringPage.checkBill('Old gym', { canPay: false });
     });
 
-    /**
-     * Test Description: Adds a recurring payment with a first date picked from the calendar.
-     */
     it('Adds a recurring payment with a chosen first date', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
         appPage.visit('/');
@@ -125,7 +122,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Displays the account dropdown when multiple accounts exist and creates a bill with a custom category.
+     * Test Description: The account choice shows with several accounts.
      */
     it('Shows account selector for multiple accounts and saves custom bill category', TEST_TAG_REGRESSION, () => {
         seedAccount('Primary Bank', 100_000);
@@ -155,7 +152,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Adds a monthly income with a last date, stops it, and stops an expense, which lowers the year's cost.
+     * Test Description: Stopping an expense lowers the yearly cost.
      */
     it('Lists, stops and deletes recurring income and expenses', TEST_TAG_SMOKE, () => {
         seedAccount('Bank').then(({ id: accountId }) => {
@@ -216,7 +213,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Takes the last date off a payment and makes it income, which keeps a category that both types have.
+     * Test Description: A shared category survives the change of type.
      */
     it('Changes the type and the last date of a recurring payment', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank').then(({ id: accountId }) => {
@@ -261,7 +258,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Fails the load of the payments and verifies that the page does not say that there are none.
+     * Test Description: A failed load is not shown as empty.
      */
     it('Does not call the list empty when it cannot be loaded', TEST_TAG_REGRESSION, () => {
         failRequest('GET', '/api/recurring', 'Could not load the payments');
@@ -272,7 +269,7 @@ describe('Recurring Bills', () => {
     });
 
     /**
-     * Test Description: Pays a bill that another window has paid already. The page says so and shows it as paid.
+     * Test Description: A bill paid elsewhere shows as paid.
      */
     it('Drops a payment that was already made elsewhere', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {

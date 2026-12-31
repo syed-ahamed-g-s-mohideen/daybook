@@ -73,9 +73,6 @@ describe('Month', () => {
         });
     });
 
-    /**
-     * Test Description: Pays the bill of an older month from that month.
-     */
     it('Pays a bill of an older month', TEST_TAG_REGRESSION, () => {
         seedRecurring({ ...RENT, start: '2025-08-05' });
 
@@ -89,7 +86,7 @@ describe('Month', () => {
     });
 
     /**
-     * Test Description: Deletes the transaction that paid a bill and verifies that the bill is due again.
+     * Test Description: The bill is due again.
      */
     it('Makes a bill due again when its payment is deleted', TEST_TAG_REGRESSION, () => {
         seedRecurring(RENT);
@@ -108,7 +105,7 @@ describe('Month', () => {
     });
 
     /**
-     * Test Description: Steps and picks other months, over the end of the year, then empties the picker to return.
+     * Test Description: Picks months across a year end, then empties the picker.
      */
     it('Changes the month and the year with it', TEST_TAG_REGRESSION, () => {
         seedRecurring(RENT);
@@ -133,8 +130,7 @@ describe('Month', () => {
     });
 
     /**
-     * Test Description: Types a month where the picker is only a text box. Nothing changes until the month is whole, and
-     * one that is left half typed goes back to the month shown.
+     * Test Description: A half-typed month is not applied.
      */
     it('Waits for a whole month where the picker is a text box', TEST_TAG_REGRESSION, () => {
         appPage.visit('/money/month');
@@ -172,7 +168,7 @@ describe('Month', () => {
     });
 
     /**
-     * Test Description: Fails the load of the payments and verifies that no total is shown as if it were true.
+     * Test Description: No total shows after a failed load.
      */
     it('Shows no totals before the payments have loaded', TEST_TAG_REGRESSION, () => {
         failRequest('GET', '/api/recurring', 'Could not load the payments');

@@ -7,7 +7,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Tasks', () => {
     /**
-     * Test Description: Adds a task without a due date, verifies priority ordering, toggles completion, edits, and deletes it.
+     * Test Description: Priority order, completion, edit and delete.
      */
     it('Adds, orders by priority, toggles, edits, and deletes tasks', TEST_TAG_SMOKE, () => {
         seed('todos', { title: 'Done item', priority: 'low', done: true });
@@ -28,9 +28,6 @@ describe('Tasks', () => {
         tasksPage.checkTasks({ order: ['Open high', 'Done item'] });
     });
 
-    /**
-     * Test Description: Persists task priority edits, completion state, and cleared due dates across a browser reload.
-     */
     it('Persists task edits, completion, and cleared due date across reload', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Review budget', priority: 'low', done: false, due: '2026-01-20' });
         seed('todos', { title: 'Pay taxes', priority: 'high', done: false });
@@ -48,7 +45,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Adds twelve tasks, ticks and deletes the twelfth, and reads its due date, on a computer, a tablet and a phone.
+     * Test Description: Reaches the twelfth task on each viewport.
      */
     it('Reaches every one of twelve tasks', TEST_TAG_SMOKE, () => {
         for (let day = 10; day < 21; day++) {
@@ -74,7 +71,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Shows all, open and done tasks by the filter, and says so when there is none to show.
+     * Test Description: Filters show all, open or done, or say none.
      */
     it('Filters by open and done', TEST_TAG_REGRESSION, () => {
         appPage.visit('/tasks');
@@ -94,7 +91,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Lists only what is due by today on the first page, and turns to the full list and back by the button, the pager and the browser.
+     * Test Description: Today lists due tasks; the full list is a page away.
      */
     it('Shows the due tasks on Today and all of them behind it', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Late one', due: '2026-01-14', priority: 'low', done: false });
@@ -115,7 +112,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Puts tasks of one priority in the order of their dates, with those without a date last.
+     * Test Description: Same priority sorts by date, undated last.
      */
     it('Orders tasks of one priority by date', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'No date', priority: 'low', done: false });
@@ -128,7 +125,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Turns to the To-do page on the back of the notebook and verifies that the address stays with the front.
+     * Test Description: The address stays with the front.
      */
     it('Shows every task on the back of the notebook too', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Some day', priority: 'low', done: false });

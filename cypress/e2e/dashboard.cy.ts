@@ -8,7 +8,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 02: Dashboard', () => {
     /**
-     * Test Description: Displays empty messages before any accounts, transactions, or recurring bills exist.
+     * Test Description: Empty messages show before any data.
      */
     it('Shows empty states when no data exists', TEST_TAG_REGRESSION, () => {
         appPage.visit('/dashboard');
@@ -24,7 +24,7 @@ describe('Chapter 02: Dashboard', () => {
     });
 
     /**
-     * Test Description: Summarizes multi-account net worth, cash flow, trend, categories, top expenses, recurring summary, and filters by account.
+     * Test Description: Totals, trend, categories, bills and the account filter.
      */
     it('Computes multi-account overview and filters by individual account', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
@@ -101,7 +101,7 @@ describe('Chapter 02: Dashboard', () => {
     });
 
     /**
-     * Test Description: Filters dashboard metrics across month, 3-month, year, all-time, and custom date ranges (including inverted dates and year-boundary calendar shifts).
+     * Test Description: Every date range, including reversed dates and year ends.
      */
     it('Filters spending by date range presets and custom calendar range', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {

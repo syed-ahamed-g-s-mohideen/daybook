@@ -1,5 +1,4 @@
-// The same ten journeys as in tests/playwright/compare and tests/selenium/compare, to compare the three tools. No page
-// objects and no shortcuts through the API, so that each file shows what the tool itself asks for.
+// The same ten journeys in each tool, without page objects or API shortcuts.
 /**
  * Finds an element by its test name.
  * @param name - Value of the data-test attribute.

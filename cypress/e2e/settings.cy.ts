@@ -8,9 +8,6 @@ import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Settings: Theme, Currency & Workspace Data', () => {
-    /**
-     * Test Description: Cycles Forest, Espresso, and Midnight themes across open and closed covers and persists selection across reload.
-     */
     it('Cycles book themes on open and closed covers and persists across reload', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
         settingsPage.checkTheme('forest', 'Forest');
@@ -30,7 +27,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
     });
 
     /**
-     * Test Description: Switches currencies across INR, USD, EUR, and GBP via the profile menu and persists selection across reload.
+     * Test Description: The chosen currency survives a reload.
      */
     it('Switches currency formatting across chapters and reloads', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 123_456_789);
@@ -56,7 +53,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
     });
 
     /**
-     * Test Description: Clears workspace data via the profile menu and confirms sample data can be loaded again.
+     * Test Description: Sample data can be loaded again.
      */
     it('Clears workspace data from the profile menu', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Temporary item', due: TODAY, priority: 'normal', done: false });
@@ -69,7 +66,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
     });
 
     /**
-     * Test Description: Reports an API error banner and keeps the previous currency when PUT /api/settings fails.
+     * Test Description: A failed change keeps the previous currency.
      */
     it('Shows error banner when saving currency fails', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
@@ -92,9 +89,6 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         settingsPage.checkCurrencyNote('Amounts are not converted.');
     });
 
-    /**
-     * Test Description: A device that is set to dark gets the dark theme, until another one is picked.
-     */
     it('Follows a dark device until a theme is picked', TEST_TAG_REGRESSION, () => {
         appPage.visit('/', { isDarkDevice: true });
         settingsPage.checkTheme('midnight', 'Midnight');

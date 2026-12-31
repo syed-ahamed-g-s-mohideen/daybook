@@ -60,7 +60,7 @@ export function returnToWindow() {
 }
 
 /**
- * Holds only the first request to an address, so that its answer arrives after a later one.
+ * Holds only the first request to an address.
  * @param method - HTTP method.
  * @param pathname - Path of the address.
  * @param reply - Answer to give in place of the server's.
@@ -103,7 +103,7 @@ export function holdFirst(method: string, pathname: string, reply?: { statusCode
 }
 
 /**
- * Watches a request and returns a step that waits until its response has arrived and the page has drawn.
+ * Returns a step that waits for a request and the redraw.
  * @param method - HTTP method.
  * @param pathname - Path of the address.
  * @param alias - Name for the watched request.

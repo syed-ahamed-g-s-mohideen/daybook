@@ -11,7 +11,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Keyboard', () => {
     /**
-     * Test Description: Adds a task without a mouse: opens the dialog, types, picks from a list, saves, and is back on the button.
+     * Test Description: Adds a task by keyboard only.
      */
     it('Adds a task with the keyboard alone', TEST_TAG_SMOKE, () => {
         appPage.visit('/tasks');
@@ -33,7 +33,7 @@ describe('Keyboard', () => {
     });
 
     /**
-     * Test Description: Escape closes the open list first, then the form. A form with changes asks before it closes.
+     * Test Description: Escape closes the list, then the form, which asks first.
      */
     it('Closes one thing at a time with Escape', TEST_TAG_REGRESSION, () => {
         appPage.visit('/tasks');
@@ -58,7 +58,7 @@ describe('Keyboard', () => {
     });
 
     /**
-     * Test Description: Moves through a filter of the ledger with the arrow keys, and leaves it with Escape.
+     * Test Description: Arrow keys move through a filter; Escape leaves it.
      */
     it('Filters the ledger with the arrow keys', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank').then(({ id: accountId }) => {
@@ -79,7 +79,7 @@ describe('Keyboard', () => {
     });
 
     /**
-     * Test Description: After a delete the focus goes to the next row, then to the last one, and to the title when none is left.
+     * Test Description: Focus goes to a neighbour row, or the title.
      */
     it('Moves the focus to the next row after a delete', TEST_TAG_REGRESSION, () => {
         ['One', 'Two', 'Three'].forEach((name) => seedAccount(name));
@@ -108,7 +108,7 @@ describe('Keyboard', () => {
     });
 
     /**
-     * Test Description: Puts the second note first and back again with its buttons, which keep the focus. The order is kept.
+     * Test Description: Reorder buttons keep the focus and the order is saved.
      */
     it('Moves a note with its buttons', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'First', body: '', pinned: false });
@@ -140,7 +140,7 @@ describe('Keyboard', () => {
     });
 
     /**
-     * Test Description: Fills an empty journal from the keyboard. The button is gone afterwards, so the title takes the focus.
+     * Test Description: The focus moves to the title once the button is gone.
      */
     it('Keeps the focus on the page when a button goes away', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');

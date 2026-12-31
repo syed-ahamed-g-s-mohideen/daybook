@@ -33,7 +33,7 @@ type EntryExpectations = {
 };
 
 /**
- * The money ledger: switch months, filter entries, edit or delete transactions, and browse pages.
+ * Page object of the money ledger.
  */
 class TransactionsPage {
     /**
@@ -86,12 +86,12 @@ class TransactionsPage {
      * Moves the ledger through its months and pages and narrows it.
      * @param controls - What to press. A control that is left out is not touched.
      * @param controls.reset - Puts both filters back to "All".
-     * @param controls.month - Month arrow, or the button for all months or the current one.
+     * @param controls.month - Month arrow, all months or current.
      * @param controls.type - Type to show.
      * @param controls.category - Category to show.
      * @param controls.page - Arrow of the pages of the list.
-     * @param controls.menu - Presses the button of a filter, which opens its list or closes it.
-     * @param controls.clickOutside - Clicks beside the filters, which closes an open list.
+     * @param controls.menu - Toggles a filter list.
+     * @param controls.clickOutside - Closes an open filter list.
      * @example transactionsPage.configureLedger({ type: 'expense' });
      */
     configureLedger({ reset, month, type, category, page, menu, clickOutside }: LedgerControls) {
@@ -116,7 +116,7 @@ class TransactionsPage {
     }
 
     /**
-     * Checks the month heading, row count, visible text, summary totals, pager, and filter state.
+     * Checks the month, rows, totals, pager and filters.
      * @param expected - Only what is given is checked.
      * @param expected.month - Month heading.
      * @param expected.count - Rows on the page.
@@ -151,13 +151,12 @@ class TransactionsPage {
         if (pager !== undefined) cy.get(selectors.pager).should('contain.text', pager);
         if (resetVisible !== undefined) cy.get(selectors.filterReset).should(resetVisible ? 'be.visible' : 'not.exist');
         if (typeMenuOpen !== undefined) cy.get(selectors.menuType).should(typeMenuOpen ? 'be.visible' : 'not.exist');
-        if (categoryMenuOpen !== undefined) {
+        if (categoryMenuOpen !== undefined)
             cy.get(selectors.menuCategory).should(categoryMenuOpen ? 'be.visible' : 'not.exist');
-        }
     }
 
     /**
-     * Checks one entry of the ledger, so that an amount or account of another row cannot pass for it.
+     * Checks one entry of the ledger.
      * @param title - Its note, or the name of its category when it has none.
      * @param expected - Only what is given is checked.
      * @param expected.amount - Amount with its sign, such as "-₹350.50".

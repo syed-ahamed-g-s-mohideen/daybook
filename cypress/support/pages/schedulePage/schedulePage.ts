@@ -39,7 +39,7 @@ class SchedulePage {
     /**
      * Opens the edit dialog of an event.
      * @param title - Name of the event.
-     * @param from - "series" for the list of repeating events, "agenda" for its first coming date.
+     * @param from - List of series or of coming dates.
      */
     openEvent(title: string, from: 'series' | 'agenda') {
         cy.get(selectors.edit[from](title)).first().click();
@@ -66,7 +66,7 @@ class SchedulePage {
      * Turns the pages of the coming events and deletes events.
      * @param actions - What to do, in this order.
      * @param actions.turn - Arrow of the list of coming events to press.
-     * @param actions.remove - Event to delete: its `title`, and the list `from` which its button is pressed.
+     * @param actions.remove - Title of the event and the list to delete from.
      * @example schedulePage.configureSchedule({ remove: { title: 'Walk', from: 'agenda' } });
      */
     configureSchedule({ turn, remove }: ScheduleActions) {
@@ -117,10 +117,14 @@ class SchedulePage {
             const items = Array.isArray(text) ? text : [text];
             items.forEach((item) => cy.get(selectors.agendaCard).should('contain.text', item));
         }
-        if (pager === false) {
-            cy.get(selectors.pager).should('not.exist');
-        } else if (pager !== undefined) {
-            cy.get(selectors.pager).should('contain.text', pager);
+        switch (pager) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.pager).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.pager).should('contain.text', pager);
         }
         if (entries) {
             cy.get(selectors.agendaRow).should('have.length', entries.length);

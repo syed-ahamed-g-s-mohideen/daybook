@@ -13,7 +13,7 @@ describe('Navigation & Book Shell', () => {
     ];
 
     /**
-     * Test Description: Opens every chapter from the PC side bookmark tabs and verifies aria-current and left page label.
+     * Test Description: Side tabs mark the current chapter and label the page.
      */
     it('Navigates across all 5 chapters via side bookmark tabs', TEST_TAG_SMOKE, () => {
         appPage.visit('/');
@@ -30,7 +30,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Keeps chapter across reload, supports browser back/forward, and redirects unknown hash paths to Today.
+     * Test Description: Reload, back, forward and unknown paths.
      */
     it('Preserves chapter across reload, history navigation, and unknown routes', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
@@ -52,7 +52,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Opens and closes PC front and back covers, toggles the crimson silk bookmark ribbon, uses corner peels, and auto-opens on hash change.
+     * Test Description: Covers, ribbon, corner peels and hash changes.
      */
     it('Operates PC covers, silk ribbon bookmark, corner peels, and hashchange auto-open', TEST_TAG_REGRESSION, () => {
         appPage.visit();
@@ -133,7 +133,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Bookmarks Notes and verifies that the closed book still opens there after a reload.
+     * Test Description: A bookmarked chapter survives a reload.
      */
     it('Remembers the bookmark over a reload', TEST_TAG_REGRESSION, () => {
         appPage.visit();
@@ -142,7 +142,7 @@ describe('Navigation & Book Shell', () => {
         appPage.checkChapter('notes', 'Notes');
         appPage.turnBook({ ribbon: 'spine' });
 
-        // The first visit of a new browser session, without a chapter in the address, starts at the closed cover.
+        // A new session's first visit, without a chapter, starts at the cover.
         cy.clearAllSessionStorage();
         cy.visit('/?again');
         appPage.checkBook({ cover: { front: true } });
@@ -151,7 +151,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Comes back to the plain address in the same browser session, and finds the page that was open last.
+     * Test Description: The last page reopens within one session.
      */
     it('Opens the last page on a second visit', TEST_TAG_REGRESSION, () => {
         appPage.visit();
@@ -165,7 +165,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Closes the book from the keyboard, and finds the focus on the button that opens it again.
+     * Test Description: Focus lands on the button that reopens the book.
      */
     it('Closes the book from the keyboard and keeps the focus', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
@@ -191,9 +191,6 @@ describe('Navigation & Book Shell', () => {
         appPage.checkBook({ cover: { front: true } });
     });
 
-    /**
-     * Test Description: Opens the notebook with the cover button, turns pages by the corners and the rolled page on both sides.
-     */
     it('Turns the tablet notebook by its cover button, corners and rolled page', TEST_TAG_REGRESSION, () => {
         cy.viewport(768, 1024);
         appPage.visit();
@@ -220,7 +217,7 @@ describe('Navigation & Book Shell', () => {
     });
 
     /**
-     * Test Description: Exercises tablet and phone spiral pad closed covers, side rim flips, turned-page banner, corner peels, and responsive resize.
+     * Test Description: Covers, flips, peels and resizing on the spiral pad.
      */
     it(
         'Operates tablet and phone spiral pad covers, back-side flips, and responsive resize',

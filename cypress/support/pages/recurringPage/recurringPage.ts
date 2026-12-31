@@ -22,7 +22,7 @@ type BillRowExpectations = {
 };
 
 /**
- * Recurring bills on the Today page and their list on Money: add, pay, edit, stop and delete.
+ * Page object of recurring bills.
  */
 class RecurringPage {
     /**
@@ -84,13 +84,13 @@ class RecurringPage {
     }
 
     /**
-     * Checks the row of one bill, so that an amount or date of another bill cannot pass for it.
+     * Checks the row of one bill.
      * @param name - Name of the bill.
      * @param expected - Only what is given is checked.
      * @param expected.amount - Amount of one payment.
      * @param expected.due - Due date as YYYY-MM-DD, given together with the frequency.
      * @param expected.every - How often it is due.
-     * @param expected.isPaid - Whether it is stamped as paid rather than offered for payment.
+     * @param expected.isPaid - Stamped as paid.
      * @throws {Error} When only one of date and frequency is given.
      * @example recurringPage.checkBill('Rent', { amount: '₹1,000.00', isPaid: false });
      * @param expected.canPay - Whether it offers "Mark Paid".
@@ -163,12 +163,11 @@ class RecurringPage {
      * @param expected.cost - What the line of the yearly and monthly cost says.
      */
     checkBills({ count, paidCount, text, cost }: BillsExpectations) {
-        if (cost !== undefined) {
+        if (cost !== undefined)
             cy.get(selectors.cost).should(
                 'have.text',
                 `Recurring payments cost ${cost.perYear} in 2026, ${cost.perMonth} a month on average.`,
             );
-        }
         if (count !== undefined) cy.get(selectors.row).should('have.length', count);
         if (paidCount !== undefined) cy.get(selectors.stampPaid).should('have.length', paidCount);
         if (text !== undefined) {

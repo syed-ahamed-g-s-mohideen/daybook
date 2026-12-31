@@ -11,7 +11,7 @@ import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 
 describe('Profiles & Workspace Isolation', () => {
     /**
-     * Test Description: Creates isolated journal profiles via modal, handles blank/duplicate/symbol-only names, switches profiles, and clears workspace data.
+     * Test Description: Blank, duplicate and symbol names, switching and clearing.
      */
     it('Creates, switches, isolates, and clears journal profiles', TEST_TAG_SMOKE, () => {
         const suffix = Cypress._.random(1_000_000);
@@ -61,7 +61,7 @@ describe('Profiles & Workspace Isolation', () => {
     });
 
     /**
-     * Test Description: Handles missing workspace cookie, unknown external workspace cookie, legacy profiles without icons, and partial workspace metadata.
+     * Test Description: Missing or unknown cookies and partial old metadata.
      */
     it('Handles default cookie, external cookie, and partial localStorage metadata', TEST_TAG_REGRESSION, () => {
         const extWs = `ext-${Cypress._.random(1_000_000)}`;

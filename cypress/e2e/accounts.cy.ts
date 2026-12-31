@@ -9,9 +9,6 @@ import { failRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Accounts', () => {
-    /**
-     * Test Description: Displays seeded multi-account tiles and formatted balances on Money.
-     */
     it('Shows multi-account tiles and balances on Money', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000);
         seed('accounts', { name: 'Cash', type: 'cash', opening: 10_000 });
@@ -26,9 +23,6 @@ describe('Accounts', () => {
         });
     });
 
-    /**
-     * Test Description: Creates custom from and to accounts with custom emoji icons through the transaction modal.
-     */
     it('Creates custom from and to accounts with icons via transaction modal', TEST_TAG_REGRESSION, () => {
         appPage.visit('/money');
         transactionsPage.addTransaction({
@@ -54,9 +48,6 @@ describe('Accounts', () => {
         });
     });
 
-    /**
-     * Test Description: Auto-creates a default Bank account when adding a recurring bill while zero accounts exist.
-     */
     it('Auto-creates a Bank account when adding a recurring bill with no accounts', TEST_TAG_REGRESSION, () => {
         appPage.visit('/money');
         recurringPage.addBill({}, { from: 'money', submit: false });
@@ -68,7 +59,7 @@ describe('Accounts', () => {
     });
 
     /**
-     * Test Description: Adds one account of each kind, one of them overdrawn, then deletes the one that nothing uses.
+     * Test Description: Adds each account kind, one overdrawn, then deletes the unused one.
      */
     it('Adds and deletes accounts', TEST_TAG_SMOKE, () => {
         appPage.visit('/money/accounts');
@@ -175,7 +166,7 @@ describe('Accounts', () => {
     });
 
     /**
-     * Test Description: Refuses a delete far down a long list on a phone, and shows the reason on the screen.
+     * Test Description: Refuses a delete far down a long list on a phone, with the reason in view.
      */
     it('Brings the reason of a refusal into view', TEST_TAG_REGRESSION, () => {
         Array.from({ length: 20 }, (_, index) => seedAccount(`Account ${index + 1}`));

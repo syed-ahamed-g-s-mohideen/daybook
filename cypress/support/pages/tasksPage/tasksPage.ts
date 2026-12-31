@@ -14,7 +14,7 @@ type TaskExpectations = { count?: number; order?: string[]; dues?: string[]; tex
 type RowExpectations = { done?: boolean; priority?: 'High' | 'Normal' | 'Low'; due?: string | null };
 
 /**
- * The To-do page behind Today: filter, add, complete, edit, delete, and verify task order.
+ * Page object of the To-do page.
  */
 class TasksPage {
     /**
@@ -100,7 +100,7 @@ class TasksPage {
      * @param expected - Only what is given is checked.
      * @param expected.done - Whether it is ticked.
      * @param expected.priority - Name of its priority.
-     * @param expected.due - Its due line, such as "Due 2026-01-15", or null when it has no date.
+     * @param expected.due - Due line, or null for none.
      * @example tasksPage.checkTask('Call dentist', { priority: 'Normal', due: null });
      */
     checkTask(title: string, { done, priority, due }: RowExpectations) {
@@ -111,8 +111,15 @@ class TasksPage {
                 .should(done ? 'be.checked' : 'not.be.checked');
         }
         if (priority !== undefined) this.row(title).find(selectors.priority).should('have.text', priority);
-        if (due === null) this.row(title).find(selectors.due).should('not.exist');
-        else if (due !== undefined) this.row(title).find(selectors.due).should('have.text', due);
+        switch (due) {
+            case undefined:
+                break;
+            case null:
+                this.row(title).find(selectors.due).should('not.exist');
+                break;
+            default:
+                this.row(title).find(selectors.due).should('have.text', due);
+        }
     }
 
     /**

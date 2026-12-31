@@ -14,9 +14,6 @@ describe('Chapter 03: Schedule', () => {
      */
     const wholeDays = (title: string, ...dates: string[]) => dates.map((date) => ({ date, time: '', title }));
 
-    /**
-     * Test Description: Adds a repeating timed event and an all-day event, verifies series and agenda, edits, and deletes.
-     */
     it('Adds, edits, and deletes events across series and 30-day agenda', TEST_TAG_SMOKE, () => {
         appPage.visit('/schedule');
         schedulePage.checkSeries({ count: 0, text: 'No recurring events yet.' });
@@ -57,7 +54,7 @@ describe('Chapter 03: Schedule', () => {
     });
 
     /**
-     * Test Description: Paginates a daily repeating event on PC (8/page), tablet (5/page), and phone (4/page).
+     * Test Description: Page sizes of 8, 5 and 4.
      */
     it('Paginates 30-day rolling agenda across PC, tablet, and phone viewports', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Daily Sync', start: TODAY, time: '09:30', repeat: 'daily' });
@@ -79,7 +76,7 @@ describe('Chapter 03: Schedule', () => {
     });
 
     /**
-     * Test Description: Moves the first day of the list to find an event two months ahead, deletes it there, and comes back to today.
+     * Test Description: Finds an event two months ahead and deletes it there.
      */
     it('Finds and deletes an event two months ahead', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Dentist', start: '2026-03-16', repeat: 'none' });
@@ -111,7 +108,7 @@ describe('Chapter 03: Schedule', () => {
     });
 
     /**
-     * Test Description: Gives a repeating event a last day before its first one, and reads why that is refused.
+     * Test Description: The form says why.
      */
     it('Refuses an event that ends before it starts', TEST_TAG_REGRESSION, () => {
         appPage.visit('/schedule');
@@ -124,9 +121,6 @@ describe('Chapter 03: Schedule', () => {
         schedulePage.checkAgenda({ count: 0 });
     });
 
-    /**
-     * Test Description: The list holds thirty days, today included, so the thirty-first day is not on it.
-     */
     it('Lists thirty days, today included', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Last day', start: '2026-02-13', repeat: 'none' });
         seed('events', { title: 'Day after', start: '2026-02-14', repeat: 'none' });

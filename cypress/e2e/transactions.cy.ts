@@ -8,7 +8,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Transactions', () => {
     /**
-     * Test Description: Records income, expense, and transfer transactions, rejects same-account transfers, edits a transfer into an expense with blank note fallback, and deletes it.
+     * Test Description: Same-account transfers are refused; a transfer becomes an expense.
      */
     it('Records income, expense, and transfer, edits transfer to expense, and deletes', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000);
@@ -75,7 +75,7 @@ describe('Transactions', () => {
     });
 
     /**
-     * Test Description: Supports creating a transaction with a custom category and icon, clicking the heading to dismiss open dropdowns.
+     * Test Description: A heading click closes open lists.
      */
     it('Supports custom categories and icons in transactions', TEST_TAG_REGRESSION, () => {
         appPage.visit('/money');
@@ -112,7 +112,7 @@ describe('Transactions', () => {
     });
 
     /**
-     * Test Description: Changes the amount and the target of a transfer, and closes an open list by clicking elsewhere in the form.
+     * Test Description: Edits a transfer; an outside click closes a list.
      */
     it('Edits a transfer', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: accountId }) => {
@@ -184,9 +184,6 @@ describe('Transactions', () => {
         transactionsPage.checkTransaction('Pottery', { amount: '-₹50.00', category: '🏷️ Pottery' });
     });
 
-    /**
-     * Test Description: Restores account balance when an expense transaction is deleted.
-     */
     it('Restores account balance when a transaction is deleted', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
         appPage.visit('/money');
