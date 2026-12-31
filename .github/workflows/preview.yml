@@ -17,8 +17,5 @@ jobs:
       - run: npm ci
         env:
           CYPRESS_INSTALL_BINARY: 0
-      - run: npx playwright install --with-deps chromium
-      - run: npx vite build --outDir ../dist-preview
-      - run: npx tsx server/main.ts 4390 dist-preview & npx tsx preview.ts
-        env:
-          DATA_DIR: data/preview
+      - run: npm run build:coverage && npx start-server-and-test serve:cypress http://localhost:4320 "cypress run --spec cypress/e2e/zz_debug.cy.ts,cypress/e2e/keyboard.cy.ts" || true
+      - run: cat /tmp/debug.txt
