@@ -134,6 +134,15 @@ describe('Keyboard', () => {
 
             appPage.pressButton(); // it is the first one already
             notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+
+            notesPage.togglePin(id);
+            notesPage.verifyZone('pinned', { titles: ['Second'] });
+            appPage.focusOn(`down-note-${id}`);
+            appPage.pressButton(); // it is the only pinned one
+            notesPage.verifyZone('pinned', { titles: ['Second'] });
+            notesPage.togglePin(id);
+            notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+
             cy.reload();
             notesPage.verifyZone('all', { titles: ['Second', 'First'] });
 
