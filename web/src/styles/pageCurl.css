@@ -24,74 +24,12 @@
     }
 }
 
-.curl-front-sheet,
-.curl-flap-outer,
-.curl-shadow-clip {
+.curl-front-sheet {
     position: absolute;
     inset: 0;
+    z-index: 15;
     will-change: clip-path, transform;
     backface-visibility: hidden;
-}
-
-.curl-shadow-clip {
-    z-index: 12;
-}
-
-.curl-front-sheet {
-    z-index: 15;
-}
-
-.curl-flap-outer {
-    transform-origin: 0 0;
-    z-index: 40;
-}
-
-.curl-bend-clip {
-    z-index: 42;
-}
-
-.curl-crease-band {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 2800px;
-    height: 110px;
-    transform-origin: 0 0;
-    pointer-events: none;
-    will-change: transform, opacity;
-    backface-visibility: hidden;
-}
-
-.curl-shadow-band {
-    background: linear-gradient(
-        to bottom,
-        rgb(15 10 5 / 0.36) 0%,
-        rgb(15 10 5 / 0.16) 24%,
-        rgb(15 10 5 / 0.04) 55%,
-        transparent 100%
-    );
-}
-
-.curl-bend-band {
-    height: 92px;
-    background: linear-gradient(
-        to top,
-        rgb(15 10 5 / 0.24) 0%,
-        rgb(255 255 255 / 0.42) 16%,
-        rgb(255 255 255 / 0.18) 38%,
-        rgb(15 10 5 / 0.06) 72%,
-        transparent 100%
-    );
-}
-
-:root[data-theme='midnight'] .curl-bend-band {
-    background: linear-gradient(
-        to top,
-        rgb(0 0 0 / 0.52) 0%,
-        rgb(255 255 255 / 0.14) 18%,
-        rgb(255 255 255 / 0.05) 42%,
-        transparent 100%
-    );
 }
 
 .curl-pad-front-shadow {

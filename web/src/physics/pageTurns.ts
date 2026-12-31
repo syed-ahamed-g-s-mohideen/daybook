@@ -1,7 +1,8 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import type { ChapterMeta } from './types';
-import { animateCornerArc, createPcPaperCurlSession } from './pcCurl';
+import { animateCornerArc } from './pcCurl';
+import { createPcSheet, springSheet, takeSpread } from './pcSheet';
 import { mountUnifiedPadSheetRoll } from './padRoll';
 import { prefersReducedMotion } from './motion';
 import { takePage } from './pageCopies';
@@ -42,7 +43,6 @@ export function runChapterTurnAnimation(opts: {
         activeIdx,
         nextIdx,
         chapters,
-        stageEl,
         paperShellEl,
         turnLayerEl,
         navEl,
@@ -73,45 +73,29 @@ export function runChapterTurnAnimation(opts: {
         const forward = isPc ? toT > fromT : padSide === 'back' ? toT < fromT : toT > fromT;
 
         if (isPc) {
-            const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-            const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
-            const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+            const before = takeSpread(paperShellEl);
             navigateSync(toT, stepIdx > 0);
-            const nextLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-            const nextRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const newOppositeHalfHtml = takePage(forward ? nextLeft : nextRight);
-
-            const session = createPcPaperCurlSession({
+            const sheet = createPcSheet({
                 turnLayer: turnLayerEl,
                 shellEl: paperShellEl,
-                stageEl,
-                oldHalfHtml,
-                oldOppositeHalfHtml,
-                newOppositeHalfHtml,
+                before,
+                after: takeSpread(paperShellEl),
                 forward,
                 fromIdx: fromT,
                 toIdx: toT,
                 chapters,
             });
-            const { W, H } = session;
-            const startPt: [number, number] = forward ? [W - 4, H - 2] : [4, H - 2];
-            const ctrlPt: [number, number] = forward ? [W * 0.45, H * 0.72] : [W * 0.55, H * 0.72];
-            const endPt: [number, number] = forward ? [0, H] : [W, H];
-            animateCornerArc(
-                session,
-                startPt,
-                ctrlPt,
-                endPt,
-                duration,
-                checkTok,
-                () => {
-                    session.cleanup();
+            springSheet(sheet, {
+                from: { position: 0, velocity: easeMode === 'riffle' ? 5 : 1.4 },
+                to: 1,
+                stiffness: easeMode === 'riffle' ? 24 : 11,
+                checkToken: checkTok,
+                onDone: () => {
+                    sheet.cleanup();
                     if (isLast) onTurned();
                     else runStep(toT, stepIdx + 1);
                 },
-                easeMode,
-            );
+            });
             return;
         }
 
@@ -178,39 +162,32 @@ export function runSubPageTurnAnimation(opts: {
     nextToken: () => () => boolean;
     applySubPage: () => void;
 }): void {
-    const { isPc, forward, activeIdx, chapters, stageEl, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
+    const { isPc, forward, activeIdx, chapters, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         applySubPage();
         return;
     }
     const checkTok = nextToken();
     if (isPc) {
-        const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-        const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-        const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
-        const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+        const before = takeSpread(paperShellEl);
         applySubPage();
-        const newOppositeHalfHtml = takePage(
-            paperShellEl.querySelector<HTMLElement>(forward ? '#pc-left' : '#pc-right'),
-        );
-        const session = createPcPaperCurlSession({
+        const sheet = createPcSheet({
             turnLayer: turnLayerEl,
             shellEl: paperShellEl,
-            stageEl,
-            oldHalfHtml,
-            oldOppositeHalfHtml,
-            newOppositeHalfHtml,
+            before,
+            after: takeSpread(paperShellEl),
             forward,
             fromIdx: activeIdx,
             toIdx: activeIdx,
             chapters,
-            includeTab: false,
         });
-        const { W, H } = session;
-        const startPt: [number, number] = forward ? [W - 4, H - 2] : [4, H - 2];
-        const ctrlPt: [number, number] = forward ? [W * 0.45, H * 0.72] : [W * 0.55, H * 0.72];
-        const endPt: [number, number] = forward ? [0, H] : [W, H];
-        animateCornerArc(session, startPt, ctrlPt, endPt, 340, checkTok, () => session.cleanup(), 'out');
+        springSheet(sheet, {
+            from: { position: 0, velocity: 1.4 },
+            to: 1,
+            stiffness: 12,
+            checkToken: checkTok,
+            onDone: () => sheet.cleanup(),
+        });
         return;
     }
 

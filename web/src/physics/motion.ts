@@ -90,46 +90,23 @@ export function animateScalar(
 }
 
 /**
- * Where a released page ends up.
- * @param page - Page size and corner.
+ * Where a released sheet of the pad ends up.
+ * @param page - Page size.
  * @param page.W - Its width.
  * @param page.H - Its height.
- * @param page.cx - Where the corner rests across.
- * @param page.cy - Where the corner rests down.
  * @param curPt - Where the corner is now.
- * @param isPc - Whether the book is the two-page one.
  * @param forward - Whether the turn goes on in the book.
- * @param vx - Pointer speed, px per ms.
  * @returns Outcome and path.
  */
 export function releasePath(
-    page: { W: number; H: number; cx: number; cy: number },
+    page: { W: number; H: number },
     curPt: [number, number],
-    isPc: boolean,
     forward: boolean,
-    vx: number,
 ): { commit: boolean; endPt: [number, number]; ctrlPt: [number, number] } {
-    const { W, H, cx, cy } = page;
-    let commit: boolean;
-    let endPt: [number, number];
-    let ctrlPt: [number, number];
-    if (isPc) {
-        const progress = forward ? (W - curPt[0]) / W : curPt[0] / W;
-        const flick = forward ? -vx : vx;
-        commit = progress > 0.15 || flick > 0.25;
-        const destX = commit ? (forward ? 0 : W) : cx;
-        endPt = [destX, cy];
-        ctrlPt = [(curPt[0] + destX) / 2, (curPt[1] + cy) / 2];
-    } else if (forward) {
-        const progress = Math.max(0, (H - curPt[1]) / (H * 1.95));
-        commit = progress > 0.2;
-        endPt = commit ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
-    } else {
-        const progress = Math.max(0, (curPt[1] + H * 0.95) / (H * 1.95));
-        commit = progress > 0.2;
-        endPt = commit ? [W * 0.5, H] : [W * 0.5, -H * 1.02];
-        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
-    }
-    return { commit, endPt, ctrlPt };
+    const { W, H } = page;
+    const progress = forward ? (H - curPt[1]) / (H * 1.95) : (curPt[1] + H * 0.95) / (H * 1.95);
+    const commit = progress > 0.2;
+    const [on, back] = forward ? [-H * 1.02, H] : [H, -H * 1.02];
+    const endPt: [number, number] = [W * 0.5, commit ? on : back];
+    return { commit, endPt, ctrlPt: [W * 0.5, (curPt[1] + endPt[1]) / 2] };
 }
