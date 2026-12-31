@@ -319,7 +319,7 @@ function BookShell({
      * @param idx - Position of the chapter.
      * @param isSameTurn - Whether it is a further page of one turn, which is one step for the Back button.
      */
-    const navigateSync = (idx: number, isSameTurn = false) => {
+    const navigateSync = (idx: number, isSameTurn?: boolean) => {
         showChapter(idx);
         if (isPc || padSide !== 'back') void navigate(addressOf(idx), { replace: isSameTurn });
     };

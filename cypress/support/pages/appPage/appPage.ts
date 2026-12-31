@@ -62,7 +62,7 @@ class AppPage {
      */
     pressPeel(dir: 'prev' | 'next') {
         cy.get(selectors.peel(dir)).focus();
-        cy.get(selectors.peel(dir)).type('{enter}');
+        cy.press(Cypress.Keyboard.Keys.ENTER);
     }
 
     /** Checks that the keyboard is on the button that opens the closed book. */

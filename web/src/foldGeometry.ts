@@ -37,7 +37,6 @@ export function clipHalfPlane(
 ): [number, number][] {
     const out: [number, number][] = [];
     const count = poly.length;
-    if (!count) return out;
     const evalPt = ([x, y]: [number, number]) => nx * x + ny * y - d;
     const inside = (val: number) => (keepLe ? val <= 1e-4 : val >= -1e-4);
 

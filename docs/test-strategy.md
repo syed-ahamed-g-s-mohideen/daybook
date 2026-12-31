@@ -20,7 +20,8 @@ toy examples.
   rollovers across UTC, `Asia/Kolkata` and `America/New_York`), money hundredths, write concurrency, CSRF origin
   checks and input schema boundaries run in milliseconds and enforce 100% Istanbul coverage of `shared` and `server`.
 - **Page turns belong in one Playwright project.** Every other project asks for reduced motion, so its tests do not wait
-  for animations. The `motion` project keeps them on and stops the clock, to look at a page half way through a turn.
+  for animations. The `motion` project keeps them on and stops the clock, to look at a page half way through a turn. The geometry of the fold has unit tests,
+  so its 100% coverage is measured there and not in Cypress.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
