@@ -33,7 +33,7 @@ export function useProfileForm(form: FormContext): Form {
                     Each profile keeps its own separate ledger, schedule, tasks, and sticky notes.
                 </p>
                 <div>
-                    <p className="mb-1.5 text-[11px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
+                    <p className="mb-1.5 text-[12px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
                         Choose Icon
                     </p>
                     <div className="grid grid-cols-6 gap-1.5">
@@ -63,7 +63,7 @@ export function useProfileForm(form: FormContext): Form {
                         ))}
                     </div>
                 </div>
-                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Profile Name
                     <input
                         name="name"

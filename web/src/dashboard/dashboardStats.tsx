@@ -16,7 +16,7 @@ export function dashboardStats(chapter: Chapter, figures: Figures) {
                 data-test="dash-net-worth"
                 className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2"
             >
-                <p className="truncate text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Net Worth
                 </p>
                 <p
@@ -30,7 +30,7 @@ export function dashboardStats(chapter: Chapter, figures: Figures) {
                 data-test="dash-cash-flow"
                 className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2"
             >
-                <p className="truncate text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Cash Flow
                 </p>
                 <p
@@ -43,7 +43,7 @@ export function dashboardStats(chapter: Chapter, figures: Figures) {
                 </p>
             </div>
             <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
-                <p className="truncate text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Received
                 </p>
                 <p
@@ -54,7 +54,7 @@ export function dashboardStats(chapter: Chapter, figures: Figures) {
                 </p>
             </div>
             <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
-                <p className="truncate text-[9.5px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <p className="truncate text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Spent
                 </p>
                 <p

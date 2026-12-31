@@ -27,7 +27,7 @@ export function BookSelectField({
     const activeOpt = options.find((opt) => opt.value === value) ?? { icon: '', label: 'Choose one' }; // it may be deleted by now
 
     return (
-        <div className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+        <div className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
             <span id={`label-${fieldKey}`}>{label}</span>
             <div
                 className="relative mt-1 normal-case"

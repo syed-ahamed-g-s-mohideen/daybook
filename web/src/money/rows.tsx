@@ -5,7 +5,7 @@ export const LIST = 'space-y-1.5 pr-0.5 lg:min-h-0 lg:overflow-y-auto';
 export const ROW =
     'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5';
 export const NAME = 'truncate text-xs font-semibold sm:text-[13px]';
-export const DETAIL = 'truncate font-mono text-[10.5px] text-[var(--ink-muted)]';
+export const DETAIL = 'truncate font-mono text-[12px] text-[var(--ink-muted)]';
 export const AMOUNT = 'mr-0.5 font-mono text-xs font-bold whitespace-nowrap tabular-nums';
 export const HEADING = 'mb-2 font-serif text-sm font-bold sm:text-base';
 

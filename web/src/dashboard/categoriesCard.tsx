@@ -15,7 +15,7 @@ export function categoriesCard(chapter: Chapter, figures: Figures) {
         <section data-test="dash-categories" className="journal-card flex min-w-0 flex-col rounded-lg p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-[13px] font-bold">Spending by Category</h3>
-                <span className="truncate rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold fill-accent-soft">
+                <span className="truncate rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold fill-accent-soft">
                     {rangeLabel}
                 </span>
             </div>
@@ -29,8 +29,8 @@ export function categoriesCard(chapter: Chapter, figures: Figures) {
                                 <span className="min-w-0 truncate font-semibold">
                                     {iconForCategory(cat, meta)} {displayLabel(cat)}
                                 </span>
-                                <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-bold whitespace-nowrap">
-                                    <span className="text-[10px] font-normal text-[var(--ink-muted)]">{pct}%</span>
+                                <span className="flex shrink-0 items-center gap-1.5 font-mono text-[12px] font-bold whitespace-nowrap">
+                                    <span className="text-[12px] font-normal text-[var(--ink-muted)]">{pct}%</span>
                                     {fmt(amt)}
                                 </span>
                             </div>

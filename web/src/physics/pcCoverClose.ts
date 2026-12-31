@@ -93,7 +93,7 @@ export function createPcCloseCoverSession(opts: {
                                     ? `
                                 <div class="cover-spine-ridge cover-spine-ridge-left" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Est. 2026 · Hardcover</span>
+                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Est. 2026 · Hardcover</span>
                                     <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
@@ -108,7 +108,7 @@ export function createPcCloseCoverSession(opts: {
                                         <span class="cover-action-btn"><span>Open Journal</span><span>→</span></span>
                                     </div>
                                 </div>
-                                <div class="relative z-10 flex items-center justify-between font-mono text-[11px]" style="color: var(--cover-emboss-muted)">
+                                <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
                                     <span>5 Chapters · 10 Pages</span>
                                     <span>Drag right edge or click cover</span>
                                 </div>
@@ -117,7 +117,7 @@ export function createPcCloseCoverSession(opts: {
                                 <div class="cover-spine-ridge cover-spine-ridge-right" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
                                     <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
-                                    <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Back Cover</span>
+                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Back Cover</span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.06); color: var(--cover-emboss)">D</div>
@@ -127,7 +127,7 @@ export function createPcCloseCoverSession(opts: {
                                         <span class="cover-action-btn"><span>←</span><span>Reopen Journal</span></span>
                                     </div>
                                 </div>
-                                <div class="relative z-10 flex items-center justify-between font-mono text-[11px]" style="color: var(--cover-emboss-muted)">
+                                <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
                                     <span>Drag left edge or click cover</span>
                                     <span>Daybook Edition</span>
                                 </div>

@@ -25,7 +25,7 @@ export function pcCoverBack(view: BookView) {
                     <span aria-hidden>{curThemeObj.icon}</span>
                     <span>{curThemeObj.label}</span>
                 </button>
-                <span className="font-mono text-[11px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
+                <span className="font-mono text-[12px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
                     Back Cover
                 </span>
             </div>
@@ -53,7 +53,7 @@ export function pcCoverBack(view: BookView) {
                     </button>
                 </div>
             </div>
-            <div className="relative z-10 flex items-center justify-between font-mono text-[11px] ink-emboss-muted">
+            <div className="relative z-10 flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
                 <span>Drag left edge or click cover</span>
                 <span>Daybook Edition</span>
             </div>

@@ -47,7 +47,7 @@ export function useNoteForm(form: FormContext): Form {
         save,
         body: (
             <div className="space-y-3">
-                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Title
                     <input
                         name="title"
@@ -59,7 +59,7 @@ export function useNoteForm(form: FormContext): Form {
                         className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
-                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Text
                     <textarea
                         name="body"
@@ -72,7 +72,7 @@ export function useNoteForm(form: FormContext): Form {
                     />
                 </label>
                 <div>
-                    <p className="mb-1.5 text-[11px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
+                    <p className="mb-1.5 text-[12px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
                         Sticker Color
                     </p>
                     <div className="flex gap-2">

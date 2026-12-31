@@ -14,15 +14,15 @@ export function trendCard(chapter: Chapter, figures: Figures) {
         <section className="journal-card flex min-w-0 flex-col rounded-lg p-2.5">
             <div className="mb-1.5 flex items-center justify-between">
                 <h3 className="font-serif text-[13px] font-bold">Monthly Trend</h3>
-                <span className="font-mono text-[10px] text-[var(--ink-muted)]">Last 3 mo</span>
+                <span className="font-mono text-[12px] text-[var(--ink-muted)]">Last 3 mo</span>
             </div>
             {waitFor('transactions') ? (
                 waitFor('transactions')
             ) : trend.length > 0 ? (
                 <div className="space-y-1.5">
                     {trend.map((m) => (
-                        <div key={m.ym} className="flex min-w-0 items-center gap-2 text-[11px]">
-                            <span className="w-11 shrink-0 font-mono text-[10px] font-semibold text-[var(--ink-muted)]">
+                        <div key={m.ym} className="flex min-w-0 items-center gap-2 text-[12px]">
+                            <span className="w-11 shrink-0 font-mono text-[12px] font-semibold text-[var(--ink-muted)]">
                                 {m.label}
                             </span>
                             <div className="h-2 min-w-6 flex-1 overflow-hidden rounded-full bg-[var(--paper-left)]">
@@ -35,14 +35,14 @@ export function trendCard(chapter: Chapter, figures: Figures) {
                                     }}
                                 />
                             </div>
-                            <span className="shrink-0 text-right font-mono text-[11px] font-semibold whitespace-nowrap tabular-nums">
+                            <span className="shrink-0 text-right font-mono text-[12px] font-semibold whitespace-nowrap tabular-nums">
                                 {fmt(m.amt)}
                             </span>
                         </div>
                     ))}
                 </div>
             ) : (
-                <p className="text-[11px] text-[var(--ink-muted)]">No monthly expenses yet.</p>
+                <p className="text-[12px] text-[var(--ink-muted)]">No monthly expenses yet.</p>
             )}
         </section>
     );

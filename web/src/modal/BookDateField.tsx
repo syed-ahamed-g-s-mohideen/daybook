@@ -53,7 +53,7 @@ export function BookDateField({
     };
 
     return (
-        <div className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+        <div className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
             <span id={`label-${fieldKey}`}>{label}</span>
             <div className="relative mt-1 normal-case">
                 <button
@@ -114,7 +114,7 @@ export function BookDateField({
                                 ›
                             </button>
                         </div>
-                        <div className="mb-1.5 grid grid-cols-7 text-center text-[10px] font-bold uppercase ink-muted">
+                        <div className="mb-1.5 grid grid-cols-7 text-center text-[12px] font-bold uppercase ink-muted">
                             <span>Su</span>
                             <span>Mo</span>
                             <span>Tu</span>
@@ -149,7 +149,7 @@ export function BookDateField({
                             <button
                                 type="button"
                                 data-test="cal-today"
-                                className="cursor-pointer text-[11px] font-bold text-[var(--accent-ink)]"
+                                className="cursor-pointer text-[12px] font-bold text-[var(--accent-ink)]"
                                 onClick={() => onPick(today)}
                             >
                                 Today
@@ -158,7 +158,7 @@ export function BookDateField({
                                 <button
                                     type="button"
                                     data-test="cal-clear"
-                                    className="cursor-pointer text-[11px] font-semibold text-[var(--ink-muted)]"
+                                    className="cursor-pointer text-[12px] font-semibold text-[var(--ink-muted)]"
                                     onClick={() => onPick('')}
                                 >
                                     Clear
@@ -167,7 +167,7 @@ export function BookDateField({
                             <button
                                 type="button"
                                 data-test="cal-done"
-                                className="cursor-pointer text-[11px] font-semibold text-[var(--ink-muted)]"
+                                className="cursor-pointer text-[12px] font-semibold text-[var(--ink-muted)]"
                                 onClick={() => onToggle(fieldKey)}
                             >
                                 Done

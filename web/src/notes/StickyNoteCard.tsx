@@ -88,7 +88,7 @@ export function StickyNoteCard({
                         type="button"
                         aria-expanded={isOpen}
                         aria-label={`${isOpen ? 'Show less of' : 'Read more of'} ${note.title}`}
-                        className="min-h-6 cursor-pointer text-[11px] font-bold underline"
+                        className="min-h-6 cursor-pointer text-[12px] font-bold underline"
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         {isOpen ? 'Show less' : 'Read more'}

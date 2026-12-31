@@ -101,7 +101,7 @@ export function useBillForm(form: FormContext): Form {
         save,
         body: (
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <label className="col-span-2 block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="col-span-2 block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Payment Name
                     <input
                         name="title"
@@ -133,7 +133,7 @@ export function useBillForm(form: FormContext): Form {
                         setOpenDd(null);
                     }}
                 />
-                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Amount
                     <input
                         name="amount"
@@ -228,7 +228,7 @@ export function useBillForm(form: FormContext): Form {
                 )}
                 {billCategory === '__custom__' && (
                     <div className="col-span-2 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-left)] p-2.5">
-                        <p className="mb-1.5 text-[10px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
+                        <p className="mb-1.5 text-[12px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
                             Custom Category &amp; Icon
                         </p>
                         <input

@@ -77,7 +77,7 @@ function ChecklistCard({
         <section data-test="checklist" className="journal-card rounded-xl p-3">
             <h3 className="truncate font-serif text-sm font-bold sm:text-base">{list.name}</h3>
             <fieldset disabled={isLocked} className="contents">
-                <p data-test="progress" className="font-mono text-[10.5px] text-[var(--ink-muted)]">
+                <p data-test="progress" className="font-mono text-[12px] text-[var(--ink-muted)]">
                     {done} of {list.items.length} done
                 </p>
                 <div aria-hidden className="mt-1 mb-2 h-1.5 rounded bg-[var(--accent-soft)]">

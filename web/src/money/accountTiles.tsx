@@ -20,7 +20,7 @@ export function accountTiles(chapter: Chapter) {
                     data-test="money-account-tile"
                     className="journal-card flex min-w-0 flex-col justify-center rounded-xl px-2.5 py-1.5"
                 >
-                    <p className="truncate text-[9.5px] font-semibold uppercase text-[var(--ink-muted)]">
+                    <p className="truncate text-[12px] font-semibold uppercase text-[var(--ink-muted)]">
                         {iconForAccount(acc, meta)} {acc.name}
                     </p>
                     <p

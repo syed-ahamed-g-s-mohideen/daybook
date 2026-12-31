@@ -38,7 +38,7 @@ export function dashboardFilters(chapter: Chapter, figures: Figures) {
                         type="button"
                         data-test="dash-acc-all"
                         aria-pressed={validAccFilter === 'all'}
-                        className={`min-h-6 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === 'all' ? 'text-white' : ''}`}
+                        className={`min-h-6 cursor-pointer rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${validAccFilter === 'all' ? 'text-white' : ''}`}
                         style={
                             validAccFilter === 'all'
                                 ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }
@@ -54,7 +54,7 @@ export function dashboardFilters(chapter: Chapter, figures: Figures) {
                             type="button"
                             data-test={`dash-acc-${acc.id}`}
                             aria-pressed={validAccFilter === acc.id}
-                            className={`min-h-6 max-w-[120px] cursor-pointer truncate rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${validAccFilter === acc.id ? 'text-white' : ''}`}
+                            className={`min-h-6 max-w-[120px] cursor-pointer truncate rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${validAccFilter === acc.id ? 'text-white' : ''}`}
                             style={
                                 validAccFilter === acc.id
                                     ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }
@@ -73,7 +73,7 @@ export function dashboardFilters(chapter: Chapter, figures: Figures) {
                             type="button"
                             data-test={`dash-range-${r.id}`}
                             aria-pressed={dashRange === r.id}
-                            className={`min-h-6 cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold ${dashRange === r.id ? 'text-white' : ''}`}
+                            className={`min-h-6 cursor-pointer rounded-md border px-2 py-0.5 text-[12px] font-semibold ${dashRange === r.id ? 'text-white' : ''}`}
                             style={
                                 dashRange === r.id
                                     ? { background: 'var(--accent-btn)', borderColor: 'var(--accent-btn)' }

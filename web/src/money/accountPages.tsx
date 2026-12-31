@@ -36,7 +36,7 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
     return (
         <form data-test="account-form" className={CARD} onSubmit={(event) => void submit(event)}>
             <h3 className={HEADING}>{editing ? 'Edit account' : 'New account'}</h3>
-            <fieldset disabled={isLocked} className="grid min-w-0 grid-cols-2 gap-2 text-[11px] font-semibold">
+            <fieldset disabled={isLocked} className="grid min-w-0 grid-cols-2 gap-2 text-[12px] font-semibold">
                 <label className="col-span-2 flex flex-col gap-1">
                     Name
                     <input

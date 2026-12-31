@@ -54,7 +54,7 @@ export function useEventForm(form: FormContext): Form {
         save,
         body: (
             <div className="space-y-3">
-                <label className="block text-[11px] font-semibold tracking-wide uppercase ink-muted">
+                <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
                     Title
                     <input
                         name="title"

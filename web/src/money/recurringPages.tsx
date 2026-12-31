@@ -45,7 +45,7 @@ export function recurringPages({
                                 <p className={NAME}>
                                     {iconForCategory(rule.category, meta)} {rule.name}
                                 </p>
-                                <p className="font-mono text-[10.5px] text-[var(--ink-muted)]">
+                                <p className="font-mono text-[12px] text-[var(--ink-muted)]">
                                     {displayLabel(rule.every)} from{' '}
                                     <span className="whitespace-nowrap">{rule.start}</span>
                                     {rule.end && ' until '}
@@ -60,7 +60,7 @@ export function recurringPages({
                                         data-test="stop"
                                         aria-label={`Stop ${rule.name}`}
                                         title="No more payments after today"
-                                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[11px] font-semibold"
+                                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
                                         onClick={() =>
                                             void onSave(`stop ${rule.id}`, () =>
                                                 api(`/recurring/${rule.id}`, 'PATCH', { end: today }),

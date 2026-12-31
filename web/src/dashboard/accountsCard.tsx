@@ -26,7 +26,7 @@ export function accountsCard(chapter: Chapter) {
                                 </span>
                                 <div className="min-w-0">
                                     <p className="truncate text-xs leading-tight font-semibold">{acc.name}</p>
-                                    <p className="truncate text-[10px] text-[var(--ink-muted)]">
+                                    <p className="truncate text-[12px] text-[var(--ink-muted)]">
                                         {displayLabel(acc.type)}
                                     </p>
                                 </div>
@@ -38,7 +38,7 @@ export function accountsCard(chapter: Chapter) {
                     ))}
                 </div>
             ) : (
-                <p className="text-[11px] text-[var(--ink-muted)]">No accounts yet.</p>
+                <p className="text-[12px] text-[var(--ink-muted)]">No accounts yet.</p>
             )}
         </section>
     );

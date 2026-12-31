@@ -26,7 +26,7 @@ export function CustomNameBox({
 }) {
     return (
         <div className="col-span-2 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-left)] p-2.5">
-            <p className="mb-1.5 text-[10px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{title}</p>
+            <p className="mb-1.5 text-[12px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{title}</p>
             <div className="mb-2 grid grid-cols-6 gap-1">
                 {choices.map((ic) => (
                     <button
