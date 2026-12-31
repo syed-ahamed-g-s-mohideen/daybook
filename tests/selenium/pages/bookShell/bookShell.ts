@@ -46,7 +46,7 @@ export class BookShell {
     }
 
     /**
-     * Turns to a chapter by its side tab and waits until the tab is marked as the current page.
+     * Turns to a chapter and waits for its tab.
      * @param chapter - Which chapter.
      */
     async goTo(chapter: ChapterName) {
@@ -75,7 +75,7 @@ export class BookShell {
     }
 
     /**
-     * Switches to another journal and chooses the currency, both from the menu of the journal button.
+     * Switches journal and currency.
      * @param config - What to change. What is left out stays as it is.
      * @param config.profile - Name of the journal to switch to.
      * @param config.currency - Currency that the book shows amounts in.

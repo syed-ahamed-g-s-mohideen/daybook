@@ -9,7 +9,7 @@ type TaskActions = { tick?: string[]; untick?: string[]; remove?: string[] };
 type RowExpectations = { done?: boolean; priority?: 'High' | 'Normal' | 'Low'; due?: string | null };
 
 /**
- * The To-do page, and the task rows that Today shows: add, complete, edit, delete and verify.
+ * Page object of tasks and their rows on Today.
  */
 export class TasksPage extends BookShell {
     /**
@@ -50,8 +50,7 @@ export class TasksPage extends BookShell {
     }
 
     /**
-     * Ticks, reopens and deletes tasks. A box changes only after the server has saved and the list has loaded again,
-     * so each change is waited for.
+     * Ticks, reopens and deletes tasks, waiting for each save.
      * @param actions - What to do, in this order.
      * @param actions.tick - Titles of open tasks to mark as done.
      * @param actions.untick - Titles of done tasks to reopen.
@@ -96,7 +95,7 @@ export class TasksPage extends BookShell {
      * @param expected - Only what is given is checked.
      * @param expected.done - Whether it is ticked.
      * @param expected.priority - Name of its priority.
-     * @param expected.due - Its due line, such as "Due 2026-06-20", or null when it has no date.
+     * @param expected.due - Due line, or null for none.
      * @example await tasks.checkTask('Water the plants', { priority: 'Low' });
      */
     async checkTask(title: string, { done, priority, due }: RowExpectations) {

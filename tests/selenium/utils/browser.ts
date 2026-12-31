@@ -38,8 +38,7 @@ export async function openWorkspace(driver: WebDriver) {
 }
 
 /**
- * Reads the browser's current local calendar day so assertions match the browser's clock and timezone
- * instead of a date frozen at module load.
+ * Reads today's date from the browser.
  * @param driver - The running browser.
  * @returns Date as YYYY-MM-DD in the browser's local timezone.
  */

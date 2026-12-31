@@ -16,7 +16,7 @@ type ListChanges = {
 type Item = { text: string; done: boolean };
 
 /**
- * Lists that can be ticked off and used again. A list is always named by its title.
+ * Page object of the checklists, named by title.
  */
 export class ChecklistsPage extends BookShell {
     /**
@@ -41,7 +41,7 @@ export class ChecklistsPage extends BookShell {
     }
 
     /**
-     * Changes one list. Each change is waited for, and what is left out stays as it is.
+     * Changes one list, waiting for each change.
      * @param name - Title of the list.
      * @param changes - What to change, applied in the order below.
      * @param changes.add - Items to add.
@@ -87,7 +87,7 @@ export class ChecklistsPage extends BookShell {
     /**
      * Checks which lists the page holds. Without any, the page says so.
      * @param expected - What the page should hold.
-     * @param expected.names - Titles of the lists, in the order of the document. An empty array means no list.
+     * @param expected.names - List titles in order; empty for none.
      * @example await checklists.checkLists({ names: [] });
      */
     async checkLists({ names }: { names: string[] }) {
@@ -99,7 +99,7 @@ export class ChecklistsPage extends BookShell {
     }
 
     /**
-     * Checks one list: every item from the top down, whether it is ticked, and the line that counts the ticked ones.
+     * Checks the items, ticks and count of one list.
      * @param name - Title of the list.
      * @param expected - What the card should hold.
      * @param expected.items - Every item and whether it is ticked.

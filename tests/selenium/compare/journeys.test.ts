@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Builder, By, type WebDriver } from 'selenium-webdriver';
 import { Options } from 'selenium-webdriver/chrome.js';
 
-// The same ten journeys as in tests/playwright/compare and cypress/compare, to compare the three tools. No page objects
-// and no shortcuts through the API, so that each file shows what the tool itself asks for.
+// The same ten journeys in each tool, without page objects or API shortcuts.
 const URL = process.env.BASE_URL!;
 const WAIT = 10_000;
 let driver: WebDriver;
@@ -37,7 +36,7 @@ const checkbox = (title: string) =>
     By.xpath(`//*[@data-test="task-row"][contains(normalize-space(.), "${title}")]//input[@type="checkbox"]`);
 
 /**
- * Selenium does not wait by itself, neither for an element nor for a redraw between finding and using it.
+ * Selenium does not wait for elements or redraws by itself.
  * @param check - What must become true.
  * @param what - Said when it never does.
  * @returns Resolves once it is true.

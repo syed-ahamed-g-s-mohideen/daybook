@@ -13,8 +13,7 @@ function packing(...ticked: string[]) {
 describe('Checklists', () => {
     const browser = useBrowser();
 
-    // Test Description: progress follows the ticks and survives a reload, the list can be reset for reuse,
-    // and items and the list itself can be deleted.
+    // Test Description: ticks, reset and deletion.
     it('tracks progress, resets and deletes a checklist', async () => {
         const checklists = new ChecklistsPage(browser());
 

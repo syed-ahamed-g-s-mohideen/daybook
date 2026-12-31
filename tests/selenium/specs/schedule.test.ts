@@ -8,8 +8,7 @@ import { useBrowser } from '../utils/hooks';
 describe('Schedule and book shell', () => {
     const browser = useBrowser();
 
-    // Test Description: events added via the Schedule modal (including the custom 12-hour time picker)
-    // appear in Recurring Series and the 30-day agenda, persist across reload, edit and delete cleanly.
+    // Test Description: add, edit and delete events.
     it('adds, edits and deletes recurring and all-day events', async () => {
         const schedule = new SchedulePage(browser());
 
@@ -38,8 +37,7 @@ describe('Schedule and book shell', () => {
         await schedule.checkAgenda({ count: 0 });
     });
 
-    // Test Description: the closed hardcover opens into Today, each new journal profile starts with an
-    // isolated empty workspace and independent currency, and switching back restores the original data.
+    // Test Description: the cover opens, and journals stay separate.
     it('opens the closed cover and isolates journal profiles and currency', async () => {
         const book = new BookShell(browser());
         const today = new TodayPage(browser());

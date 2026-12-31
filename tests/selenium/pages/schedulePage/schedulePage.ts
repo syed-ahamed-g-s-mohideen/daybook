@@ -67,7 +67,7 @@ export class SchedulePage extends BookShell {
     /**
      * Checks the list of repeating events.
      * @param expected - What the card should hold.
-     * @param expected.series - Name, time and repetition of every row, from the top down.
+     * @param expected.series - Name, time and repeat of each row.
      * @example await schedule.checkSeries({ series: [{ title: 'Standup', time: '09:30', repeat: 'daily' }] });
      */
     async checkSeries({ series }: { series: Series[] }) {

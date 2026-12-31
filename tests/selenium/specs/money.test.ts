@@ -9,8 +9,7 @@ import { useBrowser } from '../utils/hooks';
 describe('Money', () => {
     const browser = useBrowser();
 
-    // Test Description: income, a purchase and a transfer created via the Money modal create custom accounts,
-    // keep account tiles, ledger filters and Dashboard totals in sync, and restore the balance when deleted.
+    // Test Description: money moves keep tiles, ledger and totals in step.
     it('keeps balances, filters and dashboard totals right as money moves', async () => {
         const accounts = new AccountsPage(browser());
         const transactions = new TransactionsPage(browser());
@@ -87,8 +86,7 @@ describe('Money', () => {
         await overview.checkSummary({ netWorth: '₹2,000.00', cashFlow: '+₹2,000.00' });
     });
 
-    // Test Description: a recurring bill created from Money appears on Today, records one purchase when
-    // marked paid, updates balances and KPIs, and preserves payment history after the bill rule is deleted.
+    // Test Description: a paid bill's history outlives the bill.
     it('adds a recurring bill, marks it paid on Today and deletes it', async () => {
         const accounts = new AccountsPage(browser());
         const transactions = new TransactionsPage(browser());

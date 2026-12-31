@@ -4,8 +4,7 @@ import { useBrowser } from '../utils/hooks';
 describe('Notes', () => {
     const browser = useBrowser();
 
-    // Test Description: sticky notes added via the modal appear in All Notes, move to Pinned Notes when
-    // pinned, stay pinned over reload, filter by case-insensitive search across edits, and delete cleanly.
+    // Test Description: add, pin, search, edit and delete notes.
     it('pins, searches, edits and deletes sticky notes', async () => {
         const notes = new NotesPage(browser());
 

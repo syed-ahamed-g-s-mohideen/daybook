@@ -5,8 +5,7 @@ import { useBrowser } from '../utils/hooks';
 describe('To-do page', () => {
     const browser = useBrowser();
 
-    // Test Description: tasks added via the modal keep priority badges, move below open tasks when
-    // ticked, persist across reload, and can be edited, reopened and deleted without affecting other tasks.
+    // Test Description: add, tick, edit, reopen and delete tasks.
     it('adds, edits, ticks, reopens and deletes tasks', async () => {
         const tasks = new TasksPage(browser());
         const bill = 'Pay the electricity bill';

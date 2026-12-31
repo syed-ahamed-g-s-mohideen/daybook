@@ -18,7 +18,7 @@ export class TodayPage extends BookShell {
     /**
      * Checks the Today page.
      * @param expected - Only what is given is checked.
-     * @param expected.isEmpty - Whether the welcome banner of an empty journal is shown.
+     * @param expected.isEmpty - Welcome banner of an empty journal.
      * @param expected.spent - Amount spent this month.
      * @param expected.received - Amount received this month.
      * @example await today.checkToday({ spent: '₹0.00', received: '₹5,000.00' });

@@ -59,13 +59,13 @@ export class RecurringPage extends BookShell {
     }
 
     /**
-     * Checks the row of one bill, so that an amount or date of another bill cannot pass for it.
+     * Checks the row of one bill.
      * @param name - Name of the bill.
      * @param expected - Only what is given is checked.
      * @param expected.amount - Amount of one payment.
      * @param expected.due - Due date as YYYY-MM-DD, given together with the frequency.
      * @param expected.every - How often it is due.
-     * @param expected.isPaid - Whether it is stamped as paid rather than offered for payment.
+     * @param expected.isPaid - Stamped as paid.
      * @throws {Error} When only one of date and frequency is given.
      * @example await recurring.checkBill('Rent', { isPaid: true });
      */

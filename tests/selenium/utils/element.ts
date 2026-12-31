@@ -5,7 +5,7 @@ import { By, error, Key, until, type WebDriver, type WebElement } from 'selenium
 const TIMEOUT = 10_000;
 
 /**
- * Polls until the check answers with something truthy. An element replaced by a redraw is looked up again.
+ * Polls until truthy, looking redrawn elements up again.
  * @param driver - The browser.
  * @param check - What to look for.
  * @param message - Shown when it never happens.
@@ -29,7 +29,7 @@ export async function waitFor<T>(driver: WebDriver, check: () => Promise<T | und
 }
 
 /**
- * Waits for the page to show what is expected, and reports the difference when it never does.
+ * Waits for the expected value and reports the difference.
  * @param driver - The browser.
  * @param read - Reads what is on the page now.
  * @param expected - What it should become.
@@ -46,8 +46,7 @@ export async function verifyShows<T>(driver: WebDriver, read: () => Promise<T>, 
 }
 
 /**
- * Reads the text of every match as it is written in the page, whatever the styles make of it. All matches are read at
- * once, so that a redraw cannot come between them.
+ * Reads the raw text of all matches at once.
  * @param driver - The browser.
  * @param css - CSS selector.
  * @returns The text content of each match, in the order of the document.
@@ -60,12 +59,12 @@ export function contentsOf(driver: WebDriver, css: string): Promise<string[]> {
 }
 
 /**
- * Reads the parts of the one row that holds a button, such as the "Edit" button of an entry.
+ * Reads the parts of the row that holds a button.
  * @param driver - The browser.
  * @param row - CSS selector of the rows.
  * @param label - aria-label of a button inside the wanted row.
- * @param parts - CSS selector of each part inside the row; an empty selector means the whole row.
- * @returns The text of each part, null where the row has none, or null when no row holds the button.
+ * @param parts - Selector of each part; empty for the row.
+ * @returns Part texts, or null without such a row.
  */
 export function partsOfRow<Part extends string>(
     driver: WebDriver,
@@ -94,12 +93,12 @@ export function partsOfRow<Part extends string>(
 }
 
 /**
- * Waits until the row that holds a button shows what is given. Parts that are left out are not compared.
+ * Waits for a row to show what is given.
  * @param driver - The browser.
  * @param row - CSS selector of the rows.
  * @param label - aria-label of a button inside the wanted row.
  * @param parts - CSS selector of each part inside the row.
- * @param expected - Text of the parts to compare, null for a part that the row must not have.
+ * @param expected - Part texts; null for an absent part.
  */
 export async function verifyRow<Part extends string>(
     driver: WebDriver,
@@ -173,7 +172,7 @@ export async function visible(driver: WebDriver, css: string): Promise<WebElemen
 }
 
 /**
- * Waits until no element matches the selector (or all matches are detached/hidden).
+ * Waits until nothing matching is shown.
  * @param driver - The browser.
  * @param css - CSS selector.
  */
@@ -216,8 +215,7 @@ export async function exists(driver: WebDriver, css: string): Promise<boolean> {
 }
 
 /**
- * Types over what a field holds. Uses select-all and backspace so React controlled inputs and multi-line
- * textareas both clear cleanly in Chrome and Firefox.
+ * Replaces a field's text with keys, so React sees the change.
  * @param driver - The browser.
  * @param css - CSS selector of the field.
  * @param value - What to type.

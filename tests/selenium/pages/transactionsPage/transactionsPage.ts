@@ -89,7 +89,7 @@ export class TransactionsPage extends BookShell {
     }
 
     /**
-     * Checks one entry of the ledger, so that an amount or account of another row cannot pass for it.
+     * Checks one entry of the ledger.
      * @param title - Its note, or the name of its category when it has none.
      * @param expected - Only what is given is checked.
      * @param expected.amount - Amount with its sign, such as "-₹250.00".

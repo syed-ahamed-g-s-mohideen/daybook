@@ -36,7 +36,7 @@ import selectors from './selectors';
 type AccountField = 'account' | 'toAccount';
 
 /**
- * Shared BookModal dialog page object for transactions, bills, tasks, events, notes, and profiles.
+ * Page object of the shared dialog.
  */
 export class ModalPage {
     /**
@@ -67,9 +67,9 @@ export class ModalPage {
      * Presses the button that saves, then checks what that led to.
      * @param options - How to press and what to expect.
      * @param options.times - 2 presses twice in a row, as someone in a hurry does.
-     * @param options.shouldClose - False when the dialog stays, for an entry that is still on its way.
+     * @param options.shouldClose - False when the dialog should stay.
      * @param options.heading - Name that the dialog should have when it is pressed.
-     * @param options.error - Part of the reason for a refusal; the dialog then stays open.
+     * @param options.error - Reason for a refusal.
      * @example await modal.submit({ heading: 'New Task', error: 'title:' });
      */
     async submit({ times = 1, shouldClose = true, heading, error }: SubmitOptions = {}) {
@@ -80,22 +80,35 @@ export class ModalPage {
         if (times === 2) await this.driver.actions().doubleClick(button).perform();
         else await button.click();
 
-        if (error !== undefined) await this.checkDialog({ error });
-        else if (shouldClose) await this.checkDialog({ isOpen: false });
+        if (error !== undefined) {
+            await this.checkDialog({ error });
+            return;
+        }
+        if (shouldClose) await this.checkDialog({ isOpen: false });
     }
 
     /**
-     * Leaves the open dialog without saving, and answers the question about what was typed if one is expected.
+     * Leaves the dialog without saving.
      * @param options - How to leave.
-     * @param options.by - The cross, "Cancel", the Escape key of a keyboard, or a click beside the dialog.
-     * @param options.discard - Answer to the question whether to throw away what was typed. Left out for a form that
-     * was not typed into, which closes without asking.
+     * @param options.by - Cross, "Cancel", Escape or backdrop.
+     * @param options.discard - Answer to the discard question, if one is asked.
      * @example await modal.dismiss({ by: 'cancel', discard: true });
      */
     async dismiss({ by = 'cross', discard }: DismissOptions = {}) {
-        if (by === 'device') await this.driver.actions().sendKeys(Key.ESCAPE).perform();
-        else if (by === 'backdrop') await this.driver.actions().move({ x: 5, y: 5 }).click().perform();
-        else await click(this.driver, by === 'cross' ? selectors.close : selectors.cancel);
+        switch (by) {
+            case 'device':
+                await this.driver.actions().sendKeys(Key.ESCAPE).perform();
+                break;
+            case 'backdrop':
+                await this.driver.actions().move({ x: 5, y: 5 }).click().perform();
+                break;
+            case 'cross':
+                await click(this.driver, selectors.close);
+                break;
+            case 'cancel':
+                await click(this.driver, selectors.cancel);
+                break;
+        }
 
         if (discard !== undefined) {
             await verifyContains(this.driver, selectors.question, DISCARD_QUESTION);
@@ -108,7 +121,7 @@ export class ModalPage {
     /**
      * Fills the open transaction form and checks that it holds what was given.
      * @param config - What to set. A field that is left out stays as it is.
-     * @param config.kind - Expense, income or transfer. It is set first, since it changes the other fields.
+     * @param config.kind - Set first, since it changes other fields.
      * @param config.amount - Amount as typed; an empty string empties the field.
      * @param config.account - Name of the account that pays or receives.
      * @param config.newAccount - Makes that account in the form instead.
@@ -149,7 +162,7 @@ export class ModalPage {
      * @param expected.account - Name of the chosen account.
      * @param expected.newAccount - Name and icon of the account being made.
      * @param expected.toAccount - Name of the account a transfer goes to.
-     * @param expected.newToAccount - Name and icon of the account being made to transfer to.
+     * @param expected.newToAccount - Account being made as the destination.
      * @param expected.category - Chosen category.
      * @param expected.newCategory - Name and icon of the category being made.
      * @param expected.date - Chosen day as YYYY-MM-DD.
@@ -157,29 +170,27 @@ export class ModalPage {
      * @example await modal.checkTransactionForm({ kind: 'expense', amount: '125', note: '' });
      */
     async checkTransactionForm(expected: TransactionForm) {
-        const { kind, amount, account, newAccount, toAccount, newToAccount, category, newCategory, date, note } =
-            expected;
-
-        if (kind !== undefined) await this.checkShown('kind', optionLabel(kind));
-        if (amount !== undefined) await this.checkValue(selectors.txAmount, amount);
-        if (account !== undefined) await this.checkShown('account', account);
-        if (newAccount !== undefined) await this.checkNewAccount('account', newAccount);
-        if (toAccount !== undefined) await this.checkShown('toAccount', toAccount);
-        if (newToAccount !== undefined) await this.checkNewAccount('toAccount', newToAccount);
-        if (category !== undefined) await this.checkShown('category', optionLabel(category));
-        if (newCategory !== undefined) {
+        if (expected.kind !== undefined) await this.checkShown('kind', optionLabel(expected.kind));
+        if (expected.amount !== undefined) await this.checkValue(selectors.txAmount, expected.amount);
+        if (expected.account !== undefined) await this.checkShown('account', expected.account);
+        if (expected.newAccount !== undefined) await this.checkNewAccount('account', expected.newAccount);
+        if (expected.toAccount !== undefined) await this.checkShown('toAccount', expected.toAccount);
+        if (expected.newToAccount !== undefined) await this.checkNewAccount('toAccount', expected.newToAccount);
+        if (expected.category !== undefined) await this.checkShown('category', optionLabel(expected.category));
+        if (expected.newCategory !== undefined) {
             await this.checkShown('category', NEW_CATEGORY.label);
-            await this.checkValue(selectors.customCategoryName, newCategory.name);
-            if (newCategory.icon !== undefined) await this.checkPressed(selectors.categoryIcon(newCategory.icon));
+            await this.checkValue(selectors.customCategoryName, expected.newCategory.name);
+            if (expected.newCategory.icon !== undefined)
+                await this.checkPressed(selectors.categoryIcon(expected.newCategory.icon));
         }
-        if (date !== undefined) await this.checkShown('date', shownDate(date));
-        if (note !== undefined) await this.checkValue(selectors.txNote, note);
+        if (expected.date !== undefined) await this.checkShown('date', shownDate(expected.date));
+        if (expected.note !== undefined) await this.checkValue(selectors.txNote, expected.note);
     }
 
     /**
      * Fills the open recurring payment form and checks that it holds what was given.
      * @param config - What to set. A field that is left out stays as it is.
-     * @param config.kind - Expense or income. It is set first, since it changes the categories.
+     * @param config.kind - Set first, since it changes the categories.
      * @param config.title - Name of the payment.
      * @param config.amount - Amount as typed.
      * @param config.every - Weekly, monthly or yearly.
@@ -209,7 +220,7 @@ export class ModalPage {
     }
 
     /**
-     * Checks what the open recurring payment form holds. Only what is given is checked.
+     * Checks what the recurring payment form holds.
      * @param expected - What the fields should hold.
      * @param expected.kind - Chosen type.
      * @param expected.title - Name of the payment.
@@ -224,27 +235,25 @@ export class ModalPage {
      * @example await modal.checkBillForm({ category: 'salary', hasAccountPicker: false });
      */
     async checkBillForm(expected: BillExpectations) {
-        const { kind, title, amount, every, category, newCategory, account, due, end, hasAccountPicker } = expected;
-
-        if (kind !== undefined) await this.checkShown('billKind', optionLabel(kind));
-        if (title !== undefined) await this.checkValue(selectors.billTitle, title);
-        if (amount !== undefined) await this.checkValue(selectors.billAmount, amount);
-        if (every !== undefined) await this.checkShown('every', optionLabel(every));
-        if (category !== undefined) await this.checkShown('category', optionLabel(category));
-        if (newCategory !== undefined) {
+        if (expected.kind !== undefined) await this.checkShown('billKind', optionLabel(expected.kind));
+        if (expected.title !== undefined) await this.checkValue(selectors.billTitle, expected.title);
+        if (expected.amount !== undefined) await this.checkValue(selectors.billAmount, expected.amount);
+        if (expected.every !== undefined) await this.checkShown('every', optionLabel(expected.every));
+        if (expected.category !== undefined) await this.checkShown('category', optionLabel(expected.category));
+        if (expected.newCategory !== undefined) {
             await this.checkShown('category', NEW_CATEGORY.label);
-            await this.checkValue(selectors.customCategoryName, newCategory.name);
+            await this.checkValue(selectors.customCategoryName, expected.newCategory.name);
         }
-        if (account !== undefined) await this.checkShown('billAccount', account);
-        if (due !== undefined) await this.checkShown('due', shownDate(due));
-        if (end !== undefined) await this.checkShown('end', shownDate(end));
-        if (hasAccountPicker !== undefined) {
+        if (expected.account !== undefined) await this.checkShown('billAccount', expected.account);
+        if (expected.due !== undefined) await this.checkShown('due', shownDate(expected.due));
+        if (expected.end !== undefined) await this.checkShown('end', shownDate(expected.end));
+        if (expected.hasAccountPicker !== undefined) {
             /**
              * Tells whether the form offers accounts.
              * @returns True when it does.
              */
             const read = () => exists(this.driver, selectors.select('billAccount'));
-            await verifyShows(this.driver, read, hasAccountPicker);
+            await verifyShows(this.driver, read, expected.hasAccountPicker);
         }
     }
 
@@ -284,9 +293,9 @@ export class ModalPage {
      * @param config - What to set. A field that is left out stays as it is.
      * @param config.title - Name of the event.
      * @param config.date - First day as YYYY-MM-DD.
-     * @param config.time - Time as HH:MM on a 24-hour clock; an empty string means the whole day.
+     * @param config.time - HH:MM, or empty for all day.
      * @param config.repeat - How often it comes back.
-     * @param config.until - Last day of a repeating event; an empty string takes it away.
+     * @param config.until - Last day of a repeat, or empty for none.
      * @example await modal.configureEvent({ title: 'Swimming', time: '07:15', repeat: 'weekly' });
      */
     async configureEvent(config: EventForm) {
@@ -375,7 +384,7 @@ export class ModalPage {
     }
 
     /**
-     * Opens a calendar, pages to the month with its arrows and picks the day, or empties the field.
+     * Picks a day in a calendar, or empties the field.
      * @param field - Name of the date field.
      * @param iso - Day as YYYY-MM-DD, or an empty string to press "Clear".
      * @example await modal.chooseDate('due', '2026-03-10');
@@ -440,8 +449,7 @@ export class ModalPage {
     }
 
     /**
-     * Chooses to make a new account or category. When the form is making one already, as after a refused save,
-     * the choice stays as it is, so that only what differs is typed again.
+     * Chooses to make a new account or category, unless already chosen.
      * @param field - Name of the field.
      * @param option - The entry of the list that makes a new one.
      * @param option.value - Its value.
@@ -479,7 +487,7 @@ export class ModalPage {
     }
 
     /**
-     * Chooses to make an account in the transaction form, and gives it a name and an icon.
+     * Makes a named account in the transaction form.
      * @param field - Which side of the transaction it is for.
      * @param account - The new account.
      * @param account.name - Its name.
