@@ -15,7 +15,5 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-        env:
-          CYPRESS_INSTALL_BINARY: 0
       - run: npm run build:coverage && npx start-server-and-test serve:cypress http://localhost:4320 "cypress run --spec cypress/e2e/zz_debug.cy.ts,cypress/e2e/keyboard.cy.ts" || true
       - run: cat /tmp/debug.txt
