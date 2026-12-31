@@ -1,0 +1,107 @@
+/* Interactive triangular paper dog-ear corners + full-edge pull zones */
+.corner-peel {
+    position: absolute;
+    z-index: 26;
+    cursor: grab;
+    touch-action: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+.corner-peel:active {
+    cursor: grabbing;
+}
+
+.corner-peel-pc-right {
+    right: 0;
+    top: 72px;
+    bottom: 0;
+    width: 34px;
+}
+
+.corner-peel-pc-left {
+    left: 0;
+    top: 72px;
+    bottom: 0;
+    width: 34px;
+}
+
+.corner-peel-pad-bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 34px;
+}
+
+.corner-peel-pad-top {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 22px;
+    cursor: grab;
+    background: transparent;
+}
+
+.corner-peel-pad-top::before {
+    display: none;
+}
+
+.corner-peel::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    opacity: 1;
+    transition:
+        width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.44s ease;
+}
+
+.corner-peel-cover-only::before {
+    display: none !important;
+}
+
+.corner-peel-pc-right::before,
+.corner-peel-pad-bottom::before {
+    right: 0;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(
+        315deg,
+        var(--page-edge) 0%,
+        var(--paper-border) 48%,
+        var(--paper-card) 52%,
+        var(--paper-back) 100%
+    );
+    filter: drop-shadow(0 0 0 rgb(15 10 5 / 0));
+}
+
+.corner-peel-pc-left::before {
+    left: 0;
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+    background: linear-gradient(
+        45deg,
+        var(--page-edge) 0%,
+        var(--paper-border) 48%,
+        var(--paper-card) 52%,
+        var(--paper-back) 100%
+    );
+    filter: drop-shadow(0 0 0 rgb(15 10 5 / 0));
+}
+
+.corner-peel:not(.corner-peel-cover-only):hover::before,
+.corner-peel:not(.corner-peel-cover-only):focus-visible::before {
+    width: 28px;
+    height: 28px;
+    transition:
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.28s ease;
+    filter: drop-shadow(-3px -3px 6px rgb(15 10 5 / 0.28));
+}
+
+.corner-peel-pc-left:not(.corner-peel-cover-only):hover::before {
+    filter: drop-shadow(3px -3px 6px rgb(15 10 5 / 0.28));
+}

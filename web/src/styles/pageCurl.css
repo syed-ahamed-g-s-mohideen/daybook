@@ -1,0 +1,105 @@
+/* Paper-curl overlay layers */
+.curl-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.curl-pc-layer {
+    overflow: visible;
+    border-radius: 8px;
+    z-index: 35;
+}
+
+.curl-pad-layer {
+    overflow: visible;
+    border-radius: 12px 12px 6px 6px;
+    z-index: 38;
+    clip-path: inset(-96px 0px -96px 0px);
+}
+
+@media (min-width: 640px) {
+    .curl-pad-layer {
+        border-radius: 16px 16px 8px 8px;
+    }
+}
+
+.curl-front-sheet,
+.curl-flap-outer,
+.curl-shadow-clip {
+    position: absolute;
+    inset: 0;
+    will-change: clip-path, transform;
+    backface-visibility: hidden;
+}
+
+.curl-shadow-clip {
+    z-index: 12;
+}
+
+.curl-front-sheet {
+    z-index: 15;
+}
+
+.curl-flap-outer {
+    transform-origin: 0 0;
+    z-index: 40;
+}
+
+.curl-bend-clip {
+    z-index: 42;
+}
+
+.curl-crease-band {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2800px;
+    height: 110px;
+    transform-origin: 0 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+}
+
+.curl-shadow-band {
+    background: linear-gradient(
+        to bottom,
+        rgb(15 10 5 / 0.36) 0%,
+        rgb(15 10 5 / 0.16) 24%,
+        rgb(15 10 5 / 0.04) 55%,
+        transparent 100%
+    );
+}
+
+.curl-bend-band {
+    height: 92px;
+    background: linear-gradient(
+        to top,
+        rgb(15 10 5 / 0.24) 0%,
+        rgb(255 255 255 / 0.42) 16%,
+        rgb(255 255 255 / 0.18) 38%,
+        rgb(15 10 5 / 0.06) 72%,
+        transparent 100%
+    );
+}
+
+:root[data-theme='midnight'] .curl-bend-band {
+    background: linear-gradient(
+        to top,
+        rgb(0 0 0 / 0.52) 0%,
+        rgb(255 255 255 / 0.14) 18%,
+        rgb(255 255 255 / 0.05) 42%,
+        transparent 100%
+    );
+}
+
+.curl-pad-front-shadow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 36px;
+    z-index: 12;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(15 10 5 / 0.28) 0%, rgb(15 10 5 / 0.09) 48%, transparent 100%);
+}

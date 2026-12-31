@@ -1,21 +1,9 @@
-import type { FormEvent, ReactNode } from 'react';
-import type { Checklist } from '../../shared/schemas';
-import { api } from './api';
-import { BUTTON, INPUT, QUIET_BUTTON, useLock, type SaveChange } from './forms';
-import { EditIcon, TrashIcon } from './icons';
-
-/**
- * Reads the one text field of a form, sends it, and empties the form once it is saved.
- * @param event - The submit.
- * @param onText - Saves the text.
- */
-async function submitText(event: FormEvent<HTMLFormElement>, onText: (text: string) => Promise<boolean>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const [text] = new FormData(form).values();
-
-    if (await onText(text as string)) form.reset();
-}
+import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
+import type { Checklist } from '../../../shared/schemas';
+import { EditIcon, TrashIcon } from '../icons';
+import type { ReactNode } from 'react';
+import { submitText } from '../forms';
+import { api } from '../api';
 
 /**
  * Makes a list, or gives one another name.

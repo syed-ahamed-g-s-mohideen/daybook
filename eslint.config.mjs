@@ -41,6 +41,14 @@ export default defineConfig(
         },
     },
     { files: ['web/**/*.{ts,tsx}'], extends: [reactHooks.configs.flat.recommended] },
+    {
+        files: ['web/src/**/*.{ts,tsx}'],
+        rules: {
+            // Keeps the pages of the app small enough to read in one go.
+            'max-lines': ['error', 400],
+            'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
+        },
+    },
     { files: ['cypress/**/*.ts'], extends: [cypress.configs.recommended] },
     {
         files: ['tests/playwright/**/*.ts'],

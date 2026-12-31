@@ -1,0 +1,105 @@
+import type { Account, Checklist, Event, Note, Recurring, Settings, Todo, Transaction } from '../../../shared/schemas';
+import type { Due, YearSummary } from '../../../shared/budget';
+import type { ModalRequest } from '../modal/types';
+import type { SaveChange } from '../forms';
+import type { WorkspaceMeta } from '../profiles';
+
+export type TodayData = {
+    date: string;
+    empty: boolean;
+    tasks: Todo[];
+    events: Event[];
+    payments: Due[];
+    overdue: Due[];
+    spent: number;
+    income: number;
+};
+
+export type AccountWithBalance = Account & { balance: number };
+export type AgendaEntry = Event & { on: string };
+
+export type BookData = {
+    today: string;
+    settings: Settings;
+    todayData: TodayData;
+    accounts: AccountWithBalance[];
+    transactions: Transaction[];
+    recurring: Recurring[];
+    todos: Todo[];
+    checklists: Checklist[];
+    events: Event[];
+    agenda: AgendaEntry[];
+    notes: Note[];
+    yearSummary: YearSummary;
+};
+
+/**
+ * The parts of the book that load on their own.
+ */
+export type BookPart = Exclude<keyof BookData, 'today'>;
+export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
+
+export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage';
+/**
+ * The pages of Today, each with its own address.
+ */
+export const TODAY_PAGES = [
+    { to: '/', label: 'Today' },
+    { to: '/tasks', label: 'To-do' },
+    { to: '/checklists', label: 'Checklists' },
+];
+/**
+ * The pages of Money, each with its own address.
+ */
+export const MONEY_PAGES = [
+    { to: '/money', label: 'Money' },
+    { to: '/money/month', label: 'Month' },
+    { to: '/money/recurring', label: 'Recurring' },
+    { to: '/money/accounts', label: 'Accounts' },
+];
+export type SubPagesState = Record<SubPageKey, number>;
+export type ViewportMode = 'pc' | 'tablet' | 'phone';
+export type DashRange = 'month' | '3m' | 'year' | 'all' | 'custom';
+
+export type SpreadProps = {
+    tabIndex: number;
+    mode: ViewportMode;
+    data: BookData;
+    parts: BookParts;
+    onRetry: () => void;
+    meta: WorkspaceMeta;
+    profileName: string;
+    subPages: SubPagesState;
+    onSubPageTurn: (key: SubPageKey, delta: number) => void;
+    agendaFrom: string; // empty for today
+    onChangeAgendaFrom: (iso: string) => void;
+    onOpenModal: (req: ModalRequest) => void;
+    onLoadSample: () => void;
+    onMarkBillPaid: (due: Due) => void;
+    onDeleteRecurring: (id: string) => void;
+    onToggleTask: (todo: Todo) => void;
+    onDeleteTask: (id: string) => void;
+    onSave: SaveChange;
+    onDeleteEvent: (id: string) => void;
+    onToggleNotePin: (note: Note) => void;
+    onDeleteNote: (id: string) => void;
+    onReorderNote: (draggedId: string, targetId: string | null, targetPinned: boolean) => void;
+    onDeleteTransaction: (id: string) => void;
+    // Shared interactive filter state across PC left/right halves and Spiral Pad
+    selectedAccount: string;
+    onSelectAccount: (accId: string) => void;
+    dashRange: DashRange;
+    onChangeDashRange: (r: DashRange) => void;
+    dashFrom: string;
+    dashTo: string;
+    onChangeDashFrom: (iso: string) => void;
+    onChangeDashTo: (iso: string) => void;
+    moneyMonth: string;
+    onChangeMoneyMonth: (ym: string) => void;
+    moneyKind: string;
+    onChangeMoneyKind: (kind: string) => void;
+    moneyCategory: string;
+    onChangeMoneyCategory: (cat: string) => void;
+    noteSearch: string;
+    onChangeNoteSearch: (q: string) => void;
+};

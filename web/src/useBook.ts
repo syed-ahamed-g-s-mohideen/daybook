@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDays, localDate } from '../../shared/dates';
 import { api } from './api';
-import type { BookData, BookPart, BookParts } from './BookSpreads';
+import type { BookData, BookPart, BookParts } from './book/types';
 
 const AGENDA_DAYS = 30; // the first day counts as well
 

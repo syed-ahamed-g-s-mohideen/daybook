@@ -1,0 +1,80 @@
+/* Colours and surfaces that never change. Imported last, so that they win as the style attributes did. */
+.ink-muted {
+    color: var(--ink-muted);
+}
+
+.ink-danger {
+    color: var(--danger-ink);
+}
+
+.ink-positive {
+    color: var(--positive);
+}
+
+.ink-emboss {
+    color: var(--cover-emboss);
+}
+
+.ink-emboss-muted {
+    color: var(--cover-emboss-muted);
+}
+
+.fill-accent {
+    background: var(--accent-btn);
+}
+
+.fill-accent-soft {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.fill-edit {
+    background: var(--edit-border);
+}
+
+.fill-stitch {
+    background: var(--cover-stitch);
+}
+
+.edge-positive {
+    border-left-color: var(--positive);
+}
+
+.edge-negative {
+    border-left-color: var(--negative);
+}
+
+.cover-crest-pad {
+    border-color: var(--cover-stitch);
+    background: rgb(255 255 255 / 0.08);
+}
+
+.cover-crest {
+    border-color: var(--cover-stitch);
+    background: rgb(255 255 255 / 0.08);
+    color: var(--cover-emboss);
+}
+
+.cover-crest-back {
+    border-color: var(--cover-stitch);
+    background: rgb(255 255 255 / 0.06);
+    color: var(--cover-emboss);
+}
+
+.cover-seal {
+    border-color: var(--cover-stitch);
+    background: rgb(0 0 0 / 0.14);
+    color: var(--cover-emboss);
+}
+
+.pad-cover-face {
+    background: var(--cover-bg);
+    color: var(--cover-emboss);
+    box-shadow:
+        inset 0 0 0 1.5px var(--cover-stitch),
+        0 8px 18px -6px rgb(15 23 42 / 0.42);
+}
+
+.book-depth {
+    perspective: 2200px;
+}
