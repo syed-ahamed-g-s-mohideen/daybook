@@ -3,8 +3,8 @@
 import type { CurlSession } from '../types';
 import type { Gesture } from './context';
 import { animateCornerArc } from '../pcCurl';
-import { createPcSheet, holdSheet, takeSpread } from '../pcSheet';
-import { animateScalar, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
+import { createPcSheet, takeSpread } from '../pcSheet';
+import { animateScalar, holdSheet, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';
 import { mountUnifiedPadSheetRoll } from '../padRoll';
 import { rememberScroll, takePage } from '../pageCopies';

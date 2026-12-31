@@ -2,8 +2,8 @@
 
 import type { ChapterMeta } from './types';
 import { pcHalfPageStackShadow } from '../foldGeometry';
-import { freeEdge, leafProgress, type Motion, shadeAt, stepSpring, stripAngles, willTurn } from '../utils/sheetTurn';
-import { flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
+import { freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
+import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
 import { scrollCopies, takePage } from './pageCopies';
 
 /**
@@ -99,7 +99,15 @@ type Leaf = {
 
 /**
  * Makes one leaf with what is printed on both of its sides.
- * @param opts - The printed pages, the tabs for its edge, its size and the side it starts on.
+ * @param opts - The leaf.
+ * @param opts.front - Front page.
+ * @param opts.back - Back page.
+ * @param opts.frontTabs - Tabs on the front.
+ * @param opts.backTabs - Tabs on the back.
+ * @param opts.half - Page width.
+ * @param opts.height - Page height.
+ * @param opts.forward - Whether it goes on in the book.
+ * @param opts.later - Work left for the next frame.
  * @returns The strips to swing and the shades on them.
  */
 function makeLeaf(opts: {
@@ -135,6 +143,9 @@ function makeLeaf(opts: {
                 const start = box('sheet-shade sheet-shade-start');
                 const end = box('sheet-shade sheet-shade-end');
                 face.append(start, end);
+                /**
+                 * Puts the page on this face.
+                 */
                 const print = () => {
                     const slice = page.cloneNode(true) as HTMLElement;
                     slice.style.left = `${-offset}px`;
@@ -197,7 +208,15 @@ function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number
 
 /**
  * Builds the sheet that turns from one spread to the next, with everything it covers on the way.
- * @param opts - The layer to draw in, the spreads before and after, and which way the sheet goes.
+ * @param opts - The turn.
+ * @param opts.turnLayer - Layer to draw in.
+ * @param opts.shellEl - The paper of the book.
+ * @param opts.before - Spread before.
+ * @param opts.after - Spread after.
+ * @param opts.forward - Whether it goes on in the book.
+ * @param opts.fromIdx - Chapter before.
+ * @param opts.toIdx - Chapter after.
+ * @param opts.chapters - The chapters, in order.
  * @returns The sheet, lying where it started.
  */
 export function createPcSheet(opts: {
@@ -242,6 +261,13 @@ export function createPcSheet(opts: {
     const blank = box('sheet-page paper-sheet-single', { width: `${half}px` });
     const scene = box('sheet-scene');
     const later: (() => void)[] = [];
+    /**
+     * Tabs of one chapter on one side.
+     * @param spread - The spread.
+     * @param side - Which side.
+     * @param index - Chapter.
+     * @returns Its tabs.
+     */
     const tabsOf = (spread: Spread, side: string, index: number | undefined) =>
         spread.tabs.filter((tab) => tab.dataset.copyOf === `${side}-${index}`);
     const bundle = Array.from({ length: leaves }, (_, leaf) =>
@@ -280,6 +306,10 @@ export function createPcSheet(opts: {
         element.style.visibility = 'hidden';
     });
 
+    /**
+     * Draws the turn at a point.
+     * @param progress - 0 to 1.
+     */
     const turnTo = (progress: number) => {
         const turned = Math.max(0, Math.min(1, progress));
         const edges = bundle.map((leaf, index) => {
@@ -308,81 +338,4 @@ export function createPcSheet(opts: {
     });
 
     return { turnTo, cleanup };
-}
-
-/**
- * Turns a sheet on its spring until it gets where it is going.
- * @param sheet - The sheet to turn.
- * @param opts - Where it starts and goes, how stiff the spring is, the guard of this turn and what comes after.
- */
-export function springSheet(
-    sheet: PcSheet,
-    opts: { from: Motion; to: number; stiffness: number; checkToken: () => boolean; onDone: () => void },
-): void {
-    const { to, stiffness, checkToken, onDone } = opts;
-    if (prefersReducedMotion()) {
-        onDone();
-        return;
-    }
-    let motion = opts.from;
-    let last = performance.now();
-    const tick = (now: number) => {
-        if (!checkToken()) return;
-        motion = stepSpring(motion, to, stiffness, Math.max(0, Math.min(0.05, (now - last) / 1000)));
-        last = now;
-        const arrived = Math.abs(motion.position - to) < 0.004;
-        sheet.turnTo(arrived ? to : motion.position);
-        if (!arrived) requestAnimationFrame(tick);
-        else
-            requestAnimationFrame(() => {
-                if (checkToken()) onDone();
-            });
-    };
-    sheet.turnTo(motion.position);
-    requestAnimationFrame(tick);
-}
-
-/**
- * Lets a sheet follow a pointer and settle when it is let go.
- * @param sheet - The sheet that is held.
- * @param checkToken - Guard of this turn.
- * @returns What moves the sheet and what lets it go. Letting go reports whether the page turns.
- */
-export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
-    let motion: Motion = { position: 0, velocity: 0 };
-    let target = 0;
-    let frame = 0;
-    let last = 0;
-
-    const follow = (now: number) => {
-        frame = 0;
-        if (!checkToken()) return;
-        motion = stepSpring(motion, target, 34, Math.max(0, Math.min(0.05, (now - last) / 1000)));
-        last = now;
-        sheet.turnTo(motion.position);
-        if (Math.abs(motion.position - target) > 0.001) frame = requestAnimationFrame(follow);
-    };
-
-    return {
-        move: (progress: number) => {
-            target = Math.max(0, Math.min(1, progress));
-            if (!frame) {
-                last = performance.now();
-                frame = requestAnimationFrame(follow);
-            }
-        },
-        release: (onSettle: (turns: boolean) => () => void) => {
-            cancelAnimationFrame(frame);
-            frame = 0;
-            const turns = willTurn(motion);
-            const settle = onSettle(turns);
-            springSheet(sheet, {
-                from: motion,
-                to: turns ? 1 : 0,
-                stiffness: 13,
-                checkToken,
-                onDone: settle,
-            });
-        },
-    };
 }

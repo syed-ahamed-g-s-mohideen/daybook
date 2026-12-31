@@ -2,9 +2,9 @@
 
 import type { ChapterMeta } from './types';
 import { animateCornerArc } from './pcCurl';
-import { createPcSheet, springSheet, takeSpread } from './pcSheet';
+import { createPcSheet, takeSpread } from './pcSheet';
 import { mountUnifiedPadSheetRoll } from './padRoll';
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, springSheet } from './motion';
 import { takePage } from './pageCopies';
 
 /**
@@ -75,6 +75,9 @@ export function runChapterTurnAnimation(opts: {
             to: 1,
             stiffness: 11,
             checkToken: checkTok,
+            /**
+             * Shows the new chapter.
+             */
             onDone: () => {
                 sheet.cleanup();
                 onTurned();
@@ -185,6 +188,10 @@ export function runSubPageTurnAnimation(opts: {
             to: 1,
             stiffness: 12,
             checkToken: checkTok,
+            /**
+             * Removes the sheet.
+             * @returns Nothing.
+             */
             onDone: () => sheet.cleanup(),
         });
         return;
