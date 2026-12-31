@@ -66,6 +66,11 @@ export function createPadFlip(stageEl: HTMLElement | null, bothHaveRoll: boolean
     scrollCopies(rigEl);
 
     return {
+        /**
+         * Turns both faces to an angle.
+         * @param deg - The angle, to 180 either way.
+         * @returns Nothing.
+         */
         update: (deg: number) => syncPad3DFlipAngle(flipper, deg),
         end: registerTurnCleanup(() => {
             flipper.style.transform = '';
@@ -78,6 +83,11 @@ export function createPadFlip(stageEl: HTMLElement | null, bothHaveRoll: boolean
 /**
  * Turns the spiral pad over in 3D.
  * @param opts - Stage element, direction, whether both faces have a top roll, token factory, and the change of side.
+ * @param opts.stageEl - The stage that holds the book.
+ * @param opts.dir - Which way it turns, 1 or -1.
+ * @param opts.bothHaveRoll - Whether both faces have a roll of turned pages at the top.
+ * @param opts.nextToken - Claims the book and says later whether the claim still holds.
+ * @param opts.applyState - Draws the other side.
  */
 export function runPadFlipAnimation(opts: {
     stageEl: HTMLElement | null;

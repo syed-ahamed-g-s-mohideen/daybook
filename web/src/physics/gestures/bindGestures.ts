@@ -24,8 +24,18 @@ export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
     if (!stageEl) return () => {};
 
     const cleanups: (() => void)[] = [];
+    /**
+     * Puts a pointer-down handler on an element and remembers how to take it off.
+     * @param el - The element, where the page has it.
+     * @param handler - What a press does.
+     */
     const listen = (el: Element | null, handler: (ev: PointerEvent) => void) => {
         if (!el) return;
+        /**
+         * Hands the event on as a pointer event.
+         * @param ev - The event of the element.
+         * @returns Nothing.
+         */
         const fn = (ev: Event) => handler(ev as PointerEvent);
         el.addEventListener('pointerdown', fn);
         cleanups.push(() => el.removeEventListener('pointerdown', fn));

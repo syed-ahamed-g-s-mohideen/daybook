@@ -24,6 +24,10 @@ export function bindRibbonDrag(gesture: Gesture): void {
             let lastDy = 0;
             let released = false;
 
+            /**
+             * Draws the ribbon where it is pulled to.
+             * @param ev - Where the pointer is now.
+             */
             const onMove = (ev: PointerEvent) => {
                 if (released) return;
                 const dy = ev.clientY - startY;
@@ -47,6 +51,9 @@ export function bindRibbonDrag(gesture: Gesture): void {
                 }
             };
 
+            /**
+             * Lets the ribbon go, and lays or lifts the bookmark if it was pulled far enough.
+             */
             const onUp = () => {
                 if (released) return;
                 released = true;

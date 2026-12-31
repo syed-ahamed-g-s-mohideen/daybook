@@ -1,8 +1,8 @@
 import { ADDRESSED, CHAPTERS, type CoverState, pageAt } from './chapters';
 import type { BookMoves } from '../physics/types';
-import { type Dispatch, type SetStateAction, useEffect, useLayoutEffect, useRef } from 'react';
-import type { Profile } from '../profiles';
-import type { SubPageKey, SubPagesState } from '../book/types';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { SubPageKey } from '../book/types';
+import type { TurnState } from './bookView';
 import { bindInteractiveBookGestures } from '../physics/gestures/bindGestures';
 import { flushActiveTurnCleanup } from '../physics/motion';
 import { flushSync } from 'react-dom';
@@ -12,30 +12,6 @@ import { runCoverOpenAnimation } from '../physics/coverOpen';
 import { runPadCoverCloseAnimation } from '../physics/padCoverClose';
 import { runPadFlipAnimation } from '../physics/padFlip';
 import { useNavigate } from 'react-router-dom';
-
-/**
- * What the turns of the book are decided by.
- */
-export type TurnState = {
-    isPc: boolean;
-    coverState: CoverState;
-    setCoverState: Dispatch<SetStateAction<CoverState>>;
-    padSide: 'front' | 'back';
-    setPadSide: Dispatch<SetStateAction<'front' | 'back'>>;
-    setPadBackIdx: Dispatch<SetStateAction<number>>;
-    setSyncRouteIdx: Dispatch<SetStateAction<number>>;
-    frontIdx: number;
-    safeBackIdx: number;
-    displayedIdx: number;
-    padTurnedCount: number;
-    bookmarkedIdx: number | null;
-    saveBookmark: (next: number | null) => void;
-    subPages: SubPagesState;
-    setSubPages: Dispatch<SetStateAction<SubPagesState>>;
-    setOpenProfileDd: Dispatch<SetStateAction<boolean>>;
-    activeProfile: Profile;
-    curThemeObj: { label: string; icon: string };
-};
 
 /**
  * Turns the pages and covers, by click and by drag, and keeps the focus with the reader.
@@ -57,6 +33,10 @@ export function useBookTurns(state: TurnState) {
     const closedTailVisRef = useRef<HTMLSpanElement | null>(null);
     const animTokenRef = useRef(0);
 
+    /**
+     * Ends the running transition and claims the book for a new one.
+     * @returns Says whether the new transition is still the latest one.
+     */
     const nextAnimToken = () => {
         flushActiveTurnCleanup();
         animTokenRef.current += 1;
@@ -64,6 +44,10 @@ export function useBookTurns(state: TurnState) {
         return () => animTokenRef.current === tok;
     };
 
+    /**
+     * Draws the open book at a chapter at once, without giving it an address.
+     * @param targetIdx - Position of the chapter, held within the book.
+     */
     const showChapter = (targetIdx: number) => {
         const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx));
         flushSync(() => {
@@ -76,6 +60,11 @@ export function useBookTurns(state: TurnState) {
         });
     };
 
+    /**
+     * Address of a chapter at the sub-page that is open in it.
+     * @param idx - Position of the chapter.
+     * @returns The path of the route.
+     */
     const addressOf = (idx: number) => pageAt(idx, subPages).to;
 
     /**
@@ -88,6 +77,10 @@ export function useBookTurns(state: TurnState) {
         if (isPc || padSide !== 'back') void navigate(addressOf(idx), { replace: isSameTurn });
     };
 
+    /**
+     * Shows a closed or open book at once, with the front of the pad up.
+     * @param state - Which cover lies on top, or open.
+     */
     const showCover = (state: CoverState) => {
         flushSync(() => {
             setPadSide('front');
@@ -98,6 +91,9 @@ export function useBookTurns(state: TurnState) {
     // A control that has gone, such as the tab of a turned page, leaves the focus nowhere. The open tab or the button
     // of the closed cover takes it.
     const isKeyboardUsedRef = useRef(false);
+    /**
+     * Gives the focus back after a turn made with the keyboard removed the control that had it.
+     */
     const keepFocus = () => {
         if (!isKeyboardUsedRef.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
         // A closed book shows its tabs as well, so its button is looked for first.
@@ -106,6 +102,11 @@ export function useBookTurns(state: TurnState) {
         found.find(Boolean)!.focus({ preventScroll: true });
     };
 
+    /**
+     * Opens the closed book.
+     * @param targetIdx - Chapter to open at. Without one, the first from the front and the last from the back.
+     * @param startDeg - Angle at which a drag left the cover.
+     */
     const openFromCover = (targetIdx?: number, startDeg = 0) => {
         const fallback = coverState === 'front' ? 0 : CHAPTERS.length - 1;
         const resolved = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx ?? fallback));
@@ -123,6 +124,10 @@ export function useBookTurns(state: TurnState) {
             turnLayerEl: turnLayerRef.current,
             chapters: CHAPTERS,
             nextToken: nextAnimToken,
+            /**
+             * Opens the book at the chapter the cover opened on, and gives it its address.
+             * @param idx - Position of the chapter.
+             */
             navigateSync: (idx) => {
                 flushSync(() => {
                     setPadSide('front');
@@ -134,6 +139,10 @@ export function useBookTurns(state: TurnState) {
         });
     };
 
+    /**
+     * Closes the book, as the screen size does it.
+     * @param which - Which cover ends on top.
+     */
     const closeToCover = (which: 'front' | 'back') => {
         flushActiveTurnCleanup();
         setOpenProfileDd(false);
@@ -149,6 +158,10 @@ export function useBookTurns(state: TurnState) {
                 isBm: bookmarkedIdx === frontIdx,
                 chapters: CHAPTERS,
                 nextToken: nextAnimToken,
+                /**
+                 * Draws the closed book once the cover is down.
+                 * @returns Nothing.
+                 */
                 commitClose: () => showCover(which),
             });
             return;
@@ -159,10 +172,18 @@ export function useBookTurns(state: TurnState) {
             activeIdx: frontIdx,
             chapters: CHAPTERS,
             nextToken: nextAnimToken,
+            /**
+             * Draws the closed pad once the cover is down.
+             * @returns Nothing.
+             */
             commitClose: () => showCover(which),
         });
     };
 
+    /**
+     * Goes to a chapter from its tab, by opening, flipping or turning.
+     * @param nextIdx - Position of the chapter.
+     */
     const selectChapter = (nextIdx: number) => {
         setOpenProfileDd(false);
         if (coverState !== 'open') {
@@ -176,6 +197,9 @@ export function useBookTurns(state: TurnState) {
                     dir: 1,
                     bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
                     nextToken: nextAnimToken,
+                    /**
+                     * Shows the front of the pad at the chosen chapter.
+                     */
                     applyState: () => {
                         flushSync(() => {
                             setPadSide('front');
@@ -219,6 +243,9 @@ export function useBookTurns(state: TurnState) {
         });
     };
 
+    /**
+     * Shows the other side of the pad, the back at its last turned page.
+     */
     const showOtherPadSide = () => {
         flushSync(() => {
             setPadSide(padSide === 'front' ? 'back' : 'front');
@@ -226,6 +253,10 @@ export function useBookTurns(state: TurnState) {
         });
     };
 
+    /**
+     * Flips the pad over.
+     * @param dir - Which way it turns, 1 or -1.
+     */
     const flipPadOver = (dir: number) => {
         setOpenProfileDd(false);
         runPadFlipAnimation({
@@ -237,6 +268,11 @@ export function useBookTurns(state: TurnState) {
         });
     };
 
+    /**
+     * Turns to the next or the previous page within a chapter.
+     * @param key - Which list of pages.
+     * @param delta - How many pages forward, or back when negative.
+     */
     const handleSubPageTurn = (key: SubPageKey, delta: number) => {
         const forward = delta > 0;
         runSubPageTurnAnimation({
@@ -248,6 +284,9 @@ export function useBookTurns(state: TurnState) {
             paperShellEl: paperShellRef.current,
             turnLayerEl: turnLayerRef.current,
             nextToken: nextAnimToken,
+            /**
+             * Shows the page turned to, and gives it its address where it has one.
+             */
             applySubPage: () => {
                 const page = Math.max(0, subPages[key] + delta);
                 flushSync(() => {
@@ -269,6 +308,10 @@ export function useBookTurns(state: TurnState) {
             navigateSync,
             onShowChapter: showChapter,
             onOpenCover: openFromCover,
+            /**
+             * Closes or opens the book where a drag left it.
+             * @param state - Which cover lies on top, or open.
+             */
             onCoverState: (state) => {
                 setOpenProfileDd(false);
                 showCover(state);

@@ -40,9 +40,17 @@ export function bindCloseStripDrags(gesture: Gesture): void {
                 let captured = false;
                 let progress = 0;
                 let closeSess: { update: (p: number) => void; cleanup: () => void } | null = null;
+                /**
+                 * Whether this drag still owns the book. A drag that has not started owns nothing.
+                 * @returns False.
+                 */
                 let checkTok: () => boolean = () => false;
                 let released = false;
 
+                /**
+                 * Closes the cover as far as the pointer has gone.
+                 * @param ev - Where the pointer is now.
+                 */
                 const onMove = (ev: PointerEvent) => {
                     if (released) return;
                     const dx = ev.clientX - startX;
@@ -73,6 +81,9 @@ export function bindCloseStripDrags(gesture: Gesture): void {
                     closeSess.update(progress);
                 };
 
+                /**
+                 * Ends the drag, and lets the move finish or take itself back.
+                 */
                 const onUp = () => {
                     if (released) return;
                     released = true;

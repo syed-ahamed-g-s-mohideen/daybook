@@ -20,6 +20,9 @@ export function flushActiveTurnCleanup(): void {
  */
 export function registerTurnCleanup(fn: () => void): () => void {
     let done = false;
+    /**
+     * Runs the cleanup the first time only.
+     */
     const wrapped = () => {
         if (done) return;
         done = true;
@@ -63,6 +66,10 @@ export function animateScalar(
         return;
     }
     const t0 = performance.now();
+    /**
+     * Draws one frame, or stops when another transition has taken over.
+     * @param now - Time of the frame.
+     */
     const tick = (now: number) => {
         if (!checkToken()) {
             onCancel?.();
@@ -80,4 +87,50 @@ export function animateScalar(
     };
     onStep(fromVal);
     requestAnimationFrame(tick);
+}
+
+/**
+ * Where a page that was let go of ends up, and whether that finishes its turn. A computer folds the page sideways,
+ * and the pad rolls it over its top edge.
+ * @param page - Width, height and the resting corner of the page.
+ * @param page.W - Its width.
+ * @param page.H - Its height.
+ * @param page.cx - Where the corner rests across.
+ * @param page.cy - Where the corner rests down.
+ * @param curPt - Where the corner is now.
+ * @param isPc - Whether the book is the two-page one.
+ * @param forward - Whether the turn goes on in the book.
+ * @param vx - Speed of the pointer across, in pixels for each millisecond.
+ * @returns Whether the turn is made, the end of the path and the point that bends it.
+ */
+export function releasePath(
+    page: { W: number; H: number; cx: number; cy: number },
+    curPt: [number, number],
+    isPc: boolean,
+    forward: boolean,
+    vx: number,
+): { commit: boolean; endPt: [number, number]; ctrlPt: [number, number] } {
+    const { W, H, cx, cy } = page;
+    let commit: boolean;
+    let endPt: [number, number];
+    let ctrlPt: [number, number];
+    if (isPc) {
+        const progress = forward ? (W - curPt[0]) / W : curPt[0] / W;
+        const flick = forward ? -vx : vx;
+        commit = progress > 0.15 || flick > 0.25;
+        const destX = commit ? (forward ? 0 : W) : cx;
+        endPt = [destX, cy];
+        ctrlPt = [(curPt[0] + destX) / 2, (curPt[1] + cy) / 2];
+    } else if (forward) {
+        const progress = Math.max(0, (H - curPt[1]) / (H * 1.95));
+        commit = progress > 0.2;
+        endPt = commit ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
+        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
+    } else {
+        const progress = Math.max(0, (curPt[1] + H * 0.95) / (H * 1.95));
+        commit = progress > 0.2;
+        endPt = commit ? [W * 0.5, H] : [W * 0.5, -H * 1.02];
+        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
+    }
+    return { commit, endPt, ctrlPt };
 }

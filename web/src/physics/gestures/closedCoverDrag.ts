@@ -27,6 +27,11 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
     if (isPc && coverState !== 'open' && closedBoardEl) {
         const isFront = coverState === 'front';
         const tipEl = stageEl.querySelector<HTMLElement>('.closed-ribbon-tip');
+        /**
+         * Lets an element of the closed book drag its cover open.
+         * @param el - What can be grabbed.
+         * @param targetTab - Chapter to open at, when a tab is grabbed.
+         */
         const attachClosedDrag = (el: HTMLElement, targetTab?: number) => {
             listen(el, (startEv) => {
                 if (startEv.button !== 0 || prefersReducedMotion()) return;
@@ -50,6 +55,10 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                 let released = false;
                 const resolvedIdx = targetTab ?? (isFront ? 0 : chapters.length - 1);
 
+                /**
+                 * Swings the cover after the pointer, and lets go when it strays from the book.
+                 * @param ev - Where the pointer is now.
+                 */
                 const onMove = (ev: PointerEvent) => {
                     if (released) return;
                     if (
@@ -94,6 +103,9 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                     );
                 };
 
+                /**
+                 * Ends the drag, and lets the move finish or take itself back.
+                 */
                 const onUp = () => {
                     if (released) return;
                     released = true;
@@ -166,6 +178,10 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                 let moved = false;
                 let released = false;
 
+                /**
+                 * Stretches the ribbon as it is pulled.
+                 * @param ev - Where the pointer is now.
+                 */
                 const onMove = (ev: PointerEvent) => {
                     if (released) return;
                     const pullDist = Math.hypot(ev.clientX - startX, Math.max(0, ev.clientY - startY));
@@ -176,6 +192,9 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                     ribbonVis.style.bottom = `${-22 - stretch}px`;
                 };
 
+                /**
+                 * Puts the ribbon back, and opens at its chapter if it was pulled.
+                 */
                 const onUp = () => {
                     if (released) return;
                     released = true;

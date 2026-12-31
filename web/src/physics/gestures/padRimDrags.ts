@@ -21,12 +21,20 @@ export function bindPadRimDrags(gesture: Gesture): void {
                 const startX = startEv.clientX;
                 const box = (stageEl.querySelector('#pad-3d-flipper') ?? stageEl).getBoundingClientRect();
                 let flip: ReturnType<typeof createPadFlip> = null;
+                /**
+                 * Whether this drag still owns the book. A drag that has not started owns nothing.
+                 * @returns False.
+                 */
                 let checkTok: () => boolean = () => false;
                 let moved = false;
                 let captured = false;
                 let curDeg = 0;
                 let released = false;
 
+                /**
+                 * Flips the pad as far as the pointer has gone sideways.
+                 * @param ev - Where the pointer is now.
+                 */
                 const onMove = (ev: PointerEvent) => {
                     if (released) return;
                     const dx = ev.clientX - startX;
@@ -50,6 +58,9 @@ export function bindPadRimDrags(gesture: Gesture): void {
                     flip?.update(curDeg);
                 };
 
+                /**
+                 * Ends the drag, and lets the move finish or take itself back.
+                 */
                 const onUp = () => {
                     if (released) return;
                     released = true;

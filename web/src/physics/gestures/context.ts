@@ -44,6 +44,10 @@ export type Gesture = GestureOptions & {
  * Swallows the click that the browser sends at the end of a drag.
  */
 export const suppressNextClick = () => {
+    /**
+     * Stops one click before anything hears it.
+     * @param ev - The click.
+     */
     const swallow = (ev: Event) => {
         ev.preventDefault();
         ev.stopPropagation();

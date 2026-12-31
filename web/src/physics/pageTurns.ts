@@ -9,6 +9,18 @@ import { takePage } from './pageCopies';
 /**
  * Orchestrates single-step or multi-page riffle chapter-to-chapter paper-curl animation across PC and Spiral Pad.
  * @param opts - Refs, viewport/side flags, chapter indices, chapter metadata, token factory, and navigation callback.
+ * @param opts.isPc - Whether the book is the two-page one.
+ * @param opts.padSide - Side of the pad that is up.
+ * @param opts.activeIdx - Chapter that is open.
+ * @param opts.nextIdx - Chapter to go to.
+ * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.stageEl - The stage that holds the book.
+ * @param opts.paperShellEl - The paper of the book.
+ * @param opts.turnLayerEl - Layer for moving copies.
+ * @param opts.navEl - Row of tabs of the pad.
+ * @param opts.nextToken - Claims the book and says later whether the claim still holds.
+ * @param opts.navigateSync - Draws a chapter at once. A later page of one run is marked as the same turn.
+ * @param opts.onTurned - Runs when the last page has landed.
  */
 export function runChapterTurnAnimation(opts: {
     isPc: boolean;
@@ -47,6 +59,11 @@ export function runChapterTurnAnimation(opts: {
     const totalSteps = Math.abs(nextIdx - activeIdx);
     const stepDelta = nextIdx > activeIdx ? 1 : -1;
 
+    /**
+     * Turns one page of the run, then starts the next.
+     * @param fromT - Chapter that is open before this page turns.
+     * @param stepIdx - How many pages of the run have turned.
+     */
     const runStep = (fromT: number, stepIdx: number) => {
         if (!checkTok()) return;
         const toT = fromT + stepDelta;
@@ -140,6 +157,15 @@ export function runChapterTurnAnimation(opts: {
 /**
  * Curls a sub-page within the active chapter (Schedule, Pinned Notes, All Notes, or Money Ledger).
  * @param opts - Refs, viewport flag, direction, chapter metadata, token factory, and state commit callback.
+ * @param opts.isPc - Whether the book is the two-page one.
+ * @param opts.forward - Whether it goes to a later page.
+ * @param opts.activeIdx - Chapter that is open.
+ * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.stageEl - The stage that holds the book.
+ * @param opts.paperShellEl - The paper of the book.
+ * @param opts.turnLayerEl - Layer for moving copies.
+ * @param opts.nextToken - Claims the book and says later whether the claim still holds.
+ * @param opts.applySubPage - Draws the page turned to.
  */
 export function runSubPageTurnAnimation(opts: {
     isPc: boolean;

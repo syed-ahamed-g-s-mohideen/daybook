@@ -37,7 +37,19 @@ export function clipHalfPlane(
 ): [number, number][] {
     const out: [number, number][] = [];
     const count = poly.length;
+    /**
+     * Signed distance of a point from the line, by its side.
+     * @param root0 - The point.
+     * @param root0."0" - Across.
+     * @param root0."1" - Down.
+     * @returns Negative on one side, positive on the other.
+     */
     const evalPt = ([x, y]: [number, number]) => nx * x + ny * y - d;
+    /**
+     * Whether a signed distance lies on the side that is kept, the line included.
+     * @param val - The signed distance.
+     * @returns True when the point stays.
+     */
     const inside = (val: number) => (keepLe ? val <= 1e-4 : val >= -1e-4);
 
     for (let index = 0; index < count; index++) {
