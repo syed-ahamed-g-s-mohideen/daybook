@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balance, dueBetween, monthSummary, yearSummary } from '../../shared/budget';
+import { balance, billList, dueBetween, monthSummary, yearSummary } from '../../shared/budget';
 import { emptyData, type Account, type Data, type Recurring, type Transaction } from '../../shared/schemas';
 
 const bank: Account = { id: 'bank', name: 'Bank', type: 'bank', opening: 10_000 };
@@ -52,6 +52,61 @@ describe('balance', () => {
 
     it('is the opening amount when nothing has happened', () => {
         expect(balance(bank, [])).toBe(10_000);
+    });
+});
+
+describe('billList', () => {
+    const today = '2026-12-31';
+    const paidFor = (due: string) => spend({ recurringId: 'r', due });
+    const rows = (rule: Partial<Recurring>, transactions: Transaction[] = []) =>
+        billList(data({ recurring: [repeating(rule)], transactions }), today).map(
+            ({ due, state }) => `${due} ${state}`,
+        );
+
+    it('gives one row for each late date, and one for the date within a week', () => {
+        expect(rows({ start: '2026-10-05' })).toEqual([
+            '2026-10-05 overdue',
+            '2026-11-05 overdue',
+            '2026-12-05 overdue',
+            '2027-01-05 coming',
+        ]);
+    });
+
+    it('shows a yearly payment that was paid this year at its next date', () => {
+        expect(rows({ every: 'yearly', start: '2025-03-10' }, [paidFor('2026-03-10')])).toEqual(['2027-03-10 later']);
+    });
+
+    it('never calls a payment that ended long ago overdue', () => {
+        expect(rows({ start: '2025-01-05', end: '2025-06-30' })).toEqual(['2025-06-30 ended']);
+    });
+
+    it('stamps a payment as paid until its next date is a week away', () => {
+        expect(rows({ start: '2026-12-31' })).toEqual(['2026-12-31 coming']);
+        expect(rows({ start: '2026-12-31' }, [paidFor('2026-12-31')])).toEqual(['2026-12-31 paid']);
+        expect(rows({ start: '2026-12-05' }, [paidFor('2026-12-05')])).toEqual(['2027-01-05 coming']);
+    });
+
+    it('stamps a payment that was paid ahead', () => {
+        expect(rows({ start: '2027-01-03' }, [paidFor('2027-01-03')])).toEqual(['2027-01-03 paid']);
+        expect(rows({ every: 'yearly', start: '2027-03-10' }, [paidFor('2027-03-10')])).toEqual(['2027-03-10 paid']);
+    });
+
+    it('shows a payment that starts in more than a year', () => {
+        expect(rows({ every: 'yearly', start: '2028-05-01' })).toEqual(['2028-05-01 later']);
+    });
+
+    it('puts late payments first and leaves out income', () => {
+        const recurring = [
+            repeating({ id: 'a', name: 'Paid', start: '2026-12-20' }),
+            repeating({ id: 'b', name: 'Later', start: '2027-02-01' }),
+            repeating({ id: 'c', name: 'Late', start: '2026-12-28' }),
+            repeating({ id: 'd', name: 'Salary', kind: 'income', category: 'salary' }),
+        ];
+        const transactions = [spend({ recurringId: 'a', due: '2026-12-20' })];
+
+        const names = billList(data({ recurring, transactions }), today).map(({ name }) => name);
+
+        expect(names).toEqual(['Late', 'Later', 'Paid']);
     });
 });
 

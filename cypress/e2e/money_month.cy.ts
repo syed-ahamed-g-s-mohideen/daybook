@@ -129,6 +129,7 @@ describe('Money: Months, Filters & Pagination', () => {
         transactionsPage.turnPage('next');
         transactionsPage.verifyLedger({ text: ['Winter Coat', 'Meal 8'] });
         transactionsPage.turnPage('prev');
+        transactionsPage.switchMonth('current');
 
         cy.viewport(768, 1024);
         appPage.verifyMode('tablet');

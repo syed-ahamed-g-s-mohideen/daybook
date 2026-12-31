@@ -218,7 +218,7 @@ test('a payment marked by mistake can be undone', { tag: '@regression' }, async 
     await recurring.open();
     await recurring.verifyDue('Rent', '2026-06-05');
     await recurring.pay('Rent');
-    await recurring.verifyDue('Rent', '2026-07-05');
+    await recurring.verifyPaid('Rent', '2026-06-05');
     await new TodayPage(page).verifyMonth('₹17,750.00', '₹60,000.00');
 
     await transactions.goTo('Money');
@@ -262,7 +262,7 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
     await recurring.selectors.payButton('Rent').dblclick();
     held.release();
 
-    await recurring.verifyDue('Rent', '2026-07-05');
+    await recurring.verifyPaid('Rent', '2026-06-05');
     await expect(recurring.selectors.error).toBeHidden();
     // NOTE: The current UI (web/src/App.tsx handleMarkBillPaid) does not lock or disable the
     // Mark Paid button while POST /api/transactions is in flight, so a double-click may send

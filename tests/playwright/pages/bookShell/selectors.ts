@@ -28,6 +28,13 @@ const selectors = (page: Page) => ({
     // Chapter tabs (PC side tabs vs tablet/phone pad bottom tabs)
     pcTab: (name: string) => page.locator(`[data-test="pc-tab-${name.toLowerCase()}"]`),
     padTab: (name: string) => page.locator(`[data-test="pad-tab-${name.toLowerCase()}"]`),
+    padFlip: page.locator('[data-test="pad-flip-right"]'), // turns the spiral pad over
+    padBringFront: page.locator('[data-test="pad-bring-front"]'), // brings a page on the back to the front
+
+    // Pager of a list that goes on over more pages
+    listPager: (key: string) => page.locator(`[data-test="pager-${key}"]`),
+    listPrev: (key: string) => page.locator(`[data-test="subpage-prev-${key}"]`),
+    listNext: (key: string) => page.locator(`[data-test="subpage-next-${key}"]`),
     // Shared BookModal elements
     modal: page.locator('[data-test="modal-backdrop"]'),
     modalHeading: page.locator('[data-test="modal-backdrop"] h2'),

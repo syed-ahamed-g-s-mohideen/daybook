@@ -21,8 +21,8 @@ describe('Recurring Bills', () => {
             recurringPage.verifyBills({ text: '1 Overdue' });
             recurringPage.pay(rent.id);
         });
-        recurringPage.verifyBills({ paidCount: 1 });
-        recurringPage.verifyBills({ text: '1 Upcoming' });
+        recurringPage.verifyBills({ paidCount: 2 });
+        recurringPage.verifyBills({ text: 'All Paid' });
         todayPage.verifyKpis({ spent: '₹18,949.00', received: '₹60,000.00' });
     });
 

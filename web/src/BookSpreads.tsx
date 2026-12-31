@@ -1,8 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { dueBetween, type Due, type YearSummary } from '../../shared/budget';
-import { addDays, addMonths, monthRange } from '../../shared/dates';
+import { billList, type Due, type YearSummary } from '../../shared/budget';
+import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
-import type { Account, Event, Note, Recurring, Settings, Todo, Transaction } from '../../shared/schemas';
+import {
+    PRIORITIES,
+    type Account,
+    type Event,
+    type Note,
+    type Recurring,
+    type Settings,
+    type Todo,
+    type Transaction,
+} from '../../shared/schemas';
 import {
     BookDateField,
     MONTHS_LONG,
@@ -616,47 +625,15 @@ export function useChapterSpread(props: SpreadProps): {
         const topCatText = topCatEntry ? `${displayLabel(topCatEntry[0])} highest` : 'No expenses yet';
         const incCount = data.transactions.filter((t) => t.kind === 'income' && t.date.startsWith(currentYm)).length;
 
-        const windowDues = dueBetween(
-            {
-                settings: data.settings,
-                notes: data.notes,
-                todos: data.todos,
-                checklists: [],
-                events: data.events,
-                accounts: data.accounts,
-                transactions: data.transactions,
-                recurring: data.recurring,
-            },
-            addDays(data.today, -90),
-            addDays(data.today, 35),
-        );
         const recById = new Map(data.recurring.map((r) => [r.id, r]));
-        const paidPairs = new Set(data.transactions.map((t) => `${t.recurringId} ${t.due}`));
-        const allActionBills: Due[] = data.recurring
-            .filter((r) => r.kind === 'expense')
-            .map((r) => {
-                const occs = windowDues.filter((d) => d.recurringId === r.id);
-                const firstUnpaid = occs.find((d) => !d.paid);
-                if (firstUnpaid) return firstUnpaid;
-                const paidThisMonth = [...occs].reverse().find((d) => d.paid && d.due.startsWith(currentYm));
-                if (paidThisMonth) return paidThisMonth;
-                return (
-                    occs[occs.length - 1] ?? {
-                        recurringId: r.id,
-                        name: r.name,
-                        kind: r.kind,
-                        amount: r.amount,
-                        category: r.category,
-                        accountId: r.accountId,
-                        due: r.start,
-                        paid: paidPairs.has(`${r.id} ${r.start}`),
-                    }
-                );
-            });
-        const overdueCount = allActionBills.filter((b) => b.due < data.today && !b.paid).length;
-        const unpaidCount = allActionBills.filter((b) => !b.paid).length;
+        const bills = billList({ ...data, checklists: [] }, data.today);
+        const overdueCount = bills.filter((b) => b.state === 'overdue').length;
+        const unpaidCount = bills.filter((b) => b.state === 'coming' || b.state === 'later').length;
 
-        const sortedTasks = [...data.todos].sort((a, b) => Number(a.done) - Number(b.done));
+        const sortedTasks = [...data.todos].sort(
+            (a, b) =>
+                Number(a.done) - Number(b.done) || PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority),
+        );
         const visibleTasks = sortedTasks.slice(0, mode === 'pc' ? 5 : 4);
         const todayEvents = data.todayData.events.slice(0, mode === 'pc' ? 4 : 3);
 
@@ -698,7 +675,7 @@ export function useChapterSpread(props: SpreadProps): {
                 <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-1.5">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <h3 className="truncate font-serif text-sm font-bold sm:text-base">Bills Needing Action</h3>
-                        {allActionBills.length > 0 &&
+                        {bills.length > 0 &&
                             (overdueCount > 0 ? (
                                 <span
                                     className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold"
@@ -732,10 +709,9 @@ export function useChapterSpread(props: SpreadProps): {
                     </button>
                 </div>
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-                    {allActionBills.length > 0 ? (
-                        allActionBills.map((bill) => {
+                    {bills.length > 0 ? (
+                        bills.map((bill) => {
                             const rule = recById.get(bill.recurringId);
-                            const isOverdue = bill.due < data.today && !bill.paid;
                             return (
                                 <div
                                     key={`${bill.recurringId}-${bill.due}`}
@@ -745,7 +721,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     <div className="min-w-0">
                                         <div className="flex min-w-0 items-center gap-1.5">
                                             <p className="truncate text-xs font-semibold sm:text-[13px]">{bill.name}</p>
-                                            {isOverdue && (
+                                            {bill.state === 'overdue' && (
                                                 <span
                                                     className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold"
                                                     style={{ color: 'var(--danger-ink)' }}
@@ -755,7 +731,8 @@ export function useChapterSpread(props: SpreadProps): {
                                             )}
                                         </div>
                                         <p className="truncate font-mono text-[10.5px] text-[var(--ink-muted)]">
-                                            Due {bill.due} · {displayLabel(rule?.every ?? 'monthly')}
+                                            {bill.state === 'ended' ? 'Ended' : 'Due'} {bill.due} ·{' '}
+                                            {displayLabel(rule?.every ?? 'monthly')}
                                         </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">
@@ -766,7 +743,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             <span data-test="stamp-paid" className="stamp-paid">
                                                 PAID ✓
                                             </span>
-                                        ) : (
+                                        ) : bill.state === 'ended' ? null : (
                                             <button
                                                 type="button"
                                                 data-test={`pay-bill-${bill.recurringId}`}
