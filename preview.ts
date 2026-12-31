@@ -23,16 +23,12 @@ const open = async (name: string, width: number, height: number, path: string) =
     return page;
 };
 const step = async (name: string, run: () => Promise<void>) => { try { await run(); } catch (e) { console.log('STEPFAILED', name, String(e).slice(0, 400)); } };
-for (const [name, path] of [['month', '#/money/month'], ['recurring', '#/money/recurring'], ['accounts', '#/money/accounts']]) {
-    await step(name, async () => {
-        await shoot(await open(`pc-${name}`, 1440, 860, path), `pc-${name}`);
-        await shoot(await open(`ph-${name}`, 390, 844, path), `phone-${name}`);
-    });
-}
-await step('ledger', async () => {
-    const page = await open('ledger', 390, 844, '#/money'); await shoot(page, 'phone-money');
-    const big = await open('ledger2', 1440, 860, '#/money'); await shoot(big, 'pc-money');
-    await big.locator('[data-test="money-new-bill"]').click(); await big.clock.runFor(500); await shoot(big, 'pc-form');
+await step('axe', async () => {
+    const { default: Axe } = await import('@axe-core/playwright');
+    const page = await open('axe', 1280, 720, '#/checklists');
+    const { violations } = await new Axe({ page }).withRules(['target-size']).analyze();
+    for (const v of violations) for (const n of v.nodes) for (const a of [...n.any, ...n.all]) console.log('AXE', n.target.join(' '), JSON.stringify(a.data), a.relatedNodes.map((r) => `${r.target} ${r.html.slice(0, 200)}`).join(' || '));
+    console.log('BOX', JSON.stringify(await page.locator('[data-test="checklist"] button, [data-test="checklist"] input').evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(); return [e.tagName, e.getAttribute('aria-label') ?? e.textContent, Math.round(b.x), Math.round(b.y), b.width, b.height]; }))));
 });
 await browser.close();
 process.exit(0);
