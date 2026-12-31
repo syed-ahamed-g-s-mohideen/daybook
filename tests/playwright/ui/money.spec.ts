@@ -8,6 +8,7 @@ import type { Api } from '@pw/utils/api';
 import { holdRequest } from '@pw/utils/network';
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
+import { SAMPLE, sampleTotals } from '../../sample';
 
 /**
  * Stores a bank account with money on it and an empty cash account.
@@ -295,17 +296,17 @@ test('a payment marked by mistake can be undone', { tag: '@regression' }, async 
     const transactions = new TransactionsPage(page);
     const today = new TodayPage(page);
     await recurring.visit();
-    await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: false });
+    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
     await recurring.configureBills({ pay: ['Rent'] });
-    await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: true });
-    await today.checkToday({ spent: '₹17,750.00', received: '₹60,000.00' });
+    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: true });
+    await today.checkToday(sampleTotals({ paid: 'rent' }));
 
     await transactions.goTo('Money');
     await transactions.deleteTransaction('Rent');
 
     await today.goTo('Today');
-    await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: false });
-    await today.checkToday({ spent: '₹2,750.00', received: '₹60,000.00' });
+    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
+    await today.checkToday(sampleTotals());
 });
 
 // Test Description: a recurring bill can be added, edited, and deleted from Today.
@@ -349,12 +350,12 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
     const held = await holdRequest(page, 'POST', '**/api/transactions');
     const recurring = new RecurringPage(page);
     await recurring.visit();
-    await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: false });
+    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
 
     await recurring.configureBills({ pay: ['Rent'], times: 2 });
     held.release();
 
-    await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: true });
+    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: true });
     await recurring.checkPage({ error: false });
     expect(held.count).toBe(1);
     expect(await api.list('transactions')).toHaveLength(before + 1);
@@ -365,19 +366,19 @@ test('the month adds up and follows a payment', { tag: '@smoke' }, async ({ page
     await api.loadSample();
     const month = new MonthPage(page);
     await month.visit('/money/month');
-    await month.checkMonth({ month: '2026-06', totals: { income: '₹60,000.00', 'to-pay': '₹16,199.00' } });
+    await month.checkMonth({ month: '2026-06', totals: { income: SAMPLE.income, 'to-pay': SAMPLE.toPay } });
 
     await month.configureMonth({ pay: ['Rent'] });
 
     await expect(month.selectors.due('Rent')).toContainText('PAID');
     await month.checkMonth({
-        totals: { expense: '₹17,750.00', 'to-pay': '₹1,199.00' },
+        totals: { expense: sampleTotals({ paid: 'rent' }).spent, 'to-pay': SAMPLE.music },
         year: '2026',
     });
-    await expect(month.selectors.yearRow('Jun')).toContainText('₹17,750.00');
+    await expect(month.selectors.yearRow('Jun')).toContainText(sampleTotals({ paid: 'rent' }).spent);
 
     await month.configureMonth({ step: ['Next'] });
-    await month.checkMonth({ month: '2026-07', totals: { 'to-pay': '₹15,000.00' } });
+    await month.checkMonth({ month: '2026-07', totals: { 'to-pay': SAMPLE.rent } });
 });
 
 // Test Description: Stop ends a payment from today.

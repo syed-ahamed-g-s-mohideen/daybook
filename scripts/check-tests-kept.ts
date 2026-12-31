@@ -144,10 +144,9 @@ export function measure(path: string, text: string): Measures {
     /**
      * Counts one more shortcut of a kind.
      * @param name - Kind of shortcut.
+     * @returns The counts so far.
      */
-    const add = (name: string) => {
-        found.shortcuts.set(name, (found.shortcuts.get(name) ?? 0) + 1);
-    };
+    const add = (name: string) => found.shortcuts.set(name, (found.shortcuts.get(name) ?? 0) + 1);
 
     /**
      * Counts a part of the code and all parts in it.

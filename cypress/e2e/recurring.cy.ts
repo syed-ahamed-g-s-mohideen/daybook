@@ -6,6 +6,7 @@ import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { failRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+import { sampleTotals } from '../../tests/sample';
 
 describe('Recurring Bills', () => {
     /**
@@ -21,7 +22,7 @@ describe('Recurring Bills', () => {
         recurringPage.configureBills({ pay: ['Rent'] });
         recurringPage.checkBills({ paidCount: 2 });
         recurringPage.checkBills({ text: 'All Paid' });
-        todayPage.checkToday({ spent: '₹18,949.00', received: '₹60,000.00' });
+        todayPage.checkToday(sampleTotals({ paid: 'both' }));
     });
 
     /**

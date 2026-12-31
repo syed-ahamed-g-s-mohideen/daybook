@@ -13,10 +13,10 @@ test('the currency applies everywhere', { tag: '@smoke' }, async ({ page, api })
     await settings.visit();
 
     await settings.configureSettings({ currency: 'USD' });
-    await today.checkToday(sampleTotals('$'));
+    await today.checkToday(sampleTotals({ sign: '$' }));
 
     await page.reload();
-    await today.checkToday(sampleTotals('$'));
+    await today.checkToday(sampleTotals({ sign: '$' }));
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'USD' });
 });
 
@@ -67,7 +67,7 @@ test('reset button restores sample data', { tag: '@regression' }, async ({ page,
 
     await settings.resetData({ answer: 'yes' });
 
-    await today.checkToday(sampleTotals('$'));
+    await today.checkToday(sampleTotals({ sign: '$' }));
     expect((await api.list('notes')).map((note) => note.title)).toEqual(['Ideas for the weekend', 'Book list']);
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'USD' });
 });

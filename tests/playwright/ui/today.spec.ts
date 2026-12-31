@@ -46,13 +46,13 @@ test('a coming payment can be marked paid', { tag: '@regression' }, async ({ pag
 
     await bills.configureBills({ pay: ['Music'] });
 
-    await bills.checkBill('Music', { due: '2026-06-16', isPaid: true });
-    await today.checkToday({ spent: '₹3,949.00', received: '₹60,000.00' });
+    await bills.checkBill('Music', { due: SAMPLE.musicNextDue, isPaid: true });
+    await today.checkToday(sampleTotals({ paid: 'music' }));
     expect((await api.list('transactions')).at(-1)).toMatchObject({
         note: 'Music',
-        amount: 119_900,
+        amount: SAMPLE.musicPaise,
         date: TODAY,
-        due: '2026-06-16',
+        due: SAMPLE.musicNextDue,
         category: 'entertainment',
     });
 });

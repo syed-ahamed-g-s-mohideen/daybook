@@ -144,6 +144,7 @@ export class ChecklistsPage extends BookShell {
         }
         for (const text of missing ?? []) await expect(this.selectors.item(name, text)).toHaveCount(0);
         if (isLocked !== undefined) {
+            await expect(card.locator(this.selectors.control)).not.toHaveCount(0);
             for (const control of await card.locator(this.selectors.control).all()) {
                 await expect(control).toBeEnabled({ enabled: !isLocked });
             }

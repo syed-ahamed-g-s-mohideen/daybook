@@ -107,10 +107,10 @@ test('keeps the chosen currency', { tag: '@regression' }, async ({ page }) => {
     await today.checkToday(sampleTotals());
 
     await today.configureSettings({ currency: 'EUR' });
-    await today.checkToday(sampleTotals('€')); // it shows once it is saved
+    await today.checkToday(sampleTotals({ sign: '€' })); // it shows once it is saved
     await page.reload();
 
-    await today.checkToday(sampleTotals('€'));
+    await today.checkToday(sampleTotals({ sign: '€' }));
 });
 
 // Test Description: balances are calculated in the page and kept after a reload.
