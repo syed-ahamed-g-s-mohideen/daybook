@@ -244,7 +244,7 @@ test('ledger filters narrow by type and category', { tag: '@regression' }, async
     await transactions.checkLedger({ total: 2, resetVisible: true });
 
     await transactions.configureLedger({ category: 'groceries' });
-    await transactions.checkLedger({ total: 1, text: 'Weekly shop' });
+    await transactions.checkLedger({ total: 1, text: SAMPLE.purchase });
 
     await transactions.configureLedger({ reset: true });
     await transactions.checkLedger({ total: 3, resetVisible: false });
@@ -276,19 +276,12 @@ test('the dashboard summarizes finances', { tag: '@smoke' }, async ({ page, api 
     const overview = new OverviewPage(page);
     await overview.visit('/dashboard');
 
-    await overview.checkSummary({
-        netWorth: '₹79,250.00',
-        cashFlow: '+₹57,250.00',
-        categories: [
-            { name: 'Groceries', amount: '₹2,300.00' },
-            { name: 'Food', amount: '₹450.00' },
-        ],
-    });
+    await overview.checkSummary(SAMPLE.dashboard);
 
-    await overview.configureOverview({ account: 'Cash' });
-    await overview.checkSummary({ netWorth: '₹1,550.00' });
+    await overview.configureOverview({ account: SAMPLE.cash });
+    await overview.checkSummary({ netWorth: SAMPLE.cashOnly.netWorth });
     await overview.configureOverview({ range: 'all' });
-    await overview.checkSummary({ netWorth: '₹1,550.00', cashFlow: '-₹450.00' });
+    await overview.checkSummary(SAMPLE.cashOnly);
 });
 
 // Test Description: deleting a bill's payment unpays it.
@@ -298,16 +291,16 @@ test('a payment marked by mistake can be undone', { tag: '@regression' }, async 
     const transactions = new TransactionsPage(page);
     const today = new TodayPage(page);
     await recurring.visit();
-    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
-    await recurring.configureBills({ pay: ['Rent'] });
-    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: true });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: false });
+    await recurring.configureBills({ pay: [SAMPLE.bill.rent] });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: true });
     await today.checkToday(sampleTotals({ paid: 'rent' }));
 
     await transactions.goTo('Money');
-    await transactions.deleteTransaction('Rent');
+    await transactions.deleteTransaction(SAMPLE.bill.rent);
 
     await today.goTo('Today');
-    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: false });
     await today.checkToday(sampleTotals());
 });
 
@@ -352,12 +345,12 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
     const held = await holdRequest(page, 'POST', '**/api/transactions');
     const recurring = new RecurringPage(page);
     await recurring.visit();
-    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: false });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: false });
 
-    await recurring.configureBills({ pay: ['Rent'], times: 2 });
+    await recurring.configureBills({ pay: [SAMPLE.bill.rent], times: 2 });
     held.release();
 
-    await recurring.checkBill('Rent', { due: SAMPLE.rentDue, isPaid: true });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: true });
     await recurring.checkPage({ error: false });
     expect(held.count).toBe(1);
     expect(await api.list('transactions')).toHaveLength(before + 1);
@@ -370,9 +363,9 @@ test('the month adds up and follows a payment', { tag: '@smoke' }, async ({ page
     await month.visit('/money/month');
     await month.checkMonth({ month: '2026-06', totals: { income: SAMPLE.income, 'to-pay': SAMPLE.toPay } });
 
-    await month.configureMonth({ pay: ['Rent'] });
+    await month.configureMonth({ pay: [SAMPLE.bill.rent] });
 
-    await expect(month.selectors.due('Rent')).toContainText('PAID');
+    await expect(month.selectors.due(SAMPLE.bill.rent)).toContainText('PAID');
     await month.checkMonth({
         totals: { expense: sampleTotals({ paid: 'rent' }).spent, 'to-pay': SAMPLE.music },
         year: '2026',
@@ -388,14 +381,14 @@ test('a recurring payment can be stopped', { tag: '@regression' }, async ({ page
     await api.loadSample();
     const recurring = new RecurringPage(page);
     await recurring.visit('/money/recurring');
-    await expect(recurring.selectors.cost).toContainText('₹1,36,199.00');
-    await recurring.checkListed('expense', 'Rent', { canStop: true });
+    await expect(recurring.selectors.cost).toContainText(SAMPLE.yearlyCost);
+    await recurring.checkListed('expense', SAMPLE.bill.rent, { canStop: true });
 
-    await recurring.configureBills({ stop: ['Rent'] });
+    await recurring.configureBills({ stop: [SAMPLE.bill.rent] });
 
-    await recurring.checkListed('expense', 'Rent', { text: `until ${TODAY}`, canStop: false });
-    await expect(recurring.selectors.cost).not.toContainText('₹1,36,199.00');
-    expect((await api.list('recurring')).find((rule) => rule.name === 'Rent')).toMatchObject({ end: TODAY });
+    await recurring.checkListed('expense', SAMPLE.bill.rent, { schedule: `until ${TODAY}`, canStop: false });
+    await expect(recurring.selectors.cost).not.toContainText(SAMPLE.yearlyCost);
+    expect((await api.list('recurring')).find((rule) => rule.name === SAMPLE.bill.rent)).toMatchObject({ end: TODAY });
 });
 
 // Test Description: only an unused account can be deleted.
@@ -405,9 +398,9 @@ test('an account in use is kept', { tag: '@regression' }, async ({ page, api }) 
     const accounts = new AccountsPage(page);
     await accounts.visit('/money/accounts');
 
-    await accounts.deleteAccount('Bank', { isDeleted: false });
+    await accounts.deleteAccount(SAMPLE.bank, { isDeleted: false });
     await accounts.checkPage({ error: 'This account has payments. Remove them first.' });
-    await accounts.checkAccountList({ accounts: [{ name: 'Bank', type: 'Bank', balance: '₹77,700.00' }] });
+    await accounts.checkAccountList({ accounts: [{ name: SAMPLE.bank, type: 'Bank', balance: SAMPLE.bankBalance }] });
 
     await accounts.deleteAccount('Spare');
     await accounts.checkPage({ error: false });

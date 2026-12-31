@@ -20,8 +20,8 @@ test('sample data fills an empty app', { tag: '@smoke' }, async ({ page }) => {
     await today.checkToday(sampleTotals());
     await today.checkSection('tasks', { text: SAMPLE.task });
     await today.checkEvent(SAMPLE.event);
-    await bills.checkBill('Music', { amount: SAMPLE.music, isPaid: false });
-    await bills.checkBill('Rent', { amount: SAMPLE.rent, isPaid: false });
+    await bills.checkBill(SAMPLE.bill.music, { amount: SAMPLE.music, isPaid: false });
+    await bills.checkBill(SAMPLE.bill.rent, { amount: SAMPLE.rent, isPaid: false });
 });
 
 // Test Description: ticking a due task marks it done and persists it.
@@ -44,12 +44,12 @@ test('a coming payment can be marked paid', { tag: '@regression' }, async ({ pag
     const bills = new RecurringPage(page);
     await today.visit();
 
-    await bills.configureBills({ pay: ['Music'] });
+    await bills.configureBills({ pay: [SAMPLE.bill.music] });
 
-    await bills.checkBill('Music', { due: SAMPLE.musicNextDue, isPaid: true });
+    await bills.checkBill(SAMPLE.bill.music, { due: SAMPLE.musicNextDue, isPaid: true });
     await today.checkToday(sampleTotals({ paid: 'music' }));
     expect((await api.list('transactions')).at(-1)).toMatchObject({
-        note: 'Music',
+        note: SAMPLE.bill.music,
         amount: SAMPLE.musicPaise,
         date: TODAY,
         due: SAMPLE.musicNextDue,

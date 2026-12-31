@@ -40,7 +40,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => tasks(page).row('Call the plumber'),
+        ready: (page: Page) => tasks(page).row(SAMPLE.laterTask),
     },
     {
         name: 'Checklists',
@@ -51,7 +51,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => checklists(page).card('Packing'),
+        ready: (page: Page) => checklists(page).card(SAMPLE.checklist),
     },
     {
         name: 'Dashboard',
@@ -61,7 +61,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => overview(page).accountRow('Bank'),
+        ready: (page: Page) => overview(page).accountRow(SAMPLE.bank),
     },
     {
         name: 'Schedule',
@@ -81,7 +81,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => notes(page).note('Book list'),
+        ready: (page: Page) => notes(page).note(SAMPLE.note),
     },
     {
         name: 'Money',
@@ -91,7 +91,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => transactions(page).row('Weekly shop'),
+        ready: (page: Page) => transactions(page).row(SAMPLE.purchase),
     },
     {
         name: 'Month',
@@ -102,7 +102,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => month(page).due('Rent'),
+        ready: (page: Page) => month(page).due(SAMPLE.bill.rent),
     },
     {
         name: 'Recurring',
@@ -113,7 +113,7 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => recurring(page).listed('Rent'),
+        ready: (page: Page) => recurring(page).listed(SAMPLE.bill.rent),
     },
     {
         name: 'Accounts',
@@ -124,6 +124,6 @@ export const ROUTES: RouteInfo[] = [
          * @param page - The page.
          * @returns What shows that the page is ready.
          */
-        ready: (page: Page) => accounts(page).row('Bank'),
+        ready: (page: Page) => accounts(page).row(SAMPLE.bank),
     },
 ];

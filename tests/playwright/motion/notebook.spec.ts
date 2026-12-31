@@ -23,7 +23,7 @@ test('the last page rolls over to the back cover', { tag: '@regression' }, async
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.15 * height }, release: true });
     await expect(book.selectors.closedCoverBack).toBeHidden();
-    await book.checkPage({ chapter: 'Money' });
+    await book.checkChapter('Money');
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
     await expect(book.selectors.closedCoverBack).toBeVisible();
@@ -56,7 +56,7 @@ test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page, a
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 300);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
-    await book.checkPage({ chapter: 'Dashboard' });
+    await book.checkChapter('Dashboard');
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 0);
 });
 
@@ -82,7 +82,7 @@ test('a notebook let go too early stays on its side', { tag: '@regression' }, as
     await book.move({ pull: { handle: book.selectors.padFlip, right: -40, down: 0 }, release: true });
 
     await expect(book.selectors.padBringFront).toBeHidden();
-    await book.checkPage({ chapter: 'Schedule' });
+    await book.checkChapter('Schedule');
 });
 
 // Test Description: the rolled page at the top can be pulled down from the keyboard.
@@ -94,5 +94,5 @@ test('the rolled page works from the keyboard', { tag: '@regression' }, async ({
     await book.parts.rolledPage.press('Enter');
     await book.move();
 
-    await book.checkPage({ chapter: 'Today' });
+    await book.checkChapter('Today');
 });

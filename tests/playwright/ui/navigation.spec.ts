@@ -10,12 +10,12 @@ test('closed cover opens the journal on Today', { tag: '@smoke' }, async ({ page
     const shell = new BookShell(page);
     await page.goto('./');
 
-    await shell.checkBook({ isFrontCover: true });
+    await shell.checkBook({ cover: { front: true } });
     await shell.turnBook({ open: 'front' });
 
-    await shell.checkBook({ isFrontCover: false });
+    await shell.checkBook({ cover: { front: false } });
     await expect(page).toHaveURL(/#\/$/);
-    await shell.checkPage({ chapter: 'Today' });
+    await shell.checkChapter('Today');
 });
 
 // Test Description: every chapter tab marks the current page.
@@ -27,7 +27,7 @@ test('the chapter tabs reach all five chapters', { tag: '@smoke' }, async ({ pag
     for (const { name, ready } of ROUTES.filter((route) => !route.chapter)) {
         await shell.goTo(name);
         await expect(ready(page).first()).toBeVisible();
-        await shell.checkPage({ chapter: name });
+        await shell.checkChapter(name);
     }
 });
 
@@ -38,9 +38,9 @@ for (const route of ROUTES) {
         const shell = new BookShell(page);
         await page.goto(route.path);
 
-        await shell.checkBook({ isFrontCover: false });
+        await shell.checkBook({ cover: { front: false } });
         await expect(route.ready(page).first()).toBeVisible();
-        await shell.checkPage({ chapter: route.chapter ?? route.name });
+        await shell.checkChapter(route.chapter ?? route.name);
         await expect(page).toHaveTitle(`${route.name} · Daybook`);
     });
 }
@@ -52,7 +52,7 @@ test('unknown routes redirect to Today', { tag: '@regression' }, async ({ page, 
     await page.goto('./#/does-not-exist');
 
     await expect(page).toHaveURL(/#\/$/);
-    await shell.checkPage({ chapter: 'Today' });
+    await shell.checkChapter('Today');
 });
 
 // Test Description: the chapter tabs work with Tab and Enter from the keyboard alone.
@@ -66,7 +66,7 @@ test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ pag
     await tabTo(page, shell.chapterTab('Notes'));
     await page.keyboard.press('Enter');
 
-    await shell.checkPage({ chapter: 'Notes' });
+    await shell.checkChapter('Notes');
     await expect(page).toHaveURL(/#\/notes$/);
 });
 
@@ -77,10 +77,10 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
     await page.goto('./#/');
 
     await shell.turnBook({ peel: 'next' });
-    await shell.checkPage({ chapter: 'Dashboard' });
+    await shell.checkChapter('Dashboard');
 
     await shell.turnBook({ peel: 'prev' });
-    await shell.checkPage({ chapter: 'Today' });
+    await shell.checkChapter('Today');
 });
 
 // Test Description: the keyboard skips tabs under the cover.
@@ -145,10 +145,10 @@ test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, a
     await shell.checkBook({ bookmark: 'Notes' });
 
     await shell.turnBook({ close: 'front' });
-    await shell.checkBook({ isFrontCover: true });
+    await shell.checkBook({ cover: { front: true } });
 
     await shell.turnBook({ ribbon: 'closed' });
-    await shell.checkPage({ chapter: 'Notes' });
+    await shell.checkChapter('Notes');
     await expect(page).toHaveURL(/#\/notes$/);
 });
 

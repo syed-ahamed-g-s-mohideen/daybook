@@ -138,18 +138,20 @@ export class RecurringPage extends BookShell {
      * @param kind - Whether it goes out or comes in.
      * @param name - Name of the payment.
      * @param expected - What the list says about it.
-     * @param expected.text - Text of its row.
+     * @param expected.schedule - How often and between which days.
+     * @param expected.amount - Amount of one payment.
      * @param expected.canStop - Whether it can still be stopped.
      */
     async checkListed(
         kind: 'expense' | 'income',
         name: string,
-        { text, canStop }: { text?: string; canStop?: boolean },
+        { schedule, amount, canStop }: { schedule?: string; amount?: string; canStop?: boolean },
     ) {
         const payment = this.selectors.group(kind).locator(this.selectors.listed(name));
 
         await expect(payment).toHaveCount(1);
-        if (text !== undefined) await expect(payment).toContainText(text);
+        if (schedule !== undefined) await expect(payment).toContainText(schedule);
+        if (amount !== undefined) await expect(payment).toContainText(amount);
         if (canStop !== undefined) {
             await expect(payment.locator(this.selectors.stop)).toBeVisible({ visible: canStop });
         }

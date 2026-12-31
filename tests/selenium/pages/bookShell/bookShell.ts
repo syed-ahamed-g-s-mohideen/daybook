@@ -37,11 +37,12 @@ export class BookShell {
     /**
      * Checks which side of the book is in front of the reader.
      * @param expected - What the book should be like.
-     * @param expected.isFrontCover - Whether the closed front cover is shown.
-     * @example await book.checkBook({ isFrontCover: false });
+     * @param expected.cover - Which closed cover to check.
+     * @param expected.cover.front - Whether the closed front cover is shown.
+     * @example await book.checkBook({ cover: { front: false } });
      */
-    async checkBook({ isFrontCover }: { isFrontCover: boolean }) {
-        if (isFrontCover) await visible(this.driver, selectors.closedFront);
+    async checkBook({ cover }: { cover: { front: boolean } }) {
+        if (cover.front) await visible(this.driver, selectors.closedFront);
         else await waitGone(this.driver, selectors.closedFront);
     }
 
@@ -98,13 +99,13 @@ export class BookShell {
      * Checks the journal button and its menu.
      * @param expected - Only what is given is checked.
      * @param expected.label - Name of the open journal.
-     * @param expected.isMenuOpen - Whether the menu is shown.
-     * @example await book.checkProfile({ label: 'Personal Journal', isMenuOpen: false });
+     * @param expected.menuOpen - Whether the menu is shown.
+     * @example await book.checkProfile({ label: 'Personal Journal', menuOpen: false });
      */
-    async checkProfile({ label, isMenuOpen }: { label?: string; isMenuOpen?: boolean }) {
+    async checkProfile({ label, menuOpen }: { label?: string; menuOpen?: boolean }) {
         if (label !== undefined) await verifyContains(this.driver, selectors.profileTrigger, label);
-        if (isMenuOpen === true) await visible(this.driver, selectors.profileMenu);
-        if (isMenuOpen === false) await waitGone(this.driver, selectors.profileMenu);
+        if (menuOpen === true) await visible(this.driver, selectors.profileMenu);
+        if (menuOpen === false) await waitGone(this.driver, selectors.profileMenu);
     }
 
     /**

@@ -3,7 +3,7 @@ import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { SettingsPage } from '@pw/pages/settingsPage/settingsPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { expect, test } from '@pw/fixtures/test';
-import { sampleTotals } from '../../sample';
+import { SAMPLE, sampleTotals } from '../../sample';
 
 // Test Description: the currency applies everywhere and stays.
 test('the currency applies everywhere', { tag: '@smoke' }, async ({ page, api }) => {
@@ -68,7 +68,7 @@ test('reset button restores sample data', { tag: '@regression' }, async ({ page,
     await settings.resetData({ answer: 'yes' });
 
     await today.checkToday(sampleTotals({ sign: '$' }));
-    expect((await api.list('notes')).map((note) => note.title)).toEqual(['Ideas for the weekend', 'Book list']);
+    expect((await api.list('notes')).map((note) => note.title)).toEqual(SAMPLE.notes);
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'USD' });
 });
 

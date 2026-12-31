@@ -61,7 +61,7 @@ export class BookShell {
      */
     async visit(path = '/', { isWaiting = true }: { isWaiting?: boolean } = {}) {
         await this.page.goto(`./#${path}`);
-        if (isWaiting) await this.checkPage({ chapter: chapterOf(path) });
+        if (isWaiting) await this.checkChapter(chapterOf(path));
     }
 
     /**
@@ -74,7 +74,7 @@ export class BookShell {
         if (!(await tab.isVisible())) await this.selectors.padFlip.click();
         await tab.click();
         if (await this.selectors.padBringFront.isVisible()) await this.selectors.padBringFront.click();
-        await this.checkPage({ chapter: name });
+        await this.checkChapter(name);
     }
 
     /**
@@ -96,13 +96,14 @@ export class BookShell {
     /**
      * Checks which covers and bookmark the book shows.
      * @param expected - Only what is given is checked.
-     * @param expected.isFrontCover - Whether the closed front cover is shown.
+     * @param expected.cover - Which closed cover to check.
+     * @param expected.cover.front - Whether the closed front cover is shown.
      * @param expected.bookmark - Chapter that the spine ribbon says is bookmarked.
-     * @example await shell.checkBook({ isFrontCover: false, bookmark: 'Notes' });
+     * @example await shell.checkBook({ cover: { front: false }, bookmark: 'Notes' });
      */
-    async checkBook({ isFrontCover, bookmark }: { isFrontCover?: boolean; bookmark?: string }) {
-        if (isFrontCover !== undefined) {
-            await expect(this.selectors.closedCoverFront).toBeVisible({ visible: isFrontCover });
+    async checkBook({ cover, bookmark }: { cover?: { front?: boolean }; bookmark?: string }) {
+        if (cover?.front !== undefined) {
+            await expect(this.selectors.closedCoverFront).toBeVisible({ visible: cover.front });
         }
         if (bookmark !== undefined) {
             await expect(this.selectors.spineRibbon).toHaveAttribute(
@@ -113,14 +114,21 @@ export class BookShell {
     }
 
     /**
-     * Checks the current chapter and the error banner. Only what is given is checked.
-     * @param expected - What the page should say.
-     * @param expected.chapter - Label of the current chapter.
-     * @param expected.error - Part of the failure message, or false.
-     * @example await shell.checkPage({ chapter: 'Notes', error: false });
+     * Checks which chapter is open.
+     * @param name - Chapter name.
+     * @example await shell.checkChapter('Notes');
      */
-    async checkPage({ chapter, error }: { chapter?: string; error?: string | false }) {
-        if (chapter !== undefined) await expect(this.chapterTab(chapter)).toHaveAttribute('aria-current', 'page');
+    async checkChapter(name: string) {
+        await expect(this.chapterTab(name)).toHaveAttribute('aria-current', 'page');
+    }
+
+    /**
+     * Checks what the page reports.
+     * @param expected - What to check.
+     * @param expected.error - Text of the error, or false for none.
+     * @example await shell.checkPage({ error: false });
+     */
+    async checkPage({ error }: { error?: string | false }) {
         if (error === undefined) return;
         if (error === false) await expect(this.selectors.error).toBeHidden();
         else await expect(this.selectors.error).toContainText(error);

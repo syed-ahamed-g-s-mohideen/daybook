@@ -43,9 +43,9 @@ describe('Schedule and book shell', () => {
         const today = new TodayPage(browser());
         const tasks = new TasksPage(browser()); // Today lists the same task rows
 
-        await book.checkBook({ isFrontCover: true });
+        await book.checkBook({ cover: { front: true } });
         await book.turnBook({ open: 'front' });
-        await book.checkBook({ isFrontCover: false });
+        await book.checkBook({ cover: { front: false } });
         await today.checkToday({ isEmpty: true });
         const day = await readBrowserLocalDay(browser());
         await tasks.addTask({ title: 'Personal task', priority: 'high' });
@@ -53,7 +53,7 @@ describe('Schedule and book shell', () => {
         await tasks.checkTask('Personal task', { priority: 'High', due: `Due ${day}` });
 
         await book.addProfile({ name: 'Work Ledger', icon: '💼' });
-        await book.checkProfile({ label: 'Work Ledger', isMenuOpen: false });
+        await book.checkProfile({ label: 'Work Ledger', menuOpen: false });
         await today.checkToday({ isEmpty: true });
         await tasks.checkTasks({ count: 0, order: [] });
 

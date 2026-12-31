@@ -1,5 +1,6 @@
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
+import { SAMPLE } from '../../sample';
 
 type Today = {
     tasks: { title: string }[];
@@ -31,7 +32,7 @@ test('the sample month adds up', { tag: '@smoke' }, async ({ api }) => {
             { category: 'groceries', amount: 230_000 },
             { category: 'food', amount: 45_000 },
         ],
-        due: [{ name: 'Rent' }, { name: 'Music' }],
+        due: [{ name: SAMPLE.bill.rent }, { name: SAMPLE.bill.music }],
     });
 });
 

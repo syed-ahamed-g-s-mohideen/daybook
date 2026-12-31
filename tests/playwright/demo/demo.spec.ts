@@ -66,7 +66,7 @@ test('keeps what two windows add at once', { tag: '@regression' }, async ({ page
     const second = new NotesPage(await context.newPage());
     await first.visit('/notes');
     await second.visit('/notes');
-    await second.checkNote('Book list', {});
+    await second.checkNote(SAMPLE.note, {});
 
     await Promise.all([
         (async () => {

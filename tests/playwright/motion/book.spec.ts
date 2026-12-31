@@ -19,15 +19,15 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
     const { width } = (await book.parts.spread.boundingBox())!;
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
-    await book.checkPage({ chapter: 'Schedule' });
+    await book.checkChapter('Schedule');
     await expect(page).toHaveURL(/#\/schedule$/);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
-    await book.checkPage({ chapter: 'Notes' });
+    await book.checkChapter('Notes');
     await expect(page).toHaveURL(/#\/notes$/);
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
-    await book.checkPage({ chapter: 'Schedule' });
+    await book.checkChapter('Schedule');
     await expect(page).toHaveURL(/#\/schedule$/);
 });
 
@@ -40,11 +40,11 @@ test('one press of Back undoes a turn over many pages', { tag: '@regression' }, 
 
     await book.chapterTab('Money').click();
     await book.move({ wait: 3000 });
-    await book.checkPage({ chapter: 'Money' });
+    await book.checkChapter('Money');
     expect(await page.evaluate(() => window.history.length)).toBe(steps + 1);
 
     await page.goBack();
-    await book.checkPage({ chapter: 'Today' });
+    await book.checkChapter('Today');
 });
 
 // Test Description: a pull of the cover's edge closes the book.
@@ -79,7 +79,7 @@ test('the keyboard focus stays in the book', { tag: '@regression' }, async ({ pa
 
     await page.keyboard.press('Enter');
     await book.move();
-    await book.checkPage({ chapter: 'Today' });
+    await book.checkChapter('Today');
     await expect(book.chapterTab('Today')).toBeFocused();
 });
 

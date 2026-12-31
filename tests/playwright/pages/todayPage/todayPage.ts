@@ -96,7 +96,7 @@ export class TodayPage extends BookShell {
      * @param expected.received - Amount received this month.
      * @param expected.spentNote - Line under the amount spent.
      * @param expected.receivedNote - Line under the amount received.
-     * @example await today.checkKpis({ spent: '₹2,750.00', received: '₹60,000.00' });
+     * @example await today.checkToday({ spent: '₹2,750.00', received: '₹60,000.00' });
      */
     async checkToday(expected: KpiExpectations) {
         const figure = this.selectors.kpiFigure;

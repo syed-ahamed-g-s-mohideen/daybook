@@ -6,6 +6,7 @@ import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
+import { SAMPLE } from '../../sample';
 
 // Each theme as it is picked, and the one that a device set to dark gets when none is picked.
 const THEMES = [
@@ -66,7 +67,7 @@ for (const { theme, picked, colorScheme } of THEMES) {
             await money.visit('/money');
 
             await money.addTransaction(
-                { kind: 'transfer', amount: '1', account: 'Bank', toAccount: 'Bank', note: 'x' },
+                { kind: 'transfer', amount: '1', account: SAMPLE.bank, toAccount: SAMPLE.bank, note: 'x' },
                 { submit: { error: 'Choose a different To Account' } },
             );
 
@@ -88,7 +89,7 @@ for (const { theme, picked, colorScheme } of THEMES) {
             const notes = new NotesPage(page);
             await notes.visit('/notes');
 
-            await notes.openNote('Book list');
+            await notes.openNote(SAMPLE.note);
 
             await verifyAccessible(page);
         });
