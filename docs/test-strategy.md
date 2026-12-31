@@ -74,6 +74,28 @@ book UI:
    - Selenium: `tests/selenium/specs/money.test.ts` (using `AccountsPage`, `TransactionsPage`, `OverviewPage`, and
      `RecurringPage`)
 
+### Measured on ten short journeys
+
+Ten more journeys are written step for step the same in all three tools, without page objects, and run against one build
+in the installed Chrome: `tests/playwright/compare`, `cypress/compare` and `tests/selenium/compare`. This is the
+[run](https://github.com/syed-ahamed-g-s-mohideen/daybook/actions/runs/52961374552) of 31 December 2026 on one GitHub
+runner, with every journey 50 times in each tool and one browser at a time:
+
+| Tool       | Ten journeys, from a cold start | One journey in a long run |   Failed | Lines of code |
+| ---------- | ------------------------------: | ------------------------: | -------: | ------------: |
+| Playwright |                           6.8 s |                    0.62 s | 0 of 500 |            96 |
+| Cypress    |                           8.0 s |                    0.56 s | 0 of 500 |           100 |
+| Selenium   |                          12.8 s |                    1.21 s | 0 of 500 |           139 |
+
+- **Flakiness decides nothing here.** None of the 1,500 runs failed. On a page that is served from the same machine, all
+  three are steady when the waits are written well.
+- **Speed is no reason to choose between Playwright and Cypress.** Playwright starts sooner and Cypress is a little
+  quicker once it runs. Selenium takes about twice as long for each journey.
+- **Selenium asks for about 45% more code** for the same steps, most of it for waiting and typing.
+- **Not measured:** several browsers at once, a slow network, and how long it takes to find the cause of a failure.
+
+`REPEAT=50 npm run test:compare` measures again, and so does the workflow "Compare the browser tools".
+
 | Dimension                | Playwright                                        | Cypress                                          | Selenium (WebDriver + Mocha)                       |
 | ------------------------ | ------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
 | **Code & harness size**  | Built-in fixtures, API, clock, multi-tab and axe  | Concise chains + small network/coverage helpers  | Small specs + custom wait/input helpers            |
