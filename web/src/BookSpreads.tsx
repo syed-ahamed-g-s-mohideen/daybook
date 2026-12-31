@@ -824,7 +824,7 @@ export function useChapterSpread(props: SpreadProps): {
                                             {displayLabel(rule.every)}
                                         </p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-1">
+                                    <div className="flex flex-wrap items-center justify-end gap-1">
                                         <span className="mr-0.5 font-mono text-xs font-bold whitespace-nowrap">
                                             {fmt(bill.amount)}
                                         </span>
