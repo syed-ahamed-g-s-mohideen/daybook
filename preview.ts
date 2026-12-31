@@ -23,32 +23,16 @@ const open = async (name: string, width: number, height: number, path: string) =
     return page;
 };
 const step = async (name: string, run: () => Promise<void>) => { try { await run(); } catch (e) { console.log('STEPFAILED', name, String(e).slice(0, 400)); } };
-await step('pc', async () => {
-    let page = await open('pc', 1440, 860, '#/checklists');
-    await shoot(page, 'pc-checklists');
-    await page.locator('[data-test="pc-tab-dashboard"]').click();
-    await page.clock.runFor(170); await shoot(page, 'pc-turn');
-    await page.clock.runFor(800); await shoot(page, 'pc-turned');
-    await page.locator('[data-test="close-front-strip"]').click({ force: true });
-    await page.clock.runFor(150); await shoot(page, 'pc-closing');
-    page = await open('pcl', 1920, 1080, '#/'); await shoot(page, 'pc-large');
-    page = await open('pcc', 1440, 900, ''); await shoot(page, 'pc-cover');
-});
-await step('pad', async () => {
-    let page = await open('pad', 768, 1024, '#/');
-    await page.locator('[data-test="peel-prev"]').click({ force: true });
-    await page.clock.runFor(150); await shoot(page, 'pad-cover-closing');
-    await page.clock.runFor(800); await shoot(page, 'pad-cover-closed');
-    page = await open('pad2', 768, 1024, '#/schedule');
-    await page.locator('[data-test="pad-flip-right"]').click();
-    await page.clock.runFor(190); await shoot(page, 'pad-flip');
-    page = await open('pad3', 390, 844, '#/money');
-    await page.locator('[data-test="peel-next"]').click({ force: true });
-    await page.clock.runFor(120); await shoot(page, 'phone-last-roll');
-    await page.clock.runFor(800); await shoot(page, 'phone-back-cover');
-    await page.locator('[data-test="peel-prev"]').click({ force: true });
-    await page.clock.runFor(120); await shoot(page, 'phone-back-open');
-    page = await open('pad4', 390, 844, '#/checklists'); await shoot(page, 'phone-checklists');
+for (const [name, path] of [['month', '#/money/month'], ['recurring', '#/money/recurring'], ['accounts', '#/money/accounts']]) {
+    await step(name, async () => {
+        await shoot(await open(`pc-${name}`, 1440, 860, path), `pc-${name}`);
+        await shoot(await open(`ph-${name}`, 390, 844, path), `phone-${name}`);
+    });
+}
+await step('ledger', async () => {
+    const page = await open('ledger', 390, 844, '#/money'); await shoot(page, 'phone-money');
+    const big = await open('ledger2', 1440, 860, '#/money'); await shoot(big, 'pc-money');
+    await big.locator('[data-test="money-new-bill"]').click(); await big.clock.runFor(500); await shoot(big, 'pc-form');
 });
 await browser.close();
 process.exit(0);
