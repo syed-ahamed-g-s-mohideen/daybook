@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Due } from '../../shared/budget';
@@ -10,12 +10,13 @@ import { ConfirmDialog, type Question } from './ConfirmDialog';
 import {
     bindInteractiveBookGestures,
     flushActiveTurnCleanup,
-    pcHalfPageStackShadow,
     runChapterTurnAnimation,
     runCoverCloseAnimation,
     runCoverOpenAnimation,
+    runPadCoverCloseAnimation,
     runPadFlipAnimation,
     runSubPageTurnAnimation,
+    type BookMoves,
     type ChapterMeta,
 } from './bookPhysics';
 import {
@@ -27,6 +28,7 @@ import {
     type SubPagesState,
     type ViewportMode,
 } from './BookSpreads';
+import { pcHalfPageStackShadow } from './foldGeometry';
 import { useBook } from './useBook';
 import {
     loadProfiles,
@@ -229,10 +231,7 @@ function BookShell({
 
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
-    const [syncRouteIdx, setSyncRouteIdx] = useState<number>(() => {
-        const idx = chapterOf(location.pathname);
-        return idx >= 0 ? idx : 0;
-    });
+    const [syncRouteIdx, setSyncRouteIdx] = useState(() => chapterOf(location.pathname));
     const [lastPathname, setLastPathname] = useState(location.pathname);
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
@@ -301,7 +300,7 @@ function BookShell({
         localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : String(next));
     };
 
-    const navigateSync = (targetIdx: number) => {
+    const showChapter = (targetIdx: number) => {
         const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx));
         flushSync(() => {
             setCoverState('open');
@@ -311,7 +310,34 @@ function BookShell({
                 setSyncRouteIdx(clamped);
             }
         });
-        if (isPc || padSide !== 'back') void navigate(CHAPTERS[clamped].to);
+    };
+
+    const addressOf = (idx: number) => (idx === 0 ? TODAY_PAGES[subPages.today].to : CHAPTERS[idx].to);
+
+    /**
+     * Shows a chapter and gives it its address.
+     * @param idx - Position of the chapter.
+     * @param isSameTurn - Whether it is a further page of one turn, which is one step for the Back button.
+     */
+    const navigateSync = (idx: number, isSameTurn = false) => {
+        showChapter(idx);
+        if (isPc || padSide !== 'back') void navigate(addressOf(idx), { replace: isSameTurn });
+    };
+
+    const showCover = (state: CoverState) => {
+        flushSync(() => {
+            setPadSide('front');
+            setCoverState(state);
+        });
+    };
+
+    // A control that has gone, such as the tab of a turned page, leaves the focus nowhere. The open tab or the button
+    // of the closed cover takes it.
+    const keepFocus = () => {
+        const focused = document.activeElement;
+        if (focused !== document.body && !focused?.matches('.is-hidden-slot')) return;
+        const next = '[data-tab][aria-current="page"], [data-test="open-journal-btn"], .cover-action-btn';
+        stageRef.current?.querySelector<HTMLElement>(next)?.focus({ preventScroll: true });
     };
 
     const openFromCover = (targetIdx?: number, startDeg = 0) => {
@@ -329,6 +355,7 @@ function BookShell({
             closedSpRibbonEl: closedSpRibbonRef.current,
             closedTailVisEl: closedTailVisRef.current,
             turnLayerEl: turnLayerRef.current,
+            chapters: CHAPTERS,
             nextToken: nextAnimToken,
             navigateSync: (idx) => {
                 flushSync(() => {
@@ -336,7 +363,7 @@ function BookShell({
                     setCoverState('open');
                     setSyncRouteIdx(idx);
                 });
-                void navigate(CHAPTERS[idx].to);
+                void navigate(addressOf(idx));
             },
         });
     };
@@ -344,7 +371,7 @@ function BookShell({
     const closeToCover = (which: 'front' | 'back') => {
         flushActiveTurnCleanup();
         setOpenProfileDd(false);
-        if (isPc && coverState === 'open' && paperShellRef.current) {
+        if (isPc) {
             runCoverCloseAnimation({
                 paperShellEl: paperShellRef.current,
                 which,
@@ -356,17 +383,18 @@ function BookShell({
                 isBm: bookmarkedIdx === frontIdx,
                 chapters: CHAPTERS,
                 nextToken: nextAnimToken,
-                commitClose: () => {
-                    flushSync(() => {
-                        setPadSide('front');
-                        setCoverState(which);
-                    });
-                },
+                commitClose: () => showCover(which),
             });
             return;
         }
-        setPadSide('front');
-        setCoverState(which);
+        runPadCoverCloseAnimation({
+            stageEl: stageRef.current,
+            which,
+            activeIdx: frontIdx,
+            chapters: CHAPTERS,
+            nextToken: nextAnimToken,
+            commitClose: () => showCover(which),
+        });
     };
 
     const selectChapter = (nextIdx: number) => {
@@ -386,7 +414,7 @@ function BookShell({
                         flushSync(() => {
                             setPadSide('front');
                             setCoverState('open');
-                            void navigate(CHAPTERS[nextIdx].to);
+                            void navigate(addressOf(nextIdx));
                         });
                     },
                 });
@@ -404,6 +432,7 @@ function BookShell({
                 navEl: padNavRef.current,
                 nextToken: nextAnimToken,
                 navigateSync,
+                onTurned: keepFocus,
             });
             return;
         }
@@ -420,28 +449,25 @@ function BookShell({
             navEl: padNavRef.current,
             nextToken: nextAnimToken,
             navigateSync,
+            onTurned: keepFocus,
         });
     };
 
-    const flipPadOver = (dir: number, startDeg = 0) => {
+    const showOtherPadSide = () => {
+        flushSync(() => {
+            setPadSide(padSide === 'front' ? 'back' : 'front');
+            if (padSide === 'front' && padTurnedCount > 0) setPadBackIdx(padTurnedCount - 1);
+        });
+    };
+
+    const flipPadOver = (dir: number) => {
         setOpenProfileDd(false);
         runPadFlipAnimation({
             stageEl: stageRef.current,
             dir,
-            startDeg,
             bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
             nextToken: nextAnimToken,
-            applyState: () => {
-                flushSync(() => {
-                    setPadSide((prev) => {
-                        const next = prev === 'front' ? 'back' : 'front';
-                        if (next === 'back' && padTurnedCount > 0) {
-                            setPadBackIdx(padTurnedCount - 1);
-                        }
-                        return next;
-                    });
-                });
-            },
+            applyState: showOtherPadSide,
         });
     };
 
@@ -467,40 +493,82 @@ function BookShell({
         });
     };
 
-    useEffect(() => {
-        return bindInteractiveBookGestures({
-            stageEl: stageRef.current,
-            paperShellEl: paperShellRef.current,
-            turnLayerEl: turnLayerRef.current,
-            navEl: padNavRef.current,
-            closedBoardEl: closedBoardRef.current,
-            closedSpRibbonEl: closedSpRibbonRef.current,
-            closedTailVisEl: closedTailVisRef.current,
+    // What a drag calls. It is read at that moment, so the drag handlers need not be put on again at every render.
+    const book = useRef<BookMoves>(null!);
+    useLayoutEffect(() => {
+        book.current = {
+            nextToken: nextAnimToken,
+            navigateSync,
+            onShowChapter: showChapter,
+            onOpenCover: openFromCover,
+            onCoverState: (state) => {
+                setOpenProfileDd(false);
+                showCover(state);
+            },
+            onCloseCover: closeToCover,
+            onTurnPadOver: showOtherPadSide,
+            onToggleBookmark: saveBookmark,
+        };
+    });
+
+    const { name: profileName, icon: profileIcon } = activeProfile;
+    const { label: themeLabel, icon: themeIcon } = curThemeObj;
+    useEffect(
+        () =>
+            bindInteractiveBookGestures({
+                stageEl: stageRef.current,
+                paperShellEl: paperShellRef.current,
+                turnLayerEl: turnLayerRef.current,
+                navEl: padNavRef.current,
+                closedBoardEl: closedBoardRef.current,
+                closedSpRibbonEl: closedSpRibbonRef.current,
+                closedTailVisEl: closedTailVisRef.current,
+                isPc,
+                coverState,
+                padSide,
+                activeIdx: displayedIdx,
+                padTurnedCount,
+                bookmarkedIdx,
+                chapters: CHAPTERS,
+                nextToken: () => book.current.nextToken(),
+                navigateSync: (idx) => book.current.navigateSync(idx),
+                onShowChapter: (idx) => book.current.onShowChapter(idx),
+                onOpenCover: (idx, deg) => book.current.onOpenCover(idx, deg),
+                onCoverState: (state) => book.current.onCoverState(state),
+                onCloseCover: (which) => book.current.onCloseCover(which),
+                onTurnPadOver: () => book.current.onTurnPadOver(),
+                onToggleBookmark: (next) => book.current.onToggleBookmark(next),
+                profileName,
+                profileIcon,
+                themeLabel,
+                themeIcon,
+            }),
+        [
             isPc,
             coverState,
             padSide,
-            activeIdx: displayedIdx,
+            displayedIdx,
             padTurnedCount,
             bookmarkedIdx,
-            chapters: CHAPTERS,
-            nextToken: nextAnimToken,
-            navigateSync,
-            onOpenCover: openFromCover,
-            onCloseCover: (which) => {
-                setOpenProfileDd(false);
-                flushSync(() => {
-                    setPadSide('front');
-                    setCoverState(which);
-                });
-            },
-            onFlipPadSide: flipPadOver,
-            onToggleBookmark: saveBookmark,
-            profileName: activeProfile.name,
-            profileIcon: activeProfile.icon,
-            themeLabel: curThemeObj.label,
-            themeIcon: curThemeObj.icon,
+            profileName,
+            profileIcon,
+            themeLabel,
+            themeIcon,
+        ],
+    );
+
+    // A page that is turned to starts at its top.
+    useLayoutEffect(() => {
+        stageRef.current!.querySelectorAll('#pc-left, #pc-right, #pad-live').forEach((page) => {
+            page.scrollTop = 0;
         });
-    });
+    }, [displayedIdx, padSide, subPages]);
+
+    const wasMoved = useRef(false);
+    useEffect(() => {
+        if (wasMoved.current) keepFocus();
+        wasMoved.current = true;
+    }, [coverState, padSide]);
 
     // CRUD action handlers
     /**
@@ -509,9 +577,10 @@ function BookShell({
      * @param key - What is being changed.
      * @param change - Sends the change.
      * @param done - What to say afterwards.
+     * @returns Whether it was saved.
      */
     const runAction = async (key: string, change: () => Promise<unknown>, done = '') => {
-        if (runningRef.current.has(key)) return;
+        if (runningRef.current.has(key)) return false;
         runningRef.current.add(key);
         setNotice('');
         let failure = '';
@@ -523,6 +592,7 @@ function BookShell({
         await refresh(failure);
         if (!failure) setNotice(done);
         runningRef.current.delete(key);
+        return !failure;
     };
 
     const sampleDataPath = () => `/data/sample?date=${localDate(new Date())}`;
@@ -614,6 +684,7 @@ function BookShell({
         onToggleTask: (todo) =>
             void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
         onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
+        onSaveChecklist: runAction,
         onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
         onToggleNotePin: (note) =>
             void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
@@ -1261,21 +1332,23 @@ function BookShell({
             <main className="pad-3d-stage mx-auto max-w-[860px] pt-2">
                 <div id="pad-3d-flipper" className="pad-3d-flipper">
                     <div className="pad-3d-live">
-                        <div
+                        <button
+                            type="button"
                             data-peel={hasRolledTop ? 'prev' : undefined}
                             data-test="rolled-page"
-                            role={hasRolledTop ? 'button' : undefined}
-                            tabIndex={hasRolledTop ? 0 : undefined}
-                            aria-label={hasRolledTop ? 'Pull rolled page down' : undefined}
+                            disabled={!hasRolledTop}
+                            aria-label="Pull rolled page down"
                             aria-hidden={!hasRolledTop}
-                            className={`turned-back-wrap ${hasRolledTop ? '' : 'pointer-events-none'}`}
+                            className={`turned-back-wrap block w-auto ${hasRolledTop ? '' : 'pointer-events-none'}`}
                             onClick={pullTopDown}
                         >
-                            {hasRolledTop && <div className="turned-back-page" />}
-                        </div>
+                            {hasRolledTop && <span className="turned-back-page" />}
+                        </button>
 
                         <div className="book-cover rounded-2xl px-3.5 pt-2 pb-3 sm:rounded-3xl sm:px-5 sm:pt-2.5 sm:pb-4">
-                            <div
+                            <button
+                                type="button"
+                                aria-label="Turn the notebook over by its left edge"
                                 className="pad-side-drag-strip pad-side-drag-left"
                                 data-pad-side-drag="1"
                                 data-test="pad-flip-left"
@@ -1284,7 +1357,9 @@ function BookShell({
                                     flipPadOver(1);
                                 }}
                             />
-                            <div
+                            <button
+                                type="button"
+                                aria-label="Turn the notebook over by its right edge"
                                 className="pad-side-drag-strip pad-side-drag-right"
                                 data-pad-side-drag="-1"
                                 data-test="pad-flip-right"
@@ -1453,7 +1528,13 @@ function BookShell({
                                             }}
                                         />
                                     )}
-                                    <div ref={turnLayerRef} id="turn-layer" className="curl-layer curl-pad-layer" />
+                                    <div
+                                        ref={turnLayerRef}
+                                        id="turn-layer"
+                                        aria-hidden
+                                        inert
+                                        className="curl-layer curl-pad-layer"
+                                    />
                                 </div>
 
                                 <nav
@@ -1495,7 +1576,7 @@ function BookShell({
                             </div>
                         </div>
                     </div>
-                    <div className="pad-3d-rig pointer-events-none" aria-hidden />
+                    <div className="pad-3d-rig pointer-events-none" aria-hidden inert />
                 </div>
             </main>
         );
@@ -1515,7 +1596,7 @@ function BookShell({
                 if (openProfileDd) setOpenProfileDd(false);
             }}
         >
-            <div id="device-frame" data-mode={mode} className="mx-auto max-w-[1380px]">
+            <div id="device-frame" data-mode={mode} className="mx-auto max-w-[max(1380px,150dvh)]">
                 {isPc ? (
                     coverState === 'front' || coverState === 'back' ? (
                         renderPcClosedStage(coverState)
@@ -1545,7 +1626,7 @@ function BookShell({
                                 <div
                                     ref={paperShellRef}
                                     id="pc-shell"
-                                    className="pc-book-shell relative z-20 grid h-[640px] min-w-0 flex-1 grid-cols-2 overflow-visible rounded-lg"
+                                    className="pc-book-shell relative z-20 grid h-[var(--book-height)] min-w-0 flex-1 grid-cols-2 overflow-visible rounded-lg"
                                 >
                                     <PcSideTabs side="left" highlightIdx={frontIdx} onSelectTab={selectChapter} />
                                     <PcSideTabs side="right" highlightIdx={frontIdx} onSelectTab={selectChapter} />
@@ -1618,7 +1699,13 @@ function BookShell({
                                         }}
                                     />
 
-                                    <div ref={turnLayerRef} id="turn-layer" className="curl-layer curl-pc-layer" />
+                                    <div
+                                        ref={turnLayerRef}
+                                        id="turn-layer"
+                                        aria-hidden
+                                        inert
+                                        className="curl-layer curl-pc-layer"
+                                    />
                                 </div>
                             </div>
                         </main>

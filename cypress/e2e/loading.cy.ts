@@ -89,6 +89,7 @@ describe('Loading & API Errors', () => {
 const LISTS = [
     { name: 'tasks', path: '/', address: '/api/todos', empty: 'No open tasks' },
     { name: 'to-do page', path: '/tasks', address: '/api/todos', empty: 'No open tasks' },
+    { name: 'checklists', path: '/checklists', address: '/api/checklists', empty: 'No checklists yet' },
     { name: 'bills', path: '/', address: '/api/recurring', empty: 'No recurring bills' },
     { name: 'accounts', path: '/dashboard', address: '/api/accounts', empty: 'No accounts yet' },
     { name: 'coming events', path: '/schedule', address: '/api/agenda', empty: 'No upcoming events' },
@@ -155,6 +156,19 @@ describe('Lists that have not loaded', () => {
 
         release();
         todayPage.verifyEmptyBanner(true);
+    });
+
+    /**
+     * Test Description: Holds the events back and verifies that the coming dates, which load on their own, are listed.
+     */
+    it('Lists what is coming before the events themselves have loaded', TEST_TAG_REGRESSION, () => {
+        seed('events', { title: 'Dentist', start: TODAY, repeat: 'none' });
+        const release = holdRequest('GET', '/api/events');
+        appPage.visit('/schedule');
+
+        appPage.verifyText('Dentist', true);
+        release();
+        appPage.verifyPart('ready');
     });
 
     /**

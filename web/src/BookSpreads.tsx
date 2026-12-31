@@ -4,6 +4,7 @@ import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
 import {
     type Account,
+    type Checklist,
     type Event,
     type Note,
     type Recurring,
@@ -27,6 +28,7 @@ import {
 } from './BookModal';
 import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
+import { checklistPages, type SaveChecklist } from './checklists';
 import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
@@ -51,6 +53,7 @@ export type BookData = {
     transactions: Transaction[];
     recurring: Recurring[];
     todos: Todo[];
+    checklists: Checklist[];
     events: Event[];
     agenda: AgendaEntry[];
     notes: Note[];
@@ -66,6 +69,7 @@ export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money
 export const TODAY_PAGES = [
     { to: '/', label: 'Today' },
     { to: '/tasks', label: 'To-do' },
+    { to: '/checklists', label: 'Checklists' },
 ];
 export type SubPagesState = Record<SubPageKey, number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
@@ -476,6 +480,7 @@ export type SpreadProps = {
     onDeleteRecurring: (id: string) => void;
     onToggleTask: (todo: Todo) => void;
     onDeleteTask: (id: string) => void;
+    onSaveChecklist: SaveChecklist;
     onDeleteEvent: (id: string) => void;
     onToggleNotePin: (note: Note) => void;
     onDeleteNote: (id: string) => void;
@@ -525,6 +530,7 @@ export function useChapterSpread(props: SpreadProps): {
         onDeleteRecurring,
         onToggleTask,
         onDeleteTask,
+        onSaveChecklist,
         onDeleteEvent,
         onToggleNotePin,
         onDeleteNote,
@@ -551,6 +557,7 @@ export function useChapterSpread(props: SpreadProps): {
     const [openDashDate, setOpenDashDate] = useState<string | null>(null);
     const [openMoneyDd, setOpenMoneyDd] = useState<'type' | 'category' | null>(null);
     const [todoFilter, setTodoFilter] = useState<TodoFilter>('All');
+    const [renamingList, setRenamingList] = useState<Checklist>();
     const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
     const currency = data.settings.currency;
@@ -601,7 +608,7 @@ export function useChapterSpread(props: SpreadProps): {
         const incCount = data.transactions.filter((t) => t.kind === 'income' && t.date.startsWith(currentYm)).length;
 
         const recById = new Map(data.recurring.map((r) => [r.id, r]));
-        const bills = billList({ ...data, checklists: [] }, data.today);
+        const bills = billList(data, data.today);
         const overdueCount = bills.filter((b) => b.state === 'overdue').length;
         const unpaidCount = bills.filter((b) => b.state === 'coming' || b.state === 'later').length;
 
@@ -958,6 +965,25 @@ export function useChapterSpread(props: SpreadProps): {
                 left: (
                     <>
                         {todayHead('To-do')}
+                        {pages.left}
+                    </>
+                ),
+                right: pages.right,
+            };
+        }
+
+        if (subPages.today === 2) {
+            const pages = checklistPages({
+                lists: data.checklists,
+                renaming: renamingList,
+                waiting: waitFor('checklists'),
+                onRename: setRenamingList,
+                onSave: onSaveChecklist,
+            });
+            return {
+                left: (
+                    <>
+                        {todayHead('Checklists')}
                         {pages.left}
                     </>
                 ),

@@ -1,3 +1,4 @@
+import { localDate } from '../../../shared/dates';
 import { BookShell } from '../pages/bookShell/bookShell';
 import { SchedulePage } from '../pages/schedulePage/schedulePage';
 import { TodayPage } from '../pages/todayPage/todayPage';
@@ -41,7 +42,7 @@ describe('Schedule and book shell', () => {
         await book.openFromCover();
         await today.verifyEmptyBanner();
         await today.addTask('Personal task', 'high');
-        await today.verifyTasks(['Personal task High']);
+        await today.verifyTasks([`Personal task Due ${localDate(new Date())} High`]);
 
         await book.createProfile('Work Ledger', '💼');
         await today.verifyEmptyBanner();
@@ -51,7 +52,7 @@ describe('Schedule and book shell', () => {
         await today.verifyKpis('$0.00', '$0.00');
 
         await book.switchProfile('Personal Journal');
-        await today.verifyTasks(['Personal task High']);
+        await today.verifyTasks([`Personal task Due ${localDate(new Date())} High`]);
         await today.verifyKpis('₹0.00', '₹0.00');
     });
 });

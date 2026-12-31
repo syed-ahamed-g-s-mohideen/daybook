@@ -33,12 +33,34 @@ each chapter in turn.
 | Persist task edits, completion, and cleared due date on reload | `tasks.cy.ts`: Persists task edits, completion, and cleared due date across reload |
 | Every one of twelve tasks can be reached                       | `tasks.cy.ts`: Reaches every one of twelve tasks                                   |
 | Filter tasks by open and done                                  | `tasks.cy.ts`: Filters by open and done                                            |
+| Tasks of one priority are ordered by date                      | `tasks.cy.ts`: Orders tasks of one priority by date                                |
+| Every task shows on the back of the notebook too               | `tasks.cy.ts`: Shows every task on the back of the notebook too                    |
 | Today lists what is due, with all tasks behind it              | `tasks.cy.ts`: Shows the due tasks on Today and all of them behind it              |
 | Add a task through the modal                                   | `ui/tasks.spec.ts`: a task can be added                                            |
 | Mark tasks done and reopen them                                | `ui/tasks.spec.ts`: tasks can be marked done and reopened                          |
 | Edit a task through the modal                                  | `ui/tasks.spec.ts`: a task can be edited                                           |
 | Delete a task                                                  | `ui/tasks.spec.ts`: a task can be deleted                                          |
 | A blank task title is refused                                  | `ui/tasks.spec.ts`: a blank title is refused                                       |
+
+## Checklists
+
+| Case                                                         | Test                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Make a list, add items, tick them, delete items and the list | `checklists.cy.ts`: Builds a list and takes it apart                         |
+| Rename a checklist and cancel a rename                       | `checklists.cy.ts`: Renames a checklist and cancels without saving           |
+| Untick all to use a list again                               | `checklists.cy.ts`: Resets one list to use it again                          |
+| Each list keeps its own ticks                                | `ui/checklists.spec.ts`: each list keeps its own ticks                       |
+| Two quick ticks are both kept                                | `ui/checklists.spec.ts`: two quick ticks are both kept                       |
+| Nothing else changes while a change is saving                | `checklists.cy.ts`: Waits for a save before taking the next change           |
+| A tick keeps items another window added                      | `ui/checklists.spec.ts`: a second window does not lose items                 |
+| A change made elsewhere while a tick is saving is kept       | `ui/checklists.spec.ts`: keeps a change made elsewhere during a save         |
+| A list deleted elsewhere says so and goes                    | `checklists.cy.ts`: Drops a list that was deleted elsewhere                  |
+| A checklist or an item of spaces is refused                  | `refused_input.cy.ts`: Refuses a checklist and an item of spaces             |
+| An item that cannot be saved stays in the form               | `checklists.cy.ts`: Keeps what was typed when an item cannot be saved        |
+| A page that cannot load says why                             | `checklists.cy.ts`: Says why the checklists cannot be loaded                 |
+| A ticked item keeps the focus                                | `ui/checklists.spec.ts`: keeps the focus on an item ticked with the keyboard |
+| Focus moved during a save stays where it was put             | `checklists.cy.ts`: Leaves the focus where it moved during a save            |
+| Items another window added are kept by a tick here           | `checklists.cy.ts`: Keeps items added in another window                      |
 
 ## Dashboard
 
@@ -149,6 +171,7 @@ each chapter in turn.
 | Task, event, and note modals stay open with an error on blank title | `refused_input.cy.ts`: Keeps task, event, and note modals open with an error on blank titles                 |
 | The tasks are not called empty before they have loaded              | `loading.cy.ts`: Does not call the tasks empty before they have loaded                                       |
 | The to-do page is not called empty before they have loaded          | `loading.cy.ts`: Does not call the to-do page empty before they have loaded                                  |
+| The checklists are not called empty before they have loaded         | `loading.cy.ts`: Does not call the checklists empty before they have loaded                                  |
 | The bills are not called empty before they have loaded              | `loading.cy.ts`: Does not call the bills empty before they have loaded                                       |
 | The accounts are not called empty before they have loaded           | `loading.cy.ts`: Does not call the accounts empty before they have loaded                                    |
 | The coming events are not called empty before they have loaded      | `loading.cy.ts`: Does not call the coming events empty before they have loaded                               |
@@ -157,6 +180,7 @@ each chapter in turn.
 | The ledger are not called empty before they have loaded             | `loading.cy.ts`: Does not call the ledger empty before they have loaded                                      |
 | The tasks are not called empty when they fail to load               | `loading.cy.ts`: Does not call the tasks empty when they cannot be loaded                                    |
 | The to-do page is not called empty when they fail to load           | `loading.cy.ts`: Does not call the to-do page empty when they cannot be loaded                               |
+| The checklists are not called empty when they fail to load          | `loading.cy.ts`: Does not call the checklists empty when they cannot be loaded                               |
 | The bills are not called empty when they fail to load               | `loading.cy.ts`: Does not call the bills empty when they cannot be loaded                                    |
 | The accounts are not called empty when they fail to load            | `loading.cy.ts`: Does not call the accounts empty when they cannot be loaded                                 |
 | The coming events are not called empty when they fail to load       | `loading.cy.ts`: Does not call the coming events empty when they cannot be loaded                            |
@@ -165,6 +189,7 @@ each chapter in turn.
 | The ledger are not called empty when they fail to load              | `loading.cy.ts`: Does not call the ledger empty when they cannot be loaded                                   |
 | One list that fails does not hide the others                        | `loading.cy.ts`: Shows everything else when one list fails                                                   |
 | Sample data is offered only once everything has loaded              | `loading.cy.ts`: Offers sample data only once everything has loaded                                          |
+| Coming dates show before the events have loaded                     | `loading.cy.ts`: Lists what is coming before the events themselves have loaded                               |
 | No amount is shown in the wrong currency                            | `loading.cy.ts`: Shows amounts only once the currency is known                                               |
 | The transaction form waits for the accounts                         | `loading.cy.ts`: Opens the transaction form once the accounts have loaded                                    |
 | The transaction form does not open without the accounts             | `loading.cy.ts`: Does not open the transaction form without the accounts                                     |

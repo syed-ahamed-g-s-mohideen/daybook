@@ -56,17 +56,13 @@ class AppPage {
         cy.get(selectors.peel(dir)).click({ force: true });
     }
 
-    /**
-     * Drags the edge of the open desktop book until its cover has closed.
-     * @param which - Cover to close the book to.
-     */
-    dragCoverShut(which: 'front' | 'back') {
+    /** Drags the left edge of the open desktop book to the right until its front cover has closed. */
+    dragCoverShut() {
         const pointer = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 300 };
-        const [from, to] = which === 'front' ? [40, 700] : [1240, 580];
-        cy.get(selectors.closeStrip(which)).trigger('pointerdown', { ...pointer, clientX: from, force: true });
-        cy.window().trigger('pointermove', { ...pointer, clientX: (from + to) / 2 });
-        cy.window().trigger('pointermove', { ...pointer, clientX: to });
-        cy.window().trigger('pointerup', { ...pointer, clientX: to });
+        cy.get(selectors.closeStrip('front')).trigger('pointerdown', { ...pointer, clientX: 40, force: true });
+        cy.window().trigger('pointermove', { ...pointer, clientX: 400 });
+        cy.window().trigger('pointermove', { ...pointer, clientX: 700 });
+        cy.window().trigger('pointerup', { ...pointer, clientX: 700 });
     }
 
     /** Pulls the last rolled page of the notebook down again by its top edge. */

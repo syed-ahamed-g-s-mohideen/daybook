@@ -130,4 +130,33 @@ describe('Tasks', () => {
         cy.go('back');
         todayPage.verifySection('tasks', { count: 3 });
     });
+
+    /**
+     * Test Description: Puts tasks of one priority in the order of their dates, with those without a date last.
+     */
+    it('Orders tasks of one priority by date', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'No date', priority: 'low', done: false });
+        seed('todos', { title: 'Later', due: '2026-02-01', priority: 'low', done: false });
+        seed('todos', { title: 'Sooner', due: '2026-01-20', priority: 'low', done: false });
+        seed('todos', { title: 'No date either', priority: 'low', done: false });
+        tasksPage.open();
+
+        tasksPage.verifyTasks({ order: ['Sooner', 'Later', 'No date', 'No date either'] });
+    });
+
+    /**
+     * Test Description: Turns to the To-do page on the back of the notebook and verifies that the address stays with the front.
+     */
+    it('Shows every task on the back of the notebook too', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Some day', priority: 'low', done: false });
+        cy.viewport(768, 1024);
+        appPage.visit('/schedule');
+        appPage.flipPad('right');
+        appPage.goTo('today', 'pad');
+        appPage.verifyPadBack(true, 'Today');
+
+        todayPage.seeAllTasks();
+        tasksPage.verifyTasks({ order: ['Some day'] });
+        cy.location('hash').should('eq', '#/schedule');
+    });
 });
