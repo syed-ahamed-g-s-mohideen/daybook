@@ -14,28 +14,44 @@ class NotesPage {
         cy.get(selectors.openNoteModal).click();
     }
 
-    /** Filters visible notes by a search phrase, or clears the search when empty. */
+    /**
+     * Filters visible notes by a search phrase, or clears the search when empty.
+     * @param query - Text to type, or an empty string to clear the search.
+     */
     search(query: string) {
         cy.get(selectors.search).clear();
         if (query) cy.get(selectors.search).type(query);
     }
 
-    /** Pins an unpinned note or unpins a pinned note. */
+    /**
+     * Pins an unpinned note or unpins a pinned note.
+     * @param id - Id of the note.
+     */
     togglePin(id: string) {
         cy.get(selectors.pinNote(id)).click();
     }
 
-    /** Opens the edit dialog for a note. */
+    /**
+     * Opens the edit dialog for a note.
+     * @param id - Id of the note.
+     */
     editNote(id: string) {
         cy.get(selectors.editNote(id)).click();
     }
 
-    /** Deletes a note. */
+    /**
+     * Deletes a note.
+     * @param id - Id of the note.
+     */
     deleteNote(id: string) {
         cy.get(selectors.delNote(id)).click();
     }
 
-    /** Drags a note onto another note or into the pinned or unpinned area. */
+    /**
+     * Drags a note onto another note or into the pinned or unpinned area.
+     * @param fromId - Id of the note to drag.
+     * @param target - Area to drop it in, or the id of the note to drop it on.
+     */
     dragNote(fromId: string, target: NoteZone | string) {
         const dataTransfer = new DataTransfer();
         const destination =
@@ -50,7 +66,10 @@ class NotesPage {
         cy.get(selectors.noteCard(fromId)).trigger('dragend', { dataTransfer });
     }
 
-    /** Simulates dropping onto a note or zone without dragging a note first. */
+    /**
+     * Simulates dropping onto a note or zone without dragging a note first.
+     * @param target - Area to drop in, or the id of the note to drop on.
+     */
     dropWithoutDrag(target: NoteZone | string) {
         const destination =
             target === 'pinned'
@@ -62,7 +81,11 @@ class NotesPage {
         cy.get(destination).trigger('drop');
     }
 
-    /** Moves to the previous or next page of pinned or unpinned notes. */
+    /**
+     * Moves to the previous or next page of pinned or unpinned notes.
+     * @param zone - Area whose pages to turn.
+     * @param dir - Direction to turn.
+     */
     turnPage(zone: 'pinned' | 'notes', dir: 'prev' | 'next') {
         const target =
             zone === 'pinned'
@@ -75,7 +98,11 @@ class NotesPage {
         cy.get(target).click();
     }
 
-    /** Checks the ordered note titles, visible text, or pager state for one notes area. */
+    /**
+     * Checks the ordered note titles, visible text, or pager state for one notes area.
+     * @param zone - Area to check.
+     * @param expected - Titles in order, text to find, and pager state. Only what is given is checked.
+     */
     verifyZone(zone: NoteZone, { titles, text, pager }: { titles?: string[]; text?: string; pager?: string }) {
         const root = zone === 'pinned' ? selectors.pinnedZone : selectors.allZone;
         const pagerSel = zone === 'pinned' ? selectors.pagerPinned : selectors.pagerNotes;

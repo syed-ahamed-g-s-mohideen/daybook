@@ -12,18 +12,18 @@ describe('Recurring Bills', () => {
     it('Marks recurring bills paid and updates Today KPIs', TEST_TAG_SMOKE, () => {
         todayPage.open();
         todayPage.loadSample();
-        recurringPage.verifyCardText('1 Overdue');
+        recurringPage.verifyBills({ text: '1 Overdue' });
 
         cy.request('/api/recurring').then(({ body }) => {
             const rent = body.find((r: { name: string }) => r.name === 'Rent');
             const music = body.find((r: { name: string }) => r.name === 'Music');
             recurringPage.pay(music.id);
-            recurringPage.verifyCardText('1 Overdue');
+            recurringPage.verifyBills({ text: '1 Overdue' });
             recurringPage.pay(rent.id);
         });
-        recurringPage.verifyPaidStampCount(1);
-        recurringPage.verifyCardText('1 Upcoming');
-        todayPage.verifyKpis('₹18,949.00', '₹60,000.00');
+        recurringPage.verifyBills({ paidCount: 1 });
+        recurringPage.verifyBills({ text: '1 Upcoming' });
+        todayPage.verifyKpis({ spent: '₹18,949.00', received: '₹60,000.00' });
     });
 
     /**
@@ -72,21 +72,21 @@ describe('Recurring Bills', () => {
         });
 
         recurringPage.openToday();
-        recurringPage.verifyCardText('Overdue');
-        recurringPage.verifyCount(3);
-        recurringPage.verifyPaidStampCount(1);
+        recurringPage.verifyBills({ text: 'Overdue' });
+        recurringPage.verifyBills({ count: 3 });
+        recurringPage.verifyBills({ paidCount: 1 });
 
         cy.request('/api/recurring').then(({ body }) => {
             const overdue = body.find((r: { name: string }) => r.name === 'Overdue Rent');
             const future = body.find((r: { name: string }) => r.name === 'Future Annual');
             recurringPage.edit(overdue.id);
             modalPage.verifyOpen('Edit Recurring Payment');
-            recurringPage.fillForm({ title: 'Rent Edited', amount: '1200' });
-            recurringPage.submit();
-            recurringPage.verifyCardText('Rent Edited');
+            modalPage.fillBill({ title: 'Rent Edited', amount: '1200' });
+            modalPage.submit();
+            recurringPage.verifyBills({ text: 'Rent Edited' });
 
             recurringPage.delete(future.id);
-            recurringPage.verifyCount(2);
+            recurringPage.verifyBills({ count: 2 });
         });
     });
 
@@ -102,21 +102,21 @@ describe('Recurring Bills', () => {
 
         cy.visit('/#/money');
         cy.then(() => {
-            recurringPage.openModalFromMoney();
+            recurringPage.openModal('money');
             modalPage.verifyOpen('New Recurring Payment');
-            recurringPage.verifyAccountSelector(true);
-            recurringPage.fillForm({
+            modalPage.verifyBillAccountSelector(true);
+            modalPage.fillBill({
                 title: 'Hosting',
                 amount: '299',
                 accountId: firstId,
                 category: '__custom__',
                 customCategoryName: '   ',
             });
-            recurringPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Enter a custom category name.');
 
-            recurringPage.fillForm({ customCategoryName: 'Cloud' });
-            recurringPage.submit();
+            modalPage.fillBill({ customCategoryName: 'Cloud' });
+            modalPage.submit();
             modalPage.verifyClosed();
         });
     });

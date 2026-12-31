@@ -11,19 +11,19 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
      * Test Description: Cycles Forest, Espresso, and Midnight themes across open and closed covers and persists selection across reload.
      */
     it('Cycles book themes on open and closed covers and persists across reload', TEST_TAG_REGRESSION, () => {
-        appPage.visitHash('/');
+        appPage.visit('/');
         settingsPage.verifyTheme('forest', 'Forest');
 
         settingsPage.clickThemeToggle();
         settingsPage.verifyTheme('espresso', 'Espresso');
-        appPage.reload();
+        cy.reload();
         settingsPage.verifyTheme('espresso', 'Espresso');
 
         settingsPage.clickThemeToggle();
         settingsPage.verifyTheme('midnight', 'Midnight');
 
-        appPage.closeFrontCover();
-        appPage.verifyClosedFront(true);
+        appPage.closeCover('front');
+        appPage.verifyCover('front');
         settingsPage.clickThemeToggle();
         settingsPage.verifyTheme('forest', 'Forest');
     });
@@ -36,22 +36,22 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         seed('todos', { title: 'Keep workspace non-empty', priority: 'normal', done: false });
 
         accountsPage.open();
-        accountsPage.verifyGridText('₹12,34,567.89');
+        accountsPage.verifyAccounts({ text: '₹12,34,567.89' });
 
         settingsPage.chooseCurrency('USD');
-        accountsPage.verifyGridText('$1,234,567.89');
+        accountsPage.verifyAccounts({ text: '$1,234,567.89' });
 
-        appPage.reload();
-        accountsPage.verifyGridText('$1,234,567.89');
+        cy.reload();
+        accountsPage.verifyAccounts({ text: '$1,234,567.89' });
 
         settingsPage.chooseCurrency('EUR');
-        accountsPage.verifyGridText('€1,234,567.89');
+        accountsPage.verifyAccounts({ text: '€1,234,567.89' });
 
         settingsPage.chooseCurrency('GBP');
-        accountsPage.verifyGridText('£1,234,567.89');
+        accountsPage.verifyAccounts({ text: '£1,234,567.89' });
 
         todayPage.open();
-        todayPage.verifyKpis('£0.00', '£0.00');
+        todayPage.verifyKpis({ spent: '£0.00', received: '£0.00' });
     });
 
     /**
@@ -61,7 +61,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         seed('todos', { title: 'Temporary item', priority: 'normal', done: false });
 
         todayPage.open();
-        todayPage.verifyTasksCardText('Temporary item');
+        todayPage.verifySection('tasks', { text: 'Temporary item' });
 
         settingsPage.clearWorkspaceData();
         todayPage.verifyEmptyBanner(true);
@@ -75,9 +75,9 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         failRequest('PUT', '/api/settings', 'Could not save the currency');
 
         accountsPage.open();
-        accountsPage.verifyGridText('₹1,000.00');
+        accountsPage.verifyAccounts({ text: '₹1,000.00' });
         settingsPage.chooseCurrency('EUR');
         appPage.verifyError('Could not save the currency');
-        accountsPage.verifyGridText('₹1,000.00');
+        accountsPage.verifyAccounts({ text: '₹1,000.00' });
     });
 });

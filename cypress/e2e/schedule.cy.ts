@@ -11,24 +11,24 @@ describe('Chapter 03: Schedule', () => {
      */
     it('Adds, edits, and deletes events across series and 30-day agenda', TEST_TAG_SMOKE, () => {
         schedulePage.open();
-        schedulePage.verifySeriesText('No recurring events yet.');
-        schedulePage.verifyAgendaText('No upcoming events');
-        schedulePage.verifyNoPager();
+        schedulePage.verifySeries({ text: 'No recurring events yet.' });
+        schedulePage.verifyAgenda({ text: 'No upcoming events' });
+        schedulePage.verifyAgenda({ pager: false });
 
         schedulePage.openNewEventModal();
-        schedulePage.fillEventForm({ title: 'Swimming', repeat: 'weekly' });
+        modalPage.fillEvent({ title: 'Swimming', repeat: 'weekly' });
         modalPage.pickTime('evTime', 'PM', 12, 30);
         modalPage.verifyEventTimeLabel('12:30 PM');
-        schedulePage.submitEvent();
+        modalPage.submit();
 
         schedulePage.openNewEventModal();
-        schedulePage.fillEventForm({ title: 'Holiday', date: '2026-01-20', repeat: 'none' });
-        schedulePage.submitEvent();
+        modalPage.fillEvent({ title: 'Holiday', date: '2026-01-20', repeat: 'none' });
+        modalPage.submit();
 
-        schedulePage.verifySeriesCount(1);
-        schedulePage.verifySeriesText('Swimming');
-        schedulePage.verifyAgendaText('Holiday');
-        schedulePage.verifyAgendaText('12:30 PM');
+        schedulePage.verifySeries({ count: 1 });
+        schedulePage.verifySeries({ text: 'Swimming' });
+        schedulePage.verifyAgenda({ text: 'Holiday' });
+        schedulePage.verifyAgenda({ text: '12:30 PM' });
 
         cy.request('/api/events').then(({ body }) => {
             const swim = body.find((e: { title: string }) => e.title === 'Swimming');
@@ -36,20 +36,20 @@ describe('Chapter 03: Schedule', () => {
 
             schedulePage.editSeries(swim.id);
             modalPage.verifyOpen('Edit Event');
-            schedulePage.fillEventForm({ title: 'Lap Swimming' });
+            modalPage.fillEvent({ title: 'Lap Swimming' });
             modalPage.pickTime('evTime', 'PM', 6, 15);
-            schedulePage.submitEvent();
-            schedulePage.verifySeriesText('Lap Swimming');
+            modalPage.submit();
+            schedulePage.verifySeries({ text: 'Lap Swimming' });
 
             schedulePage.editAgenda(holiday.id);
-            schedulePage.fillEventForm({ title: 'Bank Holiday' });
-            schedulePage.submitEvent();
-            schedulePage.verifyAgendaText('Bank Holiday');
+            modalPage.fillEvent({ title: 'Bank Holiday' });
+            modalPage.submit();
+            schedulePage.verifyAgenda({ text: 'Bank Holiday' });
 
             schedulePage.deleteSeries(swim.id);
-            schedulePage.verifySeriesCount(0);
+            schedulePage.verifySeries({ count: 0 });
             schedulePage.deleteAgenda(holiday.id);
-            schedulePage.verifyAgendaText('No upcoming events');
+            schedulePage.verifyAgenda({ text: 'No upcoming events' });
         });
     });
 
@@ -60,19 +60,19 @@ describe('Chapter 03: Schedule', () => {
         seed('events', { title: 'Daily Sync', start: TODAY, time: '09:30', repeat: 'daily' });
 
         schedulePage.open();
-        schedulePage.verifyAgendaCount(8);
-        schedulePage.verifyPagerText('1/4');
-        schedulePage.nextPage();
-        schedulePage.verifyPagerText('2/4');
-        schedulePage.prevPage();
-        schedulePage.verifyPagerText('1/4');
+        schedulePage.verifyAgenda({ count: 8 });
+        schedulePage.verifyAgenda({ pager: '1/4' });
+        schedulePage.turnPage('next');
+        schedulePage.verifyAgenda({ pager: '2/4' });
+        schedulePage.turnPage('prev');
+        schedulePage.verifyAgenda({ pager: '1/4' });
 
-        appPage.setViewport(768, 1024);
+        cy.viewport(768, 1024);
         appPage.verifyMode('tablet');
-        schedulePage.verifyAgendaCount(5);
+        schedulePage.verifyAgenda({ count: 5 });
 
-        appPage.setViewport(390, 844);
+        cy.viewport(390, 844);
         appPage.verifyMode('phone');
-        schedulePage.verifyAgendaCount(4);
+        schedulePage.verifyAgenda({ count: 4 });
     });
 });

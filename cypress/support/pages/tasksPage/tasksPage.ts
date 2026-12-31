@@ -12,22 +12,34 @@ class TasksPage {
         cy.get(selectors.openModal).click();
     }
 
-    /** Marks a task done or reopens it. */
+    /**
+     * Marks a task done or reopens it.
+     * @param id - Id of the task.
+     */
     toggle(id: string) {
         cy.get(selectors.toggle(id)).click();
     }
 
-    /** Opens the edit dialog for a task. */
+    /**
+     * Opens the edit dialog for a task.
+     * @param id - Id of the task.
+     */
     edit(id: string) {
         cy.get(selectors.edit(id)).click();
     }
 
-    /** Deletes a task. */
+    /**
+     * Deletes a task.
+     * @param id - Id of the task.
+     */
     delete(id: string) {
         cy.get(selectors.del(id)).click();
     }
 
-    /** Checks task count, exact order of titles, or visible text in the tasks card. */
+    /**
+     * Checks task count, exact order of titles, or visible text in the tasks card.
+     * @param expected - Number of tasks, titles in order, and text to find. Only what is given is checked.
+     */
     verifyTasks({ count, order, text }: { count?: number; order?: string[]; text?: string | string[] }) {
         if (count !== undefined) cy.get(selectors.row).should('have.length', count);
         if (order) {

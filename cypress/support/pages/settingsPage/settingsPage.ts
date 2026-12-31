@@ -16,13 +16,19 @@ class SettingsPage {
         cy.get(selectors.profileMenu).should('be.visible');
     }
 
-    /** Switches to another journal profile from the menu. */
+    /**
+     * Switches to another journal profile from the menu.
+     * @param id - Id of the profile.
+     */
     switchProfile(id: string) {
         this.openProfileMenu();
         cy.get(selectors.profileOption(id)).click();
     }
 
-    /** Selects the display currency used across the book. */
+    /**
+     * Selects the display currency used across the book.
+     * @param code - Currency to show.
+     */
     chooseCurrency(code: CurrencyCode) {
         this.openProfileMenu();
         cy.get(selectors.currencyBtn(code)).click();
@@ -40,13 +46,20 @@ class SettingsPage {
         cy.get(selectors.clearWorkspaceBtn).click();
     }
 
-    /** Checks that the chosen theme is active on the page and button label. */
+    /**
+     * Checks that the chosen theme is active on the page and button label.
+     * @param theme - Expected theme.
+     * @param label - Its name on the button.
+     */
     verifyTheme(theme: BookTheme, label: string) {
         cy.document().its('documentElement').should('have.attr', 'data-theme', theme);
         cy.get(selectors.themeToggle).should('contain.text', label);
     }
 
-    /** Checks the profile button text, menu visibility, or a saved profile entry. */
+    /**
+     * Checks the profile button text, menu visibility, or a saved profile entry.
+     * @param expected - Text on the button, state of the menu, and an entry to find. Only what is given is checked.
+     */
     verifyProfile({ label, menuOpen, optionId }: { label?: string; menuOpen?: boolean; optionId?: string }) {
         if (label !== undefined) cy.get(selectors.profileTrigger).should('contain.text', label);
         if (menuOpen !== undefined) cy.get(selectors.profileMenu).should(menuOpen ? 'be.visible' : 'not.exist');

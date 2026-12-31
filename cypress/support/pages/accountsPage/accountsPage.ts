@@ -12,7 +12,10 @@ class AccountsPage {
         cy.get(selectors.newTx).click();
     }
 
-    /** Checks how many accounts are shown and any names or balances inside them. */
+    /**
+     * Checks how many accounts are shown and any names or balances inside them.
+     * @param expected - Number of accounts, and names or balances to find. Only what is given is checked.
+     */
     verifyAccounts({ count, text }: { count?: number; text?: string | string[] }) {
         if (count !== undefined) cy.get(selectors.tile).should('have.length', count);
         if (text !== undefined) {

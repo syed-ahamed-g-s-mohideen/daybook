@@ -19,23 +19,23 @@ describe('Transactions', () => {
         });
 
         transactionsPage.open();
-        transactionsPage.verifyMonthLabel('January 2026');
-        transactionsPage.verifyLedgerText('No entries for January 2026.');
+        transactionsPage.verifyLedger({ month: 'January 2026' });
+        transactionsPage.verifyLedger({ text: 'No entries for January 2026.' });
 
         cy.then(() => {
-            transactionsPage.openNewTxModal();
+            transactionsPage.openModal('tx');
             modalPage.verifyOpen('New Transaction');
-            transactionsPage.fillForm({
+            modalPage.fillTransaction({
                 kind: 'income',
                 amount: '5000',
                 account: bankId,
                 category: 'salary',
                 note: 'Monthly Salary',
             });
-            transactionsPage.submit();
+            modalPage.submit();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({
                 kind: 'expense',
                 amount: '350.50',
                 account: cashId,
@@ -43,38 +43,38 @@ describe('Transactions', () => {
                 note: 'Supermarket',
             });
             modalPage.pickCalendarToday('date');
-            transactionsPage.submit();
+            modalPage.submit();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({
                 kind: 'transfer',
                 amount: '200',
                 account: bankId,
                 toAccount: bankId,
             });
-            transactionsPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Choose a different To Account for a transfer.');
 
-            transactionsPage.fillForm({ toAccount: cashId, note: 'ATM withdrawal' });
+            modalPage.fillTransaction({ toAccount: cashId, note: 'ATM withdrawal' });
             modalPage.pickCalendarToday('date');
-            transactionsPage.submit();
+            modalPage.submit();
         });
 
-        transactionsPage.verifyLedgerCount(3);
-        transactionsPage.verifySummaryText('+₹5,000.00');
-        transactionsPage.verifySummaryText('-₹350.50');
-        transactionsPage.verifySummaryText('+₹4,649.50');
+        transactionsPage.verifyLedger({ count: 3 });
+        transactionsPage.verifyLedger({ summary: '+₹5,000.00' });
+        transactionsPage.verifyLedger({ summary: '-₹350.50' });
+        transactionsPage.verifyLedger({ summary: '+₹4,649.50' });
 
         cy.request('/api/transactions').then(({ body }) => {
             const transfer = body.find((t: { kind: string }) => t.kind === 'transfer');
-            transactionsPage.editTx(transfer.id);
+            transactionsPage.edit(transfer.id);
             modalPage.verifyOpen('Edit Transaction');
-            transactionsPage.fillForm({ kind: 'expense', amount: '125', category: 'food', note: '' });
-            transactionsPage.submit();
-            transactionsPage.verifyLedgerText('Food');
+            modalPage.fillTransaction({ kind: 'expense', amount: '125', category: 'food', note: '' });
+            modalPage.submit();
+            transactionsPage.verifyLedger({ text: 'Food' });
 
-            transactionsPage.deleteTx(transfer.id);
-            transactionsPage.verifyLedgerCount(2);
+            transactionsPage.delete(transfer.id);
+            transactionsPage.verifyLedger({ count: 2 });
         });
     });
 
@@ -83,8 +83,8 @@ describe('Transactions', () => {
      */
     it('Supports custom categories and icons in transactions', TEST_TAG_REGRESSION, () => {
         transactionsPage.open();
-        transactionsPage.openNewTxModal();
-        transactionsPage.fillForm({
+        transactionsPage.openModal('tx');
+        modalPage.fillTransaction({
             kind: 'transfer',
             amount: '500',
             customAccountName: 'Primary Bank',
@@ -97,11 +97,11 @@ describe('Transactions', () => {
             note: 'Transfer to fund',
         });
         modalPage.clickPanelHeading();
-        transactionsPage.submit();
+        modalPage.submit();
 
-        transactionsPage.verifyLedgerText('Pets');
-        accountsPage.verifyGridText('Primary Bank');
-        accountsPage.verifyGridText('Emergency Fund');
+        transactionsPage.verifyLedger({ text: 'Pets' });
+        accountsPage.verifyAccounts({ text: 'Primary Bank' });
+        accountsPage.verifyAccounts({ text: 'Emergency Fund' });
     });
 
     /**
@@ -110,23 +110,23 @@ describe('Transactions', () => {
     it('Restores account balance when a transaction is deleted', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id }) => {
             transactionsPage.open();
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({
                 kind: 'expense',
                 amount: '250',
                 account: id,
                 category: 'food',
                 note: 'Dinner',
             });
-            transactionsPage.submit();
+            modalPage.submit();
         });
 
-        accountsPage.verifyGridText('₹750.00');
+        accountsPage.verifyAccounts({ text: '₹750.00' });
         cy.request('/api/transactions').then(({ body }) => {
             const dinner = body.find((t: { note: string }) => t.note === 'Dinner');
-            transactionsPage.deleteTx(dinner.id);
+            transactionsPage.delete(dinner.id);
         });
-        transactionsPage.verifyLedgerCount(0);
-        accountsPage.verifyGridText('₹1,000.00');
+        transactionsPage.verifyLedger({ count: 0 });
+        accountsPage.verifyAccounts({ text: '₹1,000.00' });
     });
 });

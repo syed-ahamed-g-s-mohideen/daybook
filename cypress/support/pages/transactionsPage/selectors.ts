@@ -6,11 +6,11 @@ const selectors = {
     monthCurrent: '[data-test="money-month-current"]',
     monthAll: '[data-test="money-month-all"]',
     monthLabel: '[data-test="money-month-label"]',
-    filterType: '[data-test="select-moneyFilterType"]',
-    filterCategory: '[data-test="select-moneyFilterCategory"]',
-    menuType: '[data-test="menu-moneyFilterType"]',
-    optType: (value: string) => `[data-test="opt-moneyFilterType-${value}"]`,
-    optCategory: (value: string) => `[data-test="opt-moneyFilterCategory-${value}"]`,
+    filterType: '[data-test="money-filter-type"]',
+    filterCategory: '[data-test="money-filter-category"]',
+    menuType: '[data-test="money-menu-type"]',
+    optType: (value: string) => `[data-test="money-opt-type-${value}"]`,
+    optCategory: (value: string) => `[data-test="money-opt-category-${value}"]`,
     filterReset: '[data-test="money-filter-reset"]',
     summaryPane: '#pc-left, #pad-live',
     ledgerCard: '[data-test="ledger-card"]',
@@ -18,8 +18,8 @@ const selectors = {
     editTx: (id: string) => `[data-test="edit-tx-${id}"]`,
     delTx: (id: string) => `[data-test="del-tx-${id}"]`,
     pager: '[data-test="pager-money"]',
-    prevPage: '[data-test="pager-money-prev"]',
-    nextPage: '[data-test="pager-money-next"]',
+    prevPage: '[data-test="subpage-prev-money"]',
+    nextPage: '[data-test="subpage-next-money"]',
 };
 
 export default selectors;

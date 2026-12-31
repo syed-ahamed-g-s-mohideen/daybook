@@ -1,4 +1,3 @@
-import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
 import { seed } from '@support/utils/api';
@@ -13,27 +12,27 @@ describe('Tasks', () => {
         seed('todos', { title: 'Open high', priority: 'high', done: false });
 
         tasksPage.open();
-        tasksPage.verifyOrder(['Open high', 'Done item']);
+        tasksPage.verifyTasks({ order: ['Open high', 'Done item'] });
 
         tasksPage.openModal();
-        tasksPage.fillForm({ title: 'Call dentist', priority: 'normal' });
-        tasksPage.clearDueDate();
-        tasksPage.verifyDueLabel('Optional date');
-        tasksPage.submit();
-        tasksPage.verifyCardText('Call dentist');
+        modalPage.fillTask({ title: 'Call dentist', priority: 'normal' });
+        modalPage.clearCalendarDate('taskDue');
+        modalPage.verifyTaskDueLabel('Optional date');
+        modalPage.submit();
+        tasksPage.verifyTasks({ text: 'Call dentist' });
 
         cy.request('/api/todos').then(({ body }) => {
             const task = body.find((t: { title: string }) => t.title === 'Call dentist');
             tasksPage.toggle(task.id);
             tasksPage.edit(task.id);
             modalPage.verifyOpen('Edit Task');
-            tasksPage.fillForm({ title: 'Updated task', priority: 'high' });
-            tasksPage.submit();
+            modalPage.fillTask({ title: 'Updated task', priority: 'high' });
+            modalPage.submit();
             modalPage.verifyClosed();
-            tasksPage.verifyCardText('Updated task');
+            tasksPage.verifyTasks({ text: 'Updated task' });
 
             tasksPage.delete(task.id);
-            tasksPage.verifyCount(2);
+            tasksPage.verifyTasks({ count: 2 });
         });
     });
 
@@ -45,19 +44,20 @@ describe('Tasks', () => {
         seed('todos', { title: 'Pay taxes', priority: 'high', done: false });
 
         tasksPage.open();
-        tasksPage.verifyOrder(['Pay taxes', 'Review budget']);
+        tasksPage.verifyTasks({ order: ['Pay taxes', 'Review budget'] });
 
         cy.request('/api/todos').then(({ body }) => {
             const budget = body.find((t: { title: string }) => t.title === 'Review budget');
             tasksPage.toggle(budget.id);
             tasksPage.edit(budget.id);
-            tasksPage.fillForm({ title: 'Budget reviewed', priority: 'normal' });
-            tasksPage.clearDueDate();
-            tasksPage.verifyDueLabel('Optional date');
-            tasksPage.submit();
+            modalPage.fillTask({ title: 'Budget reviewed', priority: 'normal' });
+            modalPage.clearCalendarDate('taskDue');
+            modalPage.verifyTaskDueLabel('Optional date');
+            modalPage.submit();
+            modalPage.verifyClosed();
         });
 
-        appPage.reload();
-        tasksPage.verifyOrder(['Pay taxes', 'Budget reviewed']);
+        cy.reload();
+        tasksPage.verifyTasks({ order: ['Pay taxes', 'Budget reviewed'] });
     });
 });

@@ -18,16 +18,16 @@ describe('Refused Input & Modal Validation', () => {
         () => {
             transactionsPage.open();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({ amount: '0', customAccountName: 'Checking' });
-            transactionsPage.submit();
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({ amount: '0', customAccountName: 'Checking' });
+            modalPage.submit();
             modalPage.verifyError('Enter a valid positive amount.');
 
             modalPage.clickBackdrop();
             modalPage.verifyClosed();
 
-            transactionsPage.openNewTxModal();
-            transactionsPage.fillForm({
+            transactionsPage.openModal('tx');
+            modalPage.fillTransaction({
                 kind: 'transfer',
                 amount: '500',
                 customAccountName: '   ',
@@ -35,20 +35,20 @@ describe('Refused Input & Modal Validation', () => {
                 customToAccountName: 'Emergency Fund',
                 customToAccountIcon: '🏦',
             });
-            transactionsPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Enter a custom account name.');
 
-            transactionsPage.fillForm({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
-            transactionsPage.submit();
+            modalPage.fillTransaction({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
+            modalPage.submit();
             modalPage.verifyError('Enter a custom destination account name.');
 
-            transactionsPage.fillForm({
+            modalPage.fillTransaction({
                 customToAccountName: 'Emergency Fund',
                 category: '__custom__',
                 customCategoryName: '   ',
                 customCategoryIcon: '🐾',
             });
-            transactionsPage.submit();
+            modalPage.submit();
             modalPage.verifyError('Enter a custom category name.');
             modalPage.cancel();
             modalPage.verifyClosed();
@@ -70,14 +70,14 @@ describe('Refused Input & Modal Validation', () => {
         modalPage.close();
         modalPage.verifyClosed();
 
-        recurringPage.openModalFromMoney();
+        recurringPage.openModal('money');
         modalPage.verifyOpen('New Recurring Payment');
-        recurringPage.fillForm({ title: 'Hosting', amount: 'abc' });
-        recurringPage.submit();
+        modalPage.fillBill({ title: 'Hosting', amount: 'abc' });
+        modalPage.submit();
         modalPage.verifyError('Enter a valid positive amount.');
 
-        recurringPage.fillForm({ amount: '299', category: '__custom__', customCategoryName: '   ' });
-        recurringPage.submit();
+        modalPage.fillBill({ amount: '299', category: '__custom__', customCategoryName: '   ' });
+        modalPage.submit();
         modalPage.verifyError('Enter a custom category name.');
         modalPage.cancel();
         modalPage.verifyClosed();
@@ -89,8 +89,8 @@ describe('Refused Input & Modal Validation', () => {
     it('Keeps task, event, and note modals open with an error on blank titles', TEST_TAG_REGRESSION, () => {
         tasksPage.open();
         tasksPage.openModal();
-        tasksPage.fillForm({ title: '   ' });
-        tasksPage.submit();
+        modalPage.fillTask({ title: '   ' });
+        modalPage.submit();
         modalPage.verifyOpen('New Task');
         modalPage.verifyError('title');
         modalPage.cancel();
@@ -98,8 +98,8 @@ describe('Refused Input & Modal Validation', () => {
 
         schedulePage.open();
         schedulePage.openNewEventModal();
-        schedulePage.fillEventForm({ title: '   ' });
-        schedulePage.submitEvent();
+        modalPage.fillEvent({ title: '   ' });
+        modalPage.submit();
         modalPage.verifyOpen('New Event');
         modalPage.verifyError('title');
         modalPage.cancel();
@@ -107,8 +107,8 @@ describe('Refused Input & Modal Validation', () => {
 
         notesPage.open();
         notesPage.openNewNoteModal();
-        notesPage.fillNoteForm({ title: '   ', body: 'Body text' });
-        notesPage.submitNote();
+        modalPage.fillNote({ title: '   ', body: 'Body text' });
+        modalPage.submit();
         modalPage.verifyOpen('Stick New Note');
         modalPage.verifyError('title');
         modalPage.cancel();

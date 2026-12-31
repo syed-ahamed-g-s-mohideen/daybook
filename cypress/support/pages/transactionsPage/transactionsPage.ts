@@ -17,12 +17,18 @@ class TransactionsPage {
         cy.visit('/#/money');
     }
 
-    /** Opens the dialog to add a transaction or recurring payment from Money. */
+    /**
+     * Opens the dialog to add a transaction or recurring payment from Money.
+     * @param kind - "tx" for a transaction, "bill" for a recurring payment.
+     */
     openModal(kind: 'tx' | 'bill') {
         cy.get(kind === 'tx' ? selectors.newTx : selectors.newBill).click();
     }
 
-    /** Moves the ledger view to the previous, next, current, or all months. */
+    /**
+     * Moves the ledger view to the previous, next, current, or all months.
+     * @param target - Month to show.
+     */
     switchMonth(target: 'prev' | 'next' | 'current' | 'all') {
         const map = {
             prev: selectors.monthPrev,
@@ -33,7 +39,10 @@ class TransactionsPage {
         cy.get(map[target]).click();
     }
 
-    /** Filters the ledger by transaction type, category, or both. */
+    /**
+     * Filters the ledger by transaction type, category, or both.
+     * @param choice - Type, category or both. A filter that is left out stays as it is.
+     */
     filter({ type, category }: { type?: 'all' | 'expense' | 'income' | 'transfer'; category?: string }) {
         if (type !== undefined) {
             cy.get(selectors.filterType).click();
@@ -60,22 +69,34 @@ class TransactionsPage {
         cy.get(selectors.filterReset).click();
     }
 
-    /** Opens the edit dialog for a transaction. */
+    /**
+     * Opens the edit dialog for a transaction.
+     * @param id - Id of the transaction.
+     */
     edit(id: string) {
         cy.get(selectors.editTx(id)).click();
     }
 
-    /** Deletes a transaction from the ledger. */
+    /**
+     * Deletes a transaction from the ledger.
+     * @param id - Id of the transaction.
+     */
     delete(id: string) {
         cy.get(selectors.delTx(id)).click();
     }
 
-    /** Moves to the previous or next page of ledger entries. */
+    /**
+     * Moves to the previous or next page of ledger entries.
+     * @param dir - Direction to turn.
+     */
     turnPage(dir: 'prev' | 'next') {
         cy.get(dir === 'prev' ? selectors.prevPage : selectors.nextPage).click();
     }
 
-    /** Checks the month heading, row count, visible text, summary totals, pager, and filter state. */
+    /**
+     * Checks the month heading, row count, visible text, summary totals, pager, and filter state.
+     * @param expected - Month, rows, text, totals, pager and filter state. Only what is given is checked.
+     */
     verifyLedger({ month, count, text, summary, pager, resetVisible, typeMenuOpen }: LedgerExpectations) {
         if (month !== undefined) cy.get(selectors.monthLabel).should('have.text', month);
         if (count !== undefined) cy.get(selectors.ledgerRow).should('have.length', count);

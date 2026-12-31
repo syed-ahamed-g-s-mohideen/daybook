@@ -16,17 +16,26 @@ class OverviewPage {
         cy.visit('/#/dashboard');
     }
 
-    /** Filters the overview to one account id, or "all" for every account. */
+    /**
+     * Filters the overview to one account id, or "all" for every account.
+     * @param id - Id of the account, or "all".
+     */
     filterAccount(id: string) {
         cy.get(id === 'all' ? selectors.accAll : selectors.accFilter(id)).click();
     }
 
-    /** Chooses the time period shown in the spending charts. */
+    /**
+     * Chooses the time period shown in the spending charts.
+     * @param range - Period to show.
+     */
     selectRange(range: 'month' | '3m' | 'year' | 'all' | 'custom') {
         cy.get(selectors.range(range)).click();
     }
 
-    /** Opens or closes the custom start or end date calendar. */
+    /**
+     * Opens or closes the custom start or end date calendar.
+     * @param key - Start or end of the custom period.
+     */
     toggleDatePicker(key: 'dashFrom' | 'dashTo') {
         cy.get(selectors.dateBtn(key)).click();
     }
@@ -41,7 +50,10 @@ class OverviewPage {
         cy.get(selectors.newBill).click();
     }
 
-    /** Checks any combination of totals, account names, category names, or empty messages. */
+    /**
+     * Checks any combination of totals, account names, category names, or empty messages.
+     * @param expected - Totals, names and messages to find. Only what is given is checked.
+     */
     verifySummary({ netWorth, cashFlow, accounts, categories, leftText, rightText }: OverviewExpectations) {
         if (netWorth !== undefined) cy.get(selectors.netWorth).should('contain.text', netWorth);
         if (cashFlow !== undefined) cy.get(selectors.cashFlow).should('contain.text', cashFlow);
