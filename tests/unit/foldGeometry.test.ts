@@ -40,6 +40,11 @@ describe('clipHalfPlane', () => {
 
         expect(rest).toHaveLength(5);
         expect(area(rest)).toBeCloseTo(100 * 50 - 200);
+        const crease = rest.filter(([x, y]) => Math.abs(x + y - 130) < 1e-6);
+        expect(crease.map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([
+            [100, 30],
+            [80, 50],
+        ]);
     });
 
     // Test Description: a crease beside the page keeps all of it or nothing.
@@ -54,6 +59,7 @@ describe('toClipPath', () => {
     // Test Description: the corners are written as CSS, counted from the element that is cut.
     it('writes the corners from the given origin', () => {
         expect(toClipPath(page, 10, 5)).toBe('polygon(-10.0px -5.0px, 90.0px -5.0px, 90.0px 45.0px, -10.0px 45.0px)');
+        expect(toClipPath(page.slice(0, 3))).toBe('polygon(0.0px 0.0px, 100.0px 0.0px, 100.0px 50.0px)');
     });
 
     // Test Description: with fewer than three corners there is nothing to show.
@@ -66,6 +72,7 @@ describe('clampToCircle', () => {
     // Test Description: paper does not stretch, so a corner stays within its distance from the spine.
     it('pulls a point back to the edge of the circle', () => {
         expect(clampToCircle(30, 40, 0, 0, 25)).toEqual([15, 20]);
+        expect(clampToCircle(130, 240, 100, 200, 25)).toEqual([115, 220]);
         expect(clampToCircle(3, 4, 0, 0, 25)).toEqual([3, 4]);
         expect(clampToCircle(7, 7, 7, 7, 0)).toEqual([7, 7]);
     });
@@ -80,7 +87,11 @@ describe('pcHalfPageStackShadow', () => {
         expect(pcHalfPageStackShadow('left', 0, 5)).toBe('none');
         expect(pcHalfPageStackShadow('right', 4, 5)).toBe('none');
         expect([sheets('left', 1), sheets('right', 1)]).toEqual([1, 3]);
-        expect(pcHalfPageStackShadow('left', 1, 5)).toMatch(/^-2px 2px/);
-        expect(pcHalfPageStackShadow('right', 3, 5)).toMatch(/^2px 2px/);
+        expect(pcHalfPageStackShadow('left', 1, 5)).toBe(
+            '-2px 2px 0 0 var(--page-edge), -3px 3px 0 0 var(--page-edge-line)',
+        );
+        expect(pcHalfPageStackShadow('right', 3, 5)).toBe(
+            '2px 2px 0 0 var(--page-edge), 3px 3px 0 0 var(--page-edge-line)',
+        );
     });
 });

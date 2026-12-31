@@ -8,7 +8,18 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-    { ignores: ['dist*', 'coverage', '.nyc_output', 'data', 'playwright-report', 'test-results', 'tests/load'] },
+    {
+        ignores: [
+            'dist*',
+            'coverage',
+            '.stryker-tmp',
+            '.nyc_output',
+            'data',
+            'playwright-report',
+            'test-results',
+            'tests/load',
+        ],
+    },
     js.configs.recommended,
     tseslint.configs.recommended,
     jsdoc.configs['flat/recommended-typescript-error'],

@@ -39,6 +39,21 @@ toy examples.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 
+## Do the unit tests notice a fault?
+
+100% coverage says that a test ran each line, not that it would notice a mistake there. `npm run test:mutation` plants
+964 faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against each. On 31
+December 2026 they caught 94.9% of them. The faults that got through led to new tests, and now it is 97.6%. CI fails
+below 95%. Two of the gaps, both in lines with full coverage:
+
+- **Two bills on the same day.** The rule that a due date is paid only once compares the bill and the date. With the
+  bill left out of the comparison, nobody could pay the rent and the power bill that are both due on the 1st. Every test
+  had one bill, so none failed.
+- **`1,234,5` as an amount.** A comma may only group thousands or lakhs. Without the end of that rule, this typing
+  mistake was read as 12,345. The tests tried commas in four wrong places, but not after a right one.
+
+Most of the faults that are left change nothing a person could see, such as where the search for the next date starts.
+
 ## Comparing Playwright, Cypress and Selenium on the same two journeys
 
 Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 5-chapter

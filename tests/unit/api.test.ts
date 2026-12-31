@@ -253,6 +253,40 @@ describe('transactions', () => {
         expect((await setup.send<unknown[]>('GET', '/transactions')).body).toHaveLength(2);
     });
 
+    it('pays two bills that are due on the same day', async () => {
+        const setup = await withAccounts();
+        const rent = await setup.add('recurring', setup.rent);
+        const power = await setup.add('recurring', { ...setup.rent, name: 'Power' });
+
+        await setup.add('transactions', { ...setup.purchase, recurringId: rent, due: '2026-03-01' });
+        const second = { ...setup.purchase, recurringId: power, due: '2026-03-01' };
+
+        expect((await setup.send('POST', '/transactions', second)).status).toBe(201);
+    });
+
+    it('cannot move a payment to a day its bill is not due', async () => {
+        const setup = await withAccounts();
+        const recurringId = await setup.add('recurring', setup.rent);
+        const id = await setup.add('transactions', { ...setup.purchase, recurringId, due: '2026-03-01' });
+
+        expect(await setup.send('PATCH', `/transactions/${id}`, { due: '2026-03-02' })).toEqual({
+            status: 400,
+            body: { error: 'due: is not a due date of this recurring payment' },
+        });
+    });
+
+    it('refuses a category of only spaces', async () => {
+        const setup = await withAccounts();
+
+        const refused = await setup.send<{ error: string }>('POST', '/transactions', {
+            ...setup.purchase,
+            category: '  ',
+        });
+
+        expect(refused.status).toBe(400);
+        expect(refused.body.error).toMatch(/^category: /);
+    });
+
     it('needs the second account removed when a transfer becomes an expense', async () => {
         const setup = await withAccounts();
         const id = await setup.add('transactions', { ...setup.purchase, kind: 'transfer', toAccountId: setup.cash });
@@ -289,9 +323,11 @@ describe('removing an account', () => {
 
     it('is allowed while only other accounts have payments', async () => {
         const setup = await withAccounts();
+        const spare = await setup.add('accounts', { name: 'Spare', type: 'cash', opening: 0 });
         await setup.add('transactions', setup.purchase);
+        await setup.add('transactions', { ...setup.purchase, kind: 'transfer', toAccountId: setup.cash });
 
-        expect((await setup.send('DELETE', `/accounts/${setup.cash}`)).status).toBe(204);
+        expect((await setup.send('DELETE', `/accounts/${spare}`)).status).toBe(204);
     });
 });
 
@@ -435,6 +471,15 @@ describe('/api/today', () => {
         expect(after.body.overdue).toEqual([]);
     });
 
+    it('does not call a bill overdue on the day it is due', async () => {
+        const setup = await withAccounts();
+        await setup.add('recurring', { ...setup.rent, start: '2026-12-10' });
+
+        const { body } = await setup.send('GET', '/today?date=2026-12-10');
+
+        expect(body).toMatchObject({ overdue: [], payments: [{ name: 'Rent', due: '2026-12-10' }] });
+    });
+
     it('needs a date', async () => {
         expect((await client().send('GET', '/today')).status).toBe(400);
     });
@@ -484,7 +529,7 @@ describe('/api/data', () => {
         await api.add('notes', { title: 'Keep me', body: '', pinned: false });
 
         const refused = await api.send('POST', '/data/sample?date=2026-03-15');
-        expect(refused.status).toBe(409);
+        expect(refused).toEqual({ status: 409, body: { error: 'This workspace already has data' } });
         expect((await api.send('GET', '/notes')).body).toMatchObject([{ title: 'Keep me' }]);
 
         expect((await api.send('POST', '/data/sample?date=2026-03-15&replace=true')).status).toBe(204);
@@ -651,6 +696,9 @@ describe('checklist items', () => {
 
         expect(status).toBe(200);
         expect(await saved()).toMatchObject([{ done: true }, { done: true }]);
+
+        await send('PATCH', `${path}/a`, { done: false });
+        expect(await saved()).toMatchObject([{ done: false }, { done: true }]);
     });
 
     it('unticks every item at once', async () => {
@@ -691,7 +739,7 @@ describe('checklist items', () => {
     ])('answers %s for an item the list does not have with 404', async (method, body) => {
         const { send, items, path, saved } = await withList();
 
-        expect((await send(method, `${path}/z`, body)).status).toBe(404);
+        expect(await send(method, `${path}/z`, body)).toEqual({ status: 404, body: { error: 'No such item' } });
         expect(await saved()).toEqual(items);
     });
 
@@ -739,6 +787,19 @@ describe('cross-origin protection', () => {
         expect(await res.json()).toEqual({ error: 'Cross-origin request refused' });
         const list = await app.request('http://localhost:4310/api/notes');
         expect(await list.json()).toEqual([]);
+    });
+
+    it.each([
+        ['PUT', '/settings'],
+        ['PATCH', '/notes/any'],
+        ['DELETE', '/data'],
+    ])('refuses %s from another origin', async (method, path) => {
+        const res = await createApp(memoryStore()).request(`http://localhost:4310/api${path}`, {
+            method,
+            headers: { host: 'localhost:4310', origin: 'https://evil.example' },
+        });
+
+        expect(res.status).toBe(403);
     });
 
     it('refuses a mutating request with a malformed Origin header', async () => {

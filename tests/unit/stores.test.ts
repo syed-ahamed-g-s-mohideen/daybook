@@ -82,11 +82,14 @@ describe('file store', () => {
         expect(fileStore(folder.path).read('one').notes).toEqual([note]);
     });
 
-    it('throws when an existing data file is empty instead of opening an empty workspace', () => {
-        writeFileSync(join(folder.path, 'broken.json'), '');
+    it.each(['', ' \n'])(
+        'throws when an existing data file is empty (%j) instead of opening an empty workspace',
+        (text) => {
+            writeFileSync(join(folder.path, 'broken.json'), text);
 
-        expect(() => fileStore(folder.path).read('broken')).toThrow('Saved data file is empty');
-    });
+            expect(() => fileStore(folder.path).read('broken')).toThrow('Saved data file is empty');
+        },
+    );
 
     it('leaves the existing file readable when writing the temporary file fails mid-save', () => {
         const store = fileStore(folder.path);

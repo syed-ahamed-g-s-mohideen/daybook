@@ -13,7 +13,11 @@ export default defineConfig({
     failOnFlakyTests: CI,
     retries: CI ? 1 : 0,
     workers: CI ? 2 : 3,
-    reporter: CI ? [['github'], ['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+    reporter: [
+        ['list'],
+        ['html', { open: 'never' }],
+        ...(CI ? ([['github'], ['json', { outputFile: 'test-results/playwright.json' }]] as const) : []),
+    ],
     use: {
         baseURL: SERVER,
         testIdAttribute: 'data-test',
