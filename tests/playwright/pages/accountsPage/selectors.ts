@@ -1,16 +1,16 @@
 import type { Page } from '@playwright/test';
+import shellSelectors from '@pw/pages/bookShell/selectors';
 
 const selectors = (page: Page) => ({
-    error: page.locator('[data-test="error"]'), // failure banner
-    nameInput: page.locator('[data-test="account-form"] [name="name"]'), // account name
-    typeSelect: page.locator('[data-test="account-form"] [name="type"]'), // cash, bank, card or savings
-    openingInput: page.locator('[data-test="account-form"] [name="opening"]'), // opening balance
-    addButton: page.locator('[data-test="account-form"] [data-test="save"]'), // saves it
-    row: (name: string) => page.locator('[data-test="account"]', { hasText: name }), // one account
-    balance: (name: string) =>
-        page.locator('[data-test="account"]', { hasText: name }).locator('[data-test="balance"]'), // what it holds
-    deleteButton: (name: string) => page.getByRole('button', { name: `Delete ${name}`, exact: true }), // removes it
-    empty: page.locator('[data-test="accounts"] [data-test="empty"]'), // none yet
+    ...shellSelectors(page),
+    newTxBtn: page.locator('[data-test="money-new-tx"]'), // + Transaction button where custom accounts can be created
+    grid: page.locator('[data-test="money-accounts-grid"]'), // Money chapter accounts tile grid
+    tiles: page.locator('[data-test="money-account-tile"]'), // all account tiles
+    tile: (name: string) => page.locator('[data-test="money-account-tile"]', { hasText: name }), // one account tile
+    customAccountName: page.locator('[data-test="custom-account-name"]'), // custom account name input in BookModal
+    customToAccountName: page.locator('[data-test="custom-to-account-name"]'), // custom destination account input in BookModal
+    accountIcon: (icon: string) => page.getByRole('button', { name: `Account icon ${icon}` }), // custom account icon picker
+    toAccountIcon: (icon: string) => page.getByRole('button', { name: `To account icon ${icon}` }), // custom destination icon picker
 });
 
 export default selectors;

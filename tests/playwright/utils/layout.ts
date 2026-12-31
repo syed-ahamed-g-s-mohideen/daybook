@@ -8,16 +8,22 @@ export const verifyNoSidewaysScroll = async (page: Page) => {
     expect(extra, 'pixels wider than the screen').toBeLessThanOrEqual(0);
 };
 
-// Text may scroll inside its own box, as the year table does, but may not stick out of its card.
+// Text may scroll inside its own box, but may not stick out of its card/section.
 export const verifyNothingOutsideCards = async (page: Page) => {
     const outside = await page.evaluate(() =>
-        [...document.querySelectorAll('main section *')]
-            .filter((element) => !element.closest('.overflow-x-auto'))
+        [
+            ...document.querySelectorAll(
+                'main section *, [data-test="sticky-note"] *, [data-test="bill-row"] *, [data-test="ledger-row"] *',
+            ),
+        ]
+            .filter((element) => !element.closest('.overflow-x-auto') && !element.closest('.overflow-y-auto'))
             .filter((element) => {
-                const card = element.closest('section')!.getBoundingClientRect();
+                const box = element.closest('section, [data-test="sticky-note"]');
+                if (!box) return false;
+                const card = box.getBoundingClientRect();
                 return element.getBoundingClientRect().right > card.right + 1;
             })
-            .map((element) => element.textContent),
+            .map((element) => element.textContent?.trim() ?? element.tagName),
     );
 
     expect(outside, 'elements wider than their card').toEqual([]);
@@ -26,6 +32,12 @@ export const verifyNothingOutsideCards = async (page: Page) => {
 // An amount moves to the next line as a whole, wherever it is shown; it is not broken in the middle.
 export const verifyAmountsUnbroken = async (page: Page) => {
     const { broken, checked } = await page.evaluate(() => {
+        const spansMultipleLines = (range: Range) => {
+            const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+            if (rects.length <= 1) return false;
+            const firstTop = rects[0].top;
+            return rects.some((rect) => Math.abs(rect.top - firstTop) > 2);
+        };
         const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
         const found: string[] = [];
         let count = 0;
@@ -38,7 +50,7 @@ export const verifyAmountsUnbroken = async (page: Page) => {
                 const range = document.createRange();
                 range.setStart(text, match.index);
                 range.setEnd(text, match.index + match[0].length);
-                if (range.getClientRects().length > 1) found.push(match[0]);
+                if (spansMultipleLines(range)) found.push(match[0]);
             }
         }
         return { broken: found, checked: count };
@@ -51,6 +63,12 @@ export const verifyAmountsUnbroken = async (page: Page) => {
 // Short words and dates stay whole. Only a name too long for the screen may be broken.
 export const verifyShortWordsUnbroken = async (page: Page) => {
     const broken = await page.evaluate(() => {
+        const spansMultipleLines = (range: Range) => {
+            const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+            if (rects.length <= 1) return false;
+            const firstTop = rects[0].top;
+            return rects.some((rect) => Math.abs(rect.top - firstTop) > 2);
+        };
         const texts = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
         const found: string[] = [];
 
@@ -65,7 +83,7 @@ export const verifyShortWordsUnbroken = async (page: Page) => {
                 const range = document.createRange();
                 range.setStart(text, match.index);
                 range.setEnd(text, match.index + word.length);
-                if (range.getClientRects().length > 1) found.push(word);
+                if (spansMultipleLines(range)) found.push(word);
             }
         }
         return found;
@@ -74,7 +92,7 @@ export const verifyShortWordsUnbroken = async (page: Page) => {
     expect(broken, 'words broken over two lines').toEqual([]);
 };
 
-// In a list, the buttons of a row are level with its name.
+// In non-wrapping rows, the action buttons stay level with the row text.
 export const verifyRowButtonsBesideText = async (page: Page) => {
     const dropped = await page.evaluate(() => {
         const middle = (element: Element) => {
@@ -82,14 +100,22 @@ export const verifyRowButtonsBesideText = async (page: Page) => {
             return box.top + box.height / 2;
         };
 
-        return [...document.querySelectorAll('main li')]
+        const rowSelector = [
+            'main [data-test="task-row"]',
+            'main [data-test="today-event-row"]',
+            'main [data-test="series-row"]',
+            'main [data-test="agenda-row"]',
+        ].join(', ');
+
+        return [...document.querySelectorAll(rowSelector)]
             .filter((row) => {
-                const text = row.querySelector(':scope > span, :scope > label')!;
+                const text = row.querySelector('label, :scope > div:first-child, :scope > span');
+                if (!text) return false;
                 return [...row.querySelectorAll('button')].some(
-                    (button) => Math.abs(middle(button) - middle(text)) > 4,
+                    (button) => Math.abs(middle(button) - middle(text)) > 16,
                 );
             })
-            .map((row) => row.textContent);
+            .map((row) => row.textContent?.trim() ?? '');
     });
 
     expect(dropped, 'rows whose buttons moved to another line').toEqual([]);

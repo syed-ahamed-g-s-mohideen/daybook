@@ -1,51 +1,64 @@
 import { expect, type Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
 
-type NewTask = { title: string; due?: string; priority?: string };
+type NewTask = { title: string; priority?: 'high' | 'normal' | 'low'; due?: string };
+type TaskUpdates = { title?: string; priority?: 'high' | 'normal' | 'low'; due?: string };
 
-/** The to-do list. */
-export class TasksPage {
-    readonly selectors: ReturnType<typeof selectors>;
+/** Feature POM — Tasks modal and Today Due Tasks row actions. */
+export class TasksPage extends BookShell {
+    override readonly selectors: ReturnType<typeof selectors>;
 
-    constructor(private readonly page: Page) {
+    constructor(page: Page) {
+        super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/tasks');
+    open = () => this.page.goto('./#/');
 
     /**
-     * @param task - What to add.
+     * Opens the + Task modal, fills task fields, and submits.
+     * @param task - Task details.
      */
-    async addTask({ title, due, priority }: NewTask) {
+    async addTask({ title, priority, due }: NewTask) {
+        await this.selectors.openModal.click();
         await this.selectors.titleInput.fill(title);
-        if (due) await this.selectors.dueInput.fill(due);
-        if (priority) await this.selectors.prioritySelect.selectOption(priority);
-        await this.selectors.addButton.click();
+        if (priority) await this.pickSelect('priority', priority);
+        if (due !== undefined) await this.pickDate('taskDue', due);
+        await this.selectors.modalSubmit.click();
     }
 
     /**
-     * Adds tasks one after another from inside the page, each as soon as the last is saved. Clicks from the
-     * test would be too far apart for two windows to be saving at the same moment.
-     * @param titles - What to add.
+     * Opens the Edit Task modal for an existing row, updates given fields, and submits.
+     * @param title - Current task title identifying the row.
+     * @param updates - New field values to apply.
      */
-    async addAtOnce(titles: string[]) {
-        await this.selectors.titleInput.evaluate(async (input: HTMLInputElement, all) => {
-            for (const title of all) {
-                input.value = title;
-                input.form!.requestSubmit();
-                while (input.value) await new Promise((resolve) => setTimeout(resolve, 1));
-            }
-        }, titles);
+    async editTask(title: string, { title: nextTitle, priority, due }: TaskUpdates) {
+        await this.selectors.editButton(title).click();
+        await expect(this.selectors.modalHeading).toHaveText('Edit Task');
+        if (nextTitle !== undefined) await this.selectors.titleInput.fill(nextTitle);
+        if (priority) await this.pickSelect('priority', priority);
+        if (due !== undefined) await this.pickDate('taskDue', due);
+        await this.selectors.modalSubmit.click();
     }
 
-    // click(), not check(): the box is redrawn from saved data.
     toggle = (title: string) => this.selectors.checkbox(title).click();
-
-    show = (name: string) => this.selectors.filter(name).click();
 
     deleteTask = (title: string) => this.selectors.deleteButton(title).click();
 
-    async verifyTitles(titles: string[]) {
-        await expect(this.selectors.rows).toHaveText(titles.map((title) => new RegExp(title)));
+    async verifyPriority(title: string, label: string) {
+        await expect(this.selectors.row(title)).toContainText(label);
+    }
+
+    async verifyChecked(title: string, checked = true) {
+        await expect(this.selectors.checkbox(title)).toBeChecked({ checked });
+    }
+
+    async verifyEmpty() {
+        await expect(this.selectors.tasksCard).toContainText('No open tasks');
+    }
+
+    async verifyCount(count: number) {
+        await expect(this.selectors.rows).toHaveCount(count);
     }
 }

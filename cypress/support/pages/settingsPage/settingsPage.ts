@@ -1,57 +1,56 @@
 import selectors from './selectors';
 
-/** The Settings page. */
+export type BookTheme = 'forest' | 'espresso' | 'midnight';
+export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
+
+/** Theme, currency, and journal profile controls in the header and profile menu. */
 class SettingsPage {
-    open() {
-        cy.visit('/#/settings');
-        cy.get(selectors.title).should('have.text', 'Settings');
+    /** Switches the book to the next color theme. */
+    clickThemeToggle() {
+        cy.get(selectors.themeToggle).click();
     }
 
-    chooseCurrency(currency: string) {
-        cy.get(selectors.currency).select(currency);
+    /** Opens the journal profile menu. */
+    openProfileMenu() {
+        cy.get(selectors.profileTrigger).click();
+        cy.get(selectors.profileMenu).should('be.visible');
     }
 
-    loadSample(isConfirmed: boolean) {
-        this.answer(selectors.sampleData, 'Replace everything you have added with sample data?', isConfirmed);
+    /** Switches to another journal profile from the menu. */
+    switchProfile(id: string) {
+        this.openProfileMenu();
+        cy.get(selectors.profileOption(id)).click();
     }
 
-    deleteEverything(isConfirmed: boolean) {
-        this.answer(selectors.deleteAll, 'Delete everything you have added?', isConfirmed);
+    /** Selects the display currency used across the book. */
+    chooseCurrency(code: CurrencyCode) {
+        this.openProfileMenu();
+        cy.get(selectors.currencyBtn(code)).click();
     }
 
-    /**
-     * Presses a button and answers the browser's question. Call once per test: the first answer stays.
-     * @param button - Selector of the button.
-     * @param question - What the browser must ask.
-     * @param isConfirmed - Whether to say yes.
-     */
-    private answer(button: string, question: string, isConfirmed: boolean) {
-        const answer = cy.stub().returns(isConfirmed);
-
-        cy.on('window:confirm', answer);
-        cy.get(button).click();
-        cy.wrap(answer).should('have.been.calledOnceWith', question);
+    /** Opens the dialog to create a new journal profile. */
+    openNewProfileModal() {
+        this.openProfileMenu();
+        cy.get(selectors.newProfileBtn).click();
     }
 
-    verifyCurrency(currency: string) {
-        cy.get(selectors.currency).should('have.value', currency);
+    /** Empties all entries in the active journal. */
+    clearWorkspaceData() {
+        this.openProfileMenu();
+        cy.get(selectors.clearWorkspaceBtn).click();
     }
 
-    /**
-     * Verifies the currency field explains that amounts are not converted.
-     */
-    verifyCurrencyNote() {
-        cy.get(selectors.currencyLabel).should('contain.text', 'Currency of your amounts');
-        cy.get(selectors.currency).should('have.attr', 'aria-describedby', 'currency-note');
-        cy.get(selectors.currencyNote).should('have.text', 'Amounts are not converted.');
+    /** Checks that the chosen theme is active on the page and button label. */
+    verifyTheme(theme: BookTheme, label: string) {
+        cy.document().its('documentElement').should('have.attr', 'data-theme', theme);
+        cy.get(selectors.themeToggle).should('contain.text', label);
     }
 
-    verifyStatus(message: string) {
-        cy.get(selectors.status).should('have.text', message); // empty when there is nothing to say
-    }
-
-    verifyError(message: string) {
-        cy.get(selectors.error).should('have.text', message);
+    /** Checks the profile button text, menu visibility, or a saved profile entry. */
+    verifyProfile({ label, menuOpen, optionId }: { label?: string; menuOpen?: boolean; optionId?: string }) {
+        if (label !== undefined) cy.get(selectors.profileTrigger).should('contain.text', label);
+        if (menuOpen !== undefined) cy.get(selectors.profileMenu).should(menuOpen ? 'be.visible' : 'not.exist');
+        if (optionId !== undefined) cy.get(selectors.profileOption(optionId)).should('exist');
     }
 }
 

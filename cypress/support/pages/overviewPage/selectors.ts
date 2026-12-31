@@ -1,20 +1,16 @@
 const selectors = {
-    title: '[data-test=title]', // Page heading
-    error: '[data-test=error]', // What went wrong
-    month: '[data-test=month]', // Month picker
-    income: '[data-test=income] p', // "Received"
-    expense: '[data-test=expense] p', // "Spent"
-    net: '[data-test=net] p', // "Left over"
-    toPay: '[data-test=to-pay] p', // "Still to pay"
-    categories: '[data-test=categories]', // Spending by category
-    categoryRow: '[data-test=categories] li', // One category
-    bar: '.bar', // Share of the month's spending
-    due: '[data-test=due]', // Recurring payments of the month
-    dueRow: '[data-test=due] li', // One due date
-    recurringCost: '[data-test=recurring-cost]', // What recurring payments cost
-    yearRow: '[data-test=year] tbody tr', // One month of the year
-    markPaid: 'button:contains("Mark paid")', // Inside a due date
-    yearHeading: '[data-test=year] h2', // "Year" and its number
+    accAll: '[data-test="dash-acc-all"]',
+    accFilter: (id: string) => `[data-test="dash-acc-${id}"]`,
+    range: (id: 'month' | '3m' | 'year' | 'all' | 'custom') => `[data-test="dash-range-${id}"]`,
+    netWorth: '[data-test="dash-net-worth"]',
+    cashFlow: '[data-test="dash-cash-flow"]',
+    accounts: '[data-test="dash-accounts"]',
+    categories: '[data-test="dash-categories"]',
+    leftPane: '#pc-left, #pad-live',
+    rightPane: '#pc-right, #pad-live',
+    newBill: '[data-test="dash-new-bill"]',
+    dateBtn: (key: 'dashFrom' | 'dashTo') => `[data-test="date-${key}"]`,
+    calendar: (key: 'dashFrom' | 'dashTo') => `[data-test="calendar-${key}"]`,
 };
 
 export default selectors;

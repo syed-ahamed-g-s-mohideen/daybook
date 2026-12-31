@@ -37,6 +37,22 @@ export async function openWorkspace(driver: WebDriver) {
 }
 
 /**
+ * Reads the browser's current local calendar day so assertions match the browser's clock and timezone
+ * instead of a date frozen at module load.
+ * @param driver - The running browser.
+ * @returns Date as YYYY-MM-DD in the browser's local timezone.
+ */
+export function readBrowserLocalDay(driver: WebDriver): Promise<string> {
+    return driver.executeScript<string>(`
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    `);
+}
+
+/**
  * @param driver - The browser.
  * @param title - Name of the test, used for the file name.
  */

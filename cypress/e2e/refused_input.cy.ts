@@ -1,101 +1,117 @@
-import accountsPage from '@support/pages/accountsPage/accountsPage';
-import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
+import modalPage from '@support/pages/modalPage/modalPage';
 import notesPage from '@support/pages/notesPage/notesPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import schedulePage from '@support/pages/schedulePage/schedulePage';
+import settingsPage from '@support/pages/settingsPage/settingsPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
-import { seed, seedAccount } from '@support/utils/api';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
+import { seedAccount } from '@support/utils/api';
 import { TEST_TAG_REGRESSION } from '@support/utils/tags';
 
-describe('Blank names', () => {
-    const BLANK = '   ';
-    const TOO_SMALL = 'Too small: expected string to have >=1 characters';
+describe('Refused Input & Modal Validation', () => {
+    /**
+     * Test Description: Rejects invalid amounts and blank custom account, destination, and category names, and dismisses modal on backdrop click.
+     */
+    it(
+        'Rejects invalid transaction amounts and blank custom fields and dismisses on backdrop',
+        TEST_TAG_REGRESSION,
+        () => {
+            transactionsPage.open();
 
-    const forms = [
-        {
-            what: 'a task',
-            list: 'todos',
-            send: () => {
-                tasksPage.open();
-                tasksPage.fillForm({ title: BLANK });
-                tasksPage.submit();
-            },
-            verify: () => tasksPage.verifyError(`title: ${TOO_SMALL}`),
-        },
-        {
-            what: 'an event',
-            list: 'events',
-            send: () => {
-                schedulePage.open();
-                schedulePage.fillForm({ title: BLANK });
-                schedulePage.submit();
-            },
-            verify: () => schedulePage.verifyError(`title: ${TOO_SMALL}`),
-        },
-        {
-            what: 'a note',
-            list: 'notes',
-            send: () => {
-                notesPage.open();
-                notesPage.fillForm(BLANK, 'Some text.');
-                notesPage.submit();
-            },
-            verify: () => notesPage.verifyError(`title: ${TOO_SMALL}`),
-        },
-        {
-            what: 'a checklist',
-            list: 'checklists',
-            send: () => {
-                checklistsPage.open();
-                checklistsPage.submitList(BLANK);
-            },
-            verify: () => checklistsPage.verifyError(`name: ${TOO_SMALL}`),
-        },
-        {
-            what: 'an account',
-            list: 'accounts',
-            send: () => {
-                accountsPage.open();
-                accountsPage.fillForm({ name: BLANK });
-                accountsPage.submit();
-            },
-            verify: () => accountsPage.verifyError(`name: ${TOO_SMALL}`),
-        },
-    ];
+            transactionsPage.openNewTxModal();
+            transactionsPage.fillForm({ amount: '0', customAccountName: 'Checking' });
+            transactionsPage.submit();
+            modalPage.verifyError('Enter a valid positive amount.');
 
-    forms.forEach(({ what, list, send, verify }) => {
-        /**
-         * Test Description: Sends a name of spaces and verifies the reason and that nothing was saved.
-         */
-        it(`Refuses ${what} named with spaces`, TEST_TAG_REGRESSION, () => {
-            send();
-            verify();
-            cy.request(`/api/${list}`).its('body').should('have.length', 0);
-        });
-    });
+            modalPage.clickBackdrop();
+            modalPage.verifyClosed();
+
+            transactionsPage.openNewTxModal();
+            transactionsPage.fillForm({
+                kind: 'transfer',
+                amount: '500',
+                customAccountName: '   ',
+                customAccountIcon: '💳',
+                customToAccountName: 'Emergency Fund',
+                customToAccountIcon: '🏦',
+            });
+            transactionsPage.submit();
+            modalPage.verifyError('Enter a custom account name.');
+
+            transactionsPage.fillForm({ customAccountName: 'Primary Bank', customToAccountName: '   ' });
+            transactionsPage.submit();
+            modalPage.verifyError('Enter a custom destination account name.');
+
+            transactionsPage.fillForm({
+                customToAccountName: 'Emergency Fund',
+                category: '__custom__',
+                customCategoryName: '   ',
+                customCategoryIcon: '🐾',
+            });
+            transactionsPage.submit();
+            modalPage.verifyError('Enter a custom category name.');
+            modalPage.cancel();
+            modalPage.verifyClosed();
+        },
+    );
 
     /**
-     * Test Description: Sends a recurring payment named with spaces and verifies the reason.
+     * Test Description: Rejects blank profile names, invalid recurring bill amounts, and blank custom bill categories.
      */
-    it('Refuses a recurring payment named with spaces', TEST_TAG_REGRESSION, () => {
-        seedAccount('Bank');
+    it('Rejects blank profile names and invalid recurring bill inputs', TEST_TAG_REGRESSION, () => {
+        seedAccount('Primary Bank', 100_000);
+        transactionsPage.open();
 
-        recurringPage.open();
-        recurringPage.fillForm({ name: BLANK, account: 'Bank', amount: '10' });
+        settingsPage.openNewProfileModal();
+        modalPage.verifyOpen('New Journal Profile');
+        modalPage.fillProfile('   ', '💼');
+        modalPage.submit();
+        modalPage.verifyError('Enter a profile name.');
+        modalPage.close();
+        modalPage.verifyClosed();
+
+        recurringPage.openModalFromMoney();
+        modalPage.verifyOpen('New Recurring Payment');
+        recurringPage.fillForm({ title: 'Hosting', amount: 'abc' });
         recurringPage.submit();
-        recurringPage.verifyError(`name: ${TOO_SMALL}`);
-        recurringPage.verifyNoPayments();
+        modalPage.verifyError('Enter a valid positive amount.');
+
+        recurringPage.fillForm({ amount: '299', category: '__custom__', customCategoryName: '   ' });
+        recurringPage.submit();
+        modalPage.verifyError('Enter a custom category name.');
+        modalPage.cancel();
+        modalPage.verifyClosed();
     });
 
     /**
-     * Test Description: Sends a checklist item of spaces and verifies the reason and that the list is unchanged.
+     * Test Description: Keeps task, event, and note modals open with an error when whitespace-only titles are rejected by the server.
      */
-    it('Refuses a checklist item of spaces', TEST_TAG_REGRESSION, () => {
-        seed('checklists', { name: 'Packing', items: [] });
+    it('Keeps task, event, and note modals open with an error on blank titles', TEST_TAG_REGRESSION, () => {
+        tasksPage.open();
+        tasksPage.openModal();
+        tasksPage.fillForm({ title: '   ' });
+        tasksPage.submit();
+        modalPage.verifyOpen('New Task');
+        modalPage.verifyError('title');
+        modalPage.cancel();
+        modalPage.verifyClosed();
 
-        checklistsPage.open();
-        checklistsPage.submitItem('Packing', BLANK);
-        checklistsPage.verifyError(`text: ${TOO_SMALL}`);
-        checklistsPage.verifyProgress('Packing', 0, 0);
+        schedulePage.open();
+        schedulePage.openNewEventModal();
+        schedulePage.fillEventForm({ title: '   ' });
+        schedulePage.submitEvent();
+        modalPage.verifyOpen('New Event');
+        modalPage.verifyError('title');
+        modalPage.cancel();
+        modalPage.verifyClosed();
+
+        notesPage.open();
+        notesPage.openNewNoteModal();
+        notesPage.fillNoteForm({ title: '   ', body: 'Body text' });
+        notesPage.submitNote();
+        modalPage.verifyOpen('Stick New Note');
+        modalPage.verifyError('title');
+        modalPage.cancel();
+        modalPage.verifyClosed();
     });
 });

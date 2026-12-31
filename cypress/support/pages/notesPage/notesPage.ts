@@ -1,142 +1,92 @@
 import selectors from './selectors';
 
-/** The Notes page. */
+type NoteZone = 'pinned' | 'all';
+
+/** The notes page: save notes, pin them, search, reorder by dragging, and edit. */
 class NotesPage {
+    /** Opens the Notes page. */
     open() {
         cy.visit('/#/notes');
-        cy.get(selectors.title).should('have.text', 'Notes');
     }
 
-    /**
-     * Replaces what the editor holds.
-     * @param title - Note title.
-     * @param body - Note text.
-     */
-    fillForm(title: string, body: string) {
-        cy.get(selectors.noteTitle).clear();
-        cy.get(selectors.noteTitle).type(title);
-        cy.get(selectors.body).clear();
-        cy.get(selectors.body).type(body);
+    /** Opens the dialog to create a new note. */
+    openNewNoteModal() {
+        cy.get(selectors.openNoteModal).click();
     }
 
-    /**
-     * Replaces the title and leaves the text as the editor has it.
-     * @param title - Note title.
-     */
-    retitle(title: string) {
-        cy.get(selectors.noteTitle).clear();
-        cy.get(selectors.noteTitle).type(title);
-    }
-
-    /**
-     * Replaces the text and leaves the title as the editor has it.
-     * @param body - Note text.
-     */
-    rebody(body: string) {
-        cy.get(selectors.body).clear();
-        cy.get(selectors.body).type(body);
-    }
-
-    submit() {
-        cy.get(selectors.save).click();
-    }
-
-    /**
-     * Adds a note and waits for the form to clear.
-     * @param title - Note title.
-     * @param body - Note text.
-     */
-    add(title: string, body: string) {
-        this.fillForm(title, body);
-        this.submit();
-        cy.get(selectors.noteTitle).should('have.value', '');
-    }
-
-    press(title: string, button: string) {
-        cy.contains(selectors.note, title).contains(selectors.button, button).click();
-    }
-
-    delete(title: string) {
-        cy.get(selectors.delete(title)).click();
-    }
-
-    /**
-     * Drags one sticky note onto another.
-     * @param fromTitle - Title of the dragged note.
-     * @param toTitle - Title of the target note.
-     */
-    dragNote(fromTitle: string, toTitle: string) {
-        const dataTransfer = new DataTransfer();
-        cy.contains(selectors.note, fromTitle).trigger('dragstart', { dataTransfer });
-        cy.contains(selectors.note, toTitle).trigger('dragover', { dataTransfer });
-        cy.contains(selectors.note, toTitle).trigger('drop', { dataTransfer });
-        cy.contains(selectors.note, fromTitle).trigger('dragend', { dataTransfer });
-    }
-
-    pinTwice(title: string) {
-        cy.contains(selectors.note, title).contains(selectors.button, 'Pin').dblclick();
-    }
-
-    cancel() {
-        cy.get(selectors.cancel).click();
-    }
-
-    verifyTitleFocused() {
-        cy.get(selectors.noteTitle).should('be.focused');
-    }
-
-    verifyNoCancel() {
-        cy.get(selectors.cancel).should('not.exist');
-    }
-
-    verifyNoError() {
-        cy.get(selectors.error).should('not.exist');
-    }
-
-    /**
-     * Searches titles and texts.
-     * @param text - What to look for.
-     */
-    search(text: string) {
+    /** Filters visible notes by a search phrase, or clears the search when empty. */
+    search(query: string) {
         cy.get(selectors.search).clear();
-        cy.get(selectors.search).type(text);
+        if (query) cy.get(selectors.search).type(query);
     }
 
-    /**
-     * Verifies the notes shown, in order.
-     * @param titles - Expected titles.
-     */
-    verifyNotes(titles: string[]) {
-        cy.get(selectors.note).should('have.length', titles.length);
-        titles.forEach((title, index) =>
-            cy.get(selectors.note).eq(index).find(selectors.noteHeading).should('have.text', title),
-        );
+    /** Pins an unpinned note or unpins a pinned note. */
+    togglePin(id: string) {
+        cy.get(selectors.pinNote(id)).click();
     }
 
-    verifyBody(title: string, body: string) {
-        cy.contains(selectors.note, title).find(selectors.noteBody).should('have.text', body);
+    /** Opens the edit dialog for a note. */
+    editNote(id: string) {
+        cy.get(selectors.editNote(id)).click();
     }
 
-    /**
-     * Verifies the heading, button and field values of the editor.
-     * @param heading - "New note" or "Edit note".
-     * @param title - Expected title field.
-     * @param body - Expected text field.
-     */
-    verifyEditor(heading: 'New note' | 'Edit note', title: string, body: string) {
-        cy.get(selectors.editorHeading).should('have.text', heading);
-        cy.get(selectors.save).should('have.text', heading === 'New note' ? 'Add note' : 'Save changes');
-        cy.get(selectors.noteTitle).should('have.value', title);
-        cy.get(selectors.body).should('have.value', body);
+    /** Deletes a note. */
+    deleteNote(id: string) {
+        cy.get(selectors.delNote(id)).click();
     }
 
-    verifyNoNotes() {
-        cy.get(selectors.note).should('not.exist');
-        cy.get(selectors.empty).should('have.text', 'No notes to show.');
+    /** Drags a note onto another note or into the pinned or unpinned area. */
+    dragNote(fromId: string, target: NoteZone | string) {
+        const dataTransfer = new DataTransfer();
+        const destination =
+            target === 'pinned'
+                ? selectors.pinnedZone
+                : target === 'all'
+                  ? selectors.allZone
+                  : selectors.noteCard(target);
+        cy.get(selectors.noteCard(fromId)).trigger('dragstart', { dataTransfer });
+        cy.get(destination).trigger('dragover', { dataTransfer });
+        cy.get(destination).trigger('drop', { dataTransfer });
+        cy.get(selectors.noteCard(fromId)).trigger('dragend', { dataTransfer });
     }
 
-    verifyError(message: string) {
-        cy.get(selectors.error).should('have.text', message);
+    /** Simulates dropping onto a note or zone without dragging a note first. */
+    dropWithoutDrag(target: NoteZone | string) {
+        const destination =
+            target === 'pinned'
+                ? selectors.pinnedZone
+                : target === 'all'
+                  ? selectors.allZone
+                  : selectors.noteCard(target);
+        cy.get(destination).trigger('dragover');
+        cy.get(destination).trigger('drop');
+    }
+
+    /** Moves to the previous or next page of pinned or unpinned notes. */
+    turnPage(zone: 'pinned' | 'notes', dir: 'prev' | 'next') {
+        const target =
+            zone === 'pinned'
+                ? dir === 'prev'
+                    ? selectors.prevPinned
+                    : selectors.nextPinned
+                : dir === 'prev'
+                  ? selectors.prevNotes
+                  : selectors.nextNotes;
+        cy.get(target).click();
+    }
+
+    /** Checks the ordered note titles, visible text, or pager state for one notes area. */
+    verifyZone(zone: NoteZone, { titles, text, pager }: { titles?: string[]; text?: string; pager?: string }) {
+        const root = zone === 'pinned' ? selectors.pinnedZone : selectors.allZone;
+        const pagerSel = zone === 'pinned' ? selectors.pagerPinned : selectors.pagerNotes;
+        if (titles) {
+            cy.get(root).find(selectors.stickyNote).should('have.length', titles.length);
+            titles.forEach((title, idx) => {
+                cy.get(root).find(selectors.stickyNote).eq(idx).should('contain.text', title);
+            });
+        }
+        if (text !== undefined) cy.get(root).should('contain.text', text);
+        if (pager !== undefined) cy.get(pagerSel).should('contain.text', pager);
     }
 }
 

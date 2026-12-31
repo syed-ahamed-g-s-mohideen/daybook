@@ -1,16 +1,21 @@
 const selectors = {
-    title: '[data-test=note-form] input[name=title]', // Note title
-    body: '[data-test=note-form] textarea[name=body]', // Note text
-    save: '[data-test=note-form] [data-test=save]', // "Add note" or "Save changes"
-    editorHeading: '[data-test=note-editor] h2', // "New note" or "Edit note"
-    search: '[data-test=search]', // "Search notes"
-    note: '[data-test=note]', // One card for each note shown
-    noteTitle: '[data-test=note] h2', // Its heading
-    noteBody: 'p', // Its text, inside a card
-    pin: './/button[.="Pin"]', // XPath, inside a card
-    edit: './/button[.="Edit"]', // XPath, inside a card
-    remove: '[data-test=delete]', // Inside a card
-    empty: '[data-test=empty]', // "No notes to show."
+    openNoteModal: '[data-test="open-note-modal"]',
+    search: '[data-test="note-search"]',
+    pinnedZone: '[data-test="pinned-notes-zone"]',
+    allZone: '[data-test="all-notes-zone"]',
+    note: '[data-test="sticky-note"]',
+    pinnedNoteTitle: '[data-test="pinned-notes-zone"] [data-test="sticky-note"] h4',
+    unpinnedNoteTitle: '[data-test="all-notes-zone"] [data-test="sticky-note"] h4',
+    noteBody: 'p.sticker-body',
+    pin: '[data-test^="pin-note-"]',
+    edit: '[data-test^="edit-note-"]',
+    remove: '[data-test^="del-note-"]',
+    modalBackdrop: '[data-test="modal-backdrop"]',
+    modalForm: '[data-test="modal-form"]',
+    modalSubmit: '[data-test="modal-submit"]',
+    title: '[data-test="note-title"]',
+    body: '[data-test="note-body"]',
+    color: (idx: number) => `[data-test="note-color-${idx}"]`,
 };
 
 export default selectors;

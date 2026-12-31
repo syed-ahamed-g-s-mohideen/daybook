@@ -1,17 +1,18 @@
 import type { Page } from '@playwright/test';
+import shellSelectors from '@pw/pages/bookShell/selectors';
 
 const selectors = (page: Page) => ({
-    error: page.locator('[data-test="error"]'), // failure banner
-    titleInput: page.locator('[data-test="task-form"] [name="title"]'), // task title
-    dueInput: page.locator('[data-test="task-form"] [name="due"]'), // due date
-    prioritySelect: page.locator('[data-test="task-form"] [name="priority"]'), // low, normal or high
-    addButton: page.locator('[data-test="task-form"] [data-test="save"]'), // saves the task
-    filter: (name: string) => page.locator('[data-test="tasks"]').getByRole('button', { name, exact: true }), // All, Open or Done
-    rows: page.locator('[data-test="task"]'), // one row per task
-    row: (title: string) => page.locator('[data-test="task"]', { hasText: title }), // the row of one task
-    checkbox: (title: string) => page.locator('[data-test="task"]').getByRole('checkbox', { name: title }), // done or not
-    deleteButton: (title: string) => page.getByRole('button', { name: `Delete ${title}`, exact: true }), // removes it
-    empty: page.locator('[data-test="tasks"] [data-test="empty"]'), // nothing to show
+    ...shellSelectors(page),
+    tasksCard: page.locator('[data-test="tasks-card"]'), // Due Tasks section on Today
+    rows: page.locator('[data-test="task-row"]'), // visible task rows
+    row: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }), // one task row
+    checkbox: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }).getByRole('checkbox'), // done toggle
+    openModal: page.locator('[data-test="open-task-modal"]'), // + Task button on Today
+    editButton: (title: string) =>
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Edit task' }), // opens Edit Task modal
+    deleteButton: (title: string) =>
+        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: 'Delete task' }), // removes the task
+    titleInput: page.locator('[data-test="task-title"]'), // title input inside BookModal
 });
 
 export default selectors;

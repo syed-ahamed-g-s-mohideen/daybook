@@ -1,131 +1,95 @@
 import selectors from './selectors';
 
-type NewTransaction = {
-    amount: string;
-    account: string;
-    kind?: 'expense' | 'income' | 'transfer';
-    toAccount?: string;
-    date?: string;
-    category?: string;
-    note?: string;
+type LedgerExpectations = {
+    month?: string;
+    count?: number;
+    text?: string | string[];
+    summary?: string | string[];
+    pager?: string;
+    resetVisible?: boolean;
+    typeMenuOpen?: boolean;
 };
 
-/** The Transactions page: a form and the list of one month. */
+/** The money ledger: switch months, filter entries, edit or delete transactions, and browse pages. */
 class TransactionsPage {
+    /** Opens the Money page. */
     open() {
-        cy.visit('/#/money/transactions');
-        cy.get(selectors.title).should('have.text', 'Transactions');
+        cy.visit('/#/money');
     }
 
-    chooseKind(kind: string) {
-        cy.get(selectors.kind).select(kind);
+    /** Opens the dialog to add a transaction or recurring payment from Money. */
+    openModal(kind: 'tx' | 'bill') {
+        cy.get(kind === 'tx' ? selectors.newTx : selectors.newBill).click();
     }
 
-    /**
-     * Fills the form. Accounts are picked by name, once they have loaded.
-     * @param values - Field values.
-     */
-    fillForm(values: NewTransaction) {
-        if (values.kind) this.chooseKind(values.kind);
-        cy.get(selectors.amount).type(values.amount);
-        if (values.date) cy.get(selectors.date).type(values.date);
-        cy.contains(selectors.accountOption, values.account);
-        cy.get(selectors.account).select(values.account);
-        if (values.toAccount) cy.get(selectors.toAccount).select(values.toAccount);
-        if (values.category) cy.get(selectors.category).select(values.category);
-        if (values.note) cy.get(selectors.note).type(values.note);
+    /** Moves the ledger view to the previous, next, current, or all months. */
+    switchMonth(target: 'prev' | 'next' | 'current' | 'all') {
+        const map = {
+            prev: selectors.monthPrev,
+            next: selectors.monthNext,
+            current: selectors.monthCurrent,
+            all: selectors.monthAll,
+        };
+        cy.get(map[target]).click();
     }
 
-    submit() {
-        cy.get(selectors.save).click();
+    /** Filters the ledger by transaction type, category, or both. */
+    filter({ type, category }: { type?: 'all' | 'expense' | 'income' | 'transfer'; category?: string }) {
+        if (type !== undefined) {
+            cy.get(selectors.filterType).click();
+            cy.get(selectors.optType(type)).click();
+        }
+        if (category !== undefined) {
+            cy.get(selectors.filterCategory).click();
+            cy.get(selectors.optCategory(category)).click();
+        }
     }
 
-    /**
-     * Records a transaction and waits for the form to clear.
-     * @param values - Field values.
-     */
-    add(values: NewTransaction) {
-        this.fillForm(values);
-        this.submit();
-        cy.get(selectors.amount).should('have.value', '');
+    /** Toggles the transaction type filter menu. */
+    toggleTypeMenu() {
+        cy.get(selectors.filterType).click();
     }
 
-    showMonth(month: string) {
-        cy.get(selectors.month).type(month);
+    /** Clicks outside the open filter menu to dismiss it. */
+    clickOutsideFilterMenu() {
+        cy.get(selectors.monthLabel).click();
     }
 
-    // The box shows the month in use once it is left.
-    clearMonth() {
-        cy.get(selectors.month).clear();
-        cy.get(selectors.month).blur();
+    /** Clears all active ledger filters. */
+    resetFilters() {
+        cy.get(selectors.filterReset).click();
     }
 
-    delete(name: string) {
-        cy.get(selectors.delete(name)).click(); // the note, or the category when there is none
+    /** Opens the edit dialog for a transaction. */
+    edit(id: string) {
+        cy.get(selectors.editTx(id)).click();
     }
 
-    edit(name: string) {
-        cy.get(selectors.edit(name)).click();
+    /** Deletes a transaction from the ledger. */
+    delete(id: string) {
+        cy.get(selectors.delTx(id)).click();
     }
 
-    cancel() {
-        cy.get(selectors.cancel).click();
+    /** Moves to the previous or next page of ledger entries. */
+    turnPage(dir: 'prev' | 'next') {
+        cy.get(dir === 'prev' ? selectors.prevPage : selectors.nextPage).click();
     }
 
-    setAmount(value: string) {
-        cy.get(selectors.amount).clear();
-        cy.get(selectors.amount).type(value);
-    }
-
-    setNote(value: string) {
-        cy.get(selectors.note).clear();
-        cy.get(selectors.note).type(value);
-    }
-
-    verifyMonth(month: string) {
-        cy.get(selectors.month).should('have.value', month);
-    }
-
-    verifyToAccount(isShown: boolean) {
-        cy.get(selectors.toAccount).should(isShown ? 'be.visible' : 'not.exist');
-    }
-
-    /**
-     * Verifies the rows listed, in order.
-     * @param rows - Name, date with accounts, and signed amount of each.
-     */
-    verifyRows(rows: { name: string; detail: string; amount: string }[]) {
-        cy.get(selectors.row).should('have.length', rows.length);
-        rows.forEach(({ name, detail, amount }, index) => {
-            cy.get(selectors.row).eq(index).should('contain.text', `${name}${detail}`);
-            cy.get(selectors.row).eq(index).find(selectors.rowAmount).should('have.text', amount);
-        });
-    }
-
-    verifyNoTransactions() {
-        cy.get(selectors.row).should('not.exist');
-        cy.get(selectors.empty).should('have.text', 'No transactions in this month.');
-    }
-
-    verifyError(message: string) {
-        cy.get(selectors.error).should('have.text', message);
-    }
-
-    /**
-     * @param choices - Text of every choice in the account list, in order.
-     */
-    verifyAccountChoices(choices: string[]) {
-        cy.get(selectors.accountOption).should(($options) => {
-            expect([...$options].map((option) => option.textContent)).to.deep.equal(choices);
-        });
-    }
-
-    verifyNoMissingName() {
-        cy.get(selectors.row).should('have.length.above', 0).and('not.contain.text', 'undefined');
-    }
-
-    verifyAmountKept(amount: string) {
-        cy.get(selectors.amount).should('have.value', amount);
+    /** Checks the month heading, row count, visible text, summary totals, pager, and filter state. */
+    verifyLedger({ month, count, text, summary, pager, resetVisible, typeMenuOpen }: LedgerExpectations) {
+        if (month !== undefined) cy.get(selectors.monthLabel).should('have.text', month);
+        if (count !== undefined) cy.get(selectors.ledgerRow).should('have.length', count);
+        if (text !== undefined) {
+            const items = Array.isArray(text) ? text : [text];
+            items.forEach((item) => cy.get(selectors.ledgerCard).should('contain.text', item));
+        }
+        if (summary !== undefined) {
+            const items = Array.isArray(summary) ? summary : [summary];
+            items.forEach((item) => cy.get(selectors.summaryPane).should('contain.text', item));
+        }
+        if (pager !== undefined) cy.get(selectors.pager).should('contain.text', pager);
+        if (resetVisible !== undefined) cy.get(selectors.filterReset).should(resetVisible ? 'be.visible' : 'not.exist');
+        if (typeMenuOpen !== undefined) cy.get(selectors.menuType).should(typeMenuOpen ? 'be.visible' : 'not.exist');
     }
 }
 

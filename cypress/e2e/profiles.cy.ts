@@ -1,70 +1,103 @@
-import tasksPage from '@support/pages/tasksPage/tasksPage';
-import { seed } from '@support/utils/api';
+import appPage from '@support/pages/appPage/appPage';
+import modalPage from '@support/pages/modalPage/modalPage';
+import settingsPage from '@support/pages/settingsPage/settingsPage';
+import todayPage from '@support/pages/todayPage/todayPage';
+import { seed, seedAccount } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
+import { watchRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
-describe('Account profiles', () => {
+describe('Profiles & Workspace Isolation', () => {
     /**
-     * Test Description: Creates separate account profiles and verifies each keeps completely independent data.
+     * Test Description: Creates isolated journal profiles via modal, handles blank/duplicate/symbol-only names, switches profiles, and clears workspace data.
      */
-    it('Switches between isolated account profiles', TEST_TAG_SMOKE, () => {
-        const work = `Business ${Cypress._.random(1_000_000)}`;
+    it('Creates, switches, isolates, and clears journal profiles', TEST_TAG_SMOKE, () => {
+        const suffix = Cypress._.random(1_000_000);
+        const bizName = `Business ${suffix}`;
+        const bizSlug = `business-${suffix}`;
         seed('todos', { title: 'Personal task', priority: 'normal', done: false });
 
-        tasksPage.open();
-        tasksPage.verifyTasks(['Personal task']);
+        todayPage.open();
+        todayPage.verifySection('tasks', { text: 'Personal task' });
 
-        // --- Step 1: Open creator, cancel, then reject blank input ---
-        cy.get('[data-test=new-workspace]').click();
-        cy.contains('[data-test=workspace-form] button', 'Cancel').click();
-        cy.get('[data-test=workspace-form]').should('not.exist');
+        settingsPage.openProfileMenu();
+        appPage.clickStageOutside();
+        settingsPage.verifyProfile({ menuOpen: false });
 
-        cy.get('[data-test=new-workspace]').click();
-        cy.get('[data-test=workspace-name]').type('   ');
-        cy.get('[data-test=workspace-create]').click();
-        cy.get('[data-test=workspace-form]').should('exist');
+        settingsPage.openNewProfileModal();
+        modalPage.verifyOpen('New Journal Profile');
+        modalPage.fillProfile('   ', '💼');
+        modalPage.submit();
+        modalPage.verifyError('Enter a profile name.');
 
-        // --- Step 2: Create a separate profile and verify it starts empty ---
-        cy.get('[data-test=workspace-name]').clear();
-        cy.get('[data-test=workspace-name]').type(work);
-        cy.get('[data-test=workspace-create]').click();
-        tasksPage.verifyNoTasks();
+        modalPage.fillProfile(bizName, '💼');
+        modalPage.submit();
+        modalPage.verifyClosed();
+        settingsPage.verifyProfile({ label: bizName });
+        todayPage.verifyEmptyBanner(true);
 
-        tasksPage.add({ title: 'Business invoice' });
-        tasksPage.verifyTasks(['Business invoice']);
+        todayPage.openModal('task');
+        modalPage.fillTask({ title: 'Business invoice' });
+        modalPage.submit();
+        todayPage.verifySection('tasks', { text: 'Business invoice' });
 
-        // --- Step 3: Switch back to Personal and verify its own data stays intact ---
-        cy.get('[data-test=workspace-select]').select('Personal');
-        tasksPage.verifyTasks(['Personal task']);
+        settingsPage.openNewProfileModal();
+        modalPage.fillProfile(bizName);
+        modalPage.submit();
+        settingsPage.openProfileMenu();
+        settingsPage.verifyProfile({ optionId: `${bizSlug}-2` });
+        appPage.clickStageOutside();
 
-        // --- Step 4: Duplicate and symbol-only names still generate unique valid slugs ---
-        cy.get('[data-test=new-workspace]').click();
-        cy.get('[data-test=workspace-name]').type(work);
-        cy.get('[data-test=workspace-create]').click();
-        tasksPage.verifyNoTasks();
+        settingsPage.openNewProfileModal();
+        modalPage.fillProfile('!!!');
+        modalPage.submit();
+        settingsPage.openProfileMenu();
+        settingsPage.verifyProfile({ optionId: 'journal' });
+        appPage.clickStageOutside();
 
-        cy.get('[data-test=new-workspace]').click();
-        cy.get('[data-test=workspace-name]').type('!!!');
-        cy.get('[data-test=workspace-create]').click();
-        tasksPage.verifyNoTasks();
+        settingsPage.switchProfile(bizSlug);
+        todayPage.verifySection('tasks', { text: 'Business invoice' });
+        settingsPage.clearWorkspaceData();
+        todayPage.verifyEmptyBanner(true);
 
-        // --- Step 5: Saved profiles survive a reload ---
         cy.reload();
-        cy.get('[data-test=workspace-select] option').should('have.length', 4);
+        settingsPage.openProfileMenu();
+        settingsPage.verifyProfile({ optionId: bizSlug });
+        settingsPage.verifyProfile({ optionId: `${bizSlug}-2` });
+        settingsPage.verifyProfile({ optionId: 'journal' });
     });
 
     /**
-     * Test Description: Falls back to the default workspace when no workspace cookie is set and keeps unknown cookies selectable.
+     * Test Description: Handles missing workspace cookie, unknown external workspace cookie, legacy profiles without icons, and partial workspace metadata.
      */
-    it('Handles missing or external workspace cookies cleanly', TEST_TAG_REGRESSION, () => {
+    it('Handles default cookie, external cookie, and partial localStorage metadata', TEST_TAG_REGRESSION, () => {
+        const extWs = `ext-${Cypress._.random(1_000_000)}`;
         cy.clearCookie('workspace');
-        cy.visit('/#/tasks');
-        cy.get('[data-test=workspace-select]').should('have.value', 'default');
+        appPage.visit('/');
+        settingsPage.verifyProfile({ label: 'Personal Journal' });
 
         cy.window().then((win) => {
             win.localStorage.setItem('daybook:profiles', JSON.stringify([{ id: 'saved-one', name: 'Saved' }]));
+            win.localStorage.setItem(`daybook:meta:${extWs}`, JSON.stringify({}));
+            win.localStorage.setItem('daybook:theme', 'midnight');
+            win.localStorage.setItem('daybook:bookmark', 'none');
         });
-        cy.setCookie('workspace', 'external-ws');
+        cy.setCookie('workspace', extWs);
         cy.reload();
-        cy.get('[data-test=workspace-select]').should('have.value', 'external-ws');
+        settingsPage.verifyProfile({ label: 'Personal Journal' });
+        settingsPage.verifyTheme('midnight', 'Midnight');
+        settingsPage.openProfileMenu();
+        settingsPage.verifyProfile({ optionId: 'saved-one' });
+        appPage.clickStageOutside();
+
+        seedAccount('Wallet', 50_000).then(({ id: walletId }) => {
+            const waitAccounts = watchRequest('GET', '/api/accounts', 'walletLoad');
+            cy.reload();
+            waitAccounts();
+            todayPage.openModal('tx');
+            modalPage.fillTransaction({ amount: '10', account: walletId, note: `Coffee ${TODAY}` });
+            modalPage.submit();
+            todayPage.verifyKpis({ spent: '₹10.00', received: '₹0.00' });
+        });
     });
 });

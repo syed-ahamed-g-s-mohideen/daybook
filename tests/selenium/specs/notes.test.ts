@@ -4,39 +4,46 @@ import { useBrowser } from '../utils/hooks';
 describe('Notes', () => {
     const browser = useBrowser();
 
-    // Test Description: a pinned note moves to the top and stays there, search follows edited text, and a
-    // deleted note is gone after a reload.
-    it('pins, searches, edits and deletes notes', async () => {
+    // Test Description: sticky notes added via the modal appear in All Notes, move to Pinned Notes when
+    // pinned, stay pinned over reload, filter by case-insensitive search across edits, and delete cleanly.
+    it('pins, searches, edits and deletes sticky notes', async () => {
         const notes = new NotesPage(browser());
 
         await notes.open();
-        await notes.addNote('Recipe', 'Soak the lentils overnight');
-        await notes.addNote('Garden', 'Water the basil');
-        await notes.verifyShown(['Recipe', 'Garden']);
+        await notes.addNote('Recipe', 'Soak the lentils overnight', 0);
+        await notes.addNote('Garden', 'Water the basil', 1);
+        await notes.verifyPinned([]);
+        await notes.verifyUnpinned(['Recipe', 'Garden']);
 
-        await notes.pin('Garden');
-        await notes.verifyShown(['Garden', 'Recipe']);
+        await notes.togglePin('Garden');
+        await notes.verifyPinned(['Garden']);
+        await notes.verifyUnpinned(['Recipe']);
+
         await browser().navigate().refresh();
-        await notes.verifyShown(['Garden', 'Recipe']);
+        await notes.verifyPinned(['Garden']);
+        await notes.verifyUnpinned(['Recipe']);
 
         await notes.search('LENTILS');
-        await notes.verifyShown(['Recipe']);
+        await notes.verifyPinned([]);
+        await notes.verifyUnpinned(['Recipe']);
         await notes.search('saffron');
-        await notes.verifyNothingShown();
+        await notes.verifyNoMatches();
         await notes.search('');
-        await notes.verifyShown(['Garden', 'Recipe']);
+        await notes.verifyPinned(['Garden']);
+        await notes.verifyUnpinned(['Recipe']);
 
         await notes.editBody('Recipe', 'Add saffron at the end');
         await notes.verifyBody('Recipe', 'Add saffron at the end');
         await notes.search('saffron');
-        await notes.verifyShown(['Recipe']);
+        await notes.verifyUnpinned(['Recipe']);
         await notes.search('lentils');
-        await notes.verifyNothingShown();
+        await notes.verifyNoMatches();
 
         await notes.search('');
         await notes.deleteNote('Garden');
-        await notes.verifyShown(['Recipe']);
+        await notes.verifyPinned([]);
+        await notes.verifyUnpinned(['Recipe']);
         await browser().navigate().refresh();
-        await notes.verifyShown(['Recipe']);
+        await notes.verifyUnpinned(['Recipe']);
     });
 });

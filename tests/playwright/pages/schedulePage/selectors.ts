@@ -1,18 +1,35 @@
 import type { Page } from '@playwright/test';
+import shellSelectors from '@pw/pages/bookShell/selectors';
 
 const selectors = (page: Page) => ({
-    error: page.locator('[data-test="error"]'), // failure banner
-    titleInput: page.locator('[data-test="event-form"] [name="title"]'), // event title
-    dateInput: page.locator('[data-test="event-form"] [name="start"]'), // first date
-    timeInput: page.locator('[data-test="event-form"] [name="time"]'), // time of day
-    repeatSelect: page.locator('[data-test="event-form"] [name="repeat"]'), // how often
-    endInput: page.locator('[data-test="event-form"] [name="end"]'), // repeat until
-    addButton: page.locator('[data-test="event-form"] [data-test="save"]'), // saves the event
-    fromInput: page.locator('[data-test="from"]'), // first day of the list
-    agenda: page.locator('[data-test="agenda"]'), // the list card
-    entries: page.locator('[data-test="entry"]'), // one row per occurrence
-    entry: (title: string) => page.locator('[data-test="entry"]', { hasText: title }), // rows of one event
-    deleteEntry: (title: string, date: string) => page.getByRole('button', { name: `Delete ${title} on ${date}` }), // removes the event
+    ...shellSelectors(page),
+    newEventBtn: page.locator('[data-test="schedule-new-event"]'),
+    recurringCard: page.locator('[data-test="recurring-series-card"]'),
+    seriesRows: page.locator('[data-test="series-row"]'),
+    seriesRow: (title: string) => page.locator('[data-test="series-row"]', { hasText: title }),
+    editSeries: (title: string) =>
+        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: 'Edit event' }),
+    deleteSeries: (title: string) =>
+        page.locator('[data-test="series-row"]', { hasText: title }).getByRole('button', { name: 'Delete event' }),
+    agendaCard: page.locator('[data-test="agenda-card"]'),
+    agendaRows: page.locator('[data-test="agenda-row"]'),
+    agendaRow: (title: string) => page.locator('[data-test="agenda-row"]', { hasText: title }),
+    editAgenda: (title: string, date?: string) =>
+        page
+            .locator('[data-test="agenda-row"]', { hasText: title })
+            .filter({ hasText: date ?? '' })
+            .first()
+            .getByRole('button', { name: 'Edit event' }),
+    deleteAgenda: (title: string, date?: string) =>
+        page
+            .locator('[data-test="agenda-row"]', { hasText: title })
+            .filter({ hasText: date ?? '' })
+            .first()
+            .getByRole('button', { name: 'Delete event' }),
+    pager: page.locator('[data-test="pager-schedule"]'),
+    prevPage: page.locator('[data-test="subpage-prev-schedule"]'),
+    nextPage: page.locator('[data-test="subpage-next-schedule"]'),
+    eventTitleInput: page.locator('[data-test="event-title"]'),
 });
 
 export default selectors;

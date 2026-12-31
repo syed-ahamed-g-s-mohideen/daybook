@@ -1,45 +1,142 @@
 import { expect, type Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
+
+const MONTHS_LONG = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+];
 
 type NewTransaction = {
     kind?: 'expense' | 'income' | 'transfer';
     amount: string;
-    account: string;
+    account?: string;
+    customAccount?: string;
     toAccount?: string;
+    customToAccount?: string;
     category?: string;
+    customCategory?: string;
     date?: string;
-    note: string;
+    note?: string;
 };
 
-/** Purchases, income and transfers of a month. */
-export class TransactionsPage {
-    readonly selectors: ReturnType<typeof selectors>;
+/** Feature POM — Money transaction modal, ledger row actions, month switcher, and filters. */
+export class TransactionsPage extends BookShell {
+    override readonly selectors: ReturnType<typeof selectors>;
 
-    constructor(private readonly page: Page) {
+    constructor(page: Page) {
+        super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/money/transactions');
+    open = () => this.page.goto('./#/money');
 
     /**
-     * @param item - What to record, with accounts given by name.
+     * Switches the Money ledger to the target month label (e.g. 'May 2026').
+     * @param targetLabel - Month heading formatted as 'Month YYYY'.
      */
-    async add({ kind = 'expense', amount, account, toAccount, category, date, note }: NewTransaction) {
-        await this.selectors.kindSelect.selectOption(kind);
-        await this.selectors.amountInput.fill(amount);
-        if (date) await this.selectors.dateInput.fill(date);
-        await this.selectors.accountSelect.selectOption({ label: account });
-        if (toAccount) await this.selectors.toAccountSelect.selectOption({ label: toAccount });
-        if (category) await this.selectors.categorySelect.selectOption(category);
-        await this.selectors.noteInput.fill(note);
-        await this.selectors.addButton.click();
+    async chooseMonth(targetLabel: string) {
+        const [tMonthName, tYearStr] = targetLabel.split(' ');
+        const targetIndex = Number(tYearStr) * 12 + MONTHS_LONG.indexOf(tMonthName);
+
+        for (let step = 0; step < 36; step += 1) {
+            const current = (await this.selectors.monthLabel.textContent())?.trim() ?? '';
+            if (current === targetLabel) return;
+            if (current === 'All Months') {
+                await this.selectors.monthCurrent.click();
+                continue;
+            }
+            const [cMonthName, cYearStr] = current.split(' ');
+            const curIndex = Number(cYearStr) * 12 + MONTHS_LONG.indexOf(cMonthName);
+            if (curIndex < targetIndex) await this.selectors.monthNext.click();
+            else await this.selectors.monthPrev.click();
+        }
+        await expect(this.selectors.monthLabel).toHaveText(targetLabel);
     }
 
-    chooseMonth = (month: string) => this.selectors.monthInput.fill(month);
+    showAllMonths = () => this.selectors.monthAll.click();
 
-    deleteTransaction = (note: string) => this.selectors.deleteButton(note).click();
+    async pickFilterType(kind: 'all' | 'expense' | 'income' | 'transfer') {
+        await this.selectors.filterTypeBtn.click();
+        await this.selectors.filterTypeOption(kind).click();
+    }
 
-    async verifyAmount(note: string, amount: string) {
-        await expect(this.selectors.amount(note)).toHaveText(amount);
+    async pickFilterCategory(category: string) {
+        await this.selectors.filterCategoryBtn.click();
+        await this.selectors.filterCategoryOption(category).click();
+    }
+
+    resetFilters = () => this.selectors.filterReset.click();
+
+    /**
+     * Opens + Transaction modal, fills fields (including optional inline custom account/category), and submits.
+     * @param tx - Transaction details.
+     */
+    async add({
+        kind = 'expense',
+        amount,
+        account,
+        customAccount,
+        toAccount,
+        customToAccount,
+        category,
+        customCategory,
+        date,
+        note = '',
+    }: NewTransaction) {
+        await this.selectors.newTxBtn.click();
+        if (kind !== 'expense') await this.pickSelect('kind', kind);
+        await this.selectors.amountInput.fill(amount);
+        if (customAccount) {
+            await this.pickSelect('account', '__custom_acc__');
+            await this.selectors.customAccountName.fill(customAccount);
+        } else if (account) {
+            await this.pickSelectByLabel('account', account);
+        }
+        if (kind === 'transfer') {
+            if (customToAccount) {
+                await this.pickSelect('toAccount', '__custom_acc__');
+                await this.selectors.customToAccountName.fill(customToAccount);
+            } else if (toAccount) {
+                await this.pickSelectByLabel('toAccount', toAccount);
+            }
+        }
+        if (customCategory) {
+            await this.pickSelect('category', '__custom__');
+            await this.selectors.customCategoryName.fill(customCategory);
+        } else if (category) {
+            await this.pickSelect('category', category);
+        }
+        if (date) await this.pickDate('date', date);
+        if (note) await this.selectors.noteInput.fill(note);
+        await this.selectors.modalSubmit.click();
+    }
+
+    deleteTransaction = (noteOrCat: string) => this.selectors.deleteButton(noteOrCat).click();
+
+    async verifyAmount(noteOrCat: string, amount: string) {
+        await expect(this.selectors.row(noteOrCat)).toContainText(amount);
+    }
+
+    async verifyRowContains(noteOrCat: string, text: string) {
+        await expect(this.selectors.row(noteOrCat)).toContainText(text);
+    }
+
+    async verifyRowCount(count: number) {
+        await expect(this.selectors.rows).toHaveCount(count);
+    }
+
+    async verifyMonthLabel(label: string) {
+        await expect(this.selectors.monthLabel).toHaveText(label);
     }
 }

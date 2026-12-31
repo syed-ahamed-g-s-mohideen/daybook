@@ -1,41 +1,25 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
 
-/** Currency, sample data and starting over. */
-export class SettingsPage {
-    readonly selectors: ReturnType<typeof selectors>;
+type BookTheme = 'forest' | 'espresso' | 'midnight';
 
-    constructor(private readonly page: Page) {
+/** Feature POM — Theme toggle, currency switcher, sample reset, clear workspace, and profile dropdown. */
+export class SettingsPage extends BookShell {
+    override readonly selectors: ReturnType<typeof selectors>;
+
+    constructor(page: Page) {
+        super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/settings');
+    open = () => this.page.goto('./#/');
 
-    async chooseCurrency(currency: string) {
-        await this.selectors.currency.selectOption(currency);
-        await this.verifyStatus('Currency saved');
-    }
+    cycleTheme = () => this.selectors.themeToggle.click();
 
-    loadSample = (confirm: boolean) => this.answer(this.selectors.sampleButton, confirm);
+    resetToSample = () => this.selectors.resetData.click();
 
-    deleteEverything = (confirm: boolean) => this.answer(this.selectors.deleteAllButton, confirm);
-
-    /**
-     * @param button - Button that asks first.
-     * @param confirm - Whether to agree in the confirmation box.
-     * @returns What the box asked.
-     */
-    private async answer(button: Locator, confirm: boolean) {
-        let question = '';
-        this.page.once('dialog', (dialog) => {
-            question = dialog.message();
-            void (confirm ? dialog.accept() : dialog.dismiss());
-        });
-        await button.click();
-        return question;
-    }
-
-    async verifyStatus(message: string) {
-        await expect(this.selectors.status).toHaveText(message);
+    async verifyTheme(theme: BookTheme) {
+        await expect(this.selectors.stage).toHaveAttribute('data-theme', theme);
     }
 }

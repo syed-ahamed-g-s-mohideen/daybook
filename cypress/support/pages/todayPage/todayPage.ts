@@ -1,108 +1,85 @@
 import selectors from './selectors';
 
-/** The Today page: what needs attention now. */
+type SectionExpectations = {
+    count?: number;
+    paidCount?: number;
+    text?: string | string[];
+};
+
+/** The first page: today's totals, bills, tasks, and events. */
 class TodayPage {
+    /** Opens the Today page. */
     open() {
         cy.visit('/#/');
-        cy.get(selectors.title).should('have.text', 'Today');
     }
 
+    /** Loads the built-in sample journal from the empty-state banner. */
     loadSample() {
         cy.get(selectors.loadSample).click();
     }
 
-    loadSampleTwice() {
-        cy.get(selectors.loadSample).dblclick();
+    /** Opens the add dialog for a bill, task, transaction, or event directly from Today. */
+    openModal(kind: 'bill' | 'task' | 'tx' | 'event') {
+        const map = {
+            bill: selectors.openBillModal,
+            task: selectors.openTaskModal,
+            tx: selectors.openTxModal,
+            event: selectors.openEvModal,
+        };
+        cy.get(map[kind]).click();
     }
 
-    markPaidTwice(name: string) {
-        cy.contains(selectors.paymentRow, name).find(selectors.markPaid).dblclick();
+    /** Opens the edit dialog for one event listed under Today's schedule. */
+    editEvent(id: string) {
+        cy.get(selectors.editEv(id)).click();
     }
 
-    completeTask(title: string) {
-        cy.contains(selectors.taskRow, title).find(selectors.checkbox).click();
+    /** Deletes one event listed under Today's schedule. */
+    deleteEvent(id: string) {
+        cy.get(selectors.delEv(id)).click();
     }
 
-    markPaid(name: string) {
-        cy.contains(selectors.paymentRow, name).find(selectors.markPaid).click();
+    /** Checks whether the welcome banner for an empty journal is shown. */
+    verifyEmptyBanner(visible: boolean) {
+        cy.get(selectors.emptyBanner).should(visible ? 'be.visible' : 'not.exist');
     }
 
-    markOverduePaid(name: string) {
-        cy.contains(selectors.overdueRow, name).find(selectors.markPaid).click();
+    /** Checks the monthly spent and received totals and optional helper notes. */
+    verifyKpis({
+        spent,
+        received,
+        spentNote,
+        receivedNote,
+    }: {
+        spent?: string;
+        received?: string;
+        spentNote?: string;
+        receivedNote?: string;
+    }) {
+        if (spent !== undefined) cy.get(selectors.kpiSpent).should('contain.text', spent);
+        if (spentNote !== undefined) cy.get(selectors.kpiSpent).should('contain.text', spentNote);
+        if (received !== undefined) cy.get(selectors.kpiReceived).should('contain.text', received);
+        if (receivedNote !== undefined) cy.get(selectors.kpiReceived).should('contain.text', receivedNote);
     }
 
-    verifyWelcome(isShown: boolean) {
-        cy.get(selectors.welcome).should(isShown ? 'be.visible' : 'not.exist');
-    }
-
-    verifyTotals(spent: string, income: string) {
-        cy.get(selectors.spent).should('have.text', spent);
-        cy.get(selectors.income).should('have.text', income);
-    }
-
-    /**
-     * Verifies the due tasks, in order, and that no other is listed.
-     * @param rows - Title and due date of each.
-     */
-    verifyTasks(rows: string[]) {
-        cy.get(selectors.taskRow).should('have.length', rows.length);
-        rows.forEach((row, index) => cy.get(selectors.taskRow).eq(index).should('have.text', row));
-    }
-
-    /**
-     * Verifies today's events, in order.
-     * @param rows - Time and title of each, as shown together.
-     */
-    verifyEvents(rows: string[]) {
-        cy.get(selectors.eventRow).should('have.length', rows.length);
-        rows.forEach((row, index) => cy.get(selectors.eventRow).eq(index).should('have.text', row));
-    }
-
-    /**
-     * Verifies the coming payments, in order, and that no other is listed.
-     * @param rows - Name, due date, amount and button text of each, as shown together.
-     */
-    verifyPayments(rows: string[]) {
-        cy.get(selectors.paymentRow).should('have.length', rows.length);
-        rows.forEach((row, index) => cy.get(selectors.paymentRow).eq(index).should('have.text', row));
-    }
-
-    verifyNoPayments() {
-        cy.get(selectors.paymentRow).should('not.exist');
-        cy.get(selectors.payments).should('contain.text', 'No payment is due.');
-    }
-
-    /**
-     * Verifies the overdue payments, in order, and that no other is listed.
-     * @param rows - Name, due date, amount and button text of each, as shown together.
-     */
-    verifyOverduePayments(rows: string[]) {
-        cy.get(selectors.overdueRow).should('have.length', rows.length);
-        rows.forEach((row, index) => cy.get(selectors.overdueRow).eq(index).should('have.text', row));
-    }
-
-    verifyNoOverduePayments() {
-        cy.get(selectors.overduePayments).should('not.exist');
-    }
-
-    /** Verifies the messages of all three lists when they hold nothing. */
-    verifyNothingDue() {
-        cy.get(selectors.tasks).should('contain.text', 'No task is due.');
-        cy.get(selectors.events).should('contain.text', 'Nothing is planned.');
-        cy.get(selectors.payments).should('contain.text', 'No payment is due.');
-    }
-
-    verifyError(message: string) {
-        cy.get(selectors.error).should('have.text', message);
-    }
-
-    verifyNoError() {
-        cy.get(selectors.error).should('not.exist');
-    }
-
-    verifyNoSections() {
-        cy.get(selectors.tasks).should('not.exist');
-        cy.get(selectors.spent).should('not.exist');
+    /** Checks row counts, paid stamps, or visible text in the bills, tasks, or schedule card. */
+    verifySection(section: 'bills' | 'tasks' | 'schedule', { count, paidCount, text }: SectionExpectations) {
+        const cardMap = {
+            bills: selectors.billsCard,
+            tasks: selectors.tasksCard,
+            schedule: selectors.schedCard,
+        };
+        const rowMap = {
+            bills: selectors.billRow,
+            tasks: selectors.taskRow,
+            schedule: selectors.eventRow,
+        };
+        if (count !== undefined) cy.get(rowMap[section]).should('have.length', count);
+        if (paidCount !== undefined) cy.get(selectors.stampPaid).should('have.length', paidCount);
+        if (text !== undefined) {
+            const items = Array.isArray(text) ? text : [text];
+            items.forEach((item) => cy.get(cardMap[section]).should('contain.text', item));
+        }
     }
 }
 

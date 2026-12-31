@@ -1,58 +1,101 @@
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { tabTo } from '@pw/utils/keyboard';
-import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
-import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
-// Test Description: every page is reachable from the menu and the menu marks where you are.
-test('the menu reaches every page', { tag: '@smoke' }, async ({ page }) => {
-    const today = new TodayPage(page);
-    await today.open();
+// Test Description: empty hash opens the closed front cover; clicking Open Journal opens Today directly.
+test('closed cover opens the journal on Today', { tag: '@smoke' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./');
 
-    for (const name of ['Dashboard', 'Schedule', 'To-do', 'Checklists', 'Notes', 'Money', 'Settings', 'Today']) {
-        await today.goTo(name);
-        await expect(today.selectors.heading).toHaveText(name);
-        await today.verifyCurrentLink(name);
+    await expect(shell.selectors.closedCoverFront).toBeVisible();
+    await shell.selectors.openJournalBtn.click();
+
+    await expect(shell.selectors.closedCoverFront).toBeHidden();
+    await expect(page).toHaveURL(/#\/$/);
+    await shell.verifyCurrentChapter('Today');
+});
+
+// Test Description: every one of the 5 chapter tabs navigates cleanly and marks aria-current="page".
+test('the chapter tabs reach all five chapters', { tag: '@smoke' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/');
+
+    for (const { name, ready } of ROUTES) {
+        await shell.goTo(name);
+        await expect(ready(page).first()).toBeVisible();
+        await shell.verifyCurrentChapter(name);
     }
 });
 
-// Test Description: the four money tabs each open their own page.
-test('the money tabs open their pages', { tag: '@regression' }, async ({ page }) => {
-    const money = new MoneyPage(page);
-    await money.open();
-
-    for (const [tab, heading] of [
-        ['Transactions', 'Transactions'],
-        ['Recurring', 'Recurring'],
-        ['Accounts', 'Accounts'],
-        ['Overview', 'Money'],
-    ]) {
-        await money.openTab(tab);
-        await expect(money.selectors.heading).toHaveText(heading);
-    }
-});
-
+// Test Description: navigating directly to each chapter hash opens the book straight to that chapter.
 for (const route of ROUTES) {
-    // Test Description: each route sets a title identifying the page and app.
-    test(`${route.name} sets the page title`, { tag: '@regression' }, async ({ page, api }) => {
+    test(`direct hash opens ${route.name}`, { tag: '@regression' }, async ({ page, api }) => {
         await api.loadSample();
+        const shell = new BookShell(page);
         await page.goto(route.path);
-        await expect(route.ready(page).first()).toBeVisible();
 
-        await expect(page).toHaveTitle(`${route.name} - Daybook`);
+        await expect(shell.selectors.closedCoverFront).toBeHidden();
+        await expect(route.ready(page).first()).toBeVisible();
+        await shell.verifyCurrentChapter(route.name);
     });
 }
 
-// Test Description: the menu works from the keyboard alone, and Enter opens the focused page.
-test('the menu works from the keyboard', { tag: '@regression' }, async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- this browser cannot do what the test is about
-    test.skip(browserName === 'webkit', 'Safari leaves links out of the Tab order unless a setting is on');
-    const today = new TodayPage(page);
-    await today.open();
+// Test Description: legacy removed routes redirect cleanly back to Today.
+test('unknown routes redirect to Today', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/checklists');
 
-    await tabTo(page, today.selectors.navLink('Notes'));
+    await expect(page).toHaveURL(/#\/$/);
+    await shell.verifyCurrentChapter('Today');
+});
+
+// Test Description: the chapter tabs work with Tab and Enter from the keyboard alone.
+test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ page, api, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- Safari omits buttons/links from Tab order by default
+    test.skip(browserName === 'webkit', 'Safari leaves controls out of the Tab order unless enabled');
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/');
+
+    await tabTo(page, shell.chapterTab('Notes'));
     await page.keyboard.press('Enter');
 
-    await expect(today.selectors.heading).toHaveText('Notes');
-    await today.verifyCurrentLink('Notes');
+    await shell.verifyCurrentChapter('Notes');
+    await expect(page).toHaveURL(/#\/notes$/);
+});
+
+// Test Description: corner peel buttons turn forward and backward through the chapters.
+test('corner peels turn pages forward and backward', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/');
+
+    await shell.selectors.peelNext.click();
+    await shell.verifyCurrentChapter('Dashboard');
+
+    await shell.selectors.peelPrev.click();
+    await shell.verifyCurrentChapter('Today');
+});
+
+// Test Description: spine bookmark ribbon places a bookmark and reopening from the closed cover returns to it.
+test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, async ({ page, api }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- spine silk ribbon is a desktop hardcover control
+    test.skip(testInfo.project.name === 'phone', 'spine ribbon is desktop hardcover only');
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/notes');
+
+    await shell.selectors.spineRibbon.click();
+    await expect(shell.selectors.spineRibbon).toHaveAttribute('aria-label', /Bookmarked on Notes/);
+
+    await shell.selectors.closeFrontStrip.click();
+    await expect(shell.selectors.closedCoverFront).toBeVisible();
+
+    await shell.selectors.closedRibbon.click();
+    await shell.verifyCurrentChapter('Notes');
+    await expect(page).toHaveURL(/#\/notes$/);
 });

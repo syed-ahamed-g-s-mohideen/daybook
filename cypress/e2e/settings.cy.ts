@@ -1,156 +1,83 @@
 import accountsPage from '@support/pages/accountsPage/accountsPage';
-import overviewPage from '@support/pages/overviewPage/overviewPage';
+import appPage from '@support/pages/appPage/appPage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import todayPage from '@support/pages/todayPage/todayPage';
-import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
-import { TODAY } from '@support/utils/dates';
-import { failRequest, returnToWindow } from '@support/utils/network';
+import { failRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
-describe('Settings', () => {
+describe('Settings: Theme, Currency & Workspace Data', () => {
     /**
-     * Test Description: Changes the currency and verifies the amounts of every money view and after a reload.
+     * Test Description: Cycles Forest, Espresso, and Midnight themes across open and closed covers and persists selection across reload.
      */
-    it('Shows every page in the chosen currency', TEST_TAG_SMOKE, () => {
-        seedAccount('Bank', 200_000).then(({ id: accountId }) => {
-            seed('transactions', {
-                date: TODAY,
-                kind: 'expense',
-                amount: 123_456,
-                accountId,
-                category: 'food',
-                note: 'Feast',
-            });
-        });
+    it('Cycles book themes on open and closed covers and persists across reload', TEST_TAG_REGRESSION, () => {
+        appPage.visitHash('/');
+        settingsPage.verifyTheme('forest', 'Forest');
 
-        settingsPage.open();
-        settingsPage.verifyCurrency('INR');
-        settingsPage.verifyCurrencyNote();
+        settingsPage.clickThemeToggle();
+        settingsPage.verifyTheme('espresso', 'Espresso');
+        appPage.reload();
+        settingsPage.verifyTheme('espresso', 'Espresso');
+
+        settingsPage.clickThemeToggle();
+        settingsPage.verifyTheme('midnight', 'Midnight');
+
+        appPage.closeFrontCover();
+        appPage.verifyClosedFront(true);
+        settingsPage.clickThemeToggle();
+        settingsPage.verifyTheme('forest', 'Forest');
+    });
+
+    /**
+     * Test Description: Switches currencies across INR, USD, EUR, and GBP via the profile menu and persists selection across reload.
+     */
+    it('Switches currency formatting across chapters and reloads', TEST_TAG_SMOKE, () => {
+        seedAccount('Bank', 123_456_789);
+        seed('todos', { title: 'Keep workspace non-empty', priority: 'normal', done: false });
+
+        accountsPage.open();
+        accountsPage.verifyGridText('₹12,34,567.89');
+
         settingsPage.chooseCurrency('USD');
-        settingsPage.verifyStatus('Currency saved');
+        accountsPage.verifyGridText('$1,234,567.89');
 
-        accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'Bank', '$765.44');
-        transactionsPage.open();
-        transactionsPage.verifyRows([{ name: 'Feast', detail: `${TODAY} - Bank`, amount: '-$1,234.56' }]);
-        overviewPage.open();
-        overviewPage.verifyTotals({ income: '$0.00', expense: '$1,234.56', net: '-$1,234.56', toPay: '$0.00' });
+        appPage.reload();
+        accountsPage.verifyGridText('$1,234,567.89');
+
+        settingsPage.chooseCurrency('EUR');
+        accountsPage.verifyGridText('€1,234,567.89');
+
+        settingsPage.chooseCurrency('GBP');
+        accountsPage.verifyGridText('£1,234,567.89');
+
         todayPage.open();
-        todayPage.verifyTotals('$1,234.56', '$0.00');
-
-        cy.reload();
-        todayPage.verifyTotals('$1,234.56', '$0.00');
-        settingsPage.open();
-        settingsPage.verifyCurrency('USD');
-    });
-
-    const formats = [
-        { currency: 'INR', shown: '₹12,34,567.89' },
-        { currency: 'USD', shown: '$1,234,567.89' },
-        { currency: 'EUR', shown: '€1,234,567.89' },
-        { currency: 'GBP', shown: '£1,234,567.89' },
-    ];
-
-    formats.forEach(({ currency, shown }) => {
-        /**
-         * Test Description: Verifies the symbol and digit grouping of a saved currency.
-         */
-        it(`Groups a large amount the ${currency} way`, TEST_TAG_REGRESSION, () => {
-            cy.request('PUT', '/api/settings', { currency });
-            seedAccount('Bank', 123_456_789);
-
-            accountsPage.open();
-            accountsPage.verifyAccount('Bank', 'Bank', shown);
-        });
+        todayPage.verifyKpis('£0.00', '£0.00');
     });
 
     /**
-     * Test Description: Cancels the deletion and verifies that the accounts and balances are still there.
+     * Test Description: Clears workspace data via the profile menu and confirms sample data can be loaded again.
      */
-    it('Keeps everything when deleting is cancelled', TEST_TAG_REGRESSION, () => {
-        cy.request('POST', `/api/data/sample?date=${TODAY}`);
+    it('Clears workspace data from the profile menu', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Temporary item', priority: 'normal', done: false });
 
-        settingsPage.open();
-        settingsPage.deleteEverything(false);
-        settingsPage.verifyStatus('');
-
-        accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'Bank', '₹77,700.00');
-        accountsPage.verifyAccount('Cash', 'Cash', '₹1,550.00');
-    });
-
-    /**
-     * Test Description: Confirms the replacement and verifies that only the sample accounts are left.
-     */
-    it('Replaces the data with the sample when confirmed', TEST_TAG_REGRESSION, () => {
-        seedAccount('Mine');
-
-        settingsPage.open();
-        settingsPage.loadSample(true);
-        settingsPage.verifyStatus('Sample data loaded');
-
-        accountsPage.open();
-        accountsPage.verifyCount(2);
-        accountsPage.verifyAccount('Bank', 'Bank', '₹77,700.00');
-    });
-
-    /**
-     * Test Description: Cancels the replacement and verifies that the account is still the only one.
-     */
-    it('Keeps the data when the sample is declined', TEST_TAG_REGRESSION, () => {
-        seedAccount('Mine');
-
-        settingsPage.open();
-        settingsPage.loadSample(false);
-        settingsPage.verifyStatus('');
-
-        accountsPage.open();
-        accountsPage.verifyCount(1);
-        accountsPage.verifyAccount('Mine', 'Bank', '₹0.00');
-    });
-
-    /**
-     * Test Description: Deletes everything and verifies that every list is empty.
-     */
-    it('Deletes everything when confirmed', TEST_TAG_SMOKE, () => {
-        cy.request('POST', `/api/data/sample?date=${TODAY}`);
-
-        settingsPage.open();
-        settingsPage.deleteEverything(true);
-        settingsPage.verifyStatus('Everything was deleted');
-
-        ['notes', 'todos', 'checklists', 'events', 'accounts', 'transactions', 'recurring'].forEach((list) => {
-            cy.request(`/api/${list}`).its('body').should('have.length', 0);
-        });
         todayPage.open();
-        todayPage.verifyWelcome(true);
+        todayPage.verifyTasksCardText('Temporary item');
+
+        settingsPage.clearWorkspaceData();
+        todayPage.verifyEmptyBanner(true);
     });
 
     /**
-     * Test Description: Changes the currency in another window and verifies that coming back shows it.
+     * Test Description: Reports an API error banner and keeps the previous currency when PUT /api/settings fails.
      */
-    it('Shows a currency chosen in another window when returned to', TEST_TAG_REGRESSION, () => {
-        seedAccount('Bank', 200_000);
-        accountsPage.open();
-        accountsPage.verifyAccount('Bank', 'Bank', '₹2,000.00');
-        cy.request('PUT', '/api/settings', { currency: 'USD' });
-
-        returnToWindow();
-
-        accountsPage.verifyAccount('Bank', 'Bank', '$2,000.00');
-    });
-
-    /**
-     * Test Description: Fails the save of the currency and verifies the message and that the currency stays.
-     */
-    it('Keeps the currency when it cannot be saved', TEST_TAG_REGRESSION, () => {
+    it('Shows error banner when saving currency fails', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank', 100_000);
         failRequest('PUT', '/api/settings', 'Could not save the currency');
 
-        settingsPage.open();
+        accountsPage.open();
+        accountsPage.verifyGridText('₹1,000.00');
         settingsPage.chooseCurrency('EUR');
-        settingsPage.verifyError('Could not save the currency');
-        settingsPage.verifyStatus('');
-        settingsPage.verifyCurrency('INR');
+        appPage.verifyError('Could not save the currency');
+        accountsPage.verifyGridText('₹1,000.00');
     });
 });

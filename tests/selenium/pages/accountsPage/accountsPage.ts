@@ -1,42 +1,55 @@
-import { By, type WebDriver } from 'selenium-webdriver';
+import type { WebDriver } from 'selenium-webdriver';
 import { BASE_URL } from '../../utils/browser';
-import { click, clickWithText, fill, textsOf, verifyShows, visible, withText } from '../../utils/element';
+import { textsOf, verifyShows, visible } from '../../utils/element';
 import selectors from './selectors';
 
-/** Where the money is kept, with each balance. */
+/** Money chapter account tiles and balances. */
 export class AccountsPage {
     constructor(private readonly driver: WebDriver) {}
 
     async open() {
-        await this.driver.get(`${BASE_URL}/#/money/accounts`);
-        await visible(this.driver, selectors.name);
+        await this.driver.get(`${BASE_URL}/#/money`);
+        await visible(this.driver, selectors.grid);
     }
 
     /**
-     * @param name - Account name.
-     * @param type - cash, bank, card or savings.
-     * @param opening - Opening balance, such as "1000".
+     * Checks that an account tile shows the expected name and formatted balance.
+     * @param name - Account name (matched case-insensitively because tile labels are styled uppercase).
+     * @param balance - Formatted balance string.
      */
-    async addAccount(name: string, type: string, opening: string) {
-        await fill(this.driver, selectors.name, name);
-        await clickWithText(this.driver, selectors.typeOption, type);
-        await fill(this.driver, selectors.opening, opening);
-        await click(this.driver, selectors.save);
-        await withText(this.driver, selectors.account, name);
+    async verifyAccountBalance(name: string, balance: string) {
+        const needle = name.toLowerCase();
+
+        await verifyShows(
+            this.driver,
+            async () => {
+                const tiles = await textsOf(this.driver, selectors.account);
+
+                return tiles.some((text) => text.toLowerCase().includes(needle) && text.includes(balance));
+            },
+            true,
+        );
     }
 
-    /** @param name - Account to delete. */
-    async deleteAccount(name: string) {
-        const account = await withText(this.driver, selectors.account, name);
+    /**
+     * Verifies that every expected account and formatted balance is shown among the account tiles.
+     * @param expected - Accounts with their formatted balances.
+     */
+    async verifyAccounts(expected: Array<{ name: string; balance: string }>) {
+        await verifyShows(
+            this.driver,
+            async () => {
+                const tiles = await textsOf(this.driver, selectors.account);
 
-        await account.findElement(By.css(selectors.remove)).click();
+                return expected.every(({ name, balance }) =>
+                    tiles.some((text) => text.toLowerCase().includes(name.toLowerCase()) && text.includes(balance)),
+                );
+            },
+            true,
+        );
     }
 
-    async verifyAccounts(rows: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.account), rows);
-    }
-
-    async verifyError(message: string) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.error), [message]);
+    async verifyCount(count: number) {
+        await verifyShows(this.driver, async () => (await textsOf(this.driver, selectors.account)).length, count);
     }
 }

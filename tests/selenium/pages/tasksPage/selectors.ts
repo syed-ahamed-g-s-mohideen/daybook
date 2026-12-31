@@ -1,11 +1,14 @@
 const selectors = {
-    title: '[data-test=task-form] input[name=title]', // Task title
-    priorityOption: '[data-test=task-form] select[name=priority] option', // low, normal, high
-    save: '[data-test=task-form] [data-test=save]', // "Add task"
-    filter: '[data-test=tasks] button[aria-pressed]', // All, Open, Done
-    task: '[data-test=task]', // Title and priority
-    checkbox: 'input[type=checkbox]', // Inside a row
-    remove: '[data-test=delete]', // Inside a row
+    tasksCard: '[data-test="tasks-card"]',
+    openModal: '[data-test="open-task-modal"]',
+    task: '[data-test="task-row"]',
+    checkbox: 'input[type="checkbox"]',
+    edit: '[data-test^="edit-task-"]',
+    remove: '[data-test^="del-task-"]',
+    modalBackdrop: '[data-test="modal-backdrop"]',
+    modalForm: '[data-test="modal-form"]',
+    modalSubmit: '[data-test="modal-submit"]',
+    title: '[data-test="task-title"]',
 };
 
 export default selectors;

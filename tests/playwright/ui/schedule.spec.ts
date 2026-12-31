@@ -10,33 +10,22 @@ test('a weekly event is listed on every week', { tag: '@smoke' }, async ({ page 
     await schedule.addEvent({ title: 'Swimming', date: TODAY, time: '07:15', repeat: 'weekly' });
 
     await schedule.verifyDates('Swimming', ['2026-06-10', '2026-06-17', '2026-06-24', '2026-07-01', '2026-07-08']);
-    await expect(schedule.selectors.entry('Swimming').first()).toContainText('07:15');
-    await expect(schedule.selectors.titleInput).toHaveValue('');
+    await expect(schedule.selectors.agendaRow('Swimming').first()).toContainText('07:15 AM');
+    await expect(schedule.selectors.seriesRow('Swimming')).toContainText('Weekly');
 });
 
-// Test Description: "repeat until" stops the event, and one without a time says all day.
-test('a repeating event stops on its last date', { tag: '@regression' }, async ({ page }) => {
+// Test Description: an event without a time shows All Day on the agenda.
+test('an untimed event shows All Day', { tag: '@regression' }, async ({ page }) => {
     const schedule = new SchedulePage(page);
     await schedule.open();
 
-    await schedule.addEvent({ title: 'Workshop', date: TODAY, repeat: 'daily', until: '2026-06-12' });
+    await schedule.addEvent({ title: 'Workshop', date: TODAY, repeat: 'daily' });
 
-    await schedule.verifyDates('Workshop', ['2026-06-10', '2026-06-11', '2026-06-12']);
-    await expect(schedule.selectors.entry('Workshop').first()).toContainText('All day');
+    await expect(schedule.selectors.agendaRow('Workshop').first()).toContainText('All Day');
+    await expect(schedule.selectors.pager).toBeVisible();
 });
 
-// Test Description: an end date before the start is refused and nothing is added.
-test('an event ending before it starts is refused', { tag: '@regression' }, async ({ page }) => {
-    const schedule = new SchedulePage(page);
-    await schedule.open();
-
-    await schedule.addEvent({ title: 'Backwards', date: TODAY, repeat: 'daily', until: '2026-06-01' });
-
-    await expect(schedule.selectors.error).toHaveText('end: is before the start');
-    await expect(schedule.selectors.entries).toHaveCount(0);
-});
-
-// Test Description: deleting one date of a repeating event removes the whole event.
+// Test Description: deleting an entry from the agenda removes the whole repeating event.
 test('deleting an entry removes the event', { tag: '@regression' }, async ({ page, api }) => {
     await api.add('events', { title: 'Walk', start: TODAY, repeat: 'daily' });
     const schedule = new SchedulePage(page);
@@ -44,37 +33,39 @@ test('deleting an entry removes the event', { tag: '@regression' }, async ({ pag
 
     await schedule.deleteEvent('Walk', '2026-06-12');
 
-    await expect(schedule.selectors.entries).toHaveCount(0);
-    await expect(schedule.selectors.agenda).toContainText('Nothing is planned.');
+    await expect(schedule.selectors.agendaRows).toHaveCount(0);
+    await expect(schedule.selectors.agendaCard).toContainText('No upcoming events');
     expect(await api.list('events')).toEqual([]);
 });
 
-// Test Description: the delete button of a repeating event warns that every date goes; a one-off's does not.
-test('the delete button says when every repeat goes', { tag: '@regression' }, async ({ page, api }) => {
-    await api.add('events', { title: 'Walk', start: TODAY, repeat: 'weekly' });
-    await api.add('events', { title: 'Check-up', start: TODAY, repeat: 'none' });
+// Test Description: editing an event updates it in both the series list and the 30-day agenda.
+test('an event can be edited', { tag: '@regression' }, async ({ page, api }) => {
+    await api.add('events', { title: 'Stand-up', start: TODAY, time: '09:30', repeat: 'weekly' });
     const schedule = new SchedulePage(page);
     await schedule.open();
 
-    await expect(schedule.selectors.deleteEntry('Walk', TODAY)).toHaveAccessibleName(
-        `Delete Walk on ${TODAY} and every repeat`,
-    );
-    await expect(schedule.selectors.deleteEntry('Check-up', TODAY)).toHaveAccessibleName(`Delete Check-up on ${TODAY}`);
+    await schedule.selectors.editSeries('Stand-up').click();
+    await expect(schedule.selectors.modalHeading).toHaveText('Edit Event');
+    await schedule.selectors.eventTitleInput.fill('Sync');
+    await schedule.pickTime('evTime', '10:00');
+    await schedule.selectors.modalSubmit.click();
+
+    await expect(schedule.selectors.seriesRow('Sync')).toContainText('10:00 AM');
+    await expect(schedule.selectors.agendaRow('Sync').first()).toContainText('10:00 AM');
 });
 
-// Test Description: moving the start of the list shows a different 30 days.
-test('the list can start on another day', { tag: '@regression' }, async ({ page, api }) => {
-    await api.add('events', { title: 'Renewal', start: '2026-09-01', repeat: 'none' });
+// Test Description: paging through the 30-day agenda moves to subsequent occurrences.
+test('the agenda pager turns sub-pages', { tag: '@regression' }, async ({ page, api }) => {
+    await api.add('events', { title: 'Check-in', start: TODAY, repeat: 'daily' });
     const schedule = new SchedulePage(page);
     await schedule.open();
-    await expect(schedule.selectors.agenda).toContainText('Nothing is planned.');
 
-    await schedule.startFrom('2026-08-25');
-
-    await schedule.verifyDates('Renewal', ['2026-09-01']);
+    await expect(schedule.selectors.pager).toContainText(/1\/\d+/);
+    await schedule.selectors.nextPage.click();
+    await expect(schedule.selectors.pager).toContainText(/2\/\d+/);
 });
 
-// Test Description: after one failed load, a later good load should clear the message.
+// Test Description: after a failed load, clicking Try again reloads the schedule and clears the error.
 test('clears the error once the list loads again', { tag: '@regression' }, async ({ page, api }) => {
     await api.add('events', { title: 'Walk', start: TODAY, repeat: 'none' });
     const failure = { status: 500, json: { error: 'Something went wrong' } };
@@ -83,8 +74,7 @@ test('clears the error once the list loads again', { tag: '@regression' }, async
     await schedule.open();
     await expect(schedule.selectors.error).toBeVisible();
 
-    await schedule.startFrom('2026-06-01');
+    await schedule.selectors.retryLoad.click();
     await schedule.verifyDates('Walk', [TODAY]);
-
     await expect(schedule.selectors.error).toBeHidden();
 });

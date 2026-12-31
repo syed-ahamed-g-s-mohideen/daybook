@@ -1,132 +1,63 @@
 import selectors from './selectors';
 
-type NewEvent = { title: string; date?: string; time?: string; repeat?: string; until?: string };
-
-/** The Schedule page: the coming 30 days and a form to add to them. */
+/** The schedule page: recurring series and upcoming events over the next 30 days. */
 class SchedulePage {
-    /** Opens the page. */
+    /** Opens the Schedule page. */
     open() {
         cy.visit('/#/schedule');
-        cy.get(selectors.title).should('have.text', 'Schedule');
     }
 
-    /**
-     * Fills the form. Fields left out keep what they hold.
-     * @param event - Field values.
-     */
-    fillForm(event: NewEvent) {
-        cy.get(selectors.eventTitle).type(event.title);
-        if (event.date) cy.get(selectors.date).type(event.date);
-        if (event.time) cy.get(selectors.time).type(event.time);
-        if (event.repeat) cy.get(selectors.repeat).select(event.repeat);
-        if (event.until) cy.get(selectors.until).type(event.until);
+    /** Opens the dialog to add a new event. */
+    openNewEventModal() {
+        cy.get(selectors.newEvent).click();
     }
 
-    submit() {
-        cy.get(selectors.save).click();
+    /** Opens the edit dialog for a repeating series. */
+    editSeries(id: string) {
+        cy.get(selectors.editSeries(id)).click();
     }
 
-    /**
-     * Adds an event and waits for the form to clear.
-     * @param event - Field values.
-     */
-    add(event: NewEvent) {
-        this.fillForm(event);
-        this.submit();
-        cy.get(selectors.eventTitle).should('have.value', '');
+    /** Deletes a repeating series. */
+    deleteSeries(id: string) {
+        cy.get(selectors.delSeries(id)).click();
     }
 
-    showFrom(date: string) {
-        cy.get(selectors.from).type(date);
+    /** Opens the edit dialog for an upcoming event entry. */
+    editAgenda(id: string) {
+        cy.get(selectors.editAgenda(id)).first().click();
     }
 
-    clearFrom() {
-        cy.get(selectors.from).clear();
+    /** Deletes an upcoming event entry. */
+    deleteAgenda(id: string) {
+        cy.get(selectors.delAgenda(id)).first().click();
     }
 
-    /** Makes the start-date picker a plain text box, which is what Firefox and Safari show on a computer. */
-    useTextBoxForFrom() {
-        cy.get(selectors.from).then(([input]) => {
-            input.setAttribute('type', 'text');
-            // There, asking for a date box again leaves a text box, and React asks on every change.
-            Object.defineProperty(input, 'type', { get: () => 'text', set: () => {} });
-        });
+    /** Moves to the previous or next page of upcoming events. */
+    turnPage(dir: 'prev' | 'next') {
+        cy.get(dir === 'prev' ? selectors.prevPage : selectors.nextPage).click();
     }
 
-    typeFrom(text: string) {
-        cy.get(selectors.from).type(`{selectall}${text}`);
+    /** Checks row count or visible text inside the recurring series card. */
+    verifySeries({ count, text }: { count?: number; text?: string | string[] }) {
+        if (count !== undefined) cy.get(selectors.seriesRow).should('have.length', count);
+        if (text !== undefined) {
+            const items = Array.isArray(text) ? text : [text];
+            items.forEach((item) => cy.get(selectors.seriesCard).should('contain.text', item));
+        }
     }
 
-    leaveFromBox() {
-        cy.get(selectors.from).blur();
-    }
-
-    delete(label: string) {
-        cy.get(selectors.delete(label)).click();
-    }
-
-    edit(label: string) {
-        cy.get(selectors.edit(label)).click();
-    }
-
-    cancel() {
-        cy.get(selectors.cancel).click();
-    }
-
-    setTitle(value: string) {
-        cy.get(selectors.eventTitle).clear();
-        cy.get(selectors.eventTitle).type(value);
-    }
-
-    clearTime() {
-        cy.get(selectors.time).clear();
-    }
-
-    clearUntil() {
-        cy.get(selectors.until).clear();
-    }
-
-    verifyDeleteLabel(label: string) {
-        cy.get(selectors.delete(label)).should('be.visible');
-    }
-
-    verifyFrom(date: string) {
-        cy.get(selectors.from).should('have.value', date);
-    }
-
-    /**
-     * Verifies the rows listed, in order.
-     * @param rows - Date, time, title and repeat of each, as shown together.
-     */
-    verifyEntries(rows: string[]) {
-        cy.get(selectors.entry).should('have.length', rows.length);
-        rows.forEach((row, index) => cy.get(selectors.entry).eq(index).should('have.text', row));
-    }
-
-    verifyNothingPlanned() {
-        cy.get(selectors.entry).should('not.exist');
-        cy.get(selectors.empty).should('have.text', 'Nothing is planned.');
-    }
-
-    verifyError(message: string) {
-        cy.get(selectors.error).should('have.text', message);
-    }
-
-    verifyTitleKept(title: string) {
-        cy.get(selectors.eventTitle).should('have.value', title);
-    }
-
-    nextPage() {
-        cy.get(selectors.nextPage).click();
-    }
-
-    prevPage() {
-        cy.get(selectors.prevPage).click();
-    }
-
-    verifyPage(info: string, count: number) {
-        cy.get(selectors.pageInfo).should('have.text', info);
-        cy.get(selectors.entry).should('have.length', count);
+    /** Checks row count, visible text, or pager state inside the upcoming events card. */
+    verifyAgenda({ count, text, pager }: { count?: number; text?: string | string[]; pager?: string | false }) {
+        if (count !== undefined) cy.get(selectors.agendaRow).should('have.length', count);
+        if (text !== undefined) {
+            const items = Array.isArray(text) ? text : [text];
+            items.forEach((item) => cy.get(selectors.agendaCard).should('contain.text', item));
+        }
+        if (pager === false) {
+            cy.get(selectors.pager).should('not.exist');
+        } else if (pager !== undefined) {
+            cy.get(selectors.pager).should('contain.text', pager);
+        }
     }
 }
 

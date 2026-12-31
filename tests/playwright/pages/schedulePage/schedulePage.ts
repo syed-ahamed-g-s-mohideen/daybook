@@ -1,35 +1,41 @@
 import { expect, type Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
 
-type NewEvent = { title: string; date: string; time?: string; repeat?: string; until?: string };
+type NewEvent = {
+    title: string;
+    date?: string;
+    time?: string;
+    repeat?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+};
 
-/** The coming days and the form that adds to them. */
-export class SchedulePage {
-    readonly selectors: ReturnType<typeof selectors>;
+/** Chapter 03 — Schedule: recurring series and 30-day rolling agenda. */
+export class SchedulePage extends BookShell {
+    override readonly selectors: ReturnType<typeof selectors>;
 
-    constructor(private readonly page: Page) {
+    constructor(page: Page) {
+        super(page);
         this.selectors = selectors(page);
     }
 
     open = () => this.page.goto('./#/schedule');
 
     /**
-     * @param event - What to add.
+     * Opens + New Event modal, fills event fields, and saves.
+     * @param event - Event details to save.
      */
-    async addEvent({ title, date, time, repeat, until }: NewEvent) {
-        await this.selectors.titleInput.fill(title);
-        await this.selectors.dateInput.fill(date);
-        if (time) await this.selectors.timeInput.fill(time);
-        if (repeat) await this.selectors.repeatSelect.selectOption(repeat);
-        if (until) await this.selectors.endInput.fill(until);
-        await this.selectors.addButton.click();
+    async addEvent({ title, date, time, repeat }: NewEvent) {
+        await this.selectors.newEventBtn.click();
+        await this.selectors.eventTitleInput.fill(title);
+        if (date) await this.pickDate('evDate', date);
+        if (time !== undefined) await this.pickTime('evTime', time);
+        if (repeat) await this.pickSelect('repeat', repeat);
+        await this.selectors.modalSubmit.click();
     }
 
-    startFrom = (date: string) => this.selectors.fromInput.fill(date);
-
-    deleteEvent = (title: string, date: string) => this.selectors.deleteEntry(title, date).click();
+    deleteEvent = (title: string, date?: string) => this.selectors.deleteAgenda(title, date).click();
 
     async verifyDates(title: string, dates: string[]) {
-        await expect(this.selectors.entry(title)).toHaveText(dates.map((date) => new RegExp(date)));
+        await expect(this.selectors.agendaRow(title)).toHaveText(dates.map((date) => new RegExp(date)));
     }
 }

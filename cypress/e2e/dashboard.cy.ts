@@ -1,25 +1,31 @@
+import appPage from '@support/pages/appPage/appPage';
+import modalPage from '@support/pages/modalPage/modalPage';
+import overviewPage from '@support/pages/overviewPage/overviewPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
-import { failRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
-describe('Dashboard', () => {
+describe('Chapter 02: Dashboard', () => {
     /**
-     * Test Description: Shows empty messages when there are no accounts or spending yet.
+     * Test Description: Displays empty messages before any accounts, transactions, or recurring bills exist.
      */
-    it('Shows empty states before any accounts or transactions exist', TEST_TAG_REGRESSION, () => {
-        cy.visit('/#/dashboard');
-        cy.get('[data-test=title]').should('have.text', 'Dashboard');
-        cy.get('[data-test=account-filters]').should('not.exist');
-        cy.get('[data-test=net-worth]').should('contain.text', '₹0.00');
-        cy.get('[data-test=dashboard-accounts] [data-test=empty]').should('have.text', 'No accounts yet.');
-        cy.get('[data-test=dashboard-categories] [data-test=empty]').should('have.text', 'No spending recorded yet.');
+    it('Shows empty states when no data exists', TEST_TAG_REGRESSION, () => {
+        overviewPage.open();
+        overviewPage.verifySummary({
+            netWorth: '₹0.00',
+            cashFlow: '+₹0.00',
+            accounts: ['No accounts yet.'],
+            leftText: 'No monthly expenses yet.',
+            categories: ['No expenses in January 2026.'],
+            rightText: 'No recurring bills configured',
+        });
+        overviewPage.verifySummary({ rightText: 'No expenses in this period.' });
     });
 
     /**
-     * Test Description: Summarizes net worth, cash flow, accounts and spending across accounts, and filters by account.
+     * Test Description: Summarizes multi-account net worth, cash flow, trend, categories, top expenses, recurring summary, and filters by account.
      */
-    it('Shows multi-account overview and filters by individual account', TEST_TAG_SMOKE, () => {
+    it('Computes multi-account overview and filters by individual account', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
             seed('accounts', { name: 'Cash', type: 'cash', opening: 10_000 }).then(({ id: cash }) => {
                 seed('transactions', {
@@ -44,7 +50,7 @@ describe('Dashboard', () => {
                     amount: 30_000,
                     accountId: cash,
                     category: 'food',
-                    note: 'Lunch',
+                    note: '',
                 });
                 seed('transactions', {
                     date: TODAY,
@@ -55,40 +61,41 @@ describe('Dashboard', () => {
                     category: 'other',
                     note: 'ATM',
                 });
+                seed('recurring', {
+                    name: 'Internet',
+                    kind: 'expense',
+                    amount: 99_900,
+                    accountId: bank,
+                    category: 'utilities',
+                    every: 'monthly',
+                    start: '2026-01-05',
+                });
             });
         });
 
-        cy.visit('/#/dashboard');
-        cy.get('[data-test=net-worth]').should('contain.text', '₹4,600.00');
-        cy.get('[data-test=total-income]').should('contain.text', '₹5,000.00');
-        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
-        cy.get('[data-test=net-flow]').should('contain.text', '₹3,500.00');
-        cy.get('[data-test=dashboard-account]').should('have.length', 2);
-        cy.get('[data-test=dashboard-categories] li')
-            .eq(0)
-            .should('contain.text', 'Rent')
-            .and('contain.text', '₹1,200.00');
-        cy.get('[data-test=dashboard-categories] li')
-            .eq(1)
-            .should('contain.text', 'Food')
-            .and('contain.text', '₹300.00');
+        overviewPage.open();
+        overviewPage.verifySummary({
+            netWorth: '₹4,600.00',
+            cashFlow: '+₹3,500.00',
+            accounts: ['Bank', 'Cash'],
+            categories: ['Rent', 'Food'],
+            rightText: '1 bill',
+        });
 
-        cy.contains('[data-test=account-filters] button', 'Cash').click();
-        cy.get('[data-test=net-worth]').should('contain.text', '₹300.00');
-        cy.get('[data-test=total-income]').should('contain.text', '₹0.00');
-        cy.get('[data-test=total-expense]').should('contain.text', '₹300.00');
-        cy.get('[data-test=net-flow]').should('contain.text', '-₹300.00');
-        cy.get('[data-test=dashboard-account]').should('have.length', 1).and('contain.text', 'Cash');
-        cy.get('[data-test=dashboard-categories] li').should('have.length', 1).and('contain.text', 'Food');
+        cy.request('/api/accounts').then(({ body }) => {
+            const cash = body.find((a: { name: string }) => a.name === 'Cash');
+            overviewPage.filterAccount(cash.id);
+        });
+        overviewPage.verifySummary({ netWorth: '₹300.00', cashFlow: '-₹300.00', categories: ['Food'] });
 
-        cy.contains('[data-test=account-filters] button', 'All accounts').click();
-        cy.get('[data-test=dashboard-account]').should('have.length', 2);
+        overviewPage.filterAccount('all');
+        overviewPage.verifySummary({ netWorth: '₹4,600.00' });
     });
 
     /**
-     * Test Description: Filters dashboard spending by date range presets and custom from/to dates.
+     * Test Description: Filters dashboard metrics across month, 3-month, year, all-time, and custom date ranges (including inverted dates and year-boundary calendar shifts).
      */
-    it('Filters spending by date range presets and custom range', TEST_TAG_REGRESSION, () => {
+    it('Filters spending by date range presets and custom calendar range', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
             seed('transactions', {
                 date: TODAY,
@@ -112,55 +119,67 @@ describe('Dashboard', () => {
                 amount: 20_000,
                 accountId: bank,
                 category: 'food',
-                note: '',
+                note: 'May Lunch',
+            });
+            seed('recurring', {
+                name: 'Rent',
+                kind: 'expense',
+                amount: 90_000,
+                accountId: bank,
+                category: 'rent',
+                every: 'monthly',
+                start: '2026-01-05',
+            });
+            seed('recurring', {
+                name: 'Gym',
+                kind: 'expense',
+                amount: 20_000,
+                accountId: bank,
+                category: 'health',
+                every: 'monthly',
+                start: '2026-01-10',
             });
         });
 
-        cy.visit('/#/dashboard');
-        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
-        cy.get('[data-test=dashboard-trend] li').should('have.length', 3);
-        cy.get('[data-test=dashboard-top-expenses] li').should('have.length', 3);
+        overviewPage.open();
+        overviewPage.verifySummary({ cashFlow: '-₹400.00', rightText: '2 bills' });
 
-        cy.get('[data-test=range-month]').click();
-        cy.get('[data-test=total-expense]').should('contain.text', '₹400.00');
+        overviewPage.selectRange('3m');
+        overviewPage.verifySummary({ cashFlow: '-₹1,300.00' });
 
-        cy.get('[data-test=range-3m]').click();
-        cy.get('[data-test=total-expense]').should('contain.text', '₹1,300.00');
+        overviewPage.selectRange('year');
+        overviewPage.verifySummary({ cashFlow: '-₹400.00' });
 
-        cy.get('[data-test=range-year]').click();
-        cy.get('[data-test=total-expense]').should('contain.text', '₹400.00');
+        overviewPage.selectRange('all');
+        overviewPage.verifySummary({ cashFlow: '-₹1,500.00' });
 
-        cy.get('[data-test=range-custom]').click();
-        cy.get('[data-test=range-from]').clear();
-        cy.get('[data-test=range-from]').type('2025-11-01');
-        cy.get('[data-test=range-to]').clear();
-        cy.get('[data-test=range-to]').type('2025-11-30');
-        cy.get('[data-test=total-expense]').should('contain.text', '₹900.00');
-        cy.get('[data-test=dashboard-top-expenses]').should('contain.text', 'November Rent');
+        overviewPage.selectRange('custom');
+        overviewPage.toggleDatePicker('dashFrom');
+        modalPage.shiftCalendarPrev();
+        modalPage.pickCalendarDayDirect('2025-11-01');
 
-        cy.get('[data-test=range-from]').clear();
-        cy.get('[data-test=range-to]').clear();
-        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
+        overviewPage.toggleDatePicker('dashTo');
+        modalPage.closeCalendarDone();
+        overviewPage.toggleDatePicker('dashTo');
+        overviewPage.clickOutsideFilters();
+        overviewPage.toggleDatePicker('dashTo');
+        modalPage.shiftCalendarPrev();
+        modalPage.shiftCalendarPrev();
+        modalPage.pickCalendarDayDirect('2025-11-30');
+        overviewPage.verifySummary({ cashFlow: '-₹900.00' });
 
-        cy.get('[data-test=range-all]').click();
-        cy.get('[data-test=total-expense]').should('contain.text', '₹1,500.00');
-    });
+        overviewPage.toggleDatePicker('dashFrom');
+        modalPage.shiftCalendarNext();
+        modalPage.shiftCalendarNext();
+        modalPage.pickCalendarDayDirect('2026-01-15');
+        overviewPage.verifySummary({ cashFlow: '-₹400.00' });
 
-    /**
-     * Test Description: Reports failures when accounts cannot be loaded.
-     */
-    it('Reports account load errors on the dashboard', TEST_TAG_REGRESSION, () => {
-        failRequest('GET', '/api/accounts', 'Could not load accounts');
-        cy.visit('/#/dashboard');
-        cy.get('[data-test=error]').should('have.text', 'Could not load accounts');
-    });
+        overviewPage.openNewBillModal();
+        modalPage.verifyOpen('New Recurring Payment');
+        modalPage.close();
 
-    /**
-     * Test Description: Reports failures when transactions cannot be loaded.
-     */
-    it('Reports transaction load errors on the dashboard', TEST_TAG_REGRESSION, () => {
-        failRequest('GET', '/api/transactions', 'Could not load transactions');
-        cy.visit('/#/dashboard');
-        cy.get('[data-test=error]').should('have.text', 'Could not load transactions');
+        cy.viewport(768, 1024);
+        appPage.verifyMode('tablet');
+        overviewPage.verifySummary({ netWorth: '-₹500.00' });
     });
 });

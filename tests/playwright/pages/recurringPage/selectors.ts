@@ -1,21 +1,29 @@
 import type { Page } from '@playwright/test';
+import shellSelectors from '@pw/pages/bookShell/selectors';
 
 const selectors = (page: Page) => ({
-    error: page.locator('[data-test="error"]'), // failure banner
-    nameInput: page.locator('[data-test="recurring-form"] [name="name"]'), // payment name
-    kindSelect: page.locator('[data-test="recurring-form"] [name="kind"]'), // expense or income
-    amountInput: page.locator('[data-test="recurring-form"] [name="amount"]'), // amount typed
-    accountSelect: page.locator('[data-test="recurring-form"] [name="accountId"]'), // paid from or into
-    categorySelect: page.locator('[data-test="recurring-form"] [name="category"]'), // what it is for
-    everySelect: page.locator('[data-test="recurring-form"] [name="every"]'), // how often
-    startInput: page.locator('[data-test="recurring-form"] [name="start"]'), // first date
-    endInput: page.locator('[data-test="recurring-form"] [name="end"]'), // last date
-    addButton: page.locator('[data-test="recurring-form"] [data-test="save"]'), // saves it
-    row: (name: string) => page.locator('[data-test="payment"]', { hasText: name }), // one payment
-    stopButton: (name: string) =>
-        page.locator('[data-test="payment"]', { hasText: name }).getByRole('button', { name: 'Stop' }), // ends it today
-    deleteButton: (name: string) => page.getByRole('button', { name: `Delete ${name}`, exact: true }), // removes it
-    empty: page.locator('[data-test="recurring"] [data-test="empty"]'), // none yet
+    ...shellSelectors(page),
+    todayNewBtn: page.locator('[data-test="open-bill-modal"]'), // + Recurring button on Today
+    dashboardNewBtn: page.locator('[data-test="dash-new-bill"]'), // + Recurring button on Dashboard
+    moneyNewBtn: page.locator('[data-test="money-new-bill"]'), // + Recurring button on Money
+    billsCard: page.locator('[data-test="bills-card"]'), // Bills Needing Action section on Today
+    rows: page.locator('[data-test="bill-row"]'), // all recurring bill rows
+    row: (name: string) => page.locator('[data-test="bill-row"]', { hasText: name }), // one recurring bill row
+    stampPaid: (name: string) =>
+        page.locator('[data-test="bill-row"]', { hasText: name }).locator('[data-test="stamp-paid"]'), // PAID stamp
+    payButton: (name: string) =>
+        page.locator('[data-test="bill-row"]', { hasText: name }).getByRole('button', { name: 'Mark Paid' }), // marks due bill paid
+    editButton: (name: string) =>
+        page
+            .locator('[data-test="bill-row"]', { hasText: name })
+            .getByRole('button', { name: 'Edit recurring payment' }), // opens Edit modal
+    deleteButton: (name: string) =>
+        page
+            .locator('[data-test="bill-row"]', { hasText: name })
+            .getByRole('button', { name: 'Delete recurring payment' }), // deletes rule
+    titleInput: page.locator('[data-test="bill-title"]'), // payment name input inside BookModal
+    amountInput: page.locator('[data-test="bill-amount"]'), // amount input inside BookModal
+    customCategoryName: page.locator('[data-test="custom-category-name"]'), // custom category input inside BookModal
 });
 
 export default selectors;

@@ -70,6 +70,19 @@ export async function visible(driver: WebDriver, css: string): Promise<WebElemen
 }
 
 /**
+ * Waits until no element matches the selector (or all matches are detached/hidden).
+ * @param driver - The browser.
+ * @param css - CSS selector.
+ */
+export async function waitGone(driver: WebDriver, css: string): Promise<void> {
+    await waitFor(
+        driver,
+        async () => ((await driver.findElements(By.css(css))).length === 0 ? true : undefined),
+        `${css} is still present`,
+    );
+}
+
+/**
  * @param driver - The browser.
  * @param css - CSS selector.
  * @param text - Text the element must contain.
@@ -89,20 +102,54 @@ export function withText(driver: WebDriver, css: string, text: string): Promise<
 }
 
 /**
- * Types over what a field holds. Keys are used because a React field can miss WebDriver's clear.
+ * Checks whether an element currently exists in the DOM.
+ * @param driver - The browser.
+ * @param css - CSS selector.
+ * @returns True when at least one element matches.
+ */
+export async function exists(driver: WebDriver, css: string): Promise<boolean> {
+    return (await driver.findElements(By.css(css))).length > 0;
+}
+
+/**
+ * Types over what a field holds. Uses select-all and backspace so React controlled inputs and multi-line
+ * textareas both clear cleanly in Chrome and Firefox.
  * @param driver - The browser.
  * @param css - CSS selector of the field.
  * @param value - What to type.
  */
 export async function fill(driver: WebDriver, css: string, value: string) {
     const field = await visible(driver, css);
-    const length = (await field.getAttribute('value'))?.length;
+    const current = await field.getAttribute('value');
+    const selectAll = process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL;
 
-    if (length) await field.sendKeys(Key.END, ...Array<string>(length).fill(Key.BACK_SPACE));
-    await field.sendKeys(value);
+    if (current) await field.sendKeys(Key.chord(selectAll, 'a'), Key.BACK_SPACE);
+    if (value) await field.sendKeys(value);
 }
 
 export const click = async (driver: WebDriver, css: string) => (await visible(driver, css)).click();
 
 export const clickWithText = async (driver: WebDriver, css: string, text: string) =>
     (await withText(driver, css, text)).click();
+
+/**
+ * Opens a custom book dropdown inside a modal and picks an option by its data-test value suffix.
+ * @param driver - The browser.
+ * @param fieldKey - Modal dropdown field key (e.g. "kind", "priority", "category").
+ * @param value - Option value suffix.
+ */
+export async function selectBookOption(driver: WebDriver, fieldKey: string, value: string) {
+    await click(driver, `[data-test="select-${fieldKey}"]`);
+    await click(driver, `[data-test="option-${fieldKey}-${value}"]`);
+}
+
+/**
+ * Opens a custom book dropdown inside a modal and picks an option matching the visible label text.
+ * @param driver - The browser.
+ * @param fieldKey - Modal dropdown field key (e.g. "account", "toAccount", "billAccount").
+ * @param label - Visible text of the option.
+ */
+export async function selectBookOptionByText(driver: WebDriver, fieldKey: string, label: string) {
+    await click(driver, `[data-test="select-${fieldKey}"]`);
+    await clickWithText(driver, `[data-test="menu-${fieldKey}"] button`, label);
+}

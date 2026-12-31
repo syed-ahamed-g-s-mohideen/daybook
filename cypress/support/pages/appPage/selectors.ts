@@ -1,14 +1,28 @@
 const selectors = {
-    title: '[data-test=title]', // Heading of the page shown
-    error: '[data-test=error]', // What went wrong
-    empty: '[data-test=empty]', // Message of an empty list
-    main: 'main', // The page under the menu
-    nav: 'nav[aria-label=Main]', // Main menu
-    currencyWarning: '[data-test=currency-error]', // Shown when the saved currency cannot be read
-    menuLink: (name: string) => `[data-test=nav-${name}]`, // Main menu link, by name
-    moneyTab: (name: string) => `[data-test=tab-${name}]`, // Tab of the money section, by name
-    currentMenuLink: 'nav[aria-label=Main] [aria-current=page]', // Marked link of the main menu
-    currentMoneyTab: 'nav[aria-label=Money] [aria-current=page]', // Marked tab of the money section
+    stage: '#book-stage',
+    deviceFrame: '#device-frame',
+    pcLeft: '#pc-left',
+    pcRight: '#pc-right',
+    padLive: '#pad-live',
+    pcTab: (name: string) => `[data-test="pc-tab-${name}"]`,
+    padTab: (name: string) => `[data-test="pad-tab-${name}"]`,
+    currentPcTab: 'nav.diary-tabs-col [aria-current="page"]',
+    currentPadTab: 'nav.pad-bottom-tabs [aria-current="page"]',
+    resetData: '[data-test="reset-data"]',
+    error: '[data-test="error"]',
+    retryLoad: '[data-test="retry-load"]',
+    cover: (which: 'front' | 'back') => `[data-test="closed-cover-${which}"]`,
+    coverBoard: '.closed-cover-board',
+    coverAction: (which: 'front' | 'back') =>
+        which === 'front' ? '[data-test="open-journal-btn"]' : '[data-test="reopen-journal-btn"]',
+    padCoverAction: '[data-test="pad-cover-action"]',
+    closedRibbon: '[data-test="closed-ribbon"]',
+    spineRibbon: '[data-test="spine-ribbon"]',
+    closeStrip: (which: 'front' | 'back') => `[data-test="close-${which}-strip"]`,
+    peel: (dir: 'prev' | 'next') => `[data-test="peel-${dir}"]`,
+    padFlip: (side: 'left' | 'right') => `[data-test="pad-flip-${side}"]`,
+    padBackBanner: '[data-test="pad-back-banner"]',
+    padBringFront: '[data-test="pad-bring-front"]',
 };
 
 export default selectors;

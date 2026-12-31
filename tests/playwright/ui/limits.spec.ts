@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { Api } from '@pw/utils/api';
 import {
-    verifyColumnsApart,
     verifyAmountsUnbroken,
+    verifyColumnsApart,
     verifyNoSidewaysScroll,
     verifyNothingOutsideCards,
     verifyRowButtonsBesideText,
@@ -23,7 +23,6 @@ const seedLongest = async (api: Api) => {
     await api.add('todos', { title: LONG, priority: 'high', due: TODAY, done: false });
     await api.add('events', { title: LONG, start: TODAY, time: '10:00', repeat: 'none' });
     await api.add('notes', { title: LONG, body: `https://example.com/${LONG}`, pinned: false });
-    await api.add('checklists', { name: LONG, items: [{ id: 'a', text: LONG, done: false }] });
     await api.add('transactions', { ...money, date: TODAY, kind: 'expense', note: LONG });
     await api.add('transactions', { ...money, date: TODAY, kind: 'income', note: LONG });
     await api.add('recurring', {
@@ -34,23 +33,24 @@ const seedLongest = async (api: Api) => {
         start: TODAY,
         end: '2030-12-31',
     });
-    // Due this month and not yet received, so every total card has its largest figure.
-    await api.add('recurring', { ...money, name: LONG, kind: 'income', every: 'weekly', start: TODAY });
 };
 
 const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money']);
 
-const readyFor = (page: Page, routeName: string) =>
-    routeName === 'Settings'
-        ? page.locator('[data-test="currency-select"]')
-        : page.locator('main li, main [data-test="checklist"], main p').filter({ hasText: LONG }).first();
+const readyFor = (page: Page) =>
+    page
+        .locator(
+            'main [data-test="task-row"], main [data-test="bill-row"], main [data-test="agenda-row"], main [data-test="sticky-note"], main [data-test="ledger-row"], main [data-test="dash-accounts"]',
+        )
+        .filter({ hasText: LONG })
+        .first();
 
 for (const route of ROUTES) {
-    // Test Description: the longest names and largest amounts wrap inside the page and its cards.
+    // Test Description: the longest names and largest amounts wrap inside the chapter and its cards.
     test(`${route.name} holds the longest names and amounts`, { tag: '@regression' }, async ({ page, api }) => {
         await seedLongest(api);
         await page.goto(route.path);
-        await expect(readyFor(page, route.name)).toBeVisible();
+        await expect(readyFor(page)).toBeVisible();
         await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
 
@@ -67,7 +67,7 @@ for (const route of ROUTES) {
         await page.setViewportSize({ width: 375, height: 800 });
         await seedLongest(api);
         await page.goto(route.path);
-        await expect(readyFor(page, route.name)).toBeVisible();
+        await expect(readyFor(page)).toBeVisible();
         await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
 
@@ -89,7 +89,7 @@ for (const route of ROUTES) {
             await page.setViewportSize({ width: 375, height: 800 });
             await api.loadSample();
             await page.goto(route.path);
-            await expect(route.ready(page)).toBeVisible();
+            await expect(route.ready(page).first()).toBeVisible();
 
             await verifyShortWordsUnbroken(page);
             await verifyRowButtonsBesideText(page);

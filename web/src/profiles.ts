@@ -1,12 +1,46 @@
-export type Profile = { id: string; name: string };
+export type Profile = { id: string; name: string; icon: string };
+
+export type WorkspaceMeta = {
+    noteColors: Record<string, number>;
+    noteOrder: string[];
+    categoryIcons: Record<string, string>;
+    accountIcons: Record<string, string>;
+};
 
 const PROFILES_KEY = 'daybook:profiles';
+const metaKey = (workspace: string) => `daybook:meta:${workspace}`;
+
+export const PROFILE_ICONS = ['📔', '💼', '🏡', '✈️', '🎯', '💰', '📚', '🏋️', '🎨', '🌱', '🚀', '❤️'];
+export const ACCOUNT_ICON_CHOICES = ['🏛️', '💵', '💳', '📱', '🏦', '🪙', '💼', '💰', '🛍️', '✈️', '🏡', '📊'];
+export const CATEGORY_ICON_CHOICES = ['🐾', '☕', '🏋️', '✈️', '🎮', '🩺', '🎁', '🚗', '📚', '🎵', '📱', '🏷️'];
+
+export const BASE_CATEGORY_ICONS: Record<string, string> = {
+    food: '🍽️',
+    groceries: '🛒',
+    rent: '🏠',
+    utilities: '⚡',
+    transport: '🚗',
+    shopping: '🛍️',
+    health: '🩺',
+    entertainment: '🎬',
+    travel: '✈️',
+    education: '📚',
+    salary: '💼',
+    other: '🏷️',
+};
+
+export const BASE_ACCOUNT_ICONS: Record<string, string> = {
+    bank: '🏛️',
+    cash: '💵',
+    card: '💳',
+    savings: '🏦',
+};
 
 /**
  * Reads the active workspace id from the browser cookie.
  * @returns Workspace id, or "default" when unset.
  */
-export function readWorkspace() {
+export function readWorkspace(): string {
     const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
     return match ? decodeURIComponent(match[1]) : 'default';
 }
@@ -15,26 +49,35 @@ export function readWorkspace() {
  * Persists the active workspace id in the browser cookie.
  * @param id - Valid workspace id.
  */
-export function writeWorkspace(id: string) {
+export function writeWorkspace(id: string): void {
     document.cookie = `workspace=${encodeURIComponent(id)}; path=/; SameSite=Lax`;
 }
 
 /**
- * Loads saved profiles and ensures the current workspace is selectable.
+ * Loads saved profiles and ensures the current workspace is selectable with an icon.
  * @param current - Active workspace id.
  * @returns Non-empty list of profiles.
  */
 export function loadProfiles(current: string): Profile[] {
-    const saved = localStorage.getItem(PROFILES_KEY);
-    const list = saved ? (JSON.parse(saved) as Profile[]) : [{ id: current, name: 'Personal' }];
-    return list.some((item) => item.id === current) ? list : [{ id: current, name: 'Personal' }, ...list];
+    const raw = localStorage.getItem(PROFILES_KEY);
+    const parsed = raw
+        ? (JSON.parse(raw) as { id: string; name: string; icon?: string }[])
+        : [{ id: current, name: 'Personal Journal', icon: '📔' }];
+    const normalized = parsed.map((item) => ({
+        id: item.id,
+        name: item.name,
+        icon: item.icon ?? '📔',
+    }));
+    return normalized.some((item) => item.id === current)
+        ? normalized
+        : [{ id: current, name: 'Personal Journal', icon: '📔' }, ...normalized];
 }
 
 /**
  * Saves the profile list to localStorage.
- * @param profiles - Profiles to keep.
+ * @param profiles - Profiles to persist.
  */
-export function saveProfiles(profiles: Profile[]) {
+export function saveProfiles(profiles: Profile[]): void {
     localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
 }
 
@@ -42,17 +85,43 @@ export function saveProfiles(profiles: Profile[]) {
  * Creates a unique valid workspace slug from a profile name.
  * @param name - Profile name entered by the user.
  * @param taken - Existing workspace ids.
- * @returns A lowercase slug matching the workspace cookie rules.
+ * @returns Lowercase slug matching workspace cookie rules.
  */
-export function slugifyProfile(name: string, taken: string[]) {
+export function slugifyProfile(name: string, taken: string[]): string {
     const base =
         name
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-|-$/g, '')
-            .slice(0, 56) || 'account';
+            .slice(0, 56) || 'journal';
     let candidate = base;
     let suffix = 2;
     while (taken.includes(candidate)) candidate = `${base}-${suffix++}`;
     return candidate;
+}
+
+/**
+ * Loads visual metadata (sticky note colors, note order, custom icons) for a workspace.
+ * @param workspace - Workspace id.
+ * @returns Workspace visual metadata.
+ */
+export function loadWorkspaceMeta(workspace: string): WorkspaceMeta {
+    const raw = localStorage.getItem(metaKey(workspace));
+    if (!raw) return { noteColors: {}, noteOrder: [], categoryIcons: {}, accountIcons: {} };
+    const parsed = JSON.parse(raw) as Partial<WorkspaceMeta>;
+    return {
+        noteColors: parsed.noteColors ?? {},
+        noteOrder: parsed.noteOrder ?? [],
+        categoryIcons: parsed.categoryIcons ?? {},
+        accountIcons: parsed.accountIcons ?? {},
+    };
+}
+
+/**
+ * Persists visual metadata for a workspace.
+ * @param workspace - Workspace id.
+ * @param meta - Metadata to store.
+ */
+export function saveWorkspaceMeta(workspace: string, meta: WorkspaceMeta): void {
+    localStorage.setItem(metaKey(workspace), JSON.stringify(meta));
 }

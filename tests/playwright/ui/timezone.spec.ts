@@ -10,7 +10,7 @@ for (const { name, timezoneId, instant } of ZONES) {
     test.describe(name, () => {
         test.use({ timezoneId });
 
-        // Test Description: uses the browser's local calendar day, not the UTC day, for due tasks and saved payments.
+        // Test Description: uses the browser's local calendar day, not the UTC day, for today's events and saved payments.
         test('uses the local date for today and payments', { tag: '@regression' }, async ({ page, api }) => {
             await page.clock.setFixedTime(new Date(instant));
             const { id: accountId } = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 });
@@ -23,28 +23,29 @@ for (const { name, timezoneId, instant } of ZONES) {
                 every: 'monthly',
                 start: '2026-06-10',
             });
-            await api.add('todos', {
-                title: 'Due in local zone',
-                due: '2026-06-10',
-                priority: 'normal',
-                done: false,
+            await api.add('events', {
+                title: 'Local day event',
+                start: '2026-06-10',
+                time: '09:00',
+                repeat: 'none',
             });
-            await api.add('todos', {
-                title: 'Due tomorrow',
-                due: '2026-06-11',
-                priority: 'normal',
-                done: false,
+            await api.add('events', {
+                title: 'Tomorrow event',
+                start: '2026-06-11',
+                time: '09:00',
+                repeat: 'none',
             });
 
             const today = new TodayPage(page);
             await today.open();
 
-            await expect(today.selectors.dueTasks).toContainText('Due in local zone');
-            await expect(today.selectors.dueTasks).not.toContainText('Due tomorrow');
+            await expect(today.selectors.scheduleCard).toContainText('Local day event');
+            await expect(today.selectors.scheduleCard).not.toContainText('Tomorrow event');
 
+            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-06-10');
             await today.pay('Rent');
 
-            await expect(today.selectors.payments).toContainText('No payment is due.');
+            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-07-10');
             expect(await api.list('transactions')).toMatchObject([{ note: 'Rent', date: '2026-06-10' }]);
         });
     });

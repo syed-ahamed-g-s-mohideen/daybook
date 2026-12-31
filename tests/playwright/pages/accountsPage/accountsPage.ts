@@ -1,31 +1,45 @@
 import { expect, type Page } from '@playwright/test';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import selectors from './selectors';
 
-/** Where the money is kept. */
-export class AccountsPage {
-    readonly selectors: ReturnType<typeof selectors>;
+/** Feature POM — Money account tiles and inline custom account creation inside BookModal. */
+export class AccountsPage extends BookShell {
+    override readonly selectors: ReturnType<typeof selectors>;
 
-    constructor(private readonly page: Page) {
+    constructor(page: Page) {
+        super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/money/accounts');
+    open = () => this.page.goto('./#/money');
 
     /**
-     * @param name - Account name.
-     * @param type - cash, bank, card or savings.
-     * @param opening - Opening balance as typed.
+     * Selects the inline custom account option inside an open transaction modal and enters the name/icon.
+     * @param name - New account name.
+     * @param icon - Optional emoji icon to pick.
      */
-    async add(name: string, type: string, opening: string) {
-        await this.selectors.nameInput.fill(name);
-        await this.selectors.typeSelect.selectOption(type);
-        await this.selectors.openingInput.fill(opening);
-        await this.selectors.addButton.click();
+    async fillCustomAccount(name: string, icon?: string) {
+        await this.pickSelect('account', '__custom_acc__');
+        if (icon) await this.selectors.accountIcon(icon).click();
+        await this.selectors.customAccountName.fill(name);
     }
 
-    deleteAccount = (name: string) => this.selectors.deleteButton(name).click();
+    /**
+     * Selects the inline custom destination account option inside an open transfer modal and enters the name/icon.
+     * @param name - New destination account name.
+     * @param icon - Optional emoji icon to pick.
+     */
+    async fillCustomToAccount(name: string, icon?: string) {
+        await this.pickSelect('toAccount', '__custom_acc__');
+        if (icon) await this.selectors.toAccountIcon(icon).click();
+        await this.selectors.customToAccountName.fill(name);
+    }
 
     async verifyBalance(name: string, balance: string) {
-        await expect(this.selectors.balance(name)).toHaveText(balance);
+        await expect(this.selectors.tile(name)).toContainText(balance);
+    }
+
+    async verifyCount(count: number) {
+        await expect(this.selectors.tiles).toHaveCount(count);
     }
 }

@@ -1,13 +1,18 @@
 const selectors = {
-    name: '[data-test=recurring-form] input[name=name]', // Payment name
-    amount: '[data-test=recurring-form] input[name=amount]', // Amount
-    accountOption: '[data-test=recurring-form] select[name=accountId] option', // Filled once accounts load
-    categoryOption: '[data-test=recurring-form] select[name=category] option', // Category
-    save: '[data-test=recurring-form] [data-test=save]', // "Add payment"
-    payment: '[data-test=payment]', // Name, schedule and amount
-    stop: './/button[.="Stop"]', // XPath, inside a row
-    remove: '[data-test=delete]', // Inside a row
-    empty: '[data-test=recurring] [data-test=empty]', // "No recurring payments yet."
+    billsCard: '[data-test="bills-card"]',
+    openFromToday: '[data-test="open-bill-modal"]',
+    openFromMoney: '[data-test="money-new-bill"]',
+    openFromDashboard: '[data-test="dash-new-bill"]',
+    payment: '[data-test="bill-row"]',
+    pay: '[data-test^="pay-bill-"]',
+    stampPaid: '[data-test="stamp-paid"]',
+    edit: '[data-test^="edit-bill-"]',
+    remove: '[data-test^="del-bill-"]',
+    modalBackdrop: '[data-test="modal-backdrop"]',
+    modalForm: '[data-test="modal-form"]',
+    modalSubmit: '[data-test="modal-submit"]',
+    title: '[data-test="bill-title"]',
+    amount: '[data-test="bill-amount"]',
 };
 
 export default selectors;

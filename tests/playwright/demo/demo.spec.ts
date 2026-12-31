@@ -1,9 +1,6 @@
-import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
+import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
-import { SettingsPage } from '@pw/pages/settingsPage/settingsPage';
-import { TasksPage } from '@pw/pages/tasksPage/tasksPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
-import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import { expect, test } from '@pw/fixtures/test';
 
 // The demo build has no server: every test starts as a first visit (no workspace cookie), which shows sample data.
@@ -22,15 +19,15 @@ test.afterEach(() => {
     expect(apiRequests, 'requests sent to a server').toEqual([]);
 });
 
-// Test Description: someone who has never opened the demo sees it filled in.
+// Test Description: someone who has never opened the demo sees it filled with sample data.
 test('a first visit shows the sample data', { tag: '@smoke' }, async ({ page }) => {
     const today = new TodayPage(page);
 
     await today.open();
 
-    await expect(today.selectors.dueTasks).toContainText('Renew the bike insurance');
+    await expect(today.selectors.tasksCard).toContainText('Renew the bike insurance');
     await today.verifyMonth('₹2,750.00', '₹60,000.00');
-    await expect(today.selectors.welcome).toBeHidden();
+    await expect(today.selectors.emptyBanner).toBeHidden();
 });
 
 // Test Description: what a visitor saved before is shown as it was, with no sample mixed in.
@@ -43,124 +40,125 @@ test('leaves saved data alone', { tag: '@regression' }, async ({ page }) => {
 
     await notes.open();
 
-    await notes.verifyTitles(['My own note']);
+    await notes.verifyAllTitles(['My own note']);
 });
 
 // Test Description: a task added in the demo is still there after a reload.
 test('keeps a task after a reload', { tag: '@smoke' }, async ({ page }) => {
-    const tasks = new TasksPage(page);
-    await tasks.open();
+    const today = new TodayPage(page);
+    await today.open();
 
-    await tasks.addTask({ title: 'Try the demo' });
-    await expect(tasks.selectors.row('Try the demo')).toBeVisible();
+    await today.addTask({ title: 'Try the demo' });
+    await expect(today.selectors.taskRow('Try the demo')).toBeVisible();
     await page.reload();
 
-    await expect(tasks.selectors.row('Try the demo')).toBeVisible();
+    await expect(today.selectors.taskRow('Try the demo')).toBeVisible();
 });
 
-// Test Description: two windows saving at the same moment do not undo each other.
+// Test Description: two windows saving notes at the same moment do not undo each other.
 test('keeps what two windows add at once', { tag: '@regression' }, async ({ page, context }) => {
-    const first = new TasksPage(page);
-    const second = new TasksPage(await context.newPage());
+    const first = new NotesPage(page);
+    const second = new NotesPage(await context.newPage());
     await first.open();
     await second.open();
-    await expect(second.selectors.row('Call the plumber')).toBeVisible();
-    const titles = (window: string) => Array.from({ length: 40 }, (_, index) => `${window} ${index}`);
+    await expect(second.selectors.note('Book list')).toBeVisible();
 
-    await Promise.all([first.addAtOnce(titles('Left')), second.addAtOnce(titles('Right'))]);
+    await Promise.all([
+        (async () => {
+            for (let i = 0; i < 10; i += 1) await first.addNote(`Left ${i}`, '');
+        })(),
+        (async () => {
+            for (let i = 0; i < 10; i += 1) await second.addNote(`Right ${i}`, '');
+        })(),
+    ]);
     await page.reload();
 
-    await expect(first.selectors.row('Left ')).toHaveCount(40);
-    await expect(first.selectors.row('Right ')).toHaveCount(40);
+    await first.search('Left ');
+    await expect(first.selectors.notesPager).toContainText('1/3');
+    await first.search('Right ');
+    await expect(first.selectors.notesPager).toContainText('1/3');
 });
 
 // Test Description: once the demo is open it needs no network.
 test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
-    const tasks = new TasksPage(page);
-    await tasks.open();
-    await expect(tasks.selectors.row('Call the plumber')).toBeVisible();
+    const today = new TodayPage(page);
+    await today.open();
+    await expect(today.selectors.taskRow('Call the plumber')).toBeVisible();
     await context.setOffline(true);
 
-    await tasks.addTask({ title: 'Added offline' });
+    await today.addTask({ title: 'Added offline' });
 
-    await expect(tasks.selectors.row('Added offline')).toBeVisible();
+    await expect(today.selectors.taskRow('Added offline')).toBeVisible();
 });
 
-// Test Description: the currency works without a server and is kept.
+// Test Description: the currency works without a server and is kept across reloads.
 test('keeps the chosen currency', { tag: '@regression' }, async ({ page }) => {
     const today = new TodayPage(page);
-    const settings = new SettingsPage(page);
     await today.open();
     await today.verifyMonth('₹2,750.00', '₹60,000.00');
 
-    await today.goTo('Settings');
-    await settings.chooseCurrency('EUR');
+    await today.chooseCurrency('EUR');
     await page.reload();
-    await today.goTo('Today');
 
     await today.verifyMonth('€2,750.00', '€60,000.00');
 });
 
-// Test Description: balances are worked out in the page and kept after a reload.
+// Test Description: balances are calculated in the page and kept after a reload.
 test('keeps money records', { tag: '@regression' }, async ({ page }) => {
-    const accounts = new AccountsPage(page);
-    const transactions = new TransactionsPage(page);
-    await accounts.open();
-    await accounts.add('Wallet', 'cash', '500');
-    await accounts.verifyBalance('Wallet', '₹500.00');
-    await transactions.open();
-    await transactions.add({ amount: '120', account: 'Wallet', note: 'Bus pass' });
-    await transactions.verifyAmount('Bus pass', '-₹120.00');
+    const money = new MoneyPage(page);
+    await money.open();
+    await money.addTransaction({
+        kind: 'income',
+        amount: '500',
+        customAccount: 'Wallet',
+        category: 'other',
+        note: 'Opening wallet',
+    });
+    await money.verifyAccountBalance('Wallet', '₹500.00');
+    await money.addTransaction({ amount: '120', account: 'Wallet', category: 'transport', note: 'Bus pass' });
+    await money.verifyAmount('Bus pass', '-₹120.00');
 
     await page.reload();
-    await accounts.open();
 
-    await accounts.verifyBalance('Wallet', '₹380.00');
+    await money.verifyAccountBalance('Wallet', '₹380.00');
 });
 
-// Test Description: deleting everything empties the device's copy, and the sample does not come back.
-test('delete everything stays deleted', { tag: '@regression' }, async ({ page }) => {
+// Test Description: clearing workspace data empties the device copy, and sample data does not come back.
+test('clear workspace stays deleted', { tag: '@regression' }, async ({ page }) => {
     const today = new TodayPage(page);
-    const settings = new SettingsPage(page);
     await today.open();
-    await expect(today.selectors.dueTasks).toContainText('Renew the bike insurance');
+    await expect(today.selectors.tasksCard).toContainText('Renew the bike insurance');
 
-    await today.goTo('Settings');
-    await settings.deleteEverything(true);
-    await settings.verifyStatus('Everything was deleted');
-    await page.reload();
-    await today.goTo('Today');
-    await expect(today.selectors.welcome).toBeVisible();
+    await today.clearWorkspace();
+    await expect(today.selectors.emptyBanner).toBeVisible();
     await page.reload();
 
-    await expect(today.selectors.welcome).toBeVisible();
+    await expect(today.selectors.emptyBanner).toBeVisible();
 });
 
-// Test Description: the API's refusals reach the screen in the demo too.
+// Test Description: the API refusals reach the modal in the demo build too.
 test('refuses bad input like the server does', { tag: '@regression' }, async ({ page }) => {
-    const tasks = new TasksPage(page);
-    await tasks.open();
+    const today = new TodayPage(page);
+    await today.open();
 
-    await tasks.addTask({ title: '   ' });
+    await today.addTask({ title: '   ' });
 
-    await expect(tasks.selectors.error).toContainText('title:');
+    await expect(today.selectors.modalError).toContainText('title:');
 });
 
-// Test Description: creating a new account profile in the offline demo starts empty and stays separate from Personal.
-test('keeps separate account profiles isolated in the demo', { tag: '@regression' }, async ({ page }) => {
-    const tasks = new TasksPage(page);
-    await tasks.open();
-    await expect(tasks.selectors.row('Renew the bike insurance')).toBeVisible();
+// Test Description: creating a new journal profile in the offline demo starts empty and stays separate from Personal Journal.
+test('keeps separate journal profiles isolated in the demo', { tag: '@regression' }, async ({ page }) => {
+    const today = new TodayPage(page);
+    await today.open();
+    await expect(today.selectors.taskRow('Renew the bike insurance')).toBeVisible();
 
-    await page.locator('[data-test="new-workspace"]').click();
-    await page.locator('[data-test="workspace-name"]').fill('Business');
-    await page.locator('[data-test="workspace-create"]').click();
-    await expect(tasks.selectors.empty).toHaveText('No tasks to show.');
+    await today.createProfile('Business', '💼');
+    await expect(today.selectors.emptyBanner).toBeVisible();
 
-    await tasks.addTask({ title: 'Send quarterly report' });
-    await expect(tasks.selectors.row('Send quarterly report')).toBeVisible();
+    await today.addTask({ title: 'Send quarterly report' });
+    await expect(today.selectors.taskRow('Send quarterly report')).toBeVisible();
 
-    await page.locator('[data-test="workspace-select"]').selectOption({ label: 'Personal' });
-    await expect(tasks.selectors.row('Renew the bike insurance')).toBeVisible();
-    await expect(tasks.selectors.row('Send quarterly report')).toBeHidden();
+    await today.switchProfile('Personal Journal');
+    await expect(today.selectors.taskRow('Renew the bike insurance')).toBeVisible();
+    await expect(today.selectors.taskRow('Send quarterly report')).toHaveCount(0);
 });

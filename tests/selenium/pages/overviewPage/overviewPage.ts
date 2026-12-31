@@ -1,49 +1,70 @@
-import { By, type WebDriver } from 'selenium-webdriver';
+import type { WebDriver } from 'selenium-webdriver';
 import { BASE_URL } from '../../utils/browser';
-import { textsOf, verifyShows, withText } from '../../utils/element';
+import { click, clickWithText, verifyShows, visible } from '../../utils/element';
 import selectors from './selectors';
 
-type Totals = { received: string; spent: string; leftOver: string; toPay: string };
-
-/** This month's money at a glance. */
+/** Dashboard overview: net worth, cash flow, categories and account filter. */
 export class OverviewPage {
     constructor(private readonly driver: WebDriver) {}
 
     async open() {
-        await this.driver.get(`${BASE_URL}/#/money`); // the totals appear once the month has loaded
+        await this.driver.get(`${BASE_URL}/#/dashboard`);
+        await visible(this.driver, selectors.netWorth);
     }
 
-    /** @param expected - The four totals as shown. */
-    async verifyTotals(expected: Totals) {
-        const read = async () => {
-            const entries = Object.keys(expected).map(async (key) => {
-                const [text] = await textsOf(this.driver, selectors[key as keyof Totals]);
-
-                return [key, text];
-            });
-
-            return Object.fromEntries(await Promise.all(entries)) as Totals;
-        };
-
-        await verifyShows(this.driver, read, expected);
+    async filterAccount(name: string) {
+        await clickWithText(this.driver, selectors.accountFilter, name);
     }
 
-    async verifyCategories(rows: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.category), rows);
+    async filterAllAccounts() {
+        await click(this.driver, selectors.accountFilterAll);
     }
 
-    async verifyDue(rows: string[]) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.due), rows);
+    async selectRange(range: 'month' | '3m' | 'year' | 'all' | 'custom') {
+        await click(this.driver, selectors.range(range));
     }
 
-    /** @param name - Due payment to mark as paid. */
-    async markPaid(name: string) {
-        const row = await withText(this.driver, selectors.due, name);
-
-        await row.findElement(By.xpath(selectors.markPaid)).click();
+    /** @param amount - Formatted Net Worth value expected on the Dashboard. */
+    async verifyNetWorth(amount: string) {
+        await verifyShows(
+            this.driver,
+            async () => (await visible(this.driver, selectors.netWorth)).getText().then((t) => t.includes(amount)),
+            true,
+        );
     }
 
-    async verifyRecurringCost(sentence: string) {
-        await verifyShows(this.driver, () => textsOf(this.driver, selectors.recurringCost), [sentence]);
+    /** @param amount - Formatted Cash Flow value expected on the Dashboard. */
+    async verifyCashFlow(amount: string) {
+        await verifyShows(
+            this.driver,
+            async () => (await visible(this.driver, selectors.cashFlow)).getText().then((t) => t.includes(amount)),
+            true,
+        );
+    }
+
+    /** @param fragments - Category names and amounts expected in Spending by Category. */
+    async verifyCategoriesContain(fragments: string[]) {
+        await verifyShows(
+            this.driver,
+            async () => {
+                const text = await (await visible(this.driver, selectors.categories)).getText();
+
+                return fragments.every((fragment) => text.includes(fragment));
+            },
+            true,
+        );
+    }
+
+    /** @param fragments - Account names and balances expected in the Dashboard accounts summary. */
+    async verifyAccountsContain(fragments: string[]) {
+        await verifyShows(
+            this.driver,
+            async () => {
+                const text = await (await visible(this.driver, selectors.accounts)).getText();
+
+                return fragments.every((fragment) => text.includes(fragment));
+            },
+            true,
+        );
     }
 }

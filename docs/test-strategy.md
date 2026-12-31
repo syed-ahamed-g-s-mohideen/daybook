@@ -22,39 +22,45 @@ toy examples.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
-  GitHub Pages demo (`--project=demo`).
-- **Network-fault UX and frontend coverage belong in Cypress.** Deterministic `cy.intercept` holds (`holdRequest`,
-  `failRequest`) make race conditions (double-clicks, switching months mid-save, failing loads, focus retention during
-  saves) reproducible while collecting Istanbul coverage on `web/src`.
-- **Selenium is intentionally lean.** Five critical-path journeys (`money`, `tasks`, `checklists`, `notes`) verify real
-  installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
+  GitHub Pages demo (`--project=demo`). The `/api/checklists` endpoints remain covered in Vitest and Playwright API
+  tests; the 5-chapter Open-Book UI covers `Today`, `Dashboard`, `Schedule`, `Notes` and `Money`.
+- **Network-fault UX and frontend coverage belong in Cypress.** Fifteen focused spec files backed by per-feature page
+  objects (`appPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
+  `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
+  (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
+  while collecting Istanbul coverage on `web/src`.
+- **Selenium is intentionally lean.** Four critical-path specs (`money`, `tasks`, `notes`, `schedule`) backed by
+  per-feature page objects (`bookShell`, `todayPage`, `tasksPage`, `recurringPage`, `accountsPage`, `overviewPage`,
+  `transactionsPage`, `dashboardPage`, `schedulePage`, `notesPage`, `moneyPage`) verify real installed Chrome and
+  Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 
 ## Comparing Playwright, Cypress and Selenium on the same two journeys
 
-Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples:
+Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 5-chapter
+book UI:
 
-1. **To-do lifecycle:** add tasks, tick one done, filter Open/Done, reload to confirm persistence, untick, and delete.
-   - Playwright: `tests/playwright/ui/tasks.spec.ts` (96 lines across 6 tests; ~55 lines for the core lifecycle with API
-     seeding)
-   - Cypress: `cypress/e2e/tasks.cy.ts` (269 lines across 14 tests; ~28 lines for the core smoke journey, plus
-     slow-network and failure-recovery specs)
-   - Selenium: `tests/selenium/specs/tasks.test.ts` (36 lines for the single journey, backed by 108 lines of custom wait
-     and React-safe input helpers in `tests/selenium/utils/element.ts`)
-2. **Checklists lifecycle:** create a list with items, tick items, confirm progress survives reload, untick all, delete
-   an item and the list.
-   - Playwright: `tests/playwright/ui/checklists.spec.ts` (171 lines across 9 tests, including two-window sync via
-     `context.newPage()` and slow-save locking via `page.route`)
-   - Cypress: `cypress/e2e/checklists.cy.ts` (185 lines across 9 tests, including `holdRequest` locking and focus tests)
-   - Selenium: `tests/selenium/specs/checklists.test.ts` (34 lines for the core real-browser journey)
+1. **To-do lifecycle (in Today chapter):** add tasks, tick one done, reload to confirm persistence, edit, reopen, and
+   delete.
+   - Playwright: `tests/playwright/ui/tasks.spec.ts` (using `TasksPage`)
+   - Cypress: `cypress/e2e/tasks.cy.ts` (using `tasksPage` + `todayPage` + `modalPage`)
+   - Selenium: `tests/selenium/specs/tasks.test.ts` (using `TasksPage`)
+2. **Money & recurring bills lifecycle:** create accounts, record income/expense/transfer, filter ledger, view
+   Dashboard overview, mark a recurring bill paid, and delete entries to restore balances.
+   - Playwright: `tests/playwright/ui/money.spec.ts` (using `AccountsPage`, `TransactionsPage`, `RecurringPage`,
+     `DashboardPage`, and `TodayPage`)
+   - Cypress: `cypress/e2e/accounts.cy.ts`, `transactions.cy.ts`, `recurring.cy.ts`, `money_month.cy.ts`, and
+     `money_overview.cy.ts`
+   - Selenium: `tests/selenium/specs/money.test.ts` (using `AccountsPage`, `TransactionsPage`, `OverviewPage`, and
+     `RecurringPage`)
 
 | Dimension                | Playwright                                        | Cypress                                          | Selenium (WebDriver + Mocha)                       |
 | ------------------------ | ------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
-| **Code & harness size**  | Built-in fixtures, API, clock, multi-tab and axe  | Concise chains + small network/coverage helpers  | Small specs + 108-line custom wait/input layer     |
+| **Code & harness size**  | Built-in fixtures, API, clock, multi-tab and axe  | Concise chains + small network/coverage helpers  | Small specs + custom wait/input helpers            |
 | **Wait model**           | Auto-waiting locators & web-first assertions      | Retryable command queue + `cy.intercept` aliases | Manual `waitFor`/`verifyShows` stale-retry loops   |
 | **Failure debugging**    | HTML report + full trace viewer (DOM + network)   | CI screenshots + interactive time-travel runner  | Manual `afterEach` screenshots + assertion diffs   |
-| **CI footprint & speed** | Fast parallel workers; 30 min budget (4 engines)  | Serial Chrome + Istanbul coverage; 20 min budget | Fast 5-test matrix (15 min); heavier per-test boot |
+| **CI footprint & speed** | Fast parallel workers; 30 min budget (4 engines)  | Serial Chrome + Istanbul coverage; 20 min budget | Fast 4-spec matrix (15 min); heavier per-test boot |
 | **Unique strength here** | Real WebKit/Firefox, contract, a11y, offline demo | Deterministic slow-network holds + `web/src` cov | Drives unmodified installed Chrome & Firefox       |
 
 ## What I would pick for a new team
