@@ -54,7 +54,7 @@ describe('the comparison of tests with the branch before', () => {
     it('counts each row of a table as a test, and no word in a text', () => {
         const table = "it.each([['a', 1], ['b', 2]])('adds %s', () => {});";
 
-        expect(measure('a.test.ts', `${table} const text = 'it.skip // istanbul ignore';`)).toEqual({
+        expect(measure('a.test.ts', `${table} const text = \`${'${name}'} /* istanbul ignore */\`;`)).toEqual({
             tests: 2,
             shortcuts: new Map(),
             exact: 0,
