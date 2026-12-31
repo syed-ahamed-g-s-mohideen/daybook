@@ -300,6 +300,8 @@ run them.
 | A window keeps its profile when another one switches                  | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
 | The last profile is open after the browser was closed                 | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
 | The README's way to run the app can save                              | `devServer.test.ts`: saves what its own page sends                              |
+| A late answer never replaces a newer one                              | `useBook.test.ts`: never lets the answer of an older load replace a newer one   |
+| The pages load again when midnight has passed                         | `useBook.test.ts`: loads again when midnight has passed, for the new day        |
 | Repeating dates stay in order and in range, for any schedule          | `properties.test.ts`: stay in order, inside the range and before the end        |
 | Any range of repeating dates gives the same as its two parts          | `properties.test.ts`: are the same for a whole range and for its two parts      |
 | Any amount that is shown can be typed back                            | `properties.test.ts`: reads every amount that it writes                         |

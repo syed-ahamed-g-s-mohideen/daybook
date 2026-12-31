@@ -31,7 +31,8 @@ toy examples.
   objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
   `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
   (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
-  while collecting Istanbul coverage on `web/src`.
+  while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a browser, in
+  `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
 - **Selenium is intentionally lean.** Four critical-path specs (`money`, `tasks`, `notes`, `schedule`) backed by
   per-feature page objects (`bookShell`, `todayPage`, `tasksPage`, `recurringPage`, `accountsPage`, `overviewPage`,
   `transactionsPage`, `dashboardPage`, `schedulePage`, `notesPage`, `moneyPage`) verify real installed Chrome and

@@ -2090,11 +2090,13 @@
                         "maxLength": 200
                       },
                       "recurringId": {
+                        "description": "The recurring payment that this pays, together with due",
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 64
                       },
                       "due": {
+                        "description": "Which due date of the recurring payment this pays. Each one can be paid once.",
                         "type": "string",
                         "format": "date",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
@@ -2174,11 +2176,13 @@
                     "maxLength": 200
                   },
                   "recurringId": {
+                    "description": "The recurring payment that this pays, together with due",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
                   },
                   "due": {
+                    "description": "Which due date of the recurring payment this pays. Each one can be paid once.",
                     "type": "string",
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
@@ -2233,11 +2237,13 @@
                       "maxLength": 200
                     },
                     "recurringId": {
+                      "description": "The recurring payment that this pays, together with due",
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 64
                     },
                     "due": {
+                      "description": "Which due date of the recurring payment this pays. Each one can be paid once.",
                       "type": "string",
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
@@ -2439,11 +2445,13 @@
                       "maxLength": 200
                     },
                     "recurringId": {
+                      "description": "The recurring payment that this pays, together with due",
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 64
                     },
                     "due": {
+                      "description": "Which due date of the recurring payment this pays. Each one can be paid once.",
                       "type": "string",
                       "format": "date",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
@@ -4271,12 +4279,14 @@
                     "spent": {
                       "type": "integer",
                       "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "maximum": 9007199254740991,
+                      "description": "Expenses of the whole month of the date"
                     },
                     "income": {
                       "type": "integer",
                       "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "maximum": 9007199254740991,
+                      "description": "Income of the whole month of the date"
                     }
                   },
                   "required": ["date", "empty", "tasks", "events", "payments", "overdue", "spent", "income"],

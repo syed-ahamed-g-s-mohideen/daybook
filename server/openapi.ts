@@ -48,8 +48,8 @@ const today = z.strictObject({
     events: z.array(schemas.event),
     payments: z.array(due),
     overdue: z.array(due),
-    spent: amount,
-    income: amount,
+    spent: amount.describe('Expenses of the whole month of the date'),
+    income: amount.describe('Income of the whole month of the date'),
 });
 
 const description = z.looseObject({
