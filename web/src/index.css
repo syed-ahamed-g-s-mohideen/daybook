@@ -2174,78 +2174,11 @@ main {
     transform: translateY(-1px);
 }
 
-.cover-drag-edge {
-    position: absolute;
-    top: 24px;
-    bottom: 24px;
-    width: 56px;
-    z-index: 30;
-    cursor: grab;
-    touch-action: none;
-}
-
-.cover-drag-edge:active {
-    cursor: grabbing;
-}
-
-.cover-drag-edge-right {
-    right: 0;
-}
-
-.cover-drag-edge-left {
-    left: 0;
-}
-
 .pc-close-stage {
     position: absolute;
     inset: 0;
     z-index: 60;
     pointer-events: none;
-}
-
-.pc-close-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 60;
-    pointer-events: none;
-    overflow: visible;
-}
-
-.pc-hardcover-flap {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 50%;
-    transform-style: preserve-3d;
-    will-change: transform;
-    pointer-events: none;
-}
-
-.pc-hardcover-flap-front {
-    left: 50%;
-    transform-origin: left center;
-}
-
-.pc-hardcover-flap-back {
-    left: 0;
-    transform-origin: right center;
-}
-
-.pc-hardcover-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-}
-
-.pc-hardcover-face-cover {
-    z-index: 2;
-}
-
-.pc-hardcover-face-page {
-    transform: rotateY(180deg);
-    z-index: 1;
-    box-shadow: 0 22px 48px -14px rgb(15 23 42 / 0.42);
 }
 
 .bar {
