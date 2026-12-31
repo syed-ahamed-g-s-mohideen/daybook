@@ -85,6 +85,8 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
 // Test Description: the tabs of a closed book are under its cover, so the keyboard passes them by.
 test('tabs under the closed cover cannot take the focus', { tag: '@regression' }, async ({ page }) => {
     const book = new BookShell(page);
+    // Only the book of a computer has these tabs.
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('./');
     await expect(book.selectors.closedCoverFront).toBeVisible();
 
