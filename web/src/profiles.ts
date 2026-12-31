@@ -39,21 +39,25 @@ export const BASE_ACCOUNT_ICONS: Record<Account['type'], string> = {
     savings: '🏦',
 };
 
+// The workspace of this window. All windows share the cookie, so another window may have changed that since.
+let workspaceHere: string | undefined;
+
 /**
- * Reads the active workspace id from the browser cookie.
- * @returns Workspace id, or "default" when unset.
+ * Tells which workspace this window works in. A new window starts in the one that was picked last.
+ * @returns Workspace id, or "default" when none was picked yet.
  */
 export function readWorkspace(): string {
     const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
-    return match ? decodeURIComponent(match[1]) : 'default';
+    return (workspaceHere ??= match ? decodeURIComponent(match[1]) : 'default');
 }
 
 /**
- * Persists the active workspace id in the browser cookie.
+ * Switches this window to a workspace, and keeps that for a year so the next visit starts there.
  * @param id - Valid workspace id.
  */
 export function writeWorkspace(id: string): void {
-    document.cookie = `workspace=${encodeURIComponent(id)}; path=/; SameSite=Lax`;
+    workspaceHere = id;
+    document.cookie = `workspace=${encodeURIComponent(id)}; path=/; SameSite=Lax; Max-Age=${365 * 24 * 60 * 60}`;
 }
 
 /**

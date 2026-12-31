@@ -70,13 +70,13 @@
     "test:api": "playwright test --project=api",
     "test:smoke": "playwright test --grep @smoke --project=api --project=chromium",
     "test:cypress": "npm run build:coverage && start-server-and-test serve:cypress http://localhost:4320 \"cypress run\"",
-    "serve:cypress": "tsx server/main.ts 4320 dist-coverage",
+    "serve:cypress": "tsx server/main.ts 4320 dist-coverage localhost data/cypress",
     "coverage:check": "nyc check-coverage",
     "test:selenium": "vite build --outDir ../dist-selenium && start-server-and-test serve:selenium http://localhost:4340 selenium:run",
-    "serve:selenium": "tsx server/main.ts 4340 dist-selenium",
+    "serve:selenium": "tsx server/main.ts 4340 dist-selenium localhost data/selenium",
     "selenium:run": "mocha",
     "test:load": "vite build --outDir ../dist-load && start-server-and-test serve:load http://127.0.0.1:4350 load:run",
-    "serve:load": "tsx server/main.ts 4350 dist-load 127.0.0.1",
-    "load:run": "k6 run tests/load/api.js"
+    "serve:load": "tsx server/main.ts 4350 dist-load 127.0.0.1 data/load",
+    "load:run": "node -e \"fs.mkdirSync('test-results', { recursive: true })\" && k6 run tests/load/api.js"
   }
 }

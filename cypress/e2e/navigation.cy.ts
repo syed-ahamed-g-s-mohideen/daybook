@@ -147,11 +147,26 @@ describe('Navigation & Book Shell', () => {
         appPage.verifyChapter('notes', 'Notes');
         appPage.clickRibbon('spine');
 
-        // A new visit without a chapter in the address starts at the closed cover.
+        // The first visit of a new browser session, without a chapter in the address, starts at the closed cover.
+        cy.clearAllSessionStorage();
         cy.visit('/?again');
         appPage.verifyCover('front', true);
         appPage.clickRibbon('closed');
         appPage.verifyChapter('notes', 'Notes');
+    });
+
+    /**
+     * Test Description: Comes back to the plain address in the same browser session, and finds the page that was open last.
+     */
+    it('Opens the last page on a second visit', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        appPage.verifyCover('front', true);
+        appPage.clickCoverAction('front');
+        appPage.goTo('schedule');
+        appPage.verifyChapter('schedule', 'Schedule');
+
+        cy.visit('/?again');
+        appPage.verifyChapter('schedule', 'Schedule');
     });
 
     /**

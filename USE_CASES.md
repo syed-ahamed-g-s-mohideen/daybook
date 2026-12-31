@@ -2,7 +2,8 @@
 
 What a person does across the 5-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`),
 and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>` stands for
-each chapter in turn.
+each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not skipped. It does not
+run them.
 
 ## Today
 
@@ -110,6 +111,7 @@ each chapter in turn.
 | The order from before the new look is kept                    | `notes.cy.ts`: Keeps the order from before the new look                         |
 | A note keeps its color when others move                       | `notes.cy.ts`: Keeps the color of a note when others move                       |
 | A long note can be read without the editor                    | `notes.cy.ts`: Shows the whole of a long note                                   |
+| Notes can be put in order without dragging                    | `keyboard.cy.ts`: Moves a note with its buttons                                 |
 
 ## Money
 
@@ -261,6 +263,7 @@ each chapter in turn.
 | After a delete the focus moves to the next row                          | `keyboard.cy.ts`: Moves the focus to the next row after a delete                                        |
 | After a delete the focus moves to the next item                         | `keyboard.cy.ts`: Moves the focus to the next item of a checklist after a delete                        |
 | The focus stays on the page when a button goes away                     | `keyboard.cy.ts`: Keeps the focus on the page when a button goes away                                   |
+| A second visit in the same session goes on at the last page             | `navigation.cy.ts`: Opens the last page on a second visit                                               |
 | A dark device gets the dark theme until one is picked                   | `settings.cy.ts`: Follows a dark device until a theme is picked                                         |
 | Old addresses lead to the page with the content                         | `navigation.cy.ts`: Leads old addresses to the page that holds the content                              |
 | A bookmark saved as a number still works                                | `navigation.cy.ts`: Understands a bookmark saved as a number                                            |
@@ -287,6 +290,10 @@ each chapter in turn.
 | Case                                                         | Test                                                                            |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Each browser workspace has its own data                      | `api/workspaces.spec.ts`: workspaces do not share data                          |
+| A window keeps its profile when another one switches         | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
+| The last profile is open after the browser was closed        | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
+| The README's way to run the app can save                     | `devServer.test.ts`: saves what its own page sends                              |
+| A bill's payment cannot become a transfer                    | `api.test.ts`: refuses to turn the payment of a bill into a transfer            |
 | Demo transport isolates separate browser profiles            | `browser.test.ts`: keeps separate workspaces isolated and starts new ones empty |
 | Changes arriving together are all kept                       | `api.test.ts`: keeps every change when two items are changed at once            |
 | Saved data that cannot be read is reported as a server fault | `api.test.ts`: does not blame the request for saved data that cannot be read    |
@@ -312,3 +319,21 @@ each chapter in turn.
 | Separate journal profiles stay isolated in the demo                 | `demo/demo.spec.ts`: keeps separate journal profiles isolated in the demo                    |
 | Data saved by an earlier visit moves to the new place on the device | `browser.test.ts`: moves what an earlier visit left in localStorage, and keeps no copy there |
 | Works with no network once open                                     | `demo/demo.spec.ts`: keeps working without a network                                         |
+
+## Selenium
+
+| Case                                             | Test                                                                                                 |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| A checklist is used, reset and deleted           | `selenium/specs/checklists.test.ts`: tracks progress, resets and deletes a checklist                 |
+| Balances and totals stay right as money moves    | `selenium/specs/money.test.ts`: keeps balances, filters and dashboard totals right as money moves    |
+| A bill is added, paid and deleted                | `selenium/specs/money.test.ts`: adds a recurring bill, marks it paid on Today and deletes it         |
+| Notes are pinned, searched, edited and deleted   | `selenium/specs/notes.test.ts`: pins, searches, edits and deletes sticky notes                       |
+| Events are added, edited and deleted             | `selenium/specs/schedule.test.ts`: adds, edits and deletes recurring and all-day events              |
+| The cover opens and profiles keep their own data | `selenium/specs/schedule.test.ts`: opens the closed cover and isolates journal profiles and currency |
+| Tasks are added, edited, ticked and deleted      | `selenium/specs/tasks.test.ts`: adds, edits, ticks, reopens and deletes tasks                        |
+
+## Not tested
+
+- Speed: `tests/load/api.js` (k6) measures the API with 20 people at once. It has limits, not named tests.
+- A real phone or tablet: their sizes and touch are imitated by a desktop browser.
+- Dragging a page by hand on a slow device. The page turns are tested with a stopped clock.

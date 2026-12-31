@@ -2,6 +2,7 @@ import accountsPage from '@support/pages/accountsPage/accountsPage';
 import appPage from '@support/pages/appPage/appPage';
 import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
 import modalPage from '@support/pages/modalPage/modalPage';
+import notesPage from '@support/pages/notesPage/notesPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
 import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
@@ -116,6 +117,30 @@ describe('Keyboard', () => {
         checklistsPage.deleteByKeyboard('Charger');
 
         checklistsPage.verifyDeleteHasFocus('Passport');
+    });
+
+    /**
+     * Test Description: Puts the second note first and back again with its buttons, which keep the focus. The order is kept.
+     */
+    it('Moves a note with its buttons', TEST_TAG_REGRESSION, () => {
+        seed('notes', { title: 'First', body: '', pinned: false });
+        seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id }) => {
+            notesPage.open();
+            notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+            appPage.focusOn(`up-note-${id}`);
+            appPage.pressButton();
+            notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+            appPage.verifyFocusOn(`up-note-${id}`);
+
+            appPage.pressButton(); // it is the first one already
+            notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+            cy.reload();
+            notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+
+            appPage.focusOn(`down-note-${id}`);
+            appPage.pressButton();
+            notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+        });
     });
 
     /**

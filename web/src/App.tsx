@@ -93,6 +93,7 @@ const THEME_CYCLE: { id: BookTheme; label: string; icon: string }[] = [
 
 const THEME_KEY = 'daybook:theme';
 const BOOKMARK_KEY = 'daybook:bookmark';
+const LAST_PAGE_KEY = 'daybook:last-page';
 
 /**
  * Loads the theme that was picked, or the one that suits the device.
@@ -309,6 +310,10 @@ function BookShell({
     useEffect(() => {
         document.title = coverState === 'open' ? `${pageAt(displayedIdx, subPages).label} · Daybook` : 'Daybook';
     }, [displayedIdx, coverState, subPages]);
+
+    useEffect(() => {
+        if (coverState === 'open') sessionStorage.setItem(LAST_PAGE_KEY, location.pathname);
+    }, [coverState, location.pathname]);
 
     const updateMeta = (updater: (prev: WorkspaceMeta) => WorkspaceMeta) => {
         setMeta((prev) => {
@@ -1790,10 +1795,20 @@ function BookShell({
 }
 
 /**
+ * The cover is for the first visit of a browser session. A later visit without a page in its address goes on where the
+ * last one was.
+ */
+function reopenLastPage() {
+    const last = sessionStorage.getItem(LAST_PAGE_KEY);
+    if (last && window.location.hash.length < 2) window.history.replaceState(null, '', `#${last}`);
+}
+
+/**
  * Root Daybook application mounting the 5-chapter Open-Book & Spiral-Pad routes and workspace profile switcher.
  * @returns Daybook React root tree.
  */
 export function App() {
+    useState(reopenLastPage);
     const [workspace, setWorkspace] = useState(readWorkspace);
     const [profiles, setProfiles] = useState(() => loadProfiles(workspace));
 

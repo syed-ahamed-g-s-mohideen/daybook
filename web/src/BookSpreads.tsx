@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { billList, dueBetween, type Due, type YearSummary } from '../../shared/budget';
 import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
@@ -26,10 +27,10 @@ import {
     type DropdownOption,
     type ModalRequest,
 } from './BookModal';
-import { EditIcon, PinIcon, TrashIcon } from './icons';
+import { EditIcon, MoveIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
 import { checklistPages } from './checklists';
-import { moveInList } from './focus';
+import { holdRowFocus, moveInList } from './focus';
 import type { SaveChange } from './forms';
 import { accountPages, monthPages, recurringPages } from './moneyPages';
 import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
@@ -312,6 +313,7 @@ function StickyNoteCard({
     onDelete,
     onDragStart,
     onDropOnNote,
+    onMove,
 }: {
     note: Note;
     colorIdx: number;
@@ -320,6 +322,7 @@ function StickyNoteCard({
     onDelete: (id: string) => void;
     onDragStart: (id: string) => void;
     onDropOnNote: (targetId: string, targetPinned: boolean) => void;
+    onMove: (note: Note, step: -1 | 1) => void;
 }) {
     const color = STICKY_COLORS[colorIdx % STICKY_COLORS.length];
     const [isOpen, setIsOpen] = useState(false);
@@ -388,7 +391,26 @@ function StickyNoteCard({
                 )}
             </div>
             <div className="mt-auto flex items-center justify-between pt-0.5">
-                <span className="text-[10px] font-medium opacity-60">{note.pinned ? 'Pinned' : 'Drag'}</span>
+                <div className="flex items-center gap-1">
+                    {([-1, 1] as const).map((step) => (
+                        <button
+                            key={step}
+                            type="button"
+                            data-test={`${step < 0 ? 'up' : 'down'}-note-${note.id}`}
+                            aria-label={`Move ${note.title} ${step < 0 ? 'up' : 'down'}`}
+                            title={step < 0 ? 'Move up, or drag the note' : 'Move down, or drag the note'}
+                            className="icon-action-sticky"
+                            onClick={(ev) => {
+                                const keepRow = holdRowFocus();
+                                flushSync(() => onMove(note, step));
+                                ev.currentTarget.focus();
+                                keepRow(); // the note may have gone to another page
+                            }}
+                        >
+                            <MoveIcon isDown={step > 0} />
+                        </button>
+                    ))}
+                </div>
                 <div className="flex items-center gap-1">
                     <button
                         type="button"
@@ -1741,6 +1763,15 @@ export function useChapterSpread(props: SpreadProps): {
             meta.noteColors[note.id] ??
             [...note.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % STICKY_COLORS.length;
 
+        // A note goes in front of the one before it, or the one after it goes in front of this note.
+        const moveNote = (note: Note, step: -1 | 1) => {
+            const zone = note.pinned ? pinnedNotes : otherNotes;
+            const neighbour = zone[zone.indexOf(note) + step] as Note | undefined;
+            if (!neighbour) return;
+            const [first, second] = step < 0 ? [note, neighbour] : [neighbour, note];
+            onReorderNote(first.id, second.id, note.pinned);
+        };
+
         return {
             left: (
                 <div
@@ -1789,6 +1820,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     }
                                     onDelete={onDeleteNote}
                                     onDragStart={setDraggedNoteId}
+                                    onMove={moveNote}
                                     onDropOnNote={(targetId, targetPinned) => {
                                         if (draggedNoteId) onReorderNote(draggedNoteId, targetId, targetPinned);
                                     }}
@@ -1847,6 +1879,7 @@ export function useChapterSpread(props: SpreadProps): {
                                     }
                                     onDelete={onDeleteNote}
                                     onDragStart={setDraggedNoteId}
+                                    onMove={moveNote}
                                     onDropOnNote={(targetId, targetPinned) => {
                                         if (draggedNoteId) onReorderNote(draggedNoteId, targetId, targetPinned);
                                     }}

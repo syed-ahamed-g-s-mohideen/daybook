@@ -1,4 +1,5 @@
 import { send } from '#transport';
+import { readWorkspace } from './profiles';
 
 /** A refusal or failure that the server answered with. */
 export class ApiError extends Error {
@@ -20,7 +21,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const response = await send(`/api${path}`, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(readWorkspace()) },
         body: JSON.stringify(body),
     }).catch(() => {
         throw new Error('Cannot reach the server. Check your connection and try again.');

@@ -67,3 +67,26 @@ export function PinIcon({ pinned }: { pinned: boolean }) {
         </svg>
     );
 }
+
+/**
+ * Arrow of the buttons that move a note.
+ * @param props - Component props.
+ * @param props.isDown - Whether it points down.
+ * @returns SVG arrow icon.
+ */
+export function MoveIcon({ isDown }: { isDown: boolean }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+        >
+            <path d={isDown ? 'M12 5v14m-6-6 6 6 6-6' : 'M12 19V5m-6 6 6-6 6 6'} />
+        </svg>
+    );
+}

@@ -8,26 +8,12 @@ import { browserStore } from './store';
 // database is read before the request and written after it.
 let saved: string | null = null;
 
-/**
- * Reads the active workspace id from the browser cookie.
- * @returns Workspace id, or "default" when no workspace cookie is set.
- */
-function activeWorkspace() {
-    const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
-    return match ? decodeURIComponent(match[1]) : 'default';
-}
-
 // A first visit to the default demo workspace has something to look at; newly created profiles start empty.
-const inner = browserStore({ getItem: () => saved, setItem: (_key, value) => void (saved = value) }, (workspace) =>
+const store = browserStore({ getItem: () => saved, setItem: (_key, value) => void (saved = value) }, (workspace) =>
     workspace === 'default' ? sampleData(localDate(new Date())) : emptyData(),
 );
 
-// Browsers forbid setting the Cookie header on Fetch Request objects, so the demo store reads activeWorkspace()
-// directly instead of forwarding cookies through app.request headers.
-const app = createApp({
-    read: () => inner.read(activeWorkspace()),
-    write: (_workspace, data) => inner.write(activeWorkspace(), data),
-});
+const app = createApp(store);
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -103,7 +89,7 @@ async function inDatabase<T>(mode: IDBTransactionMode, ask: (data: IDBObjectStor
  * @returns The API's answer, with any change it made already saved.
  */
 async function answer(path: string, init?: RequestInit) {
-    const key = `daybook:${activeWorkspace()}`;
+    const key = `daybook:${new Headers(init?.headers).get('X-Workspace') ?? 'default'}`;
     const stored = await inDatabase<string | undefined>('readonly', (data) => data.get(key));
 
     // What an earlier visit left in localStorage moves over, and no copy stays behind.

@@ -4,16 +4,13 @@ import { fakeDevice } from './helpers';
 const KEY = 'daybook:default';
 const local = new Map<string, string>();
 let device: ReturnType<typeof fakeDevice>;
-let cookies = { cookie: '' };
 
 beforeEach(() => {
     local.clear();
-    cookies = { cookie: '' };
     device = fakeDevice();
     vi.resetModules();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 0, 15, 12));
-    vi.stubGlobal('document', cookies);
     vi.stubGlobal('indexedDB', device.indexedDB);
     vi.stubGlobal('navigator', device.navigator);
     vi.stubGlobal('localStorage', {
@@ -167,17 +164,16 @@ describe('the demo transport', () => {
         const send = await openPage();
         expect(((await send('/api/todos')).body as unknown[]).length).toBeGreaterThan(0);
 
-        cookies.cookie = 'workspace=work';
-        expect((await send('/api/todos')).body).toEqual([]);
+        const headers = { 'X-Workspace': 'work' };
+        expect((await send('/api/todos', { headers })).body).toEqual([]);
 
         const added = await send('/api/notes', {
             method: 'POST',
+            headers,
             body: JSON.stringify({ title: 'Work only', body: '', pinned: false }),
         });
         expect(added.status).toBe(201);
-        expect((await send('/api/notes')).body).toEqual([added.body]);
-
-        cookies.cookie = '';
+        expect((await send('/api/notes', { headers })).body).toEqual([added.body]);
         expect((await send('/api/notes')).body).not.toContainEqual(added.body);
     });
 });
