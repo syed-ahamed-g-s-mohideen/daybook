@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import type { Due, YearSummary } from '../../shared/budget';
-import { addDays, addMonths, localDate } from '../../shared/dates';
+import type { Due } from '../../shared/budget';
+import { addMonths, localDate } from '../../shared/dates';
 import type { Currency } from '../../shared/money';
-import type { Event, Note, Recurring, Settings, Todo, Transaction } from '../../shared/schemas';
 import { api } from './api';
 import { BookModal, type ModalRequest } from './BookModal';
 import { ConfirmDialog, type Question } from './ConfirmDialog';
@@ -22,15 +21,12 @@ import {
 import {
     ProfileDropdown,
     useChapterSpread,
-    type AccountWithBalance,
-    type AgendaEntry,
-    type BookData,
     type DashRange,
     type SubPageKey,
     type SubPagesState,
-    type TodayData,
     type ViewportMode,
 } from './BookSpreads';
+import { useBook } from './useBook';
 import {
     loadProfiles,
     loadWorkspaceMeta,
@@ -70,40 +66,6 @@ const markDragged = () => {
 const wasRecentlyDragged = () => performance.now() - lastDragEndAt < 260;
 
 /**
- * Fetches all workspace collections in parallel so turning chapters is instantaneous.
- * @returns Complete BookData snapshot for today.
- */
-async function fetchBookData(): Promise<BookData> {
-    const nowToday = localDate(new Date());
-    const [settings, todayData, accounts, transactions, recurring, todos, events, agenda, notes, yearSummary] =
-        await Promise.all([
-            api<Settings>('/settings'),
-            api<TodayData>(`/today?date=${nowToday}`),
-            api<AccountWithBalance[]>('/accounts'),
-            api<Transaction[]>('/transactions'),
-            api<Recurring[]>('/recurring'),
-            api<Todo[]>('/todos'),
-            api<Event[]>('/events'),
-            api<AgendaEntry[]>(`/agenda?from=${nowToday}&to=${addDays(nowToday, 30)}`),
-            api<Note[]>('/notes'),
-            api<YearSummary>(`/summary/year?year=${nowToday.slice(0, 4)}`),
-        ]);
-    return {
-        today: nowToday,
-        settings,
-        todayData,
-        accounts,
-        transactions,
-        recurring,
-        todos,
-        events,
-        agenda,
-        notes,
-        yearSummary,
-    };
-}
-
-/**
  * Loads the persisted leather/paper theme from localStorage.
  * @returns Valid book theme id.
  */
@@ -131,46 +93,6 @@ function loadBookmark(): number | null {
 function detectViewportMode(): ViewportMode {
     if (window.innerWidth >= 1024) return 'pc';
     return window.innerWidth >= 640 ? 'tablet' : 'phone';
-}
-
-/**
- * Creates a synchronous empty fallback BookData while the initial workspace fetch completes.
- * @param today - Current ISO date string.
- * @returns Initial empty BookData snapshot.
- */
-function createInitialBookData(today: string): BookData {
-    const year = today.slice(0, 4);
-    return {
-        today,
-        settings: { currency: 'INR' },
-        todayData: {
-            date: today,
-            empty: false,
-            tasks: [],
-            events: [],
-            payments: [],
-            overdue: [],
-            spent: 0,
-            income: 0,
-        },
-        accounts: [],
-        transactions: [],
-        recurring: [],
-        todos: [],
-        events: [],
-        agenda: [],
-        notes: [],
-        yearSummary: {
-            year,
-            months: [],
-            income: 0,
-            expense: 0,
-            net: 0,
-            stillToPay: 0,
-            recurringPerYear: 0,
-            recurringPerMonth: 0,
-        },
-    };
 }
 
 /**
@@ -257,8 +179,7 @@ function BookShell({
     const [padBackIdx, setPadBackIdx] = useState(0);
 
     const today = localDate(new Date());
-    const [data, setData] = useState<BookData>(() => createInitialBookData(today));
-    const [error, setError] = useState('');
+    const { data, parts, error, setError, refresh } = useBook();
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
     const [openProfileDd, setOpenProfileDd] = useState(false);
     const [modalReq, setModalReq] = useState<ModalRequest | null>(null);
@@ -313,36 +234,6 @@ function BookShell({
         const tok = animTokenRef.current;
         return () => animTokenRef.current === tok;
     };
-
-    /**
-     * Fetches all workspace collections in parallel so turning chapters is instantaneous.
-     * @param failure - Why the action before it failed, to show once the pages are up to date.
-     */
-    const refreshData = async (failure = '') => {
-        try {
-            setData(await fetchBookData());
-            setError(failure);
-        } catch (err) {
-            setError(failure || (err as Error).message);
-        }
-    };
-
-    useEffect(() => {
-        let cancelled = false;
-        fetchBookData()
-            .then((next) => {
-                if (!cancelled) {
-                    setError('');
-                    setData(next);
-                }
-            })
-            .catch((err: unknown) => {
-                if (!cancelled) setError((err as Error).message);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [workspace]);
 
     useEffect(() => {
         const onResize = () => setMode(detectViewportMode());
@@ -607,7 +498,7 @@ function BookShell({
         } catch (err) {
             failure = (err as Error).message;
         }
-        await refreshData(failure);
+        await refresh(failure);
         if (!failure) setNotice(done);
         runningRef.current.delete(key);
     };
@@ -681,12 +572,19 @@ function BookShell({
         tabIndex: displayedIdx,
         mode,
         data,
+        parts,
+        onRetry: () => void refresh(),
         meta,
         profileName: activeProfile.name,
         subPages,
         onSubPageTurn: handleSubPageTurn,
         onOpenModal: (req) => {
             setOpenProfileDd(false);
+            // Without the accounts the form would offer to make a new one.
+            if ((req.type === 'tx' || req.type === 'bill') && parts.accounts !== 'ready') {
+                setError('Your accounts have not loaded yet. Try again in a moment.');
+                return;
+            }
             setModalReq(req);
         },
         onLoadSample: handleLoadSample,
@@ -806,7 +704,7 @@ function BookShell({
                 type="button"
                 data-test="retry-load"
                 className="shrink-0 cursor-pointer underline"
-                onClick={() => void refreshData()}
+                onClick={() => void refresh()}
             >
                 Try again
             </button>
@@ -1743,7 +1641,7 @@ function BookShell({
                     onCreateProfile={onCreateProfile}
                     onSaved={async (createdDate) => {
                         if (createdDate) setMoneyMonth(createdDate.slice(0, 7));
-                        await refreshData();
+                        await refresh();
                     }}
                     onClose={() => setModalReq(null)}
                 />

@@ -139,6 +139,28 @@ each chapter in turn.
 | Invalid transaction amounts, blank custom fields, backdrop dismiss  | `refused_input.cy.ts`: Rejects invalid transaction amounts and blank custom fields and dismisses on backdrop |
 | Blank profile names and invalid recurring bill inputs are refused   | `refused_input.cy.ts`: Rejects blank profile names and invalid recurring bill inputs                         |
 | Task, event, and note modals stay open with an error on blank title | `refused_input.cy.ts`: Keeps task, event, and note modals open with an error on blank titles                 |
+| The tasks are not called empty before they have loaded              | `loading.cy.ts`: Does not call the tasks empty before they have loaded                                       |
+| The bills are not called empty before they have loaded              | `loading.cy.ts`: Does not call the bills empty before they have loaded                                       |
+| The accounts are not called empty before they have loaded           | `loading.cy.ts`: Does not call the accounts empty before they have loaded                                    |
+| The coming events are not called empty before they have loaded      | `loading.cy.ts`: Does not call the coming events empty before they have loaded                               |
+| The repeating events are not called empty before they have loaded   | `loading.cy.ts`: Does not call the repeating events empty before they have loaded                            |
+| The notes are not called empty before they have loaded              | `loading.cy.ts`: Does not call the notes empty before they have loaded                                       |
+| The ledger are not called empty before they have loaded             | `loading.cy.ts`: Does not call the ledger empty before they have loaded                                      |
+| The tasks are not called empty when they fail to load               | `loading.cy.ts`: Does not call the tasks empty when they cannot be loaded                                    |
+| The bills are not called empty when they fail to load               | `loading.cy.ts`: Does not call the bills empty when they cannot be loaded                                    |
+| The accounts are not called empty when they fail to load            | `loading.cy.ts`: Does not call the accounts empty when they cannot be loaded                                 |
+| The coming events are not called empty when they fail to load       | `loading.cy.ts`: Does not call the coming events empty when they cannot be loaded                            |
+| The repeating events are not called empty when they fail to load    | `loading.cy.ts`: Does not call the repeating events empty when they cannot be loaded                         |
+| The notes are not called empty when they fail to load               | `loading.cy.ts`: Does not call the notes empty when they cannot be loaded                                    |
+| The ledger are not called empty when they fail to load              | `loading.cy.ts`: Does not call the ledger empty when they cannot be loaded                                   |
+| One list that fails does not hide the others                        | `loading.cy.ts`: Shows everything else when one list fails                                                   |
+| Sample data is offered only once everything has loaded              | `loading.cy.ts`: Offers sample data only once everything has loaded                                          |
+| No amount is shown in the wrong currency                            | `loading.cy.ts`: Shows amounts only once the currency is known                                               |
+| The transaction form waits for the accounts                         | `loading.cy.ts`: Does not open the transaction form before the accounts have loaded                          |
+| A late answer does not bring an old list back                       | `loading.cy.ts`: Ignores an answer that is older than the last one                                           |
+| Changes from another window show on return                          | `loading.cy.ts`: Loads again when the person comes back to the window                                        |
+| A refused change loads what is really saved                         | `loading.cy.ts`: Loads again after a refused change                                                          |
+| A page left open overnight turns to the new day                     | `loading.cy.ts`: Turns to the new day when the page stays open overnight                                     |
 
 ## Book covers, navigation and reload
 

@@ -11,6 +11,8 @@ const selectors = {
     resetData: '[data-test="reset-data"]',
     error: '[data-test="error"]',
     status: '[data-test="status"]',
+    part: (state: 'loading' | 'failed') => `[data-test="part-${state}"]`,
+    retryPart: '[data-test="part-failed"] button',
     question: '[data-test="confirm-dialog"]',
     answer: (which: 'yes' | 'no') => (which === 'yes' ? '[data-test="confirm-yes"]' : '[data-test="confirm-no"]'),
     retryLoad: '[data-test="retry-load"]',

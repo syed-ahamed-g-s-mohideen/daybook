@@ -155,6 +155,33 @@ class AppPage {
         cy.get(target).should(visible ? (where === 'spine' ? 'be.visible' : 'exist') : 'not.exist');
     }
 
+    /** Clicks the retry button in a list that could not be loaded. */
+    retryPart() {
+        cy.get(selectors.retryPart).first().click();
+    }
+
+    /**
+     * Checks that a list says it is loading or could not be loaded.
+     * @param state - Expected state, or "ready" when every list has loaded.
+     */
+    verifyPart(state: 'loading' | 'failed' | 'ready') {
+        if (state === 'ready') {
+            cy.get(selectors.part('loading')).should('not.exist');
+            cy.get(selectors.part('failed')).should('not.exist');
+        } else {
+            cy.get(selectors.part(state)).should('be.visible');
+        }
+    }
+
+    /**
+     * Checks a text anywhere on the open pages.
+     * @param text - Text to look for.
+     * @param isShown - Whether it should be there.
+     */
+    verifyText(text: string, isShown: boolean) {
+        cy.get(selectors.stage).should(isShown ? 'contain.text' : 'not.contain.text', text);
+    }
+
     /**
      * Checks the question that stands in front of the page.
      * @param text - Expected question, or nothing when none should show.

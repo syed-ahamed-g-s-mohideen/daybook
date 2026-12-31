@@ -56,6 +56,10 @@ export type BookData = {
     yearSummary: YearSummary;
 };
 
+/** The parts of the book that load on their own. */
+export type BookPart = Exclude<keyof BookData, 'today'>;
+export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
+
 export type SubPageKey = 'schedule' | 'pinnedNotes' | 'notes' | 'money';
 export type SubPagesState = Record<SubPageKey, number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
@@ -524,6 +528,8 @@ export type SpreadProps = {
     tabIndex: number;
     mode: ViewportMode;
     data: BookData;
+    parts: BookParts;
+    onRetry: () => void;
     meta: WorkspaceMeta;
     profileName: string;
     subPages: SubPagesState;
@@ -572,6 +578,8 @@ export function useChapterSpread(props: SpreadProps): {
         tabIndex,
         mode,
         data,
+        parts,
+        onRetry,
         meta,
         profileName,
         subPages,
@@ -610,7 +618,34 @@ export function useChapterSpread(props: SpreadProps): {
     const [draggedNoteId, setDraggedNoteId] = useState<string | null>(null);
 
     const currency = data.settings.currency;
-    const fmt = (cents: number) => formatMoney(cents, currency);
+    const isReady = (...needed: BookPart[]) => needed.every((part) => parts[part] === 'ready');
+    // An amount is shown only once everything it is made of is known, and the currency with it.
+    const fmt = (cents: number, ...needed: BookPart[]) =>
+        isReady('settings', ...needed) ? formatMoney(cents, currency) : '…';
+
+    /**
+     * Stands in for a list that is not there yet, so that the page never calls it empty before it knows.
+     * @param needed - Parts of the book that the list is made of.
+     * @returns What to show in its place, or nothing once all of them have loaded.
+     */
+    const waitFor = (...needed: BookPart[]) => {
+        if (isReady(...needed)) return null;
+        if (needed.every((part) => parts[part] !== 'failed')) {
+            return (
+                <p data-test="part-loading" className="py-2 text-center text-xs text-[var(--ink-muted)]">
+                    Loading…
+                </p>
+            );
+        }
+        return (
+            <p data-test="part-failed" className="py-2 text-center text-xs text-[var(--error-ink)]">
+                This could not be loaded.{' '}
+                <button type="button" className="cursor-pointer font-semibold underline" onClick={onRetry}>
+                    Try again
+                </button>
+            </p>
+        );
+    };
     const currentYm = data.today.slice(0, 7);
     const accById = new Map(data.accounts.map((a) => [a.id, a]));
 
@@ -622,7 +657,11 @@ export function useChapterSpread(props: SpreadProps): {
         const catSums = new Map<string, number>();
         for (const tx of monthExp) catSums.set(tx.category, (catSums.get(tx.category) ?? 0) + tx.amount);
         const topCatEntry = [...catSums.entries()].sort((a, b) => b[1] - a[1])[0];
-        const topCatText = topCatEntry ? `${displayLabel(topCatEntry[0])} highest` : 'No expenses yet';
+        const topCatText = topCatEntry
+            ? `${displayLabel(topCatEntry[0])} highest`
+            : isReady('transactions')
+              ? 'No expenses yet'
+              : '…';
         const incCount = data.transactions.filter((t) => t.kind === 'income' && t.date.startsWith(currentYm)).length;
 
         const recById = new Map(data.recurring.map((r) => [r.id, r]));
@@ -648,7 +687,7 @@ export function useChapterSpread(props: SpreadProps): {
                         Spent This Month
                     </p>
                     <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--negative)] sm:text-base">
-                        {fmt(data.todayData.spent)}
+                        {fmt(data.todayData.spent, 'todayData')}
                     </p>
                     <p className="truncate text-[11px] text-[var(--ink-muted)]">{topCatText}</p>
                 </div>
@@ -661,10 +700,10 @@ export function useChapterSpread(props: SpreadProps): {
                         Received
                     </p>
                     <p className="mt-0.5 truncate font-mono text-sm font-bold whitespace-nowrap text-[var(--positive)] sm:text-base">
-                        {fmt(data.todayData.income)}
+                        {fmt(data.todayData.income, 'todayData')}
                     </p>
                     <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                        {incCount} income {incCount === 1 ? 'entry' : 'entries'}
+                        {isReady('transactions') ? incCount : '…'} income {incCount === 1 ? 'entry' : 'entries'}
                     </p>
                 </div>
             </div>
@@ -675,7 +714,8 @@ export function useChapterSpread(props: SpreadProps): {
                 <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-1.5">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <h3 className="truncate font-serif text-sm font-bold sm:text-base">Bills Needing Action</h3>
-                        {bills.length > 0 &&
+                        {isReady('recurring', 'transactions') &&
+                            bills.length > 0 &&
                             (overdueCount > 0 ? (
                                 <span
                                     className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold"
@@ -709,7 +749,9 @@ export function useChapterSpread(props: SpreadProps): {
                     </button>
                 </div>
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-                    {bills.length > 0 ? (
+                    {waitFor('recurring', 'transactions') ? (
+                        waitFor('recurring', 'transactions')
+                    ) : bills.length > 0 ? (
                         bills.map((bill) => {
                             const rule = recById.get(bill.recurringId);
                             return (
@@ -816,7 +858,9 @@ export function useChapterSpread(props: SpreadProps): {
                     </div>
                 </div>
                 <div className="space-y-1.5">
-                    {visibleTasks.length > 0 ? (
+                    {waitFor('todos') ? (
+                        waitFor('todos')
+                    ) : visibleTasks.length > 0 ? (
                         visibleTasks.map((tk) => (
                             <div
                                 key={tk.id}
@@ -895,7 +939,9 @@ export function useChapterSpread(props: SpreadProps): {
                     </button>
                 </div>
                 <div className="space-y-1.5">
-                    {todayEvents.length > 0 ? (
+                    {waitFor('todayData') ? (
+                        waitFor('todayData')
+                    ) : todayEvents.length > 0 ? (
                         todayEvents.map((ev) => (
                             <div
                                 key={ev.id}
@@ -945,25 +991,26 @@ export function useChapterSpread(props: SpreadProps): {
             </section>
         );
 
-        const emptyBanner = data.todayData.empty ? (
-            <div
-                data-test="empty-banner"
-                className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2"
-            >
-                <span className="text-xs font-medium text-[var(--accent-ink)]">
-                    Fresh journal — add your own entries or load sample pages.
-                </span>
-                <button
-                    type="button"
-                    data-test="load-sample"
-                    className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--accent-btn)' }}
-                    onClick={onLoadSample}
+        const emptyBanner =
+            data.todayData.empty && Object.values(parts).every((state) => state === 'ready') ? (
+                <div
+                    data-test="empty-banner"
+                    className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2"
                 >
-                    Load sample data
-                </button>
-            </div>
-        ) : null;
+                    <span className="text-xs font-medium text-[var(--accent-ink)]">
+                        Fresh journal — add your own entries or load sample pages.
+                    </span>
+                    <button
+                        type="button"
+                        data-test="load-sample"
+                        className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                        style={{ background: 'var(--accent-btn)' }}
+                        onClick={onLoadSample}
+                    >
+                        Load sample data
+                    </button>
+                </div>
+            ) : null;
 
         if (mode === 'tablet') {
             return {
@@ -1187,9 +1234,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums sm:text-[13px]"
-                                title={fmt(netWorth)}
+                                title={fmt(netWorth, 'accounts')}
                             >
-                                {fmt(netWorth)}
+                                {fmt(netWorth, 'accounts')}
                             </p>
                         </div>
                         <div
@@ -1202,10 +1249,10 @@ export function useChapterSpread(props: SpreadProps): {
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums sm:text-[13px]"
                                 style={{ color: cashFlow >= 0 ? 'var(--positive)' : 'var(--negative)' }}
-                                title={`${cashFlow >= 0 ? '+' : '-'}${fmt(Math.abs(cashFlow))}`}
+                                title={`${cashFlow >= 0 ? '+' : '-'}${fmt(Math.abs(cashFlow), 'transactions')}`}
                             >
                                 {cashFlow >= 0 ? '+' : '-'}
-                                {fmt(Math.abs(cashFlow))}
+                                {fmt(Math.abs(cashFlow), 'transactions')}
                             </p>
                         </div>
                         <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
@@ -1214,9 +1261,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums text-[var(--positive)] sm:text-[13px]"
-                                title={fmt(totalInc)}
+                                title={fmt(totalInc, 'transactions')}
                             >
-                                {fmt(totalInc)}
+                                {fmt(totalInc, 'transactions')}
                             </p>
                         </div>
                         <div className="journal-card flex min-w-0 flex-col justify-center rounded-lg px-2.5 py-2">
@@ -1225,9 +1272,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="mt-0.5 truncate font-mono text-xs leading-tight font-bold whitespace-nowrap tabular-nums text-[var(--negative)] sm:text-[13px]"
-                                title={fmt(totalExp)}
+                                title={fmt(totalExp, 'transactions')}
                             >
-                                {fmt(totalExp)}
+                                {fmt(totalExp, 'transactions')}
                             </p>
                         </div>
                     </div>
@@ -1238,7 +1285,9 @@ export function useChapterSpread(props: SpreadProps): {
                             className="journal-card flex min-w-0 flex-col rounded-lg p-2.5"
                         >
                             <h3 className="mb-1.5 font-serif text-[13px] font-bold">Accounts</h3>
-                            {data.accounts.length > 0 ? (
+                            {waitFor('accounts') ? (
+                                waitFor('accounts')
+                            ) : data.accounts.length > 0 ? (
                                 <div className="max-h-[112px] space-y-1.5 overflow-y-auto pr-0.5">
                                     {data.accounts.map((acc) => (
                                         <div
@@ -1274,7 +1323,9 @@ export function useChapterSpread(props: SpreadProps): {
                                 <h3 className="font-serif text-[13px] font-bold">Monthly Trend</h3>
                                 <span className="font-mono text-[10px] text-[var(--ink-muted)]">Last 3 mo</span>
                             </div>
-                            {trend.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : trend.length > 0 ? (
                                 <div className="space-y-1.5">
                                     {trend.map((m) => (
                                         <div key={m.ym} className="flex min-w-0 items-center gap-2 text-[11px]">
@@ -1321,7 +1372,9 @@ export function useChapterSpread(props: SpreadProps): {
                                     {rangeLabel}
                                 </span>
                             </div>
-                            {cats.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : cats.length > 0 ? (
                                 <div className="space-y-2">
                                     {cats.slice(0, 5).map(({ cat, amt, pct }) => (
                                         <div key={cat} className="min-w-0">
@@ -1352,7 +1405,9 @@ export function useChapterSpread(props: SpreadProps): {
 
                         <section className="journal-card flex min-w-0 flex-col rounded-lg p-3">
                             <h3 className="mb-1.5 font-serif text-[13px] font-bold">Top Expenses in Range</h3>
-                            {topExpenses.length > 0 ? (
+                            {waitFor('transactions') ? (
+                                waitFor('transactions')
+                            ) : topExpenses.length > 0 ? (
                                 <div className="space-y-1.5">
                                     {topExpenses.map((t) => (
                                         <div
@@ -1391,7 +1446,9 @@ export function useChapterSpread(props: SpreadProps): {
                                 + Recurring
                             </button>
                         </div>
-                        {data.recurring.length > 0 ? (
+                        {waitFor('recurring', 'yearSummary') ? (
+                            waitFor('recurring', 'yearSummary')
+                        ) : data.recurring.length > 0 ? (
                             <p className="text-xs leading-snug break-words text-[var(--ink-muted)]">
                                 Recurring payments come to{' '}
                                 <strong className="whitespace-nowrap text-[var(--ink)]">
@@ -1448,7 +1505,9 @@ export function useChapterSpread(props: SpreadProps): {
                             Active Recurring Series
                         </p>
                         <div className={isTablet ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}>
-                            {recurringSeries.length > 0 ? (
+                            {waitFor('events') ? (
+                                waitFor('events')
+                            ) : recurringSeries.length > 0 ? (
                                 recurringSeries.slice(0, mode === 'pc' ? 6 : 3).map((ev) => (
                                     <div
                                         key={ev.id}
@@ -1509,12 +1568,14 @@ export function useChapterSpread(props: SpreadProps): {
                                 className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
                                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                             >
-                                {data.agenda.length} events
+                                {isReady('agenda') ? data.agenda.length : '…'} events
                             </span>
                         )}
                     </div>
                     <div className="space-y-1.5">
-                        {pageItems.length > 0 ? (
+                        {waitFor('agenda') ? (
+                            waitFor('agenda')
+                        ) : pageItems.length > 0 ? (
                             pageItems.map((entry) => {
                                 const rawEv = evById.get(entry.id) ?? entry;
                                 return (
@@ -1639,7 +1700,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </button>
                         </div>
                     </div>
-                    {visiblePinned.length > 0 ? (
+                    {waitFor('notes') ? (
+                        waitFor('notes')
+                    ) : visiblePinned.length > 0 ? (
                         <div className="grid auto-rows-fr gap-2.5 px-0.5 pt-1 sm:grid-cols-2">
                             {visiblePinned.map((n, idx) => (
                                 <StickyNoteCard
@@ -1695,7 +1758,9 @@ export function useChapterSpread(props: SpreadProps): {
                             />
                         </div>
                     </div>
-                    {visibleOther.length > 0 ? (
+                    {waitFor('notes') ? (
+                        waitFor('notes')
+                    ) : visibleOther.length > 0 ? (
                         <div className="grid auto-rows-fr gap-2.5 px-0.5 pt-1 sm:grid-cols-2">
                             {visibleOther.map((n, idx) => (
                                 <StickyNoteCard
@@ -1917,6 +1982,7 @@ export function useChapterSpread(props: SpreadProps): {
                             data-test="money-accounts-grid"
                             className="grid max-h-[108px] auto-rows-fr grid-cols-2 gap-2 overflow-y-auto pr-0.5"
                         >
+                            {waitFor('accounts')}
                             {data.accounts.map((acc) => (
                                 <div
                                     key={acc.id}
@@ -1944,9 +2010,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums text-[var(--positive)] sm:mt-0.5"
-                                title={`+${fmt(monthInc)}`}
+                                title={`+${fmt(monthInc, 'transactions')}`}
                             >
-                                +{fmt(monthInc)}
+                                +{fmt(monthInc, 'transactions')}
                             </p>
                         </div>
                         <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:block sm:px-2 sm:py-0">
@@ -1955,9 +2021,9 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums text-[var(--negative)] sm:mt-0.5"
-                                title={`-${fmt(monthExp)}`}
+                                title={`-${fmt(monthExp, 'transactions')}`}
                             >
-                                -{fmt(monthExp)}
+                                -{fmt(monthExp, 'transactions')}
                             </p>
                         </div>
                         <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:block sm:px-2 sm:py-0">
@@ -1966,10 +2032,10 @@ export function useChapterSpread(props: SpreadProps): {
                             </p>
                             <p
                                 className="truncate font-mono text-xs font-bold whitespace-nowrap tabular-nums sm:mt-0.5"
-                                title={`${monthNet >= 0 ? '+' : '-'}${fmt(Math.abs(monthNet))}`}
+                                title={`${monthNet >= 0 ? '+' : '-'}${fmt(Math.abs(monthNet), 'transactions')}`}
                             >
                                 {monthNet >= 0 ? '+' : '-'}
-                                {fmt(Math.abs(monthNet))}
+                                {fmt(Math.abs(monthNet), 'transactions')}
                             </p>
                         </div>
                     </div>
@@ -1989,11 +2055,15 @@ export function useChapterSpread(props: SpreadProps): {
                             onSubPageTurn={onSubPageTurn}
                         />
                     ) : (
-                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">{filtered.length} entries</span>
+                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                            {isReady('transactions') ? filtered.length : '…'} entries
+                        </span>
                     )}
                 </div>
                 <div className="space-y-1.5">
-                    {visibleTx.length > 0 ? (
+                    {waitFor('transactions') ? (
+                        waitFor('transactions')
+                    ) : visibleTx.length > 0 ? (
                         visibleTx.map((t) => {
                             const sign = t.kind === 'income' ? '+' : t.kind === 'expense' ? '-' : '';
                             const color =
