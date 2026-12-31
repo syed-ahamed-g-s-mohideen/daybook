@@ -85,7 +85,9 @@ describe('Navigation & Book Shell', () => {
         appPage.closeCover('front');
         appPage.verifyCover('front', true);
         appPage.verifyRibbon('closed', false);
-        appPage.goTo('money', 'pc', true);
+        appPage.clickCoverAction('front');
+        appPage.verifyChapter('today', 'Today');
+        appPage.goTo('money');
         appPage.verifyChapter('money', 'Money');
         appPage.goTo('today');
         appPage.verifyChapter('today', 'Today');

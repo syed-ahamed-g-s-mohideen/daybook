@@ -1028,14 +1028,13 @@ function BookShell({
                         )}
 
                         <div
+                            aria-hidden
+                            inert
                             className={`closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}`}
                         >
                             <div className="relative h-full w-full">
-                                {/* The cover hides the page, but not its tabs, which open the book at their chapter. */}
                                 <div
                                     id="pc-closed-under"
-                                    aria-hidden
-                                    inert
                                     className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}`}
                                     style={{
                                         boxShadow: pcHalfPageStackShadow(underSide, frontIdx, CHAPTERS.length),

@@ -82,6 +82,16 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
     await shell.verifyCurrentChapter('Today');
 });
 
+// Test Description: the tabs of a closed book are under its cover, so the keyboard passes them by.
+test('tabs under the closed cover cannot take the focus', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookShell(page);
+    await page.goto('./');
+    await expect(book.selectors.closedCoverFront).toBeVisible();
+
+    await book.selectors.pcTab('money').focus();
+    await expect(book.selectors.pcTab('money')).not.toBeFocused();
+});
+
 // Test Description: spine bookmark ribbon places a bookmark and reopening from the closed cover returns to it.
 test('bookmark ribbon reopens the bookmarked chapter', { tag: '@regression' }, async ({ page, api }, testInfo) => {
     // eslint-disable-next-line playwright/no-skipped-test -- spine silk ribbon is a desktop hardcover control

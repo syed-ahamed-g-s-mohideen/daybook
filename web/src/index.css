@@ -614,14 +614,6 @@ main {
     z-index: 26 !important;
 }
 
-.closed-under-shell .side-bookmark-right:hover {
-    transform: translateX(22px);
-}
-
-.closed-under-shell .side-bookmark-left:hover {
-    transform: translateX(-22px);
-}
-
 .side-bookmark-right.active {
     z-index: 28 !important;
     background-color: var(--paper-bg);
