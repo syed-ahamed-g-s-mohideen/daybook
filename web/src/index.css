@@ -353,6 +353,7 @@ main {
 /* 3D cylindrical paper roll turned over to the back of the spiral pad (pages 2+) */
 .turned-back-wrap {
     position: relative;
+    width: calc(100% - 28px);
     height: 26px;
     margin: 0 14px -12px 14px;
     z-index: 22;
@@ -362,6 +363,7 @@ main {
 
 @media (min-width: 640px) {
     .turned-back-wrap {
+        width: calc(100% - 40px);
         height: 32px;
         margin: 0 20px -14px 20px;
     }
@@ -1421,7 +1423,7 @@ main {
     display: flex;
     align-items: stretch;
     width: 50%;
-    height: 668px;
+    height: calc(var(--book-height) + 28px); /* the cover goes 14px past the pages */
 }
 
 .closed-cover-flipper {
@@ -2072,8 +2074,8 @@ main {
 .pad-side-drag-strip {
     position: absolute;
     top: 24px;
-    bottom: 40px;
     width: 14px;
+    height: calc(100% - 64px);
     z-index: 34;
     cursor: grab;
     touch-action: none;
@@ -2244,4 +2246,18 @@ main {
 
 .bar {
     transition: width 0.4s ease-out;
+}
+
+/* The open book on a computer. 76px are the desk and the cover above and below the pages. */
+:root {
+    --book-height: max(640px, calc(100dvh - 76px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
 }
