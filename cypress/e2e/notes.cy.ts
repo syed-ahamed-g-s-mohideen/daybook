@@ -157,7 +157,7 @@ describe('Chapter 04: Notes', () => {
     });
 
     /**
-     * Test Description: Uses the order that was saved before the book had its new look.
+     * Test Description: Uses the order that was saved before the book had its new look, until the notes are moved again.
      */
     it('Keeps the order from before the new look', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
@@ -175,8 +175,15 @@ describe('Chapter 04: Notes', () => {
             });
         });
         cy.reload();
-
         notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+
+        cy.request('/api/notes').then(({ body }) => {
+            const idOf = (title: string) => body.find((note: { title: string }) => note.title === title).id;
+            notesPage.dragNote(idOf('First'), idOf('Second'));
+        });
+        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+        cy.reload();
+        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
     });
 
     /**

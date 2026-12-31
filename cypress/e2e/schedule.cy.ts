@@ -85,6 +85,8 @@ describe('Chapter 03: Schedule', () => {
             schedulePage.verifyAgenda({ text: 'No upcoming events' });
 
             modalPage.openCalendar('agendaFrom');
+            modalPage.closeCalendar('agendaFrom');
+            modalPage.openCalendar('agendaFrom');
             modalPage.shiftCalendarNext();
             modalPage.shiftCalendarNext();
             modalPage.pickCalendarDayDirect('2026-03-10');

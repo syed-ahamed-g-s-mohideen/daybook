@@ -60,6 +60,15 @@ class ModalPage {
         cy.get(selectors.calendar(field)).should('be.visible');
     }
 
+    /**
+     * Closes a calendar with the button that opened it.
+     * @param field - Name of the date field.
+     */
+    closeCalendar(field: string) {
+        cy.get(selectors.dateBtn(field)).click();
+        cy.get(selectors.calendar(field)).should('not.exist');
+    }
+
     shiftCalendarPrev() {
         cy.get(selectors.calPrev).click();
     }

@@ -1575,8 +1575,9 @@ export function runCoverCloseAnimation(opts: {
         checkTok,
         (p) => sess.update(p),
         () => {
-            commitClose();
+            // The book is put back first, since a button of a hidden book cannot take the focus.
             sess.cleanup();
+            commitClose();
         },
         () => sess.cleanup(),
     );
