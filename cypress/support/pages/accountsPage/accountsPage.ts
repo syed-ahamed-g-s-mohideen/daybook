@@ -50,13 +50,13 @@ class AccountsPage {
     }
 
     /**
-     * Presses a button of the list with Enter.
+     * Presses a button of the list with the space bar.
      * @param action - What to press.
      * @param name - Name of the account.
      */
     pressByKeyboard(action: 'Edit' | 'Delete', name: string) {
         cy.get(selectors.action(action, name)).focus();
-        cy.press(Cypress.Keyboard.Keys.ENTER);
+        cy.press(Cypress.Keyboard.Keys.SPACE);
     }
 
     verifyHasFocus(action: 'Edit' | 'Delete', name: string) {

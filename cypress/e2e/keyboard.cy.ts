@@ -15,7 +15,7 @@ describe('Keyboard', () => {
     it('Adds a task with the keyboard alone', TEST_TAG_SMOKE, () => {
         tasksPage.open();
         appPage.focusOn('open-task-modal');
-        appPage.pressEnter();
+        appPage.pressButton();
         appPage.verifyFocusOn('task-title');
         appPage.typeText('Water the plants');
 
@@ -23,13 +23,13 @@ describe('Keyboard', () => {
         appPage.pressKey('DOWN');
         modalPage.verifyMenu('priority', true);
         appPage.pressKey('HOME');
-        appPage.pressEnter();
+        appPage.pressButton();
         modalPage.verifyMenu('priority', false);
         modalPage.verifyChoice('priority', 'High');
         appPage.verifyFocusOn('select-priority');
 
         appPage.focusOn('modal-submit');
-        appPage.pressEnter();
+        appPage.pressButton();
         modalPage.verifyClosed();
         tasksPage.verifyTasks({ count: 1, text: ['Water the plants', 'High'] });
         appPage.verifyFocusOn('open-task-modal');
@@ -41,7 +41,7 @@ describe('Keyboard', () => {
     it('Closes one thing at a time with Escape', TEST_TAG_REGRESSION, () => {
         tasksPage.open();
         appPage.focusOn('open-task-modal');
-        appPage.pressEnter();
+        appPage.pressButton();
 
         appPage.focusOn('select-priority');
         appPage.pressKey('DOWN');
@@ -53,7 +53,7 @@ describe('Keyboard', () => {
         modalPage.verifyClosed();
         appPage.verifyFocusOn('open-task-modal');
 
-        appPage.pressEnter();
+        appPage.pressButton();
         appPage.typeText('Half a thought');
         appPage.pressKey('ESC');
         appPage.verifyFocusOn('confirm-no');
@@ -86,7 +86,7 @@ describe('Keyboard', () => {
 
         appPage.pressKey('DOWN');
         appPage.pressKey('DOWN');
-        appPage.pressEnter();
+        appPage.pressButton();
         transactionsPage.verifyLedger({ count: 1, text: 'Bread' });
     });
 
@@ -101,7 +101,7 @@ describe('Keyboard', () => {
         accountsPage.verifyHasFocus('Delete', 'Two');
         accountsPage.pressByKeyboard('Delete', 'Three');
         accountsPage.verifyHasFocus('Delete', 'Two');
-        appPage.pressEnter();
+        appPage.pressButton();
         appPage.verifyFocusedText('Your accounts');
     });
 
@@ -124,7 +124,7 @@ describe('Keyboard', () => {
     it('Keeps the focus on the page when a button goes away', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
         appPage.focusOn('load-sample');
-        appPage.pressEnter();
+        appPage.pressButton();
 
         appPage.verifyFocusedText('Today · Overview & Bills');
     });

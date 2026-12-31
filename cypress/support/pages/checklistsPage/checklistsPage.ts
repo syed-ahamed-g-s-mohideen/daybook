@@ -54,12 +54,12 @@ class ChecklistsPage {
     }
 
     /**
-     * Deletes an item or a list with Enter.
+     * Deletes an item or a list with the space bar.
      * @param name - Text of the item, or name of the list.
      */
     deleteByKeyboard(name: string) {
         cy.get(selectors.delete(name)).focus();
-        cy.press(Cypress.Keyboard.Keys.ENTER);
+        cy.press(Cypress.Keyboard.Keys.SPACE);
     }
 
     verifyDeleteHasFocus(name: string) {
