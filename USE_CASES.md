@@ -302,6 +302,9 @@ run them.
 | Any range of repeating dates gives the same as its two parts          | `properties.test.ts`: are the same for a whole range and for its two parts      |
 | Any amount that is shown can be typed back                            | `properties.test.ts`: reads every amount that it writes                         |
 | A transfer never changes what the accounts hold together              | `properties.test.ts`: never appears or goes away when it moves between accounts |
+| Two bills on the same day can both be paid                            | `api.test.ts`: pays two bills that are due on the same day                      |
+| A payment cannot move to a day its bill is not due                    | `api.test.ts`: cannot move a payment to a day its bill is not due               |
+| A bill is not overdue on the day it is due                            | `api.test.ts`: does not call a bill overdue on the day it is due                |
 | A change that adds tests passes the comparison with the branch before | `testsKept.test.ts`: finds nothing when a test is added                         |
 | A test that is gone stops a change                                    | `testsKept.test.ts`: finds a test that is gone                                  |
 | An exact check that became a loose one stops a change                 | `testsKept.test.ts`: finds an exact check that became a loose one               |
