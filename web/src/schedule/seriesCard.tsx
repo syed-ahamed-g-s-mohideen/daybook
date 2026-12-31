@@ -25,7 +25,7 @@ export function seriesCard(chapter: Chapter) {
                         <div
                             key={ev.id}
                             data-test="series-row"
-                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
+                            className="flex items-center justify-between gap-2 ink-box px-2.5 py-1.5"
                         >
                             <div className="min-w-0">
                                 <p className="truncate text-[13px] font-semibold">{ev.title}</p>

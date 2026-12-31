@@ -65,7 +65,7 @@ export function useEventForm(form: FormContext): Form {
                         value={evTitle}
                         onChange={(e) => setEvTitle(e.target.value)}
                         placeholder="e.g. Design Review"
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">

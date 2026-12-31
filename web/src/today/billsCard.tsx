@@ -38,7 +38,7 @@ export function billsCardOf(chapter: Chapter) {
                 <button
                     type="button"
                     data-test="open-bill-modal"
-                    className="shrink-0 cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                    className="shrink-0 cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                     onClick={() => onOpenModal({ type: 'bill' })}
                 >
                     + Recurring
@@ -54,7 +54,7 @@ export function billsCardOf(chapter: Chapter) {
                             <div
                                 key={`${bill.recurringId}-${bill.due}`}
                                 data-test="bill-row"
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
+                                className="flex flex-wrap items-center justify-between gap-2 ink-box px-2.5 py-1.5"
                             >
                                 <div className="min-w-0">
                                     <div className="flex min-w-0 items-center gap-1.5">

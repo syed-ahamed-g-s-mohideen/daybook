@@ -42,7 +42,7 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists) {
                         placeholder="Search notes…"
                         value={noteSearch}
                         onChange={(e) => onChangeNoteSearch(e.target.value)}
-                        className="w-28 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
+                        className="w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
                     />
                     <InlinePager
                         pageKey="notes"
@@ -74,7 +74,7 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists) {
                     ))}
                 </div>
             ) : (
-                <p className="rounded-xl border border-dashed border-[var(--paper-border)] p-5 text-center text-xs text-[var(--ink-muted)]">
+                <p className="ink-box p-5 text-center text-xs text-[var(--ink-muted)]">
                     {q ? 'No matching notes found.' : 'All your notes are pinned — click + Stick Note to add more.'}
                 </p>
             )}

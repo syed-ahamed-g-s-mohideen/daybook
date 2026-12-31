@@ -23,7 +23,7 @@ export function tasksCardOf(chapter: Chapter, taskActions: TaskActions) {
                     <button
                         type="button"
                         data-test="open-task-modal"
-                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                        className="cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                         onClick={() => onOpenModal({ type: 'task' })}
                     >
                         + Task

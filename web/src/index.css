@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource/kalam/latin-400.css';
+@import '@fontsource/kalam/latin-700.css';
+@import '@fontsource/caveat/latin-600.css';
+@import '@fontsource/caveat/latin-700.css';
 @import './styles/themes.css';
 @import './styles/base.css';
 @import './styles/bookShell.css';
@@ -16,3 +20,4 @@
 @import './styles/padFlip.css';
 @import './styles/openBook.css';
 @import './styles/inks.css';
+@import './styles/handwriting.css';

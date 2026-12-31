@@ -189,7 +189,7 @@ export function useTransactionForm(form: FormContext): Form {
                         placeholder="0.00"
                         value={txAmount}
                         onChange={(e) => setTxAmount(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 font-mono text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 font-mono text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <BookSelectField
@@ -318,7 +318,7 @@ export function useTransactionForm(form: FormContext): Form {
                         value={txNote}
                         onChange={(e) => setTxNote(e.target.value)}
                         placeholder="Optional description"
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
             </div>
