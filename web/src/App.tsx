@@ -359,8 +359,10 @@ function BookShell({
     const isKeyboardUsed = useRef(false);
     const keepFocus = () => {
         if (!isKeyboardUsed.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
-        const next = '[data-tab][aria-current="page"], [data-cover-action]';
-        stageRef.current?.querySelector<HTMLElement>(next)?.focus({ preventScroll: true });
+        // A closed book shows its tabs as well, so its button is looked for first.
+        const next = ['[data-cover-action]:not(.curl-layer *)', '[data-tab][aria-current="page"]'];
+        const found = next.map((selector) => stageRef.current!.querySelector<HTMLElement>(selector));
+        found.find(Boolean)!.focus({ preventScroll: true });
     };
 
     const openFromCover = (targetIdx?: number, startDeg = 0) => {
