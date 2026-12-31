@@ -57,8 +57,8 @@ const BILL_STATES = ['overdue', 'coming', 'later', 'paid', 'ended'] as const; //
 export type Bill = Due & { state: (typeof BILL_STATES)[number] };
 
 /**
- * Lists every recurring expense by what it needs: a row for each unpaid date from 90 days ago to a week from now, or
- * else one row that says it is paid, when it is due next, or that it has ended.
+ * Lists every recurring expense by what it needs: a row for each unpaid date in the last 90 days and one for the
+ * next date within a week, or else one row that says it is paid, when it is due next, or that it has ended.
  * @param data - Everything the person has.
  * @param today - Current date.
  * @returns The rows, late ones first.
@@ -71,7 +71,8 @@ export function billList(data: Data, today: string): Bill[] {
         .flatMap((rule): Bill[] => {
             const one = { ...data, recurring: [rule] };
             const near = dueBetween(one, addDays(today, -90), addDays(today, 7));
-            const unpaid = near.filter((item) => !item.paid);
+            const coming = near.find((item) => !item.paid && item.due >= today); // a weekly one can have two dates in it
+            const unpaid = near.filter((item) => !item.paid && (item.due < today || item === coming));
             if (unpaid.length) {
                 return unpaid.map((item) => ({ ...item, state: item.due < today ? 'overdue' : 'coming' }));
             }
