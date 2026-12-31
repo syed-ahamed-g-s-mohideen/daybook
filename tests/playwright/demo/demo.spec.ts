@@ -71,6 +71,9 @@ test('keeps what two windows add at once', { tag: '@regression' }, async ({ page
             for (let i = 0; i < 10; i += 1) await second.addNote(`Right ${i}`, '');
         })(),
     ]);
+    // The form closes once its note is saved, and a reload before that would cut the last save off.
+    await expect(first.selectors.modal).toBeHidden();
+    await expect(second.selectors.modal).toBeHidden();
     await page.reload();
 
     for (const side of ['Left ', 'Right ']) {
