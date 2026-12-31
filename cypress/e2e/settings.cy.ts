@@ -4,6 +4,7 @@ import settingsPage from '@support/pages/settingsPage/settingsPage';
 import todayPage from '@support/pages/todayPage/todayPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { failRequest } from '@support/utils/network';
+import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Settings: Theme, Currency & Workspace Data', () => {
@@ -58,7 +59,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
      * Test Description: Clears workspace data via the profile menu and confirms sample data can be loaded again.
      */
     it('Clears workspace data from the profile menu', TEST_TAG_REGRESSION, () => {
-        seed('todos', { title: 'Temporary item', priority: 'normal', done: false });
+        seed('todos', { title: 'Temporary item', due: TODAY, priority: 'normal', done: false });
 
         todayPage.open();
         todayPage.verifySection('tasks', { text: 'Temporary item' });

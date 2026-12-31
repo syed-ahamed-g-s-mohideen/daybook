@@ -83,7 +83,7 @@ test('keeps what two windows add at once', { tag: '@regression' }, async ({ page
 test('keeps working without a network', { tag: '@regression' }, async ({ page, context }) => {
     const today = new TodayPage(page);
     await today.open();
-    await expect(today.selectors.taskRow('Call the plumber')).toBeVisible();
+    await expect(today.selectors.taskRow('Renew the bike insurance')).toBeVisible();
     await context.setOffline(true);
 
     await today.addTask({ title: 'Added offline' });

@@ -3,7 +3,6 @@ import { billList, type Due, type YearSummary } from '../../shared/budget';
 import { addMonths, monthRange } from '../../shared/dates';
 import { CURRENCIES, formatMoney, type Currency } from '../../shared/money';
 import {
-    PRIORITIES,
     type Account,
     type Event,
     type Note,
@@ -28,7 +27,7 @@ import {
 } from './BookModal';
 import { EditIcon, PinIcon, TrashIcon } from './icons';
 import type { Profile, WorkspaceMeta } from './profiles';
-import { TaskRow, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
+import { TaskRow, tasksInOrder, TODO_FILTERS, todoPages, type TodoFilter } from './todo';
 
 export type TodayData = {
     date: string;
@@ -624,11 +623,11 @@ export function useChapterSpread(props: SpreadProps): {
             onDelete: onDeleteTask,
         };
 
-        const sortedTasks = [...data.todos].sort(
-            (a, b) =>
-                Number(a.done) - Number(b.done) || PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority),
+        // One that is ticked today stays, so that a wrong tick can be undone on the spot.
+        const dueTasks = tasksInOrder(
+            data.todos.filter(({ due, done }) => due && (done ? due === data.today : due <= data.today)),
         );
-        const visibleTasks = sortedTasks.slice(0, mode === 'pc' ? 5 : 4);
+        const visibleTasks = dueTasks.slice(0, mode === 'pc' ? 5 : 4);
         const todayEvents = data.todayData.events.slice(0, mode === 'pc' ? 4 : 3);
 
         const kpiStrip = (
@@ -817,7 +816,7 @@ export function useChapterSpread(props: SpreadProps): {
                         ))
                     ) : (
                         <p className="py-2 text-center text-xs text-[var(--ink-muted)]">
-                            No open tasks — click + Task.
+                            No open tasks are due — click + Task.
                         </p>
                     )}
                 </div>

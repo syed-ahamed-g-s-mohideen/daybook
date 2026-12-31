@@ -88,6 +88,7 @@ describe('Loading & API Errors', () => {
 
 const LISTS = [
     { name: 'tasks', path: '/', address: '/api/todos', empty: 'No open tasks' },
+    { name: 'to-do page', path: '/tasks', address: '/api/todos', empty: 'No open tasks' },
     { name: 'bills', path: '/', address: '/api/recurring', empty: 'No recurring bills' },
     { name: 'accounts', path: '/dashboard', address: '/api/accounts', empty: 'No accounts yet' },
     { name: 'coming events', path: '/schedule', address: '/api/agenda', empty: 'No upcoming events' },
@@ -134,12 +135,12 @@ describe('Lists that have not loaded', () => {
      * Test Description: Fails the notes and verifies that the tasks and the totals of Today still show.
      */
     it('Shows everything else when one list fails', TEST_TAG_REGRESSION, () => {
-        seed('todos', { title: 'Still here', priority: 'normal', done: false });
+        seed('todos', { title: 'Still here', due: TODAY, priority: 'normal', done: false });
         failRequest('GET', '/api/notes', 'Notes unavailable');
         todayPage.open();
 
         appPage.verifyError('Notes unavailable');
-        tasksPage.verifyTasks({ count: 1, text: 'Still here' });
+        todayPage.verifySection('tasks', { count: 1, text: 'Still here' });
         todayPage.verifyKpis({ spent: '₹0.00', received: '₹0.00' });
     });
 

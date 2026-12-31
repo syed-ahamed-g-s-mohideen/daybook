@@ -1,5 +1,7 @@
 const selectors = {
-    card: '[data-test="tasks-card"]',
+    page: '[data-test="todo-open"], [data-test="todo-done"]',
+    filter: (name: string) => `[data-test="todo-filter-${name}"]`,
+    due: '[data-test="task-due"]',
     row: '[data-test="task-row"]',
     openModal: '[data-test="open-task-modal"]',
     toggle: (id: string) => `[data-test="toggle-task-${id}"]`,

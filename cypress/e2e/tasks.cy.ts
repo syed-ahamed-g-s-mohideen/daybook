@@ -1,6 +1,9 @@
+import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import tasksPage from '@support/pages/tasksPage/tasksPage';
+import todayPage from '@support/pages/todayPage/todayPage';
 import { seed } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Tasks', () => {
@@ -59,5 +62,72 @@ describe('Tasks', () => {
 
         cy.reload();
         tasksPage.verifyTasks({ order: ['Pay taxes', 'Budget reviewed'] });
+    });
+
+    /**
+     * Test Description: Adds twelve tasks, ticks and deletes the twelfth, and reads its due date, on a computer, a tablet and a phone.
+     */
+    it('Reaches every one of twelve tasks', TEST_TAG_SMOKE, () => {
+        for (let day = 10; day < 21; day++) {
+            seed('todos', { title: `Task ${day}`, due: `2026-01-${day}`, priority: 'normal', done: false });
+        }
+        seed('todos', { title: 'The twelfth', due: '2026-01-21', priority: 'normal', done: false }).then(({ id }) => {
+            tasksPage.open();
+            appPage.verifyChapter('today', 'Today');
+            tasksPage.verifyTasks({ count: 12, text: ['Late, due 2026-01-10', 'Due 2026-01-15', 'Due 2026-01-21'] });
+
+            tasksPage.toggle(id);
+            tasksPage.filter('done');
+            tasksPage.verifyTasks({ order: ['The twelfth'], dues: ['Due 2026-01-21'] });
+
+            cy.viewport(768, 1024);
+            tasksPage.verifyTasks({ order: ['The twelfth'] });
+            cy.viewport(390, 844);
+            tasksPage.filter('all');
+            tasksPage.verifyTasks({ count: 12 });
+            tasksPage.delete(id);
+            tasksPage.verifyTasks({ count: 11 });
+        });
+    });
+
+    /**
+     * Test Description: Shows all, open and done tasks by the filter, and says so when there is none to show.
+     */
+    it('Filters by open and done', TEST_TAG_REGRESSION, () => {
+        tasksPage.open();
+        tasksPage.verifyTasks({ text: ['No open tasks', 'Nothing is done yet.'] });
+
+        seed('todos', { title: 'Still to do', priority: 'low', done: false });
+        seed('todos', { title: 'Finished', priority: 'high', done: true });
+        cy.reload();
+        tasksPage.verifyTasks({ order: ['Still to do', 'Finished'] });
+
+        tasksPage.filter('open');
+        tasksPage.verifyTasks({ order: ['Still to do'] });
+        tasksPage.filter('done');
+        tasksPage.verifyTasks({ order: ['Finished'] });
+        tasksPage.filter('all');
+        tasksPage.verifyTasks({ count: 2 });
+    });
+
+    /**
+     * Test Description: Lists only what is due by today on the first page, and turns to the full list and back by the button, the pager and the browser.
+     */
+    it('Shows the due tasks on Today and all of them behind it', TEST_TAG_REGRESSION, () => {
+        seed('todos', { title: 'Late one', due: '2026-01-14', priority: 'low', done: false });
+        seed('todos', { title: 'Today one', due: TODAY, priority: 'low', done: false });
+        seed('todos', { title: 'Ticked today', due: TODAY, priority: 'low', done: true });
+        seed('todos', { title: 'Ticked before', due: '2026-01-14', priority: 'low', done: true });
+        seed('todos', { title: 'Tomorrow', due: '2026-01-16', priority: 'high', done: false });
+        seed('todos', { title: 'Some day', priority: 'high', done: false });
+        todayPage.open();
+        todayPage.verifySection('tasks', { count: 3, text: ['Late one', 'Today one', 'Ticked today', 'See all 6'] });
+
+        todayPage.seeAllTasks();
+        cy.location('hash').should('eq', '#/tasks');
+        tasksPage.verifyTasks({ count: 6 });
+
+        cy.go('back');
+        todayPage.verifySection('tasks', { count: 3 });
     });
 });

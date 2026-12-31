@@ -31,7 +31,10 @@ each chapter in turn.
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Add, order by priority, toggle, edit, and delete tasks         | `tasks.cy.ts`: Adds, orders by priority, toggles, edits, and deletes tasks         |
 | Persist task edits, completion, and cleared due date on reload | `tasks.cy.ts`: Persists task edits, completion, and cleared due date across reload |
-| Add a task through the Today modal                             | `ui/tasks.spec.ts`: a task can be added                                            |
+| Every one of twelve tasks can be reached                       | `tasks.cy.ts`: Reaches every one of twelve tasks                                   |
+| Filter tasks by open and done                                  | `tasks.cy.ts`: Filters by open and done                                            |
+| Today lists what is due, with all tasks behind it              | `tasks.cy.ts`: Shows the due tasks on Today and all of them behind it              |
+| Add a task through the modal                                   | `ui/tasks.spec.ts`: a task can be added                                            |
 | Mark tasks done and reopen them                                | `ui/tasks.spec.ts`: tasks can be marked done and reopened                          |
 | Edit a task through the modal                                  | `ui/tasks.spec.ts`: a task can be edited                                           |
 | Delete a task                                                  | `ui/tasks.spec.ts`: a task can be deleted                                          |
@@ -145,6 +148,7 @@ each chapter in turn.
 | Blank profile names and invalid recurring bill inputs are refused   | `refused_input.cy.ts`: Rejects blank profile names and invalid recurring bill inputs                         |
 | Task, event, and note modals stay open with an error on blank title | `refused_input.cy.ts`: Keeps task, event, and note modals open with an error on blank titles                 |
 | The tasks are not called empty before they have loaded              | `loading.cy.ts`: Does not call the tasks empty before they have loaded                                       |
+| The to-do page is not called empty before they have loaded          | `loading.cy.ts`: Does not call the to-do page empty before they have loaded                                  |
 | The bills are not called empty before they have loaded              | `loading.cy.ts`: Does not call the bills empty before they have loaded                                       |
 | The accounts are not called empty before they have loaded           | `loading.cy.ts`: Does not call the accounts empty before they have loaded                                    |
 | The coming events are not called empty before they have loaded      | `loading.cy.ts`: Does not call the coming events empty before they have loaded                               |
@@ -152,6 +156,7 @@ each chapter in turn.
 | The notes are not called empty before they have loaded              | `loading.cy.ts`: Does not call the notes empty before they have loaded                                       |
 | The ledger are not called empty before they have loaded             | `loading.cy.ts`: Does not call the ledger empty before they have loaded                                      |
 | The tasks are not called empty when they fail to load               | `loading.cy.ts`: Does not call the tasks empty when they cannot be loaded                                    |
+| The to-do page is not called empty when they fail to load           | `loading.cy.ts`: Does not call the to-do page empty when they cannot be loaded                               |
 | The bills are not called empty when they fail to load               | `loading.cy.ts`: Does not call the bills empty when they cannot be loaded                                    |
 | The accounts are not called empty when they fail to load            | `loading.cy.ts`: Does not call the accounts empty when they cannot be loaded                                 |
 | The coming events are not called empty when they fail to load       | `loading.cy.ts`: Does not call the coming events empty when they cannot be loaded                            |

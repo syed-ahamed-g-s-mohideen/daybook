@@ -32,6 +32,11 @@ class TodayPage {
         cy.get(map[kind]).click();
     }
 
+    /** Turns to the page that lists every task. */
+    seeAllTasks() {
+        cy.get(selectors.seeAllTasks).click();
+    }
+
     /**
      * Opens the edit dialog for one event listed under Today's schedule.
      * @param id - Id of the event.

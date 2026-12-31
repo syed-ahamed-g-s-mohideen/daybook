@@ -13,6 +13,20 @@ type TaskActions = {
 };
 
 /**
+ * Puts tasks in the order in which they need doing: open ones first, then by priority, then by the soonest date.
+ * @param todos - The tasks.
+ * @returns A sorted copy.
+ */
+export function tasksInOrder(todos: Todo[]): Todo[] {
+    return [...todos].sort(
+        (a, b) =>
+            Number(a.done) - Number(b.done) ||
+            PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority) ||
+            (a.due ?? '9999').localeCompare(b.due ?? '9999'),
+    );
+}
+
+/**
  * One task with its box, due date, priority and buttons.
  * @param props - The task, the current date and what the buttons do.
  * @returns The row.
@@ -103,15 +117,13 @@ export function todoPages({
     waiting: ReactNode;
     filterBar: ReactNode;
 } & TaskActions) {
-    // The soonest date first, tasks without one last, and the more important one first on the same day.
-    const inOrder = [...todos].sort(
-        (a, b) =>
-            (a.due ?? '9999').localeCompare(b.due ?? '9999') ||
-            PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority),
-    );
+    const inOrder = tasksInOrder(todos);
 
-    const card = (title: string, test: string, tasks: Todo[], empty: string) => (
-        <section data-test={test} className="journal-card flex min-h-0 flex-1 flex-col rounded-xl p-3">
+    const card = (title: 'Open' | 'Done', tasks: Todo[], empty: string) => (
+        <section
+            data-test={`todo-${title.toLowerCase()}`}
+            className="journal-card flex min-h-0 flex-1 flex-col rounded-xl p-3"
+        >
             <h3 className="mb-2 shrink-0 font-serif text-sm font-bold sm:text-base">
                 {title} {!waiting && <span className="font-mono text-xs text-[var(--ink-muted)]">{tasks.length}</span>}
             </h3>
@@ -133,9 +145,8 @@ export function todoPages({
                 {filter !== 'Done' &&
                     card(
                         'Open',
-                        'todo-open',
                         inOrder.filter((todo) => !todo.done),
-                        'Nothing left to do.',
+                        'No open tasks — click + Task.',
                     )}
             </>
         ),
@@ -143,7 +154,6 @@ export function todoPages({
             filter !== 'Open' &&
             card(
                 'Done',
-                'todo-done',
                 inOrder.filter((todo) => todo.done),
                 'Nothing is done yet.',
             ),

@@ -15,7 +15,7 @@ describe('Profiles & Workspace Isolation', () => {
         const suffix = Cypress._.random(1_000_000);
         const bizName = `Business ${suffix}`;
         const bizSlug = `business-${suffix}`;
-        seed('todos', { title: 'Personal task', priority: 'normal', done: false });
+        seed('todos', { title: 'Personal task', due: TODAY, priority: 'normal', done: false });
 
         todayPage.open();
         todayPage.verifySection('tasks', { text: 'Personal task' });
