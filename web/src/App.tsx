@@ -21,6 +21,7 @@ import {
 } from './bookPhysics';
 import {
     ProfileDropdown,
+    MONEY_PAGES,
     TODAY_PAGES,
     useChapterSpread,
     type DashRange,
@@ -50,14 +51,35 @@ export const CHAPTERS: ChapterMeta[] = [
     { to: '/money', label: 'Money', num: '05', icon: '💳', tabVar: 'var(--tab-4)' },
 ];
 
-const todayPageOf = (path: string) => TODAY_PAGES.findIndex((page) => page.to === path);
+/** Chapters with pages that have their own address, by where the chapter is in the book. */
+const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to: string; label: string }[] }> = {
+    0: { key: 'today', pages: TODAY_PAGES },
+    4: { key: 'moneyPage', pages: MONEY_PAGES },
+};
 
 /**
- * Finds the chapter an address belongs to.
+ * Finds the page an address belongs to.
  * @param path - Address after the "#".
- * @returns Position of the chapter, or -1 when there is none.
+ * @returns Position of the chapter, or -1 when there is none, and which of its pages it is.
  */
-const chapterOf = (path: string) => (todayPageOf(path) >= 0 ? 0 : CHAPTERS.findIndex((chapter) => chapter.to === path));
+function placeOf(path: string) {
+    for (const [idx, { key, pages }] of Object.entries(ADDRESSED)) {
+        const page = pages.findIndex(({ to }) => to === path);
+        if (page >= 0) return { idx: Number(idx), sub: { [key]: page } };
+    }
+    return { idx: CHAPTERS.findIndex(({ to }) => to === path), sub: {} };
+}
+
+/**
+ * Finds which page of a chapter is open.
+ * @param idx - Position of the chapter.
+ * @param subPages - The page that each chapter was left at.
+ * @returns Its address and label.
+ */
+function pageAt(idx: number, subPages: SubPagesState) {
+    const place = ADDRESSED[idx];
+    return place ? place.pages[subPages[place.key]] : CHAPTERS[idx];
+}
 
 type BookTheme = 'forest' | 'espresso' | 'midnight';
 type CoverState = 'front' | 'open' | 'back';
@@ -205,11 +227,13 @@ function BookShell({
 
     // Chapter filter & sub-page states
     const [subPages, setSubPages] = useState<SubPagesState>(() => ({
-        today: Math.max(0, todayPageOf(location.pathname)),
+        today: 0,
         schedule: 0,
         pinnedNotes: 0,
         notes: 0,
         money: 0,
+        moneyPage: 0,
+        ...placeOf(location.pathname).sub,
     }));
     const [selectedAccount, setSelectedAccount] = useState('all');
     const [dashRange, setDashRange] = useState<DashRange>('month');
@@ -231,13 +255,13 @@ function BookShell({
 
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
-    const [syncRouteIdx, setSyncRouteIdx] = useState(() => chapterOf(location.pathname));
+    const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
     const [lastPathname, setLastPathname] = useState(location.pathname);
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
-        const idx = chapterOf(location.pathname);
+        const { idx, sub } = placeOf(location.pathname);
         if (idx >= 0) setSyncRouteIdx(idx);
-        if (idx === 0) setSubPages((prev) => ({ ...prev, today: todayPageOf(location.pathname) }));
+        setSubPages((prev) => ({ ...prev, ...sub }));
     }
     const frontIdx = syncRouteIdx;
     const padTurnedCount = coverState === 'back' ? CHAPTERS.length : coverState === 'front' ? 0 : frontIdx;
@@ -277,9 +301,8 @@ function BookShell({
     }, [theme]);
 
     useEffect(() => {
-        const { label } = displayedIdx === 0 ? TODAY_PAGES[subPages.today] : CHAPTERS[displayedIdx];
-        document.title = coverState === 'open' ? `${label} · Daybook` : 'Daybook';
-    }, [displayedIdx, coverState, subPages.today]);
+        document.title = coverState === 'open' ? `${pageAt(displayedIdx, subPages).label} · Daybook` : 'Daybook';
+    }, [displayedIdx, coverState, subPages]);
 
     const updateMeta = (updater: (prev: WorkspaceMeta) => WorkspaceMeta) => {
         setMeta((prev) => {
@@ -312,7 +335,7 @@ function BookShell({
         });
     };
 
-    const addressOf = (idx: number) => (idx === 0 ? TODAY_PAGES[subPages.today].to : CHAPTERS[idx].to);
+    const addressOf = (idx: number) => pageAt(idx, subPages).to;
 
     /**
      * Shows a chapter and gives it its address.
@@ -488,7 +511,9 @@ function BookShell({
                     setSubPages((prev) => ({ ...prev, [key]: page }));
                 });
                 // A page on the back of the pad has no address, since the address belongs to the front.
-                if (key === 'today' && (isPc || padSide === 'front')) void navigate(TODAY_PAGES[page].to);
+                if (key === ADDRESSED[displayedIdx]?.key && (isPc || padSide === 'front')) {
+                    void navigate(pageAt(displayedIdx, { ...subPages, [key]: page }).to);
+                }
             },
         });
     };
@@ -677,7 +702,7 @@ function BookShell({
         onToggleTask: (todo) =>
             void runAction(`tick ${todo.id}`, () => api(`/todos/${todo.id}`, 'PATCH', { done: !todo.done })),
         onDeleteTask: (id) => void runAction(`delete ${id}`, () => api(`/todos/${id}`, 'DELETE')),
-        onSaveChecklist: runAction,
+        onSave: runAction,
         onDeleteEvent: (id) => void runAction(`delete ${id}`, () => api(`/events/${id}`, 'DELETE')),
         onToggleNotePin: (note) =>
             void runAction(`pin ${note.id}`, () => api(`/notes/${note.id}`, 'PATCH', { pinned: !note.pinned })),
@@ -1765,7 +1790,7 @@ export function App() {
     return (
         <HashRouter>
             <Routes>
-                {[...CHAPTERS.slice(1), ...TODAY_PAGES].map(({ to }) => (
+                {[...CHAPTERS.slice(1), ...TODAY_PAGES, ...MONEY_PAGES.slice(1)].map(({ to }) => (
                     <Route
                         key={to}
                         path={to}

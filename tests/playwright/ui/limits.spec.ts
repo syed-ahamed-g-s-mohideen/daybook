@@ -36,12 +36,23 @@ const seedLongest = async (api: Api) => {
     });
 };
 
-const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money']);
+const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money', 'Month', 'Recurring', 'Accounts']);
 
 const readyFor = (page: Page) =>
     page
         .locator(
-            ['task-row', 'bill-row', 'agenda-row', 'sticky-note', 'ledger-row', 'dash-accounts', 'checklist']
+            [
+                'task-row',
+                'bill-row',
+                'agenda-row',
+                'sticky-note',
+                'ledger-row',
+                'dash-accounts',
+                'checklist',
+                'due-row',
+                'payment-row',
+                'account-row',
+            ]
                 .map((name) => `main [data-test="${name}"]`)
                 .join(', '),
         )

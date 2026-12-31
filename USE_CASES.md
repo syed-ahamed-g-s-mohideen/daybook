@@ -129,6 +129,32 @@ each chapter in turn.
 | Add, edit, and delete a recurring bill                         | `ui/money.spec.ts`: a recurring bill can be added edited and deleted                                |
 | Mark paid pressed twice pays once                              | `ui/money.spec.ts`: Mark paid pressed twice pays once                                               |
 | A payment marked by mistake can be undone                      | `ui/money.spec.ts`: a payment marked by mistake can be undone                                       |
+| Month totals, dues and the year follow a payment               | `month.cy.ts`: Adds up what came in, went out and is still to pay                                   |
+| Each weekly due date is paid on its own                        | `month.cy.ts`: Pays each due date of a weekly payment on its own                                    |
+| A bill of an older month can be paid                           | `month.cy.ts`: Pays a bill of an older month                                                        |
+| Deleting a payment makes its bill due again                    | `month.cy.ts`: Makes a bill due again when its payment is deleted                                   |
+| Another month and year can be shown                            | `month.cy.ts`: Changes the month and the year with it                                               |
+| A month can be typed where there is no picker                  | `month.cy.ts`: Waits for a whole month where the picker is a text box                               |
+| A monthly payment from 2026-01-31 falls on 2026-02-28          | `month.cy.ts`: Puts a monthly payment from 2026-01-31 on 2026-02-28                                 |
+| A monthly payment from 2026-01-31 falls on 2026-04-30          | `month.cy.ts`: Puts a monthly payment from 2026-01-31 on 2026-04-30                                 |
+| A yearly payment from 2024-02-29 falls on 2026-02-28           | `month.cy.ts`: Puts a yearly payment from 2024-02-29 on 2026-02-28                                  |
+| A yearly payment from 2024-02-29 falls on 2028-02-29           | `month.cy.ts`: Puts a yearly payment from 2024-02-29 on 2028-02-29                                  |
+| No totals are shown before the payments load                   | `month.cy.ts`: Shows no totals before the payments have loaded                                      |
+| The month adds up and follows a payment (Playwright)           | `ui/money.spec.ts`: the month adds up and follows a payment                                         |
+| Recurring income and expenses are listed and stopped           | `recurring.cy.ts`: Lists, stops and deletes recurring income and expenses                           |
+| Stop is offered only while a payment runs                      | `recurring.cy.ts`: Offers Stop only while a payment runs                                            |
+| Type and last date of a payment can be changed                 | `recurring.cy.ts`: Changes the type and the last date of a recurring payment                        |
+| A payment may not end before it starts                         | `recurring.cy.ts`: Refuses a payment that ends before it starts                                     |
+| A list of payments that failed is not called empty             | `recurring.cy.ts`: Does not call the list empty when it cannot be loaded                            |
+| A recurring payment can be stopped (Playwright)                | `ui/money.spec.ts`: a recurring payment can be stopped                                              |
+| Accounts of every type can be added and deleted                | `accounts.cy.ts`: Adds and deletes accounts                                                         |
+| An account can be renamed and its balance corrected            | `accounts.cy.ts`: Renames an account and corrects its opening balance                               |
+| An account with a purchase is kept                             | `accounts.cy.ts`: Keeps an account used by a purchase                                               |
+| An account that a transfer went to is kept                     | `accounts.cy.ts`: Keeps an account used by a transfer into it                                       |
+| An account with a recurring payment is kept                    | `accounts.cy.ts`: Keeps an account used by a recurring payment                                      |
+| A wrong opening balance is refused                             | `accounts.cy.ts`: Refuses an opening balance that is not an amount                                  |
+| Accounts that failed to load are not called empty              | `accounts.cy.ts`: Does not call the list empty when it cannot be loaded                             |
+| An account in use is kept (Playwright)                         | `ui/money.spec.ts`: an account in use is kept                                                       |
 
 ## Profiles, currency, theme and workspace data
 

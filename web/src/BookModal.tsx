@@ -633,10 +633,12 @@ export function BookModal({
     const billEdit = request.type === 'bill' ? request.editing : undefined;
     const [billTitle, setBillTitle] = useState(billEdit?.name ?? '');
     const [billAmount, setBillAmount] = useState(billEdit ? centsToInput(billEdit.amount) : '');
+    const [billKind, setBillKind] = useState<Recurring['kind']>(billEdit?.kind ?? 'expense');
     const [billEvery, setBillEvery] = useState<Recurring['every']>(billEdit?.every ?? 'monthly');
     const [billCategory, setBillCategory] = useState(billEdit?.category ?? 'utilities');
     const [billAccount, setBillAccount] = useState(billEdit?.accountId ?? accounts[0]?.id ?? '__custom_acc__');
     const [billStart, setBillStart] = useState(billEdit?.start ?? today);
+    const [billEnd, setBillEnd] = useState(billEdit?.end ?? '');
 
     // Task draft state
     const taskEdit = request.type === 'task' ? request.editing : undefined;
@@ -664,7 +666,7 @@ export function BookModal({
     const fields = JSON.stringify([
         [txKind, txAmount, txDate, txAccount, txToAccount, txCategory, txNote],
         [customAccName, customAccIcon, customToAccName, customToAccIcon, customCatName, customCatIcon],
-        [billTitle, billAmount, billEvery, billCategory, billAccount, billStart],
+        [billTitle, billAmount, billKind, billEvery, billCategory, billAccount, billStart, billEnd],
         [taskTitle, taskPriority, taskDue, evTitle, evDate, evTime, evRepeat],
         [noteTitle, noteBody, noteColorIdx, profName, profIcon],
     ]);
@@ -817,15 +819,18 @@ export function BookModal({
                 }
                 const payload = {
                     name: billTitle.trim(),
-                    kind: 'expense' as const,
+                    kind: billKind,
                     amount: cents,
                     accountId: accId,
                     category: cat,
                     every: billEvery,
                     start: billStart,
                 };
-                if (billEdit && !isGone) await api(`/recurring/${billEdit.id}`, 'PATCH', payload);
-                else await api('/recurring', 'POST', payload);
+                if (billEdit && !isGone) {
+                    await api(`/recurring/${billEdit.id}`, 'PATCH', { ...payload, end: billEnd || null });
+                } else {
+                    await api('/recurring', 'POST', { ...payload, end: billEnd || undefined });
+                }
                 await onSaved();
                 onClose();
                 return;
@@ -1250,6 +1255,26 @@ export function BookModal({
                                         className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                                     />
                                 </label>
+                                <BookSelectField
+                                    fieldKey="billKind"
+                                    label="Type"
+                                    options={[
+                                        { value: 'expense', label: 'Expense', icon: '💸' },
+                                        { value: 'income', label: 'Income', icon: '💰' },
+                                    ]}
+                                    value={billKind}
+                                    openKey={openDd}
+                                    onToggle={toggleDd}
+                                    onPick={(val) => {
+                                        const kind = val as Recurring['kind'];
+                                        setBillKind(kind);
+                                        // A category that the other type does not have would make no sense there.
+                                        if (!categoryListFor(kind).includes(billCategory)) {
+                                            setBillCategory(TYPE_CATEGORIES[kind][0]);
+                                        }
+                                        setOpenDd(null);
+                                    }}
+                                />
                                 <label
                                     className="block text-[11px] font-semibold tracking-wide uppercase"
                                     style={{ color: 'var(--ink-muted)' }}
@@ -1286,7 +1311,7 @@ export function BookModal({
                                     fieldKey="category"
                                     label="Category"
                                     options={[
-                                        ...categoryListFor('expense').map((c) => ({
+                                        ...categoryListFor(billKind).map((c) => ({
                                             value: c,
                                             label: displayLabel(c),
                                             icon: iconForCategory(c, meta),
@@ -1305,11 +1330,24 @@ export function BookModal({
                                     fieldKey="due"
                                     label="Next Due Date"
                                     value={billStart}
-                                    align="right"
+                                    align="left"
                                     openKey={openDd}
                                     onToggle={toggleDd}
                                     onPick={(iso) => {
                                         setBillStart(iso);
+                                        setOpenDd(null);
+                                    }}
+                                />
+                                <BookDateField
+                                    fieldKey="end"
+                                    label="Last Date"
+                                    value={billEnd}
+                                    align="right"
+                                    allowClear
+                                    openKey={openDd}
+                                    onToggle={toggleDd}
+                                    onPick={(iso) => {
+                                        setBillEnd(iso);
                                         setOpenDd(null);
                                     }}
                                 />
