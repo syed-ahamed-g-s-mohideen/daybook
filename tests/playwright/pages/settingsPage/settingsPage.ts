@@ -1,28 +1,20 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
-import selectors from './selectors';
 
-type BookTheme = 'forest' | 'espresso' | 'midnight';
+export type BookTheme = 'forest' | 'espresso' | 'midnight';
 
-/** Feature POM — Theme toggle, currency switcher, sample reset, clear workspace, and profile dropdown. */
+/**
+ * Theme, currency and journal controls that the header holds.
+ */
 export class SettingsPage extends BookShell {
-    override readonly selectors: ReturnType<typeof selectors>;
-
-    constructor(page: Page) {
-        super(page);
-        this.selectors = selectors(page);
-    }
-
-    open = () => this.page.goto('./#/');
-
-    cycleTheme = () => this.selectors.themeToggle.click();
-
-    async resetToSample() {
-        await this.selectors.resetData.click();
-        await this.selectors.confirmYes.click();
-    }
-
-    async verifyTheme(theme: BookTheme) {
+    /**
+     * Checks that the chosen theme is active on the page and on the button.
+     * @param theme - Expected theme.
+     * @param label - Its name on the button.
+     * @example await settings.checkTheme('espresso', 'Espresso');
+     */
+    async checkTheme(theme: BookTheme, label: string) {
         await expect(this.selectors.stage).toHaveAttribute('data-theme', theme);
+        await expect(this.selectors.themeToggle).toContainText(label);
     }
 }

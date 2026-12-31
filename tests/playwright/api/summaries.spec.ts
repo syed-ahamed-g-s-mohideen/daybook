@@ -49,7 +49,7 @@ test('today lists overdue and due tasks only', { tag: '@regression' }, async ({ 
     expect(today.tasks.map((item) => item.title)).toEqual(['Overdue', 'Due today']);
 });
 
-// Test Description: today's events include repeats, leave out ended ones and run in time order.
+// Test Description: today's events include repeats, in time order.
 test("today's events are in time order", { tag: '@regression' }, async ({ api }) => {
     await api.add('events', { title: 'Evening', start: TODAY, time: '18:00', repeat: 'none' });
     await api.add('events', { title: 'Weekly', start: '2026-06-03', time: '08:00', repeat: 'weekly' });

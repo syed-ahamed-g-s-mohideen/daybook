@@ -1,18 +1,41 @@
 import type { Page } from '@playwright/test';
 import shellSelectors from '@pw/pages/bookShell/selectors';
 
+/**
+ * Builds the locators of the tasks page.
+ * @param page - The page to look in.
+ * @returns The locators.
+ */
 const selectors = (page: Page) => ({
     ...shellSelectors(page),
-    openTasks: page.locator('[data-test="todo-open"]'), // open tasks on the To-do page
+    page: page.locator('[data-test="todo-open"], [data-test="todo-done"]'), // lists of the To-do page
     rows: page.locator('[data-test="task-row"]'), // visible task rows
-    row: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }), // one task row
-    checkbox: (title: string) => page.locator('[data-test="task-row"]', { hasText: title }).getByRole('checkbox'), // done toggle
+    /**
+     * Finds the row of a task.
+     * @param title - Its title, as shown.
+     * @returns The locator.
+     */
+    row: (title: string) =>
+        page.locator('[data-test="task-row"]', {
+            has: page.getByRole('button', { name: `Edit ${title}`, exact: true }),
+        }), // one task row
+    title: 'label > span > span:first-child', // text of a task
+    priority: 'div > span', // priority badge beside the buttons
+    due: '[data-test="task-due"]', // due line of a task
+    checkbox: 'input[type="checkbox"]', // done toggle
     openModal: page.locator('[data-test="open-task-modal"]'), // + Task button
-    editButton: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Edit ${title}` }), // opens Edit Task modal
-    deleteButton: (title: string) =>
-        page.locator('[data-test="task-row"]', { hasText: title }).getByRole('button', { name: `Delete ${title}` }), // removes the task
-    titleInput: page.locator('[data-test="task-title"]'), // title input inside BookModal
+    /**
+     * Finds the edit button of a task.
+     * @param title - Its title, as shown.
+     * @returns The locator.
+     */
+    editButton: (title: string) => page.getByRole('button', { name: `Edit ${title}`, exact: true }),
+    /**
+     * Finds the delete button of a task.
+     * @param title - Its title, as shown.
+     * @returns The locator.
+     */
+    deleteButton: (title: string) => page.getByRole('button', { name: `Delete ${title}`, exact: true }),
 });
 
 export default selectors;

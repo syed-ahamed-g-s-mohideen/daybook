@@ -1,3 +1,4 @@
+import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { expect, test } from '@pw/fixtures/test';
 
@@ -10,7 +11,7 @@ for (const { name, timezoneId, instant } of ZONES) {
     test.describe(name, () => {
         test.use({ timezoneId });
 
-        // Test Description: uses the browser's local calendar day, not the UTC day, for today's events and saved payments.
+        // Test Description: today is the local day, not the UTC day.
         test('uses the local date for today and payments', { tag: '@regression' }, async ({ page, api }) => {
             await page.clock.setFixedTime(new Date(instant));
             const { id: accountId } = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 0 });
@@ -37,16 +38,17 @@ for (const { name, timezoneId, instant } of ZONES) {
             });
 
             const today = new TodayPage(page);
-            await today.open();
+            const bills = new RecurringPage(page);
+            await today.visit();
 
-            await expect(today.selectors.scheduleCard).toContainText('Local day event');
+            await today.checkEvent({ title: 'Local day event', time: '09:00', repeat: 'none' });
+            await today.checkSection('schedule', { count: 1 });
             await expect(today.selectors.scheduleCard).not.toContainText('Tomorrow event');
 
-            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-06-10');
-            await today.pay('Rent');
+            await bills.checkBill('Rent', { due: '2026-06-10', isPaid: false });
+            await bills.configureBills({ pay: ['Rent'] });
 
-            await expect(today.selectors.billRow('Rent')).toContainText('Due 2026-06-10');
-            await expect(today.selectors.billRow('Rent')).toContainText('PAID ✓');
+            await bills.checkBill('Rent', { due: '2026-06-10', isPaid: true });
             expect(await api.list('transactions')).toMatchObject([{ note: 'Rent', date: '2026-06-10' }]);
         });
     });

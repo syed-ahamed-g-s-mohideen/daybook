@@ -96,8 +96,7 @@ const newAccount = async (api: Api) => (await api.add('accounts', { name: 'Bank'
 
 for (const { collection, item, change, wrong } of CASES) {
     test.describe(collection, () => {
-        // Test Description: an item is saved as sent and listed last, one field is changed, and removing it
-        // leaves the list as it was.
+        // Test Description: an item is added last, changed and removed.
         test(`${collection}: add, list, change and remove`, { tag: '@smoke' }, async ({ api }) => {
             const sent = item(await newAccount(api));
             const before = await api.list(collection);
@@ -115,7 +114,7 @@ for (const { collection, item, change, wrong } of CASES) {
             expect(await api.list(collection)).toEqual(before);
         });
 
-        // Test Description: a refused change, a client id or an unknown field leaves the data as it was.
+        // Test Description: refused changes leave the data as it was.
         test(`${collection}: a refused write changes nothing`, { tag: '@regression' }, async ({ api }) => {
             const sent = item(await newAccount(api));
             const url = `/api/${collection}`;

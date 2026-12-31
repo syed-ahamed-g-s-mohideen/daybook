@@ -71,7 +71,7 @@ test('a payment stops after its last date', { tag: '@regression' }, async ({ api
     expect((await month(api, '2026-09')).due).toEqual([]);
 });
 
-// Test Description: paying one date settles only that date, and removing the payment reopens it.
+// Test Description: paying a date settles only that date.
 test('paying one date leaves the others unpaid', { tag: '@smoke' }, async ({ api }) => {
     const accountId = await newAccount(api);
     const { id: recurringId } = await api.add('recurring', bill(accountId, {}));
@@ -93,7 +93,7 @@ test('paying one date leaves the others unpaid', { tag: '@smoke' }, async ({ api
     expect(await month(api, '2026-06')).toMatchObject({ expense: 0, stillToPay: 10_000, due: [{ paid: false }] });
 });
 
-// Test Description: paying a bill early counts the spending in the payment month and settles its due month.
+// Test Description: an early payment counts in its own month.
 test('a bill paid in the previous month settles its due month', { tag: '@regression' }, async ({ api }) => {
     const accountId = await newAccount(api);
     const { id: recurringId } = await api.add('recurring', bill(accountId, { start: '2026-07-02' }));

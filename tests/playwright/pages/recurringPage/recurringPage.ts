@@ -1,111 +1,175 @@
 import { expect, type Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
+import { type BillForm, type EntryOptions } from '../../../forms';
+import { optionLabel } from '../../../format';
 import selectors from './selectors';
 
-type BillSource = 'today' | 'dashboard' | 'money';
-
-type NewBill = {
-    title: string;
-    amount: string;
-    every?: 'weekly' | 'monthly' | 'yearly';
-    category?: string;
-    customCategory?: string;
-    start?: string;
-    account?: string;
+type BillsExpectations = {
+    count?: number;
+    paidCount?: number;
+    text?: string | string[];
+    cost?: { perYear: string; perMonth: string };
 };
+type BillActions = { pay?: string[]; stop?: string[]; remove?: string[]; times?: 1 | 2 };
 
-type BillUpdates = {
-    title?: string;
+type BillRowExpectations = {
     amount?: string;
+    due?: string;
     every?: 'weekly' | 'monthly' | 'yearly';
-    category?: string;
-    start?: string;
-    account?: string;
+    isPaid?: boolean;
+    canPay?: boolean;
 };
 
-/** Feature POM — Recurring bill modal and Today / Dashboard / Money bill actions. */
+type BillOrigin = 'today' | 'dashboard' | 'money';
+
+/**
+ * Page object of recurring bills.
+ */
 export class RecurringPage extends BookShell {
     override readonly selectors: ReturnType<typeof selectors>;
 
+    /**
+     * Binds recurring payments to a browser page.
+     * @param page - Page that shows the book.
+     */
     constructor(page: Page) {
         super(page);
         this.selectors = selectors(page);
     }
 
-    open = () => this.page.goto('./#/');
-
     /**
-     * Opens the + Recurring modal from the specified chapter trigger button.
-     * @param source - Chapter currently displayed ('today', 'dashboard', or 'money').
+     * Adds a recurring payment.
+     * @param config - The payment, as ModalPage.configureBill takes it.
+     * @param options - Where to start and how to finish.
+     * @param options.from - Page whose button opens the form.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await recurringPage.addBill({ title: 'Rent', amount: '15000' }, { from: 'money' });
      */
-    async openNewModal(source: BillSource = 'today') {
-        if (source === 'dashboard') await this.selectors.dashboardNewBtn.click();
-        else if (source === 'money') await this.selectors.moneyNewBtn.click();
-        else await this.selectors.todayNewBtn.click();
+    async addBill(config: BillForm, { from = 'today', submit = {} }: EntryOptions & { from?: BillOrigin } = {}) {
+        await this.selectors.openFrom[from].click();
+        await this.modal.configureBill(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Opens the + Recurring modal, fills bill fields, and submits.
-     * @param bill - Recurring payment details.
-     * @param source - Chapter whose + Recurring button to click.
+     * Opens the edit dialog of a payment from a list or from the bills of Today.
+     * @param name - Name of the payment.
      */
-    async add(
-        { title, amount, every, category, customCategory, start, account }: NewBill,
-        source: BillSource = 'today',
-    ) {
-        await this.openNewModal(source);
-        await this.selectors.titleInput.fill(title);
-        await this.selectors.amountInput.fill(amount);
-        if (every) await this.pickSelect('every', every);
-        if (customCategory) {
-            await this.pickSelect('category', '__custom__');
-            await this.selectors.customCategoryName.fill(customCategory);
-        } else if (category) {
-            await this.pickSelect('category', category);
+    async openBill(name: string) {
+        await this.selectors.action('Edit', name).click();
+        await this.modal.checkDialog({ heading: 'Edit Recurring Payment' });
+        await this.modal.checkBillForm({ title: name });
+    }
+
+    /**
+     * Opens a recurring payment and changes it.
+     * @param name - Name of the payment.
+     * @param config - What to change.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await recurringPage.editBill('Rent', { amount: '16000' });
+     */
+    async editBill(name: string, config: BillForm, { submit = {} }: EntryOptions = {}) {
+        await this.openBill(name);
+        await this.modal.configureBill(config);
+        if (submit) await this.modal.submit(submit);
+    }
+
+    /**
+     * Pays, stops and deletes recurring payments.
+     * @param actions - What to do, in this order.
+     * @param actions.pay - Names of payments to mark as paid.
+     * @param actions.stop - Names of payments to end today.
+     * @param actions.remove - Names of payments to delete.
+     * @param actions.times - 2 presses "Mark Paid" twice in a row.
+     * @example await recurringPage.configureBills({ pay: ['Rent'] });
+     */
+    async configureBills({ pay = [], stop = [], remove = [], times = 1 }: BillActions) {
+        for (const name of pay) {
+            const button = this.selectors.pay(name);
+            if (times === 2) await button.dblclick();
+            else await button.click();
         }
-        if (start) await this.pickDate('due', start);
-        if (account) await this.pickSelectByLabel('billAccount', account);
-        await this.selectors.modalSubmit.click();
+        for (const name of stop) {
+            const listed = this.selectors.listed(name);
+            await listed.locator(this.selectors.stop).click();
+            await expect(listed.locator(this.selectors.stop)).toBeHidden();
+        }
+        for (const name of remove) {
+            await this.selectors.action('Delete', name).click();
+            await expect(this.selectors.action('Delete', name)).toHaveCount(0);
+        }
     }
 
     /**
-     * Opens the Edit modal for an existing recurring bill, updates given fields, and submits.
-     * @param name - Current bill name identifying the row.
-     * @param updates - New field values to apply.
+     * Checks the row of one bill.
+     * @param name - Name of the bill.
+     * @param expected - Only what is given is checked.
+     * @param expected.amount - Amount of one payment.
+     * @param expected.due - Due date as YYYY-MM-DD.
+     * @param expected.every - How often it is due, checked together with the date.
+     * @param expected.isPaid - Stamped as paid.
+     * @param expected.canPay - Whether the button that marks it paid is offered.
+     * @throws {Error} When a frequency is given without a date.
+     * @example await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: true });
      */
-    async edit(name: string, { title, amount, every, category, start, account }: BillUpdates) {
-        await this.selectors.editButton(name).click();
-        if (title !== undefined) await this.selectors.titleInput.fill(title);
-        if (amount !== undefined) await this.selectors.amountInput.fill(amount);
-        if (every) await this.pickSelect('every', every);
-        if (category) await this.pickSelect('category', category);
-        if (start) await this.pickDate('due', start);
-        if (account) await this.pickSelectByLabel('billAccount', account);
-        await this.selectors.modalSubmit.click();
+    async checkBill(name: string, { amount, due, every, isPaid, canPay }: BillRowExpectations) {
+        if (every !== undefined && due === undefined) throw new Error('Give a due date with the frequency');
+
+        const row = this.selectors.row(name);
+
+        await expect(row).toHaveCount(1);
+        if (amount !== undefined) await expect(row.locator(this.selectors.billAmount)).toHaveText(amount);
+        if (due !== undefined) {
+            const line = row.locator(this.selectors.billDetail);
+
+            if (every === undefined) await expect(line).toContainText(`Due ${due} · `);
+            else await expect(line).toHaveText(`Due ${due} · ${optionLabel(every)}`);
+        }
+        if (isPaid !== undefined) {
+            await expect(row.locator(this.selectors.stampPaid)).toHaveText(isPaid ? ['PAID ✓'] : []);
+            await expect(this.selectors.pay(name)).toBeVisible({ visible: !isPaid });
+        }
+        if (canPay !== undefined) await expect(this.selectors.pay(name)).toBeVisible({ visible: canPay });
     }
 
-    pay = (name: string) => this.selectors.payButton(name).click();
+    /**
+     * Checks one payment of the list.
+     * @param kind - Whether it goes out or comes in.
+     * @param name - Name of the payment.
+     * @param expected - What the list says about it.
+     * @param expected.text - Text of its row.
+     * @param expected.canStop - Whether it can still be stopped.
+     */
+    async checkListed(
+        kind: 'expense' | 'income',
+        name: string,
+        { text, canStop }: { text?: string; canStop?: boolean },
+    ) {
+        const payment = this.selectors.group(kind).locator(this.selectors.listed(name));
 
-    deleteBill = (name: string) => this.selectors.deleteButton(name).click();
-
-    async verifyDue(name: string, date: string) {
-        await expect(this.selectors.row(name)).toContainText(`Due ${date}`);
+        await expect(payment).toHaveCount(1);
+        if (text !== undefined) await expect(payment).toContainText(text);
+        if (canStop !== undefined) {
+            await expect(payment.locator(this.selectors.stop)).toBeVisible({ visible: canStop });
+        }
     }
 
-    async verifyPaid(name: string, date: string) {
-        await this.verifyDue(name, date);
-        await expect(this.selectors.stampPaid(name)).toHaveText('PAID ✓');
-    }
-
-    async verifySchedule(name: string, schedule: string) {
-        await expect(this.selectors.row(name)).toContainText(schedule);
-    }
-
-    async verifyAmount(name: string, amount: string) {
-        await expect(this.selectors.row(name)).toContainText(amount);
-    }
-
-    async verifyAbsent(name: string) {
-        await expect(this.selectors.row(name)).toHaveCount(0);
+    /**
+     * Checks the number of bills, paid stamps, or visible text in the bills card.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of bills.
+     * @param expected.paidCount - Number of paid stamps.
+     * @param expected.text - Text to find in the card.
+     * @param expected.cost - Shown `perYear` and `perMonth`.
+     */
+    async checkBills({ count, paidCount, text, cost }: BillsExpectations) {
+        if (cost !== undefined)
+            await expect(this.selectors.cost).toHaveText(
+                `Recurring payments cost ${cost.perYear} in 2026, ${cost.perMonth} a month on average.`,
+            );
+        if (count !== undefined) await expect(this.selectors.rows).toHaveCount(count);
+        if (paidCount !== undefined) await expect(this.selectors.stampPaid).toHaveCount(paidCount);
+        for (const item of [text ?? []].flat()) await expect(this.selectors.billsCard).toContainText(item);
     }
 }

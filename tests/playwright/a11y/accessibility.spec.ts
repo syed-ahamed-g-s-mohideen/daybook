@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
-import { MoneyPage } from '@pw/pages/moneyPage/moneyPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
+import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
@@ -19,6 +19,10 @@ const SCREENS = [
     { screen: 'phone', width: 375 },
 ];
 
+/**
+ * Checks that the page has no violation of the accessibility rules.
+ * @param page - The page.
+ */
 const verifyAccessible = async (page: Page) => {
     const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -45,7 +49,7 @@ for (const { theme, picked, colorScheme } of THEMES) {
         test.afterEach(({ page }) => expect(page.locator('html')).toHaveAttribute('data-theme', theme));
 
         for (const route of ROUTES) {
-            // Test Description: each chapter with sample data has no WCAG 2.0, 2.1 or 2.2 A or AA violation.
+            // Test Description: no WCAG A or AA violation in any chapter.
             test(`${route.name} is accessible`, { tag: '@regression' }, async ({ page, api }) => {
                 await api.loadSample();
                 await page.goto(route.path);
@@ -58,17 +62,13 @@ for (const { theme, picked, colorScheme } of THEMES) {
         // Test Description: the transaction modal validation error has no accessibility violation.
         test('a failure message is accessible', { tag: '@regression' }, async ({ page, api }) => {
             await api.loadSample();
-            const money = new MoneyPage(page);
-            await money.open();
+            const money = new TransactionsPage(page);
+            await money.visit('/money');
 
-            await money.addTransaction({
-                kind: 'transfer',
-                amount: '1',
-                account: 'Bank',
-                toAccount: 'Bank',
-                note: 'x',
-            });
-            await expect(money.selectors.modalError).toBeVisible();
+            await money.addTransaction(
+                { kind: 'transfer', amount: '1', account: 'Bank', toAccount: 'Bank', note: 'x' },
+                { submit: { error: 'Choose a different To Account' } },
+            );
 
             await verifyAccessible(page);
         });
@@ -76,8 +76,8 @@ for (const { theme, picked, colorScheme } of THEMES) {
         // Test Description: the empty Today banner has no accessibility violation.
         test('empty Today is accessible', { tag: '@regression' }, async ({ page }) => {
             const today = new TodayPage(page);
-            await today.open();
-            await expect(today.selectors.emptyBanner).toBeVisible();
+            await today.visit();
+            await today.checkToday({ isEmpty: true });
 
             await verifyAccessible(page);
         });
@@ -86,15 +86,14 @@ for (const { theme, picked, colorScheme } of THEMES) {
         test('a note open in edit mode is accessible', { tag: '@regression' }, async ({ page, api }) => {
             await api.loadSample();
             const notes = new NotesPage(page);
-            await notes.open();
+            await notes.visit('/notes');
 
-            await notes.openEdit('Book list');
-            await expect(notes.selectors.modalHeading).toHaveText('Edit Sticker Note');
+            await notes.openNote('Book list');
 
             await verifyAccessible(page);
         });
 
-        // Test Description: behind the closed cover nothing can take the focus, on a computer and on a phone.
+        // Test Description: nothing behind the closed cover takes focus.
         for (const { screen, width } of SCREENS) {
             test(`the closed cover is accessible on a ${screen}`, { tag: '@regression' }, async ({ page, api }) => {
                 await page.setViewportSize({ width, height: 800 });

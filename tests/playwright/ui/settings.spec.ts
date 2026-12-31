@@ -3,19 +3,21 @@ import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { SettingsPage } from '@pw/pages/settingsPage/settingsPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { expect, test } from '@pw/fixtures/test';
+import { sampleTotals } from '../../sample';
 
-// Test Description: choosing a currency in the profile dropdown applies across chapters and survives reload.
+// Test Description: the currency applies everywhere and stays.
 test('the currency applies everywhere', { tag: '@smoke' }, async ({ page, api }) => {
     await api.loadSample();
     const settings = new SettingsPage(page);
     const today = new TodayPage(page);
-    await settings.open();
+    await settings.visit();
 
-    await settings.chooseCurrency('USD');
-    await today.verifyMonth('$2,750.00', '$60,000.00');
+    await settings.configureSettings({ currency: 'USD' });
+    await today.checkToday(sampleTotals('$'));
 
     await page.reload();
-    await today.verifyMonth('$2,750.00', '$60,000.00');
+    await today.checkToday(sampleTotals('$'));
+    expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'USD' });
 });
 
 const FORMATS = [
@@ -32,9 +34,9 @@ for (const { currency, shown } of FORMATS) {
         await api.verifyCall('PUT', '/api/settings', 200, { currency });
         const accounts = new AccountsPage(page);
 
-        await accounts.open();
+        await accounts.visit('/money');
 
-        await accounts.verifyBalance('Bank', shown);
+        await accounts.checkAccounts({ accounts: [{ name: 'Bank', balance: shown }] });
     });
 }
 
@@ -42,28 +44,30 @@ for (const { currency, shown } of FORMATS) {
 test('the theme toggle cycles book themes', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const settings = new SettingsPage(page);
-    await settings.open();
+    await settings.visit();
 
-    await settings.verifyTheme('forest');
-    await settings.cycleTheme();
-    await settings.verifyTheme('espresso');
-    await settings.cycleTheme();
-    await settings.verifyTheme('midnight');
-    await settings.cycleTheme();
-    await settings.verifyTheme('forest');
+    await settings.checkTheme('forest', 'Forest');
+    await settings.configureSettings({ theme: 'next' });
+    await settings.checkTheme('espresso', 'Espresso');
+    await page.reload();
+    await settings.checkTheme('espresso', 'Espresso');
+    await settings.configureSettings({ theme: 'next' });
+    await settings.checkTheme('midnight', 'Midnight');
+    await settings.configureSettings({ theme: 'next' });
+    await settings.checkTheme('forest', 'Forest');
 });
 
-// Test Description: Reset replaces current data with sample data and preserves the chosen currency.
+// Test Description: Reset keeps the chosen currency.
 test('reset button restores sample data', { tag: '@regression' }, async ({ page, api }) => {
     await api.add('notes', { title: 'Mine', body: '', pinned: false });
     await api.verifyCall('PUT', '/api/settings', 200, { currency: 'USD' });
     const settings = new SettingsPage(page);
     const today = new TodayPage(page);
-    await settings.open();
+    await settings.visit();
 
-    await settings.resetToSample();
+    await settings.resetData({ answer: 'yes' });
 
-    await today.verifyMonth('$2,750.00', '$60,000.00');
+    await today.checkToday(sampleTotals('$'));
     expect((await api.list('notes')).map((note) => note.title)).toEqual(['Ideas for the weekend', 'Book list']);
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'USD' });
 });
@@ -73,12 +77,12 @@ test('clear workspace empties all data', { tag: '@smoke' }, async ({ page, api }
     await api.loadSample();
     const settings = new SettingsPage(page);
     const today = new TodayPage(page);
-    await settings.open();
-    await expect(today.selectors.emptyBanner).toBeHidden();
+    await settings.visit();
+    await today.checkToday({ isEmpty: false });
 
-    await settings.clearWorkspace();
+    await settings.clearWorkspaceData({ answer: 'yes' });
 
-    await expect(today.selectors.emptyBanner).toBeVisible();
+    await today.checkToday({ isEmpty: true });
     expect(await api.list('notes')).toEqual([]);
     expect(await api.verifyCall('GET', '/api/settings', 200)).toEqual({ currency: 'INR' });
 });
@@ -86,31 +90,46 @@ test('clear workspace empties all data', { tag: '@smoke' }, async ({ page, api }
 // Test Description: two windows work in different profiles, and each one saves into its own.
 test('a window keeps its profile when another one switches', { tag: '@smoke' }, async ({ page, context, api }) => {
     const notes = new NotesPage(page);
-    await notes.open();
+    await notes.visit('/notes');
     const secondWindow = new SettingsPage(await context.newPage());
-    await secondWindow.open();
-    await secondWindow.createProfile('Business');
-    await expect(secondWindow.selectors.profileTrigger).toContainText('Business');
+    await secondWindow.visit();
+    await secondWindow.addProfile({ name: 'Business' });
+    await secondWindow.checkProfile({ label: 'Business' });
 
-    await notes.addNote('Private', '');
+    await notes.addNote({ title: 'Private', body: '' });
 
-    await notes.verifyAllTitles(['Private']);
+    await notes.checkZone('all', { titles: ['Private'] });
     expect((await api.list('notes')).map((note) => note.title)).toEqual(['Private']);
 });
 
-// Test Description: the last profile opens again after the browser was closed, which ends its session cookies.
+// Test Description: the last profile reopens after a restart.
 test('the last profile is open after the browser was closed', { tag: '@regression' }, async ({ page, browser }) => {
     const settings = new SettingsPage(page);
-    await settings.open();
-    await settings.createProfile('Business');
-    await expect(settings.selectors.profileTrigger).toContainText('Business');
+    await settings.visit();
+    await settings.addProfile({ name: 'Business', icon: '💼' });
+    await settings.checkProfile({ label: 'Business' });
 
     const { cookies, origins } = await page.context().storageState();
     const kept = { cookies: cookies.filter(({ expires }) => expires > 0), origins };
     const reopened = await browser.newContext({ storageState: kept, baseURL: new URL('/', page.url()).href });
     const again = new SettingsPage(await reopened.newPage());
-    await again.open();
+    await again.visit();
 
-    await expect(again.selectors.profileTrigger).toContainText('Business');
+    await again.checkProfile({ label: 'Business' });
     await reopened.close();
+});
+
+// Test Description: answering no keeps the journal.
+test('saying no to clearing keeps the data', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const before = await api.list('notes');
+    const settings = new SettingsPage(page);
+    const today = new TodayPage(page);
+    await settings.visit();
+
+    await settings.clearWorkspaceData({ answer: 'no', journal: 'Personal Journal' });
+
+    await today.checkToday({ isEmpty: false });
+    await today.checkToday(sampleTotals());
+    expect(await api.list('notes')).toEqual(before);
 });

@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
 
+/**
+ * Builds the locators of the moving parts of the book.
+ * @param page - The page to look in.
+ * @returns The locators.
+ */
 const selectors = (page: Page) => ({
     spread: page.locator('#pc-shell'), // both pages of the open book on a computer
     padPage: page.locator('#pad-live'), // page of the notebook on a phone or tablet

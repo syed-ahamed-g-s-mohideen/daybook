@@ -38,7 +38,7 @@ test("another workspace's account cannot be used", { tag: '@regression' }, async
     expect((await otherApi.list('accounts'))[0].balance).toBe(100_000);
 });
 
-// Test Description: only a transfer names a second account, which must be different and real.
+// Test Description: only a transfer names a second, different account.
 test('a transfer needs two different accounts', { tag: '@regression' }, async ({ api }) => {
     const { id: from } = await api.add('accounts', bank);
     const { id: to } = await api.add('accounts', card);
@@ -74,8 +74,7 @@ test('balances follow every change to the payments', { tag: '@smoke' }, async ({
     expect(await balances()).toEqual([100_000, -30_000]);
 });
 
-// Test Description: one due date is paid once. A second payment of it is refused and takes no money,
-// while the same payment can still be edited and the next date paid.
+// Test Description: a due date is paid only once.
 test('a due date cannot be paid twice', { tag: '@regression' }, async ({ api }) => {
     const { id: accountId } = await api.add('accounts', bank);
     const { id: recurringId } = await api.add('recurring', { ...rent, accountId });
@@ -104,7 +103,7 @@ test('a transfer can be changed into an expense', { tag: '@regression' }, async 
     expect((await api.list('accounts')).map((account) => account.balance)).toEqual([95_000, -25_000]);
 });
 
-// Test Description: an account with payments of any sort cannot be removed until they are gone.
+// Test Description: an account with payments cannot be removed.
 test('an account in use cannot be removed', { tag: '@regression' }, async ({ api }) => {
     const { id: from } = await api.add('accounts', bank);
     const { id: to } = await api.add('accounts', card);
@@ -131,7 +130,7 @@ test('a null removes an optional field', { tag: '@regression' }, async ({ api })
     expect((await api.list('todos'))[0]).not.toHaveProperty('due');
 });
 
-// Test Description: a write that lands while another body is still uploading is not overwritten.
+// Test Description: a write during another upload is not lost.
 test('a slow upload does not lose another write', { tag: '@regression' }, async ({ api, workspace, baseURL }) => {
     const body = JSON.stringify({ title: 'Slow', body: '', pinned: false });
     const headers = {
