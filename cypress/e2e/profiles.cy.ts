@@ -6,6 +6,8 @@ import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { watchRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
+import tasksPage from '@support/pages/tasksPage/tasksPage';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 
 describe('Profiles & Workspace Isolation', () => {
     /**
@@ -17,55 +19,45 @@ describe('Profiles & Workspace Isolation', () => {
         const bizSlug = `business-${suffix}`;
         seed('todos', { title: 'Personal task', due: TODAY, priority: 'normal', done: false });
 
-        todayPage.open();
-        todayPage.verifySection('tasks', { text: 'Personal task' });
+        appPage.visit('/');
+        todayPage.checkSection('tasks', { text: 'Personal task' });
 
-        settingsPage.openProfileMenu();
-        appPage.clickStageOutside();
-        settingsPage.verifyProfile({ menuOpen: false });
+        settingsPage.configureSettings({ isMenuOpen: true });
+        settingsPage.configureSettings({ isMenuOpen: false });
+        settingsPage.checkProfile({ menuOpen: false });
 
-        settingsPage.openNewProfileModal();
-        modalPage.verifyOpen('New Journal Profile');
-        modalPage.fillProfile('   ', '💼');
+        settingsPage.addProfile({}, { submit: false });
+        modalPage.checkDialog({ heading: 'New Journal Profile' });
+        modalPage.configureProfile({ name: '   ', icon: '💼' });
+        modalPage.submit({ error: 'Enter a profile name.' });
+
+        modalPage.configureProfile({ name: bizName });
+        modalPage.checkProfileForm({ icon: '💼' });
         modalPage.submit();
-        modalPage.verifyError('Enter a profile name.');
+        settingsPage.checkProfile({ label: bizName });
+        todayPage.checkToday({ isEmpty: true });
 
-        modalPage.fillProfile(bizName, '💼');
-        modalPage.submit();
-        modalPage.verifyClosed();
-        settingsPage.verifyProfile({ label: bizName });
-        todayPage.verifyEmptyBanner(true);
+        tasksPage.addTask({ title: 'Business invoice' });
+        todayPage.checkSection('tasks', { text: 'Business invoice' });
 
-        todayPage.openModal('task');
-        modalPage.fillTask({ title: 'Business invoice' });
-        modalPage.submit();
-        todayPage.verifySection('tasks', { text: 'Business invoice' });
+        settingsPage.addProfile({ name: bizName });
+        settingsPage.configureSettings({ isMenuOpen: true });
+        settingsPage.checkProfile({ optionIds: [bizSlug, `${bizSlug}-2`] });
+        settingsPage.configureSettings({ isMenuOpen: false });
 
-        settingsPage.openNewProfileModal();
-        modalPage.fillProfile(bizName);
-        modalPage.submit();
-        settingsPage.openProfileMenu();
-        settingsPage.verifyProfile({ optionId: `${bizSlug}-2` });
-        appPage.clickStageOutside();
+        settingsPage.addProfile({ name: '!!!' });
+        settingsPage.configureSettings({ isMenuOpen: true });
+        settingsPage.checkProfile({ optionIds: ['journal'] });
+        settingsPage.configureSettings({ isMenuOpen: false });
 
-        settingsPage.openNewProfileModal();
-        modalPage.fillProfile('!!!');
-        modalPage.submit();
-        settingsPage.openProfileMenu();
-        settingsPage.verifyProfile({ optionId: 'journal' });
-        appPage.clickStageOutside();
-
-        settingsPage.switchProfile(bizSlug);
-        todayPage.verifySection('tasks', { text: 'Business invoice' });
-        settingsPage.clearWorkspaceData();
-        appPage.answerQuestion('yes');
-        todayPage.verifyEmptyBanner(true);
+        settingsPage.configureSettings({ profile: bizName });
+        todayPage.checkSection('tasks', { count: 1, text: 'Business invoice' });
+        settingsPage.clearWorkspaceData({ answer: 'yes' });
+        todayPage.checkToday({ isEmpty: true });
 
         cy.reload();
-        settingsPage.openProfileMenu();
-        settingsPage.verifyProfile({ optionId: bizSlug });
-        settingsPage.verifyProfile({ optionId: `${bizSlug}-2` });
-        settingsPage.verifyProfile({ optionId: 'journal' });
+        settingsPage.configureSettings({ isMenuOpen: true });
+        settingsPage.checkProfile({ optionIds: [bizSlug, `${bizSlug}-2`, 'journal'] });
     });
 
     /**
@@ -75,7 +67,7 @@ describe('Profiles & Workspace Isolation', () => {
         const extWs = `ext-${Cypress._.random(1_000_000)}`;
         cy.clearCookie('workspace');
         appPage.visit('/');
-        settingsPage.verifyProfile({ label: 'Personal Journal' });
+        settingsPage.checkProfile({ label: 'Personal Journal' });
 
         cy.window().then((win) => {
             win.localStorage.setItem('daybook:profiles', JSON.stringify([{ id: 'saved-one', name: 'Saved' }]));
@@ -85,20 +77,21 @@ describe('Profiles & Workspace Isolation', () => {
         });
         cy.setCookie('workspace', extWs);
         cy.reload();
-        settingsPage.verifyProfile({ label: 'Personal Journal' });
-        settingsPage.verifyTheme('midnight', 'Midnight');
-        settingsPage.openProfileMenu();
-        settingsPage.verifyProfile({ optionId: 'saved-one' });
-        appPage.clickStageOutside();
+        settingsPage.checkProfile({ label: 'Personal Journal' });
+        settingsPage.checkTheme('midnight', 'Midnight');
+        settingsPage.configureSettings({ isMenuOpen: true });
+        settingsPage.checkProfile({ optionIds: ['saved-one'] });
+        settingsPage.configureSettings({ isMenuOpen: false });
 
-        seedAccount('Wallet', 50_000).then(({ id: walletId }) => {
+        seedAccount('Wallet', 50_000).then(() => {
             const waitAccounts = watchRequest('GET', '/api/accounts', 'walletLoad');
             cy.reload();
             waitAccounts();
-            todayPage.openModal('tx');
-            modalPage.fillTransaction({ amount: '10', account: walletId, note: `Coffee ${TODAY}` });
-            modalPage.submit();
-            todayPage.verifyKpis({ spent: '₹10.00', received: '₹0.00' });
+            transactionsPage.addTransaction(
+                { amount: '10', account: 'Wallet', note: `Coffee ${TODAY}` },
+                { from: 'today' },
+            );
+            todayPage.checkToday({ spent: '₹10.00', received: '₹0.00' });
         });
     });
 });

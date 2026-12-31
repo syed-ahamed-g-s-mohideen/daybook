@@ -3,26 +3,34 @@ const selectors = {
     loadSample: '[data-test="load-sample"]',
     kpiSpent: '[data-test="kpi-spent"]',
     kpiReceived: '[data-test="kpi-received"]',
+    kpiFigure: 'p:nth-child(2)', // amount under the heading of a card
     billsCard: '[data-test="bills-card"]',
     billRow: '[data-test="bill-row"]',
-    openBillModal: '[data-test="open-bill-modal"]',
-    payBill: (id: string) => `[data-test="pay-bill-${id}"]`,
-    editBill: (id: string) => `[data-test="edit-bill-${id}"]`,
-    delBill: (id: string) => `[data-test="del-bill-${id}"]`,
     stampPaid: '[data-test="stamp-paid"]',
     tasksCard: '[data-test="tasks-card"]',
     taskRow: '[data-test="task-row"]',
     seeAllTasks: '[data-test="see-all-tasks"]',
-    openTaskModal: '[data-test="open-task-modal"]',
-    openTxModal: '[data-test="open-tx-modal"]',
-    toggleTask: (id: string) => `[data-test="toggle-task-${id}"]`,
-    editTask: (id: string) => `[data-test="edit-task-${id}"]`,
-    delTask: (id: string) => `[data-test="del-task-${id}"]`,
+    openTasks: '[data-test="todo-open"]', // open tasks of the To-do list
+    open: {
+        bill: '[data-test="open-bill-modal"]',
+        task: '[data-test="open-task-modal"]',
+        tx: '[data-test="open-tx-modal"]',
+        event: '[data-test="open-ev-modal"]',
+    },
     schedCard: '[data-test="today-schedule-card"]',
     eventRow: '[data-test="today-event-row"]',
-    openEvModal: '[data-test="open-ev-modal"]',
-    editEv: (id: string) => `[data-test="edit-ev-${id}"]`,
-    delEv: (id: string) => `[data-test="del-ev-${id}"]`,
+    /**
+     * Finds the edit button of one of today's events.
+     * @param title - Its title, as shown.
+     * @returns The selector.
+     */
+    editEvent: (title: string) => `[data-test="today-event-row"] [aria-label="Edit ${title}"]`,
+    /**
+     * Finds the delete button of one of today's events.
+     * @param title - Its title, as shown.
+     * @returns The selector.
+     */
+    deleteEvent: (title: string) => `[data-test="today-event-row"] [aria-label="Delete ${title}"]`,
 };
 
 export default selectors;

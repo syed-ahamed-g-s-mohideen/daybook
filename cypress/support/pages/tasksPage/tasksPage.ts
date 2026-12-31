@@ -1,60 +1,87 @@
+import modalPage from '../modalPage/modalPage';
+import type { EntryOptions, TaskForm } from '../../../../tests/forms';
 import selectors from './selectors';
 
+type TaskActions = {
+    filter?: 'all' | 'open' | 'done';
+    tick?: string[];
+    untick?: string[];
+    remove?: string[];
+    isSaved?: boolean;
+};
 type TaskExpectations = { count?: number; order?: string[]; dues?: string[]; text?: string | string[] };
 
-/** The To-do page behind Today: filter, add, complete, edit, delete, and verify task order. */
+type RowExpectations = { done?: boolean; priority?: 'High' | 'Normal' | 'Low'; due?: string | null };
+
+/**
+ * The To-do page behind Today: filter, add, complete, edit, delete, and verify task order.
+ */
 class TasksPage {
-    /** Opens the page that lists every task. */
-    open() {
-        cy.visit('/#/tasks');
-    }
-
     /**
-     * Shows only some of the tasks.
-     * @param name - Which ones to show.
+     * Adds a task, from the To-do page or from Today.
+     * @param config - The task, as ModalPage.configureTask takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example tasksPage.addTask({ title: 'Pack' });
      */
-    filter(name: 'all' | 'open' | 'done') {
-        cy.get(selectors.filter(name)).click();
-    }
-
-    /** Opens the dialog to add a new task. */
-    openModal() {
+    addTask(config: TaskForm, { submit = {} }: EntryOptions = {}) {
         cy.get(selectors.openModal).click();
+        modalPage.configureTask(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Marks a task done or reopens it.
-     * @param id - Id of the task.
+     * Opens a task and changes it.
+     * @param title - Title of the task.
+     * @param config - What to change.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example tasksPage.editTask('Pack', { priority: 'high' });
      */
-    toggle(id: string) {
-        cy.get(selectors.toggle(id)).click();
+    editTask(title: string, config: TaskForm, { submit = {} }: EntryOptions = {}) {
+        cy.get(selectors.edit(title)).click();
+        modalPage.checkDialog({ heading: 'Edit Task' });
+        modalPage.checkTaskForm({ title });
+        modalPage.configureTask(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Opens the edit dialog for a task.
-     * @param id - Id of the task.
+     * Narrows the lists, and ticks, reopens and deletes tasks.
+     * @param actions - What to do, in this order.
+     * @param actions.filter - Tasks to show.
+     * @param actions.tick - Titles of tasks to mark as done.
+     * @param actions.untick - Titles of tasks to reopen.
+     * @param actions.remove - Titles of tasks to delete.
+     * @param actions.isSaved - False to press without waiting for the result, for a change that is held or refused.
+     * @example tasksPage.configureTasks({ filter: 'done' });
      */
-    edit(id: string) {
-        cy.get(selectors.edit(id)).click();
-    }
-
-    /**
-     * Deletes a task.
-     * @param id - Id of the task.
-     */
-    delete(id: string) {
-        cy.get(selectors.del(id)).click();
+    configureTasks({ filter, tick = [], untick = [], remove = [], isSaved = true }: TaskActions) {
+        if (filter !== undefined) cy.get(selectors.filter(filter)).click();
+        for (const title of tick) this.setDone(title, { isDone: true, isSaved });
+        for (const title of untick) this.setDone(title, { isDone: false, isSaved });
+        for (const title of remove) {
+            cy.get(selectors.del(title)).click();
+            if (isSaved) cy.get(selectors.del(title)).should('not.exist');
+        }
     }
 
     /**
      * Checks task count, exact order of titles, or visible text on the page.
-     * @param expected - Number of tasks, titles and due dates in order, and text to find. Only what is given is checked.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of tasks.
+     * @param expected.order - Titles from the top down.
+     * @param expected.dues - Due lines from the top down.
+     * @param expected.text - Text to find on the page.
+     * @example tasksPage.checkTasks({ order: ['Open high', 'Done item'] });
      */
-    verifyTasks({ count, order, dues, text }: TaskExpectations) {
+    checkTasks({ count, order, dues, text }: TaskExpectations) {
         if (count !== undefined) cy.get(selectors.row).should('have.length', count);
         if (order) {
             cy.get(selectors.row).should('have.length', order.length);
-            order.forEach((title, idx) => cy.get(selectors.row).eq(idx).should('contain.text', title));
+            order.forEach((title, idx) =>
+                cy.get(selectors.row).eq(idx).find(selectors.title).should('have.text', title),
+            );
         }
         if (dues) {
             cy.get(selectors.due).should(($dues) => {
@@ -65,6 +92,52 @@ class TasksPage {
             const items = Array.isArray(text) ? text : [text];
             items.forEach((item) => cy.get(selectors.page).should('contain.text', item));
         }
+    }
+
+    /**
+     * Checks one task.
+     * @param title - Text of the task.
+     * @param expected - Only what is given is checked.
+     * @param expected.done - Whether it is ticked.
+     * @param expected.priority - Name of its priority.
+     * @param expected.due - Its due line, such as "Due 2026-01-15", or null when it has no date.
+     * @example tasksPage.checkTask('Call dentist', { priority: 'Normal', due: null });
+     */
+    checkTask(title: string, { done, priority, due }: RowExpectations) {
+        this.row(title).find(selectors.title).should('have.text', title);
+        if (done !== undefined) {
+            this.row(title)
+                .find(selectors.checkbox)
+                .should(done ? 'be.checked' : 'not.be.checked');
+        }
+        if (priority !== undefined) this.row(title).find(selectors.priority).should('have.text', priority);
+        if (due === null) this.row(title).find(selectors.due).should('not.exist');
+        else if (due !== undefined) this.row(title).find(selectors.due).should('have.text', due);
+    }
+
+    /**
+     * Finds the row of one task by its buttons.
+     * @param title - Text of the task.
+     * @returns The row.
+     */
+    private row(title: string) {
+        return cy.get(selectors.edit(title)).parents(selectors.row);
+    }
+
+    /**
+     * Ticks or reopens a task and waits for its box to follow.
+     * @param title - Title of the task.
+     * @param change - What to do.
+     * @param change.isDone - Whether it should be done afterwards.
+     * @param change.isSaved - False to press without waiting for the box.
+     */
+    private setDone(title: string, { isDone, isSaved }: { isDone: boolean; isSaved: boolean }) {
+        this.row(title)
+            .find(selectors.checkbox)
+            .should(isDone ? 'not.be.checked' : 'be.checked')
+            .and('be.enabled')
+            .click();
+        if (isSaved) this.checkTask(title, { done: isDone });
     }
 }
 

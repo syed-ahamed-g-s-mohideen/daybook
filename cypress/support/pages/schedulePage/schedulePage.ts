@@ -1,74 +1,117 @@
+import modalPage from '../modalPage/modalPage';
+import { type EventForm, type EntryOptions } from '../../../../tests/forms';
+import { optionLabel, shownTime } from '../../../../tests/format';
 import selectors from './selectors';
 
-/** The schedule page: recurring series and upcoming events over the next 30 days. */
+type Series = { title: string; time: string; repeat: 'daily' | 'weekly' | 'monthly' | 'yearly'; until?: string };
+
+type ScheduleActions = { turn?: 'prev' | 'next'; remove?: { title: string; from: 'series' | 'agenda' } };
+type EventOrigin = EntryOptions & { from?: 'schedule' | 'today' };
+type Occurrence = { date: string; time: string; title: string };
+
+type SeriesExpectations = { count?: number; text?: string | string[]; series?: Series[] };
+
+type AgendaExpectations = {
+    count?: number;
+    text?: string | string[];
+    pager?: string | false;
+    entries?: Occurrence[];
+};
+
+/**
+ * The schedule page: recurring series and upcoming events over the next 30 days.
+ */
 class SchedulePage {
-    /** Opens the Schedule page. */
-    open() {
-        cy.visit('/#/schedule');
-    }
-
-    /** Opens the dialog to add a new event. */
-    openNewEventModal() {
-        cy.get(selectors.newEvent).click();
+    /**
+     * Adds an event.
+     * @param config - The event, as ModalPage.configureEvent takes it.
+     * @param options - Where to start and how to finish.
+     * @param options.from - Page whose button opens the form.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example schedulePage.addEvent({ title: 'Swimming', repeat: 'weekly' });
+     */
+    addEvent(config: EventForm, { from = 'schedule', submit = {} }: EventOrigin = {}) {
+        cy.get(from === 'today' ? selectors.newEventFromToday : selectors.newEvent).click();
+        modalPage.configureEvent(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Opens the edit dialog for a repeating series.
-     * @param id - Id of the event.
+     * Opens the edit dialog of an event.
+     * @param title - Name of the event.
+     * @param from - "series" for the list of repeating events, "agenda" for its first coming date.
      */
-    editSeries(id: string) {
-        cy.get(selectors.editSeries(id)).click();
+    openEvent(title: string, from: 'series' | 'agenda') {
+        cy.get(selectors.edit[from](title)).first().click();
+        modalPage.checkDialog({ heading: 'Edit Event' });
+        modalPage.checkEventForm({ title });
     }
 
     /**
-     * Deletes a repeating series.
-     * @param id - Id of the event.
+     * Opens an event and changes it.
+     * @param title - Title of the event.
+     * @param from - List to open it from.
+     * @param config - What to change.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example schedulePage.editEvent('Stand-up', 'series', { time: '10:00' });
      */
-    deleteSeries(id: string) {
-        cy.get(selectors.delSeries(id)).click();
+    editEvent(title: string, from: 'series' | 'agenda', config: EventForm, { submit = {} }: EntryOptions = {}) {
+        this.openEvent(title, from);
+        modalPage.configureEvent(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Opens the edit dialog for an upcoming event entry.
-     * @param id - Id of the event. Its first date is used.
+     * Turns the pages of the coming events and deletes events.
+     * @param actions - What to do, in this order.
+     * @param actions.turn - Arrow of the list of coming events to press.
+     * @param actions.remove - Event to delete: its `title`, and the list `from` which its button is pressed.
+     * @example schedulePage.configureSchedule({ remove: { title: 'Walk', from: 'agenda' } });
      */
-    editAgenda(id: string) {
-        cy.get(selectors.editAgenda(id)).first().click();
+    configureSchedule({ turn, remove }: ScheduleActions) {
+        if (turn !== undefined) cy.get(turn === 'prev' ? selectors.prevPage : selectors.nextPage).click();
+        if (remove !== undefined) {
+            const { title, from } = remove;
+            cy.get(selectors.del[from](title)).first().click();
+            cy.get(selectors.del.series(title)).should('not.exist');
+            cy.get(selectors.del.agenda(title)).should('not.exist');
+        }
     }
 
     /**
-     * Deletes an upcoming event entry.
-     * @param id - Id of the event. Its first date is used.
+     * Checks the recurring series card.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of rows.
+     * @param expected.text - Text to find in the card.
+     * @param expected.series - Name, time, repetition and last day of rows.
+     * @example schedulePage.checkSeries({ series: [{ title: 'Swimming', time: '12:30', repeat: 'weekly' }] });
      */
-    deleteAgenda(id: string) {
-        cy.get(selectors.delAgenda(id)).first().click();
-    }
-
-    /**
-     * Moves to the previous or next page of upcoming events.
-     * @param dir - Direction to turn.
-     */
-    turnPage(dir: 'prev' | 'next') {
-        cy.get(dir === 'prev' ? selectors.prevPage : selectors.nextPage).click();
-    }
-
-    /**
-     * Checks row count or visible text inside the recurring series card.
-     * @param expected - Number of rows and text to find. Only what is given is checked.
-     */
-    verifySeries({ count, text }: { count?: number; text?: string | string[] }) {
+    checkSeries({ count, text, series }: SeriesExpectations) {
         if (count !== undefined) cy.get(selectors.seriesRow).should('have.length', count);
         if (text !== undefined) {
             const items = Array.isArray(text) ? text : [text];
             items.forEach((item) => cy.get(selectors.seriesCard).should('contain.text', item));
         }
+        series?.forEach(({ title, time, repeat, until }) => {
+            const end = until === undefined ? '' : ` · until ${until}`;
+
+            cy.get(selectors.edit.series(title))
+                .parents(selectors.seriesRow)
+                .should('have.text', `${title}${shownTime(time)} · ${optionLabel(repeat)}${end}`);
+        });
     }
 
     /**
-     * Checks row count, visible text, or pager state inside the upcoming events card.
-     * @param expected - Number of rows, text to find, and pager state, where false means no pager.
+     * Checks the upcoming events card.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Rows on the page.
+     * @param expected.text - Text to find in the card.
+     * @param expected.pager - Text of the pager, or false for none.
+     * @param expected.entries - Every row of the page from the top down.
+     * @example schedulePage.checkAgenda({ count: 8, pager: '1/4' });
      */
-    verifyAgenda({ count, text, pager }: { count?: number; text?: string | string[]; pager?: string | false }) {
+    checkAgenda({ count, text, pager, entries }: AgendaExpectations) {
         if (count !== undefined) cy.get(selectors.agendaRow).should('have.length', count);
         if (text !== undefined) {
             const items = Array.isArray(text) ? text : [text];
@@ -78,6 +121,14 @@ class SchedulePage {
             cy.get(selectors.pager).should('not.exist');
         } else if (pager !== undefined) {
             cy.get(selectors.pager).should('contain.text', pager);
+        }
+        if (entries) {
+            cy.get(selectors.agendaRow).should('have.length', entries.length);
+            entries.forEach(({ date, time, title }, index) => {
+                cy.get(selectors.agendaRow)
+                    .eq(index)
+                    .should('have.text', `${date}${shownTime(time)}${title}`);
+            });
         }
     }
 }

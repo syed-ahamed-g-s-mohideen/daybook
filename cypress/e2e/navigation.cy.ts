@@ -17,15 +17,15 @@ describe('Navigation & Book Shell', () => {
      */
     it('Navigates across all 5 chapters via side bookmark tabs', TEST_TAG_SMOKE, () => {
         appPage.visit('/');
-        appPage.verifyMode('pc');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkBook({ mode: 'pc' });
+        appPage.checkChapter('today', 'Today');
 
         appPage.goTo('today');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkChapter('today', 'Today');
 
         CHAPTERS.forEach(({ name, label }) => {
             appPage.goTo(name);
-            appPage.verifyChapter(name, label);
+            appPage.checkChapter(name, label);
         });
     });
 
@@ -35,20 +35,20 @@ describe('Navigation & Book Shell', () => {
     it('Preserves chapter across reload, history navigation, and unknown routes', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
         appPage.goTo('notes');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.checkChapter('notes', 'Notes');
         appPage.goTo('money');
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
 
         cy.reload();
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
 
         cy.go('back');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.checkChapter('notes', 'Notes');
         cy.go('forward');
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
 
         appPage.visit('/does-not-exist');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkChapter('today', 'Today');
     });
 
     /**
@@ -58,79 +58,70 @@ describe('Navigation & Book Shell', () => {
         appPage.visit();
         cy.window().then((win) => win.localStorage.setItem('daybook:bookmark', '99'));
         cy.reload();
-        appPage.verifyCover('front', true);
-        appPage.verifyRibbon('closed', true);
+        appPage.checkBook({ cover: { front: true }, ribbon: { closed: true } });
 
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('espresso', 'Espresso');
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('espresso', 'Espresso');
 
-        appPage.clickCoverAction('front');
-        appPage.verifyChapter('today', 'Today');
+        appPage.turnBook({ open: 'front' });
+        appPage.checkChapter('today', 'Today');
 
-        appPage.turnByPeel('prev');
-        appPage.verifyCover('front', true);
-        appPage.openCover('front');
-        appPage.verifyChapter('today', 'Today');
+        appPage.turnBook({ peel: 'prev' });
+        appPage.checkBook({ cover: { front: true } });
+        appPage.turnBook({ board: 'front' });
+        appPage.checkChapter('today', 'Today');
 
         appPage.goTo('notes');
-        appPage.verifyChapter('notes', 'Notes');
-        appPage.clickRibbon('spine');
-        appPage.closeCover('front');
-        appPage.verifyCover('front', true);
-        appPage.verifyRibbon('closed', true);
-        appPage.clickRibbon('closed');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.checkChapter('notes', 'Notes');
+        appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
+        appPage.checkBook({ cover: { front: true }, ribbon: { closed: true } });
+        appPage.turnBook({ ribbon: 'closed' });
+        appPage.checkChapter('notes', 'Notes');
 
-        appPage.clickRibbon('spine');
-        appPage.closeCover('front');
-        appPage.verifyCover('front', true);
-        appPage.verifyRibbon('closed', false);
-        appPage.clickCoverAction('front');
-        appPage.verifyChapter('today', 'Today');
+        appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
+        appPage.checkBook({ cover: { front: true }, ribbon: { closed: false } });
+        appPage.turnBook({ open: 'front' });
+        appPage.checkChapter('today', 'Today');
         appPage.goTo('money');
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
         appPage.goTo('today');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkChapter('today', 'Today');
 
-        appPage.clickRibbon('spine');
-        appPage.turnByPeel('next');
-        appPage.verifyChapter('dashboard', 'Dashboard');
+        appPage.turnBook({ ribbon: 'spine' }, { peel: 'next' });
+        appPage.checkChapter('dashboard', 'Dashboard');
         appPage.goTo('money');
-        appPage.verifyChapter('money', 'Money');
-        appPage.turnByPeel('next');
-        appPage.verifyCover('back', true);
+        appPage.checkChapter('money', 'Money');
+        appPage.turnBook({ peel: 'next' });
+        appPage.checkBook({ cover: { back: true } });
 
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('midnight', 'Midnight');
-        appPage.clickCoverAction('back');
-        appPage.verifyChapter('money', 'Money');
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('midnight', 'Midnight');
+        appPage.turnBook({ open: 'back' });
+        appPage.checkChapter('money', 'Money');
 
-        appPage.closeCover('back');
-        appPage.verifyCover('back', true);
-        appPage.openCover('back');
-        appPage.verifyChapter('money', 'Money');
+        appPage.turnBook({ close: 'back' });
+        appPage.checkBook({ cover: { back: true } });
+        appPage.turnBook({ board: 'back' });
+        appPage.checkChapter('money', 'Money');
 
-        appPage.clickRibbon('spine');
-        appPage.closeCover('back');
-        appPage.verifyCover('back', true);
-        appPage.verifyRibbon('closed', true);
-        appPage.clickRibbon('closed');
-        appPage.verifyChapter('money', 'Money');
+        appPage.turnBook({ ribbon: 'spine' }, { close: 'back' });
+        appPage.checkBook({ cover: { back: true }, ribbon: { closed: true } });
+        appPage.turnBook({ ribbon: 'closed' });
+        appPage.checkChapter('money', 'Money');
 
-        appPage.turnByPeel('prev');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.turnBook({ peel: 'prev' });
+        appPage.checkChapter('notes', 'Notes');
 
-        appPage.closeCover('front');
-        appPage.verifyCover('front', true);
+        appPage.turnBook({ close: 'front' });
+        appPage.checkBook({ cover: { front: true } });
         cy.window().then((win) => {
             win.location.hash = '#/schedule';
         });
-        appPage.verifyChapter('schedule', 'Schedule');
+        appPage.checkChapter('schedule', 'Schedule');
 
-        appPage.clickReset();
-        appPage.answerQuestion('yes');
+        appPage.resetData({ answer: 'yes' });
         appPage.goTo('today');
-        todayPage.verifySection('tasks', { text: 'Renew the bike insurance' });
+        todayPage.checkSection('tasks', { text: 'Renew the bike insurance' });
     });
 
     /**
@@ -138,7 +129,7 @@ describe('Navigation & Book Shell', () => {
      */
     it('Opens Today when the first address is unknown', TEST_TAG_REGRESSION, () => {
         appPage.visit('/does-not-exist');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkChapter('today', 'Today');
     });
 
     /**
@@ -146,17 +137,17 @@ describe('Navigation & Book Shell', () => {
      */
     it('Remembers the bookmark over a reload', TEST_TAG_REGRESSION, () => {
         appPage.visit();
-        appPage.clickCoverAction('front');
+        appPage.turnBook({ open: 'front' });
         appPage.goTo('notes');
-        appPage.verifyChapter('notes', 'Notes');
-        appPage.clickRibbon('spine');
+        appPage.checkChapter('notes', 'Notes');
+        appPage.turnBook({ ribbon: 'spine' });
 
         // The first visit of a new browser session, without a chapter in the address, starts at the closed cover.
         cy.clearAllSessionStorage();
         cy.visit('/?again');
-        appPage.verifyCover('front', true);
-        appPage.clickRibbon('closed');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.checkBook({ cover: { front: true } });
+        appPage.turnBook({ ribbon: 'closed' });
+        appPage.checkChapter('notes', 'Notes');
     });
 
     /**
@@ -164,13 +155,13 @@ describe('Navigation & Book Shell', () => {
      */
     it('Opens the last page on a second visit', TEST_TAG_REGRESSION, () => {
         appPage.visit();
-        appPage.verifyCover('front', true);
-        appPage.clickCoverAction('front');
+        appPage.checkBook({ cover: { front: true } });
+        appPage.turnBook({ open: 'front' });
         appPage.goTo('schedule');
-        appPage.verifyChapter('schedule', 'Schedule');
+        appPage.checkChapter('schedule', 'Schedule');
 
         cy.visit('/?again');
-        appPage.verifyChapter('schedule', 'Schedule');
+        appPage.checkChapter('schedule', 'Schedule');
     });
 
     /**
@@ -178,15 +169,15 @@ describe('Navigation & Book Shell', () => {
      */
     it('Closes the book from the keyboard and keeps the focus', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
-        appPage.verifyChapter('today', 'Today');
+        appPage.checkChapter('today', 'Today');
 
-        appPage.pressPeel('prev');
-        appPage.verifyCover('front', true);
-        appPage.verifyCoverHasFocus();
+        appPage.useKeyboard({ focus: 'peel-prev', keys: ['SPACE'] });
+        appPage.checkBook({ cover: { front: true } });
+        appPage.checkFocus({ isOnCover: true });
 
-        appPage.pressButton();
-        appPage.verifyChapter('today', 'Today');
-        appPage.verifyTabHasFocus('today');
+        appPage.useKeyboard({ keys: ['SPACE'] });
+        appPage.checkChapter('today', 'Today');
+        appPage.checkFocus({ tab: 'today' });
     });
 
     /**
@@ -194,10 +185,10 @@ describe('Navigation & Book Shell', () => {
      */
     it('Closes the book by dragging its edge', TEST_TAG_REGRESSION, () => {
         appPage.visit('/notes');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.checkChapter('notes', 'Notes');
 
-        appPage.dragCoverShut();
-        appPage.verifyCover('front', true);
+        appPage.turnBook({ dragShut: true });
+        appPage.checkBook({ cover: { front: true } });
     });
 
     /**
@@ -206,26 +197,26 @@ describe('Navigation & Book Shell', () => {
     it('Turns the tablet notebook by its cover button, corners and rolled page', TEST_TAG_REGRESSION, () => {
         cy.viewport(768, 1024);
         appPage.visit();
-        appPage.verifyMode('tablet');
+        appPage.checkBook({ mode: 'tablet' });
 
-        appPage.clickCoverAction('front');
-        appPage.verifyChapter('today', 'Today', 'pad');
-        appPage.turnByPeel('next');
-        appPage.verifyChapter('dashboard', 'Dashboard', 'pad');
-        appPage.turnByPeel('prev');
-        appPage.verifyChapter('today', 'Today', 'pad');
+        appPage.turnBook({ open: 'front' });
+        appPage.checkChapter('today', 'Today', 'pad');
+        appPage.turnBook({ peel: 'next' });
+        appPage.checkChapter('dashboard', 'Dashboard', 'pad');
+        appPage.turnBook({ peel: 'prev' });
+        appPage.checkChapter('today', 'Today', 'pad');
 
         appPage.goTo('notes', 'pad');
-        appPage.verifyChapter('notes', 'Pinned Notes', 'pad');
-        appPage.clickRolledPage();
-        appPage.verifyChapter('schedule', 'Routines & Highlights', 'pad');
+        appPage.checkChapter('notes', 'Pinned Notes', 'pad');
+        appPage.turnBook({ rolledPage: true });
+        appPage.checkChapter('schedule', 'Routines & Highlights', 'pad');
 
-        appPage.flipPad('right');
-        appPage.verifyPadBack(true, 'Dashboard');
+        appPage.turnBook({ flip: 'right' });
+        appPage.checkBook({ padBack: 'Dashboard' });
         appPage.goTo('today', 'pad');
-        appPage.verifyPadBack(true, 'Today');
-        appPage.clickRolledPage();
-        appPage.verifyPadBack(true, 'Dashboard');
+        appPage.checkBook({ padBack: 'Today' });
+        appPage.turnBook({ rolledPage: true });
+        appPage.checkBook({ padBack: 'Dashboard' });
     });
 
     /**
@@ -237,65 +228,65 @@ describe('Navigation & Book Shell', () => {
         () => {
             cy.viewport(390, 844);
             appPage.visit();
-            appPage.verifyMode('phone');
-            appPage.verifyCover('front', true);
+            appPage.checkBook({ mode: 'phone' });
+            appPage.checkBook({ cover: { front: true } });
 
-            settingsPage.clickThemeToggle();
-            settingsPage.verifyTheme('espresso', 'Espresso');
+            settingsPage.configureSettings({ theme: 'next' });
+            settingsPage.checkTheme('espresso', 'Espresso');
 
-            appPage.flipPad('right');
-            appPage.verifyCover('back', true);
-            appPage.clickCoverAction('pad');
-            appPage.verifyCover('front', true);
+            appPage.turnBook({ flip: 'right' });
+            appPage.checkBook({ cover: { back: true } });
+            appPage.turnBook({ open: 'pad' });
+            appPage.checkBook({ cover: { front: true } });
 
-            appPage.turnByPeel('next');
-            appPage.verifyChapter('today', 'Today', 'pad');
-            appPage.turnByPeel('prev');
-            appPage.verifyCover('front', true);
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkChapter('today', 'Today', 'pad');
+            appPage.turnBook({ peel: 'prev' });
+            appPage.checkBook({ cover: { front: true } });
 
             appPage.goTo('schedule', 'pad', true);
-            appPage.verifyChapter('schedule', 'Routines & Highlights', 'pad');
+            appPage.checkChapter('schedule', 'Routines & Highlights', 'pad');
 
-            appPage.flipPad('right');
-            appPage.verifyPadBack(true, 'Dashboard');
+            appPage.turnBook({ flip: 'right' });
+            appPage.checkBook({ padBack: 'Dashboard' });
             appPage.goTo('today', 'pad');
-            appPage.verifyPadBack(true, 'Today');
-            appPage.turnByPeel('prev');
-            appPage.verifyPadBack(true, 'Dashboard');
-            appPage.turnByPeel('next');
-            appPage.verifyPadBack(true, 'Today');
+            appPage.checkBook({ padBack: 'Today' });
+            appPage.turnBook({ peel: 'prev' });
+            appPage.checkBook({ padBack: 'Dashboard' });
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkBook({ padBack: 'Today' });
             appPage.goTo('today', 'pad');
-            appPage.verifyPadBack(false);
-            appPage.verifyChapter('today', 'Today', 'pad');
+            appPage.checkBook({ padBack: false });
+            appPage.checkChapter('today', 'Today', 'pad');
 
             appPage.goTo('notes', 'pad');
-            appPage.flipPad('right');
-            appPage.verifyPadBack(true);
-            appPage.bringPadPageFront();
-            appPage.verifyPadBack(false);
+            appPage.turnBook({ flip: 'right' });
+            appPage.checkBook({ padBack: true });
+            appPage.turnBook({ bringFront: true });
+            appPage.checkBook({ padBack: false });
 
             appPage.goTo('money', 'pad');
-            appPage.verifyChapter('money', 'Accounts & Month', 'pad');
-            appPage.turnByPeel('next');
-            appPage.verifyCover('back', true);
-            appPage.turnByPeel('prev');
-            appPage.verifyChapter('money', 'Accounts & Month', 'pad');
+            appPage.checkChapter('money', 'Accounts & Month', 'pad');
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkBook({ cover: { back: true } });
+            appPage.turnBook({ peel: 'prev' });
+            appPage.checkChapter('money', 'Accounts & Month', 'pad');
 
-            appPage.turnByPeel('next');
-            appPage.verifyCover('back', true);
-            appPage.clickCoverAction('pad');
-            appPage.verifyChapter('money', 'Accounts & Month', 'pad');
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkBook({ cover: { back: true } });
+            appPage.turnBook({ open: 'pad' });
+            appPage.checkChapter('money', 'Accounts & Month', 'pad');
 
-            appPage.flipPad('left');
-            appPage.verifyPadBack(true);
-            appPage.flipPad('left');
-            appPage.verifyPadBack(false);
+            appPage.turnBook({ flip: 'left' });
+            appPage.checkBook({ padBack: true });
+            appPage.turnBook({ flip: 'left' });
+            appPage.checkBook({ padBack: false });
 
             cy.viewport(768, 1024);
-            appPage.verifyMode('tablet');
+            appPage.checkBook({ mode: 'tablet' });
             cy.viewport(1280, 800);
-            appPage.verifyMode('pc');
-            appPage.verifyRibbon('spine', true);
+            appPage.checkBook({ mode: 'pc' });
+            appPage.checkBook({ ribbon: { spine: true } });
         },
     );
 
@@ -304,11 +295,11 @@ describe('Navigation & Book Shell', () => {
      */
     it('Leads old addresses to the page that holds the content', TEST_TAG_REGRESSION, () => {
         appPage.visit('/money/transactions');
-        appPage.verifyChapter('money', 'Money');
+        appPage.checkChapter('money', 'Money');
 
         appPage.visit('/settings');
-        appPage.verifyChapter('today', 'Today');
-        settingsPage.verifyProfile({ menuOpen: true });
+        appPage.checkChapter('today', 'Today');
+        settingsPage.checkProfile({ menuOpen: true });
     });
 
     /**
@@ -318,7 +309,7 @@ describe('Navigation & Book Shell', () => {
         appPage.visit();
         cy.window().then((win) => win.localStorage.setItem('daybook:bookmark', '3'));
         cy.reload();
-        appPage.clickRibbon('closed');
-        appPage.verifyChapter('notes', 'Notes');
+        appPage.turnBook({ ribbon: 'closed' });
+        appPage.checkChapter('notes', 'Notes');
     });
 });

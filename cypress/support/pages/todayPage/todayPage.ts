@@ -1,93 +1,121 @@
+import modalPage from '../modalPage/modalPage';
+import { type EventForm, type EntryOptions } from '../../../../tests/forms';
+import { optionLabel, shownTime } from '../../../../tests/format';
 import selectors from './selectors';
 
+type TodayActions = { sample?: boolean; seeAllTasks?: boolean; isSaved?: boolean };
 type SectionExpectations = {
     count?: number;
     paidCount?: number;
     text?: string | string[];
 };
 
-/** The first page: today's totals, bills, tasks, and events. */
+type TodayEvent = { title: string; time: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' };
+
+/**
+ * The first page: today's totals, bills, tasks, and events.
+ */
 class TodayPage {
-    /** Opens the Today page. */
-    open() {
-        cy.visit('/#/');
-    }
-
-    /** Loads the built-in sample journal from the empty-state banner. */
-    loadSample() {
-        cy.get(selectors.loadSample).click();
+    /**
+     * Fills the empty app with sample data, or follows a link of the page.
+     * @param actions - What to press.
+     * @param actions.sample - Loads the sample data.
+     * @param actions.seeAllTasks - Opens the To-do page.
+     * @param actions.isSaved - False to press without waiting for the result, for a change that is held or refused.
+     * @example todayPage.configureToday({ sample: true });
+     */
+    configureToday({ sample, seeAllTasks, isSaved = true }: TodayActions) {
+        if (sample) {
+            cy.get(selectors.loadSample).click();
+            if (isSaved) cy.get(selectors.emptyBanner).should('not.exist');
+        }
+        if (seeAllTasks) {
+            cy.get(selectors.seeAllTasks).click();
+            cy.get(selectors.openTasks).should('be.visible');
+        }
     }
 
     /**
-     * Opens the add dialog for a bill, task, transaction, or event directly from Today.
-     * @param kind - What to add.
+     * Opens one of today's events, changes it and saves it.
+     * @param title - Name of the event.
+     * @param config - The fields to change; the others stay.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example todayPage.editEvent('Dinner', { title: 'Late dinner', time: '' });
      */
-    openModal(kind: 'bill' | 'task' | 'tx' | 'event') {
-        const map = {
-            bill: selectors.openBillModal,
-            task: selectors.openTaskModal,
-            tx: selectors.openTxModal,
-            event: selectors.openEvModal,
-        };
-        cy.get(map[kind]).click();
-    }
-
-    /** Turns to the page that lists every task. */
-    seeAllTasks() {
-        cy.get(selectors.seeAllTasks).click();
+    editEvent(title: string, config: EventForm, { submit = {} }: EntryOptions = {}) {
+        cy.get(selectors.editEvent(title)).click();
+        modalPage.checkDialog({ heading: 'Edit Event' });
+        modalPage.checkEventForm({ title });
+        modalPage.configureEvent(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Opens the edit dialog for one event listed under Today's schedule.
-     * @param id - Id of the event.
+     * Deletes an event listed under Today's schedule and waits until it is gone.
+     * @param title - Name of the event.
      */
-    editEvent(id: string) {
-        cy.get(selectors.editEv(id)).click();
+    deleteEvent(title: string) {
+        cy.get(selectors.deleteEvent(title)).click();
+        cy.get(selectors.deleteEvent(title)).should('not.exist');
     }
 
     /**
-     * Deletes one event listed under Today's schedule.
-     * @param id - Id of the event.
+     * Checks one event of today's schedule: its time, name and how often it comes back.
+     * @param event - The event as it should be listed.
+     * @param event.title - Name of the event.
+     * @param event.time - Time as HH:MM, or an empty string for the whole day.
+     * @param event.repeat - How often it comes back.
+     * @example todayPage.checkEvent({ title: 'Stand-up', time: '09:30', repeat: 'daily' });
      */
-    deleteEvent(id: string) {
-        cy.get(selectors.delEv(id)).click();
-    }
+    checkEvent({ title, time, repeat }: TodayEvent) {
+        const often = repeat === 'none' ? '' : optionLabel(repeat);
 
-    /**
-     * Checks whether the welcome banner for an empty journal is shown.
-     * @param visible - Whether the banner should be there.
-     */
-    verifyEmptyBanner(visible: boolean) {
-        cy.get(selectors.emptyBanner).should(visible ? 'be.visible' : 'not.exist');
+        cy.get(selectors.editEvent(title))
+            .parents(selectors.eventRow)
+            .should('have.text', `${shownTime(time)}${title}${often}`);
     }
 
     /**
      * Checks the monthly spent and received totals and optional helper notes.
      * @param expected - Totals and the notes under them. Only what is given is checked.
+     * @param expected.isEmpty - Whether the page offers to load sample data.
+     * @param expected.spent - Amount spent this month.
+     * @param expected.received - Amount received this month.
+     * @param expected.spentNote - Line under the amount spent.
+     * @param expected.receivedNote - Line under the amount received.
      */
-    verifyKpis({
+    checkToday({
+        isEmpty,
         spent,
         received,
         spentNote,
         receivedNote,
     }: {
+        isEmpty?: boolean;
         spent?: string;
         received?: string;
         spentNote?: string;
         receivedNote?: string;
     }) {
-        if (spent !== undefined) cy.get(selectors.kpiSpent).should('contain.text', spent);
+        if (isEmpty !== undefined) cy.get(selectors.emptyBanner).should(isEmpty ? 'be.visible' : 'not.exist');
+        if (spent !== undefined) cy.get(selectors.kpiSpent).find(selectors.kpiFigure).should('have.text', spent);
         if (spentNote !== undefined) cy.get(selectors.kpiSpent).should('contain.text', spentNote);
-        if (received !== undefined) cy.get(selectors.kpiReceived).should('contain.text', received);
+        if (received !== undefined) {
+            cy.get(selectors.kpiReceived).find(selectors.kpiFigure).should('have.text', received);
+        }
         if (receivedNote !== undefined) cy.get(selectors.kpiReceived).should('contain.text', receivedNote);
     }
 
     /**
      * Checks row counts, paid stamps, or visible text in the bills, tasks, or schedule card.
      * @param section - Card to check.
-     * @param expected - Number of rows and paid stamps, and text to find. Only what is given is checked.
+     * @param expected - Only what is given is checked.
+     * @param expected.count - Number of rows.
+     * @param expected.paidCount - Number of paid stamps.
+     * @param expected.text - Text to find in the card.
      */
-    verifySection(section: 'bills' | 'tasks' | 'schedule', { count, paidCount, text }: SectionExpectations) {
+    checkSection(section: 'bills' | 'tasks' | 'schedule', { count, paidCount, text }: SectionExpectations) {
         const cardMap = {
             bills: selectors.billsCard,
             tasks: selectors.tasksCard,

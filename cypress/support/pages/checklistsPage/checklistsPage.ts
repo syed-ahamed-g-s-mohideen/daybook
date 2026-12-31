@@ -1,159 +1,231 @@
 import selectors from './selectors';
 
-/** The Checklists page. Every action takes the name of the list it belongs to. */
+type ListChanges = {
+    add?: string[];
+    tick?: string[];
+    untick?: string[];
+    remove?: string[];
+    rename?: string;
+    isCancelled?: boolean;
+    untickAll?: boolean;
+    isDeleted?: boolean;
+    focusName?: boolean;
+    isSaved?: boolean;
+};
+
+type ListExpectations = {
+    items?: { text: string; done: boolean }[];
+    missing?: string[];
+    isLocked?: boolean;
+    typedItem?: string;
+    focusedDelete?: string;
+};
+
+type PageExpectations = {
+    names?: string[];
+    error?: string;
+    typedName?: string;
+    isNameFocused?: boolean;
+};
+
+/**
+ * The Checklists page: lists of items to tick off. A list is always named by its title.
+ */
 class ChecklistsPage {
-    open() {
-        cy.visit('/#/checklists');
-        cy.get(selectors.page).should('contain.text', 'Checklists');
-    }
-
-    getList(name: string) {
-        return cy.contains(selectors.list, name);
-    }
-
     /**
-     * Types a name and presses "+ Checklist".
-     * @param name - List name.
+     * Adds a list and then its items.
+     * @param name - Title of the list.
+     * @param items - Texts of its items.
+     * @param options - What to expect.
+     * @param options.isSaved - False when the app is expected to refuse the name.
+     * @example checklistsPage.addList('Packing', ['Passport']);
      */
-    submitList(name: string) {
+    addList(name: string, items: string[] = [], { isSaved = true }: { isSaved?: boolean } = {}) {
         cy.get(selectors.name).type(name);
         cy.get(selectors.save).click();
-    }
+        if (!isSaved) return;
 
-    /**
-     * Adds a checklist and waits for the form to clear.
-     * @param name - List name.
-     */
-    addList(name: string) {
-        this.submitList(name);
         cy.get(selectors.name).should('have.value', '');
+        this.list(name).should('be.visible');
+        this.configureList(name, { add: items });
     }
 
     /**
-     * Types an item and presses "+ Item".
-     * @param list - List name.
-     * @param text - Item text.
+     * Changes one list: adds, ticks, unticks and removes items, renames it or deletes it.
+     * @param name - Title of the list.
+     * @param changes - What to change. A change that is left out is not made.
+     * @param changes.add - Texts of new items.
+     * @param changes.tick - Items to tick.
+     * @param changes.untick - Items to untick.
+     * @param changes.remove - Items to delete.
+     * @param changes.rename - New title, given in the name field above the lists.
+     * @param changes.isCancelled - Leaves the new title with "Cancel" instead of saving it.
+     * @param changes.untickAll - Presses "Untick all".
+     * @param changes.isDeleted - Deletes the whole list.
+     * @param changes.focusName - Moves the focus to the field for the name of a list, after the other changes.
+     * @param changes.isSaved - False to press without waiting for the result, for a change that is held or refused.
+     * @example checklistsPage.configureList('Packing', { add: ['Charger'], tick: ['Charger'] });
      */
-    submitItem(list: string, text: string) {
-        this.getList(list).find(selectors.newItem).type(text);
-        this.getList(list).find(selectors.addItem).click();
-    }
+    configureList(name: string, changes: ListChanges) {
+        const { add = [], tick = [], untick = [], remove = [], rename, isCancelled, isSaved = true } = changes;
 
-    /**
-     * Adds an item and waits for its form to clear.
-     * @param list - List name.
-     * @param text - Item text.
-     */
-    addItem(list: string, text: string) {
-        this.submitItem(list, text);
-        this.getList(list).find(selectors.newItem).should('have.value', '');
-    }
-
-    toggleItem(list: string, text: string) {
-        this.getList(list).contains(selectors.item, text).find(selectors.checkbox).click();
+        add.forEach((text) => {
+            this.list(name).find(selectors.newItem).type(text);
+            this.list(name).find(selectors.addItem).click();
+            if (!isSaved) return;
+            this.list(name).find(selectors.newItem).should('have.value', '');
+            this.item(name, text).should('be.visible');
+        });
+        tick.forEach((text) => this.setDone(name, text, { isDone: true, isSaved }));
+        untick.forEach((text) => this.setDone(name, text, { isDone: false, isSaved }));
+        remove.forEach((text) => {
+            cy.get(selectors.delete(text)).click();
+            if (isSaved) this.list(name).should('not.contain.text', text);
+        });
+        if (changes.untickAll) {
+            this.list(name).find(selectors.untickAll).click();
+            if (isSaved) this.list(name).find(selectors.ticked).should('not.exist');
+        }
+        if (rename !== undefined) this.renameList(name, rename, { isCancelled, isSaved });
+        if (changes.isDeleted) {
+            cy.get(selectors.delete(name)).click();
+            if (isSaved) cy.get(selectors.delete(name)).should('not.exist');
+        }
+        if (changes.focusName) cy.get(selectors.name).focus();
     }
 
     /**
      * Deletes an item or a list with the space bar.
-     * @param name - Text of the item, or name of the list.
+     * @param name - Text of an item, or title of a list.
      */
     deleteByKeyboard(name: string) {
         cy.get(selectors.delete(name)).focus();
         cy.press(Cypress.Keyboard.Keys.SPACE);
     }
 
-    verifyDeleteHasFocus(name: string) {
-        cy.get(selectors.delete(name)).should('have.focus');
-    }
-
-    delete(name: string) {
-        cy.get(selectors.delete(name)).click();
-    }
-
-    edit(name: string) {
-        cy.get(selectors.edit(name)).click();
-    }
-
-    cancel() {
-        cy.get(selectors.cancel).click();
-    }
-
-    setName(value: string) {
-        cy.get(selectors.name).clear();
-        cy.get(selectors.name).type(value);
-    }
-
-    saveList() {
-        cy.get(selectors.save).click();
-    }
-
-    untickAll(list: string) {
-        this.getList(list).find(selectors.untickAll).click();
+    /**
+     * Checks the page: which lists it holds, what went wrong, and the name field.
+     * @param expected - Only what is given is checked.
+     * @param expected.names - Titles of the lists, in the order of the document. An empty array means no list.
+     * @param expected.error - Part of the message of a failure.
+     * @param expected.typedName - What the name field holds.
+     * @param expected.isNameFocused - Whether the keyboard is in the name field.
+     * @example checklistsPage.checkLists({ names: [] });
+     */
+    checkLists({ names, error, typedName, isNameFocused }: PageExpectations) {
+        if (names?.length === 0) {
+            cy.get(selectors.list).should('not.exist');
+            cy.get(selectors.empty).should('have.text', 'No checklists yet.');
+        } else if (names) {
+            cy.get(selectors.title).should(($titles) => {
+                expect($titles.toArray().map((title) => title.textContent)).to.deep.equal(names);
+            });
+        }
+        if (error !== undefined) cy.get(selectors.error).should('contain.text', error);
+        if (typedName !== undefined) cy.get(selectors.name).should('have.value', typedName);
+        if (isNameFocused) cy.get(selectors.name).should('be.focused');
     }
 
     /**
-     * Verifies the count and the width of the progress bar.
-     * @param list - List name.
-     * @param done - Ticked items.
-     * @param total - All items.
+     * Checks one list. Given the items, also the count of ticked ones and the progress bar.
+     * @param name - Title of the list.
+     * @param expected - Only what is given is checked.
+     * @param expected.items - Every item from the top down, and whether it is ticked.
+     * @param expected.missing - Texts that the card must not hold.
+     * @param expected.isLocked - Whether every control of the list is disabled.
+     * @param expected.typedItem - What the field for a new item holds.
+     * @param expected.focusedDelete - Item whose delete button has the focus.
+     * @example checklistsPage.checkList('Trip', { items: [{ text: 'Passport', done: true }] });
      */
-    verifyProgress(list: string, done: number, total: number) {
-        this.getList(list).find(selectors.progress).should('have.text', `${done} of ${total} done`);
-        this.getList(list)
-            .find(selectors.bar)
-            .should('have.attr', 'style')
-            .and('contain', `width: ${total ? (100 * done) / total : 0}%`);
+    checkList(name: string, { items, missing, isLocked, typedItem, focusedDelete }: ListExpectations) {
+        if (focusedDelete !== undefined) cy.get(selectors.delete(focusedDelete)).should('have.focus');
+        if (items) {
+            const done = items.filter((item) => item.done).length;
+            const width = items.length ? (100 * done) / items.length : 0;
+
+            this.list(name).find(selectors.progress).should('have.text', `${done} of ${items.length} done`);
+            this.list(name).find(selectors.bar).should('have.attr', 'style').and('contain', `width: ${width}%`);
+            this.list(name)
+                .find('li')
+                .should(($rows) => {
+                    const found = $rows.toArray().map((row) => ({
+                        text: row.textContent,
+                        done: row.querySelector('input')!.checked,
+                    }));
+                    expect(found).to.deep.equal(items);
+                });
+        }
+        missing?.forEach((text) => this.list(name).should('not.contain.text', text));
+        if (isLocked !== undefined) {
+            this.list(name)
+                .find(selectors.control)
+                .should(($controls) => {
+                    expect($controls.filter(selectors.disabled)).to.have.length(isLocked ? $controls.length : 0);
+                });
+        }
+        if (typedItem !== undefined) this.list(name).find(selectors.newItem).should('have.value', typedItem);
     }
 
     /**
-     * Verifies whether an item is ticked.
-     * @param list - List name.
-     * @param text - Item text.
-     * @param isDone - Whether it must be ticked.
+     * Ticks or unticks an item and waits for the box to follow.
+     * @param name - Title of the list.
+     * @param text - Text of the item.
+     * @param change - What to do.
+     * @param change.isDone - Whether it should be ticked afterwards.
+     * @param change.isSaved - False to press without waiting for the box.
      */
-    verifyItem(list: string, text: string, isDone: boolean) {
-        this.getList(list)
-            .contains(selectors.item, text)
+    private setDone(name: string, text: string, { isDone, isSaved }: { isDone: boolean; isSaved: boolean }) {
+        this.item(name, text)
+            .find(selectors.checkbox)
+            .should(isDone ? 'not.be.checked' : 'be.checked')
+            .and('be.enabled') // the list is locked while the change before this one is saved
+            .click();
+        if (!isSaved) return;
+        this.item(name, text)
             .find(selectors.checkbox)
             .should(isDone ? 'be.checked' : 'not.be.checked');
     }
 
-    verifyNoItem(list: string, text: string) {
-        this.getList(list).should('not.contain.text', text);
+    /**
+     * Gives a list another title in the name field, or starts to and leaves with "Cancel".
+     * @param name - Title of the list.
+     * @param title - Title to type.
+     * @param finish - How to finish.
+     * @param finish.isCancelled - Presses "Cancel".
+     * @param finish.isSaved - False to save without waiting for the new title.
+     */
+    private renameList(name: string, title: string, { isCancelled = false, isSaved = true }) {
+        cy.get(selectors.edit(name)).click();
+        cy.get(selectors.name).should('have.value', name);
+        cy.get(selectors.name).clear();
+        if (title) cy.get(selectors.name).type(title);
+
+        if (isCancelled) {
+            cy.get(selectors.cancel).click();
+            cy.get(selectors.name).should('have.value', '');
+        } else {
+            cy.get(selectors.save).click();
+            if (isSaved) this.list(title).should('be.visible');
+        }
     }
 
     /**
-     * Verifies whether every control of a list is disabled, or none is.
-     * @param list - List name.
-     * @param isLocked - Whether they must be disabled.
+     * Finds the card of a list by its title.
+     * @param name - Title of the list.
+     * @returns The card.
      */
-    verifyLocked(list: string, isLocked: boolean) {
-        this.getList(list)
-            .find(selectors.control)
-            .should(($controls) => {
-                expect($controls.filter(selectors.disabled)).to.have.length(isLocked ? $controls.length : 0);
-            });
+    private list(name: string) {
+        return cy.contains(selectors.title, new RegExp(`^${Cypress._.escapeRegExp(name)}$`)).parents(selectors.list);
     }
 
-    focusNewListName() {
-        cy.get(selectors.name).focus();
-    }
-
-    verifyNewListNameFocused() {
-        cy.get(selectors.name).should('be.focused');
-    }
-
-    verifyNoLists() {
-        cy.get(selectors.list).should('not.exist');
-        cy.get(selectors.empty).should('have.text', 'No checklists yet.');
-    }
-
-    verifyError(message: string) {
-        cy.get(selectors.error).should('contain.text', message);
-    }
-
-    verifyItemKept(list: string, text: string) {
-        this.getList(list).find(selectors.newItem).should('have.value', text);
+    /**
+     * Finds one item of a list.
+     * @param name - Title of the list.
+     * @param text - Text of the item.
+     * @returns The row.
+     */
+    private item(name: string, text: string) {
+        return this.list(name).contains(selectors.item, text);
     }
 }
 

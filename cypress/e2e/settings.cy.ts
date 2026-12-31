@@ -13,20 +13,20 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
      */
     it('Cycles book themes on open and closed covers and persists across reload', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
-        settingsPage.verifyTheme('forest', 'Forest');
+        settingsPage.checkTheme('forest', 'Forest');
 
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('espresso', 'Espresso');
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('espresso', 'Espresso');
         cy.reload();
-        settingsPage.verifyTheme('espresso', 'Espresso');
+        settingsPage.checkTheme('espresso', 'Espresso');
 
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('midnight', 'Midnight');
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('midnight', 'Midnight');
 
-        appPage.closeCover('front');
-        appPage.verifyCover('front');
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('forest', 'Forest');
+        appPage.turnBook({ close: 'front' });
+        appPage.checkBook({ cover: { front: true } });
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('forest', 'Forest');
     });
 
     /**
@@ -36,23 +36,23 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         seedAccount('Bank', 123_456_789);
         seed('todos', { title: 'Keep workspace non-empty', priority: 'normal', done: false });
 
-        accountsPage.open();
-        accountsPage.verifyAccounts({ text: '₹12,34,567.89' });
+        appPage.visit('/money');
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '₹12,34,567.89' }] });
 
-        settingsPage.chooseCurrency('USD');
-        accountsPage.verifyAccounts({ text: '$1,234,567.89' });
+        settingsPage.configureSettings({ currency: 'USD' });
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '$1,234,567.89' }] });
 
         cy.reload();
-        accountsPage.verifyAccounts({ text: '$1,234,567.89' });
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '$1,234,567.89' }] });
 
-        settingsPage.chooseCurrency('EUR');
-        accountsPage.verifyAccounts({ text: '€1,234,567.89' });
+        settingsPage.configureSettings({ currency: 'EUR' });
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '€1,234,567.89' }] });
 
-        settingsPage.chooseCurrency('GBP');
-        accountsPage.verifyAccounts({ text: '£1,234,567.89' });
+        settingsPage.configureSettings({ currency: 'GBP' });
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '£1,234,567.89' }] });
 
-        todayPage.open();
-        todayPage.verifyKpis({ spent: '£0.00', received: '£0.00' });
+        appPage.visit('/');
+        todayPage.checkToday({ spent: '£0.00', received: '£0.00' });
     });
 
     /**
@@ -61,12 +61,11 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
     it('Clears workspace data from the profile menu', TEST_TAG_REGRESSION, () => {
         seed('todos', { title: 'Temporary item', due: TODAY, priority: 'normal', done: false });
 
-        todayPage.open();
-        todayPage.verifySection('tasks', { text: 'Temporary item' });
+        appPage.visit('/');
+        todayPage.checkSection('tasks', { text: 'Temporary item' });
 
-        settingsPage.clearWorkspaceData();
-        appPage.answerQuestion('yes');
-        todayPage.verifyEmptyBanner(true);
+        settingsPage.clearWorkspaceData({ answer: 'yes' });
+        todayPage.checkToday({ isEmpty: true });
     });
 
     /**
@@ -76,11 +75,11 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         seedAccount('Bank', 100_000);
         failRequest('PUT', '/api/settings', 'Could not save the currency');
 
-        accountsPage.open();
-        accountsPage.verifyAccounts({ text: '₹1,000.00' });
-        settingsPage.chooseCurrency('EUR');
-        appPage.verifyError('Could not save the currency');
-        accountsPage.verifyAccounts({ text: '₹1,000.00' });
+        appPage.visit('/money');
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '₹1,000.00' }] });
+        settingsPage.configureSettings({ currency: 'EUR' });
+        appPage.checkPage({ error: 'Could not save the currency' });
+        accountsPage.checkAccounts({ accounts: [{ name: 'Bank', balance: '₹1,000.00' }] });
     });
 
     /**
@@ -88,21 +87,21 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
      */
     it('Says that amounts are not converted', TEST_TAG_REGRESSION, () => {
         appPage.visit('/');
-        settingsPage.openProfileMenu();
+        settingsPage.configureSettings({ isMenuOpen: true });
 
-        settingsPage.verifyCurrencyNote('Amounts are not converted.');
+        settingsPage.checkCurrencyNote('Amounts are not converted.');
     });
 
     /**
      * Test Description: A device that is set to dark gets the dark theme, until another one is picked.
      */
     it('Follows a dark device until a theme is picked', TEST_TAG_REGRESSION, () => {
-        appPage.visitOnDarkDevice();
-        settingsPage.verifyTheme('midnight', 'Midnight');
+        appPage.visit('/', { isDarkDevice: true });
+        settingsPage.checkTheme('midnight', 'Midnight');
 
-        settingsPage.clickThemeToggle();
-        settingsPage.verifyTheme('forest', 'Forest');
-        appPage.visitOnDarkDevice();
-        settingsPage.verifyTheme('forest', 'Forest');
+        settingsPage.configureSettings({ theme: 'next' });
+        settingsPage.checkTheme('forest', 'Forest');
+        appPage.visit('/', { isDarkDevice: true });
+        settingsPage.checkTheme('forest', 'Forest');
     });
 });
