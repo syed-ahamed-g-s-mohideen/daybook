@@ -28,7 +28,7 @@ export function dayPage(chapter: Chapter) {
                     >
                         {weekdayName(date)}
                     </h2>
-                    <p data-test="day-date" className="text-xs text-[var(--ink-muted)]">
+                    <p data-test="day-date" className="mt-1 text-xs text-[var(--ink-muted)]">
                         {formatDisplayDate(date)}
                     </p>
                 </div>
