@@ -1,6 +1,7 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
 import { JournalPage } from '@pw/pages/journalPage/journalPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
+import { SignInPage } from '@pw/pages/signInPage/signInPage';
 import { TasksPage } from '@pw/pages/tasksPage/tasksPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
@@ -13,11 +14,15 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 let apiRequests: string[];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
     apiRequests = [];
     page.on('request', (request) => {
         if (new URL(request.url()).pathname.startsWith('/api')) apiRequests.push(request.url());
     });
+    // The demo keeps its accounts in the browser, so each first visit signs in on the page.
+    const signIn = new SignInPage(page);
+    await signIn.open();
+    await signIn.signInAsAdmin();
 });
 
 test.afterEach(() => {

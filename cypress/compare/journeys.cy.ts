@@ -1,3 +1,4 @@
+import { ADMIN } from '../../tests/admin';
 // The same ten journeys in each tool, without page objects or API shortcuts.
 /**
  * Finds an element by its test name.
@@ -45,6 +46,7 @@ Cypress._.times(Number(Cypress.expose('repeat') ?? 1), (round) => {
     describe(`Round ${round + 1}`, () => {
         beforeEach(() => {
             cy.setCookie('workspace', `compare-${crypto.randomUUID()}`);
+            cy.request('POST', '/api/auth/login', ADMIN);
         });
 
         it('a task can be added', () => {
