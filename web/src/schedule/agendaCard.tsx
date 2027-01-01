@@ -1,5 +1,5 @@
 import { BookDateField } from '../modal/BookDateField';
-import { type Chapter, onFirst, ruled } from '../book/chapter';
+import { type Chapter, addButton, onFirst, ruled } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
@@ -37,6 +37,12 @@ export function agendaCard(chapter: Chapter, page?: ListPage) {
                 <h3 className="font-serif text-base font-bold">
                     {agendaFrom ? `30 Days from ${formatDisplayDate(agendaFrom)}` : 'Upcoming 30 Days'}
                 </h3>
+                {/* A page of the notebook is reached without passing the button on the page before. */}
+                {!page && chapter.mode !== 'pc' && (
+                    <span className="ml-auto">
+                        {addButton('schedule-new-event', '+ New Event', () => onOpenModal({ type: 'ev' }))}
+                    </span>
+                )}
                 {page ? null : sheetCount > 1 ? (
                     <InlinePager
                         pageKey="schedule"

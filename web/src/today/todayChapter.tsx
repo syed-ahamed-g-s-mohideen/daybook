@@ -1,4 +1,4 @@
-import { type Chapter, type Spread, laterSpread, onFirst, ruled } from '../book/chapter';
+import { type Chapter, type Spread, addButton, laterSpread, onFirst, ruled } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { TODAY_PAGES } from '../book/types';
 import type { Todo } from '../../../shared/schemas';
@@ -109,7 +109,9 @@ export function todayChapter(chapter: Chapter): Spread {
             right: sheet.right ? listOn(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
         };
     }
-    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, null, listOn);
+    const add =
+        subPages.today === 1 ? addButton('open-task-modal', '+ Task', () => onOpenModal({ type: 'task' })) : null;
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, null, listOn, add);
     if (later) return later;
 
     switch (subPages.today) {

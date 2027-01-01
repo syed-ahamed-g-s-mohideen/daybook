@@ -1,4 +1,5 @@
 import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
+import modalPage from '@support/pages/modalPage/modalPage';
 import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
 import journalPage from '@support/pages/journalPage/journalPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
@@ -277,9 +278,69 @@ describe('Long lists beside the sample book', () => {
 
         cy.get('[data-test="pad-tab-journal"]').click();
         cy.get('#pad-live').should('not.have.attr', 'data-chapter', 'Today');
-        cy.get('[data-test="peel-next"]').click({ force: true });
+        cy.get('[data-test="peel-next"]').click();
 
         cy.get('#pad-live').should('have.attr', 'data-chapter', 'Journal');
+    });
+
+    /**
+     * Test Description: A page where a list goes on has its button to add one more.
+     */
+    it('Adds from the pages where a list goes on, on the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        loadSample();
+        Cypress._.times(12, (index) => seed('todos', { title: `Task ${index + 1}`, priority: 'normal', done: false }));
+        seed('events', { title: 'Daily Sync', start: TODAY, time: '09:30', repeat: 'daily' });
+        seedAccount('Bank').then(({ id: accountId }) => {
+            Cypress._.times(12, (index) =>
+                seed('transactions', {
+                    date: TODAY,
+                    kind: 'expense',
+                    amount: 100,
+                    accountId,
+                    category: 'food',
+                    note: `Meal ${index}`,
+                }),
+            );
+        });
+
+        const pages = [
+            ['/notes', 1, 'open-note-modal'],
+            ['/tasks', 1, 'open-task-modal'],
+            ['/schedule', 1, 'schedule-new-event'],
+            ['/schedule', 2, 'schedule-new-event'],
+            ['/money', 1, 'money-new-tx'],
+            ['/money', 2, 'money-new-tx'],
+        ] as const;
+        pages.forEach(([address, spreads, button]) => {
+            appPage.visit(address);
+            appPage.turnBook({ spreads });
+            cy.get(`#pad-live [data-test="${button}"]`).click();
+            cy.get('[data-test="modal-form"]').should('be.visible');
+            modalPage.dismiss();
+        });
+    });
+
+    /**
+     * Test Description: A page that cannot be printed is turned all the same.
+     */
+    it('Turns pages that cannot be printed', TEST_TAG_REGRESSION, () => {
+        appPage.visit();
+        cy.window().then((win) => {
+            cy.stub(win.XMLSerializer.prototype, 'serializeToString').as('print').throws(new Error('no print'));
+        });
+        appPage.turnBook({ open: 'front' });
+        const held = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
+        cy.get('[data-test="peel-next"]').trigger('pointerdown', { ...held, clientX: 1200, force: true });
+        cy.window().trigger('pointermove', { ...held, clientX: 900 });
+        cy.get('@print').should('have.been.called');
+        cy.window().trigger('pointermove', { ...held, clientX: 1200 });
+        cy.window().trigger('pointerup', { ...held, clientX: 1200 });
+        cy.get('.is-turning').should('not.exist');
+
+        appPage.turnBook({ spreads: 1 });
+
+        cy.get('#pc-shell [data-test="page-number"]').should('contain.text', 'p. 3-4');
     });
 
     /**

@@ -114,6 +114,7 @@ export function ruled(chapter: Pick<SpreadProps, 'sheet'>, key: string): string 
  * @param title - Name of the section, heading the left page.
  * @param pager - Pager beside the title.
  * @param draw - Draws the part of a list.
+ * @param add - Button that adds to the list, so that one more can be written from the page the last one is on.
  * @returns Both pages, or nothing on the first spread.
  */
 export function laterSpread(
@@ -121,6 +122,7 @@ export function laterSpread(
     title: string,
     pager: ReactNode,
     draw: (page: ListPage) => ReactNode,
+    add?: ReactNode,
 ): Spread | null {
     const { sheet } = chapter;
     if (!sheet.left) return null;
@@ -129,11 +131,34 @@ export function laterSpread(
             <>
                 <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
                     <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}, continued</h2>
-                    {pager}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        {add}
+                        {pager}
+                    </div>
                 </div>
                 {draw(sheet.left)}
             </>
         ),
         right: sheet.right ? draw(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
     };
+}
+
+/**
+ * The button that adds one more, as it stands on a page where a list goes on.
+ * @param name - Test name of the button.
+ * @param label - What it says.
+ * @param onClick - Opens the form.
+ * @returns The button.
+ */
+export function addButton(name: string, label: string, onClick: () => void) {
+    return (
+        <button
+            type="button"
+            data-test={name}
+            className="cursor-pointer pen-button px-2.5 py-1 text-xs font-semibold"
+            onClick={onClick}
+        >
+            {label}
+        </button>
+    );
 }

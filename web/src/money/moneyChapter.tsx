@@ -1,4 +1,4 @@
-import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import { type Chapter, type Spread, addButton, laterSpread } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { accountTiles } from './accountTiles';
 import { ledgerCard } from './ledgerCard';
@@ -85,7 +85,8 @@ export function moneyChapter(chapter: Chapter): Spread {
                     onSave,
                 }),
         }[label]!;
-        const later = laterSpread(chapter, label, null, (page) => pages(page).left);
+        const add = label === 'Recurring' ? newRecurring : undefined;
+        const later = laterSpread(chapter, label, null, (page) => pages(page).left, add);
         if (later) return later;
         const spread = pages();
 
@@ -117,6 +118,7 @@ export function moneyChapter(chapter: Chapter): Spread {
         />,
         (page) =>
             page.key === 'tiles' ? accountTiles(chapter, page) : ledgerCard(chapter, ledgerFigures(chapter), page),
+        addButton('money-new-tx', '+ Transaction', () => onOpenModal({ type: 'tx' })),
     );
     return later ?? ledgerPages(chapter, newRecurring);
 }

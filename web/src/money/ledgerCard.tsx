@@ -1,4 +1,4 @@
-import { type Chapter, onFirst, ruled } from '../book/chapter';
+import { type Chapter, addButton, onFirst, ruled } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
@@ -26,6 +26,12 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures, page?: List
         >
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">{formatMonthLabel(moneyMonth)} Ledger</h3>
+                {/* A page of the notebook is reached without passing the button on the page before. */}
+                {!page && chapter.mode !== 'pc' && (
+                    <span className="ml-auto">
+                        {addButton('money-new-tx', '+ Transaction', () => onOpenModal({ type: 'tx' }))}
+                    </span>
+                )}
                 {page ? null : sheetCount > 1 ? (
                     <InlinePager
                         pageKey="money"

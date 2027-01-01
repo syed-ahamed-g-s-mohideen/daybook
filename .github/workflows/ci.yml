@@ -103,6 +103,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:cypress
+        env:
+          # The runner has no graphics card; the curved page is drawn in software, so that it is tested too.
+          ELECTRON_EXTRA_LAUNCH_ARGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
       - run: npm run coverage:check
       - name: Show what no test reached
         if: failure()

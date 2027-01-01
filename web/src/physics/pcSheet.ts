@@ -286,11 +286,15 @@ export function printAhead(shell: HTMLElement): void {
         const book: Book = { shell, half: width / 2, height, length: width / 2 + TAB_WIDTH, foot: FOOT };
         const spread = takeSpread(shell);
         void (async () => {
-            await printPage(book, 'right', spread.right);
-            await printPage(book, 'left', spread.left);
-            for (const tab of spread.tabs) {
-                if (tab.classList.contains('is-hidden-slot')) continue;
-                await printTab(book, tab.dataset.copyOf!.startsWith('left') ? 'left' : 'right', tab);
+            try {
+                await printPage(book, 'right', spread.right);
+                await printPage(book, 'left', spread.left);
+                for (const tab of spread.tabs) {
+                    if (tab.classList.contains('is-hidden-slot')) continue;
+                    await printTab(book, tab.dataset.copyOf!.startsWith('left') ? 'left' : 'right', tab);
+                }
+            } catch {
+                // The turn prints again when it needs to.
             }
         })();
     }, 250);
