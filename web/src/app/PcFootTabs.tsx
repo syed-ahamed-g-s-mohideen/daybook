@@ -51,25 +51,36 @@ export function PcFootTabs({
                     const open = isOpen ? subPages[key] : -1;
                     const { isShown, isCurrent } = tabState(side, part, open, spread, starts[key]);
                     const name = isOpen ? tab : `${chapter.label}: ${tab}`;
-                    const hook = isOpen ? 'section' : `stub-${key}`;
+                    const shared = {
+                        'data-leaf': `foot-${key}-${part}`,
+                        'data-side': side,
+                        'data-start': starts[key][part],
+                        title: name,
+                        className: `section-tab ${isOpen ? '' : 'is-stub'} ${isShown ? '' : 'is-hidden-slot'}`,
+                        style: { ['--tab-ink' as string]: chapter.tabVar, left: `${part * SLOT + NUDGE[key]}px` },
+                        /**
+                         * Turns to the part.
+                         * @returns Nothing.
+                         */
+                        onClick: () => onSelect(starts[key][part]),
+                    };
+                    // Another chapter's part shows only its end: a shortcut for the pointer, not a control of its
+                    // own, as the chapter tabs and then the named ones lead there too.
+                    if (!isOpen) {
+                        const stub = isShown ? `stub-${key}-${tab.toLowerCase()}` : undefined;
+                        return <span key={`${key}-${tab}`} {...shared} data-test={stub} aria-hidden />;
+                    }
                     return (
                         <button
                             key={`${key}-${tab}`}
                             type="button"
-                            data-leaf={`foot-${key}-${part}`}
-                            data-side={side}
-                            data-start={starts[key][part]}
-                            data-test={isShown ? `${hook}-${tab.toLowerCase()}` : undefined}
+                            {...shared}
+                            data-test={isShown ? `section-${tab.toLowerCase()}` : undefined}
                             aria-current={isCurrent ? 'page' : undefined}
                             aria-hidden={!isShown}
-                            aria-label={isOpen ? undefined : name}
-                            title={name}
                             tabIndex={isShown ? 0 : -1}
-                            className={`section-tab ${isOpen ? '' : 'is-stub'} ${isShown ? '' : 'is-hidden-slot'}`}
-                            style={{ ['--tab-ink' as string]: chapter.tabVar, left: `${part * SLOT + NUDGE[key]}px` }}
-                            onClick={() => onSelect(starts[key][part])}
                         >
-                            {isOpen ? tab : null}
+                            {tab}
                         </button>
                     );
                 });

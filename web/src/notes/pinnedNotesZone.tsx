@@ -23,6 +23,8 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists, page?: ListP
         onDeleteNote,
     } = chapter;
     const { pinnedNotes, colorFor, moveNote } = lists;
+    // A later left page is headed "Notes, continued" already, and needs the room for its cards.
+    const isRunningOn = page !== undefined && page === chapter.sheet.left;
     const visiblePinned = page ? pinnedNotes.slice(page.from, page.to) : onFirst(chapter, 'pinned', pinnedNotes);
     return (
         <div
@@ -33,23 +35,25 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists, page?: ListP
                 if (draggedNoteId) onReorderNote(draggedNoteId, null, true);
             }}
         >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-serif text-base font-bold">Pinned Notes ({pinnedNotes.length})</h3>
-                <div className="flex items-center gap-1.5">
-                    {!page && (
-                        <button
-                            type="button"
-                            data-test="open-note-modal"
-                            className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
-                            onClick={() =>
-                                onOpenModal({ type: 'note', colorIdx: data.notes.length % STICKY_COLORS.length })
-                            }
-                        >
-                            + Stick Note
-                        </button>
-                    )}
+            {!isRunningOn && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-serif text-base font-bold">Pinned Notes ({pinnedNotes.length})</h3>
+                    <div className="flex items-center gap-1.5">
+                        {!page && (
+                            <button
+                                type="button"
+                                data-test="open-note-modal"
+                                className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
+                                onClick={() =>
+                                    onOpenModal({ type: 'note', colorIdx: data.notes.length % STICKY_COLORS.length })
+                                }
+                            >
+                                + Stick Note
+                            </button>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
             {waitFor('notes') ? (
                 waitFor('notes')
             ) : visiblePinned.length > 0 ? (
