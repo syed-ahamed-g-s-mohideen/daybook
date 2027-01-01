@@ -3,22 +3,8 @@
 @supports (overflow-clip-margin: 1px) {
     .curl-pc-layer {
         overflow: clip;
-        overflow-clip-margin: 36px;
+        overflow-clip-margin: 240px;
     }
-}
-
-/* Each leaf of a turn is a small book that the flip library folds. */
-.flip-host {
-    position: absolute !important; /* The library sets its host to relative, which would stack the leaves. */
-    inset: 0;
-}
-
-/* The folds of several leaves stack in one order. The library's own layers are only needed for stiff covers. */
-.flip-host,
-.flip-host .stf__block {
-    transform: none !important;
-    perspective: none !important;
-    z-index: auto !important;
 }
 
 /* The spine and a ribbon lying on the pages are above the flat ones and under a lifted one. */
@@ -28,25 +14,18 @@
     z-index: 2;
 }
 
-/* The copies of the pages paint their own paper, and the empty places show what lies under them. */
-.flip-leaf {
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-/* The library's own paper. */
-.flip-leaf::before {
-    content: none !important;
-}
-
-/* The tabs of a turning page, moved along with its free edge. */
-.sheet-tab {
+/* The leaves that are turning, drawn over the pages and past the edges of the book. */
+.leaf-canvas {
     position: absolute;
+    z-index: 30;
+    pointer-events: none;
+}
+
+/* Where faces are printed: laid out like the book, out of sight. */
+.face-studio {
+    position: absolute;
+    left: -20000px;
     top: 0;
-    bottom: 0;
-    left: 0;
-    width: 34px;
-    z-index: 60;
 }
 
 /* A copy of a page, in its own stacking group. */
@@ -126,7 +105,7 @@
     );
 }
 
-:root[data-theme='midnight'] .page-bend-left {
+:root[data-scheme='dark'] .page-bend-left {
     background: linear-gradient(
         to left,
         rgb(0 0 0 / 0.62) 0%,
@@ -148,7 +127,7 @@
     );
 }
 
-:root[data-theme='midnight'] .page-bend-right {
+:root[data-scheme='dark'] .page-bend-right {
     background: linear-gradient(
         to right,
         rgb(0 0 0 / 0.62) 0%,

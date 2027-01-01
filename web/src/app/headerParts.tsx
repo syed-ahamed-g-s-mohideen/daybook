@@ -1,4 +1,5 @@
 import type { BookData } from '../book/types';
+import type { BookTheme } from './settings';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ModalRequest } from '../modal/types';
 import type { Profile } from '../profiles';
@@ -9,7 +10,8 @@ import { ProfileDropdown } from '../book/ProfileDropdown';
  */
 export type HeaderContext = {
     cycleTheme: () => void;
-    curThemeObj: { label: string; icon: string };
+    curThemeObj: { id: BookTheme; label: string; icon: string };
+    chooseTheme: (next: BookTheme) => void;
     nextThemeObj: { label: string };
     handleResetSample: () => void;
     profiles: Profile[];
@@ -33,7 +35,7 @@ export type HeaderContext = {
 export function headerParts(header: HeaderContext) {
     const { cycleTheme, curThemeObj, nextThemeObj, handleResetSample, profiles, workspace, data } = header;
     const { openProfileDd, setOpenProfileDd, onSwitchProfile, handleChangeCurrency, setModalReq } = header;
-    const { handleClearWorkspace, notice, activeProfile } = header;
+    const { handleClearWorkspace, notice, activeProfile, chooseTheme } = header;
 
     // Shared with the turning copy, so the text does not jump.
     /**
@@ -90,6 +92,8 @@ export function headerParts(header: HeaderContext) {
                 onSwitchProfile(id);
             }}
             onChangeCurrency={handleChangeCurrency}
+            theme={curThemeObj.id}
+            onChangeTheme={chooseTheme}
             onNewProfile={() => {
                 setOpenProfileDd(false);
                 setModalReq({ type: 'profile' });

@@ -52,7 +52,7 @@
         box-shadow 0.2s ease;
 }
 
-:root[data-theme='midnight'] .turned-back-page {
+:root[data-scheme='dark'] .turned-back-page {
     background-image:
         linear-gradient(
             to bottom,

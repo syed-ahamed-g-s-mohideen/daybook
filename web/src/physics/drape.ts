@@ -283,9 +283,10 @@ export function drapeWritten(): void {
 /**
  * Cuts the pages to their outline, and keeps what they hold on the curve while the book is shown.
  * @param stage - What holds the book.
+ * @param onLaid - Runs after the pages have been laid.
  * @returns Stops watching.
  */
-export function watchPages(stage: HTMLElement): () => void {
+export function watchPages(stage: HTMLElement, onLaid: () => void): () => void {
     for (const side of ['left', 'right'] as const) {
         document.documentElement.style.setProperty(`--outline-${side}`, pageOutline(side));
     }
@@ -295,6 +296,7 @@ export function watchPages(stage: HTMLElement): () => void {
     const drape = () => {
         drapePages(stage);
         drawBlock(stage);
+        onLaid();
     };
     const written = new MutationObserver(drape);
     stage.querySelectorAll(PAGES).forEach((page) => {

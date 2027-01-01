@@ -51,9 +51,14 @@ export function createPcCloseCoverSession(opts: {
     stage.className = `closed-book-stage pc-close-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`;
     stage.innerHTML = `
         <div class="closed-book-wrap">
-            <div class="relative flex min-w-0 flex-1" style="perspective: 2200px; perspective-origin: ${isFront ? '0% 50%' : '100% 50%'};">
+            <div class="relative flex min-w-0 flex-1" style="perspective: 4200px; perspective-origin: ${isFront ? '0% 50%' : '100% 50%'};">
                 <div class="closed-paper-block ${isFront ? 'closed-paper-block-right' : 'closed-paper-block-left'}" aria-hidden="true"></div>
                 <div class="pc-close-ribbon ${isBm ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric pointer-events-none" aria-hidden="true"></div>
+                ${
+                    paperShellEl.querySelector('.silk-ribbon-fabric') && !isBm
+                        ? `<span class="closed-ribbon-visual silk-ribbon-fabric" style="${isFront ? 'left' : 'right'}: 34px; opacity: 0;" aria-hidden="true"></span>`
+                        : ''
+                }
                 <div class="closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}">
                     <div class="relative h-full w-full">
                         <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
@@ -136,6 +141,7 @@ export function createPcCloseCoverSession(opts: {
     scrollCopies(stage);
     const flap = stage.querySelector<HTMLElement>('.closed-cover-flipper')!;
     const ribbonEl = stage.querySelector<HTMLElement>('.pc-close-ribbon');
+    const tailEl = stage.querySelector<HTMLElement>('.closed-ribbon-visual');
 
     /**
      * Draws the cover as far closed as asked.
@@ -145,7 +151,7 @@ export function createPcCloseCoverSession(opts: {
         const p = Math.max(0, Math.min(1, rawP));
         const deg = openDeg * (1 - p);
         flap.style.transform = `rotateY(${deg.toFixed(2)}deg)`;
-        syncPcCoverRibbon(ribbonEl, null, null, isFront, isBm, Math.abs(deg));
+        syncPcCoverRibbon(ribbonEl, tailEl, null, isFront, isBm, Math.abs(deg));
     };
 
     const cleanup = registerTurnCleanup(() => {
@@ -213,7 +219,7 @@ export function runCoverCloseAnimation(opts: {
     animateScalar(
         startProgress,
         1,
-        Math.round(440 * rem),
+        Math.round(720 * rem),
         checkTok,
         (p) => sess.update(p),
         () => {

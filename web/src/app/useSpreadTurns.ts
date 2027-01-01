@@ -117,6 +117,7 @@ export function useSpreadTurns(
             paperShellEl: paperShellRef.current,
             turnLayerEl: turnLayerRef.current,
             nextToken,
+            showSpread,
             navigateSpread,
             onTurned,
         });

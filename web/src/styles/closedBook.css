@@ -21,6 +21,38 @@
     height: calc(var(--book-height) + 28px); /* The cover overhangs the pages by 14px. */
 }
 
+/* A shut book lies in the middle of the desk. */
+.closed-book-stage-front > .closed-book-wrap {
+    transform: translateX(-50%);
+}
+
+.closed-book-stage-back > .closed-book-wrap {
+    transform: translateX(50%);
+}
+
+/* The faces darken as they stand up to the light, and the cover shadows the page beneath it. */
+.closed-face-front::after,
+.closed-face-back-shell::after,
+.closed-under-shell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border-radius: inherit;
+    pointer-events: none;
+    background: #000;
+    opacity: calc(var(--cover-turn, 0) * 0.32);
+}
+
+.closed-under-shell::after {
+    background: linear-gradient(to right, #000, transparent 75%);
+    opacity: calc(var(--cover-turn, 0) * 0.5);
+}
+
+.closed-under-shell-back::after {
+    background: linear-gradient(to left, #000, transparent 75%);
+}
+
 .closed-cover-flipper {
     position: relative;
     flex: 1;

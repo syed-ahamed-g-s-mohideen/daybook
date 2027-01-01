@@ -1,8 +1,44 @@
 import { CURRENCIES, type Currency } from '../../../shared/money';
+import { type BookTheme, THEMES } from '../app/settings';
 import type { Profile } from '../profiles';
 
 /**
- * Menu of profiles and currency.
+ * The swatches of all themes, with the one in use marked and named.
+ * @param props - The choice and its change.
+ * @param props.theme - The theme in use.
+ * @param props.onChangeTheme - Takes another one.
+ * @returns The group of swatches.
+ */
+function ThemeSwatches({ theme, onChangeTheme }: { theme: BookTheme; onChangeTheme: (next: BookTheme) => void }) {
+    return (
+        <div className="mt-1 border-t border-[var(--paper-border)] px-2 pt-2 pb-1">
+            <p className="mb-1.5 flex justify-between gap-2 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
+                <span id="theme-heading">Book theme</span>
+                <span className="normal-case">{THEMES.find(({ id }) => id === theme)!.label}</span>
+            </p>
+            <div role="group" aria-labelledby="theme-heading" className="grid grid-cols-6 gap-1.5">
+                {THEMES.map(({ id, label, cover, paper }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        data-test={`theme-option-${id}`}
+                        aria-label={`${label} theme`}
+                        aria-pressed={theme === id}
+                        title={label}
+                        className="theme-swatch"
+                        style={{ background: `linear-gradient(90deg, ${cover} 0 70%, ${paper} 70%)` }}
+                        onClick={() => onChangeTheme(id)}
+                    >
+                        {theme === id && <span aria-hidden>✓</span>}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Menu of profiles, themes and currency.
  * @param props - Choices and actions.
  * @param props.profiles - All profiles.
  * @param props.workspace - Id of the open one.
@@ -11,6 +47,8 @@ import type { Profile } from '../profiles';
  * @param props.onToggle - Opens or closes it.
  * @param props.onSwitchProfile - Opens another profile.
  * @param props.onChangeCurrency - Changes the currency.
+ * @param props.theme - Theme in use.
+ * @param props.onChangeTheme - Changes the theme.
  * @param props.onNewProfile - Opens the form of a new profile.
  * @param props.onClearWorkspace - Asks to delete everything.
  * @returns Book-styled profile switcher dropdown.
@@ -23,6 +61,8 @@ export function ProfileDropdown({
     onToggle,
     onSwitchProfile,
     onChangeCurrency,
+    theme,
+    onChangeTheme,
     onNewProfile,
     onClearWorkspace,
 }: {
@@ -33,6 +73,8 @@ export function ProfileDropdown({
     onToggle: () => void;
     onSwitchProfile: (id: string) => void;
     onChangeCurrency: (next: Currency) => void;
+    theme: BookTheme;
+    onChangeTheme: (next: BookTheme) => void;
     onNewProfile: () => void;
     onClearWorkspace: () => void;
 }) {
@@ -93,6 +135,8 @@ export function ProfileDropdown({
                             {prof.id === workspace && <span className="text-xs font-bold">✓</span>}
                         </button>
                     ))}
+
+                    <ThemeSwatches theme={theme} onChangeTheme={onChangeTheme} />
 
                     <div className="mt-1 border-t border-[var(--paper-border)] px-2 pt-2 pb-1">
                         <p className="mb-1 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">

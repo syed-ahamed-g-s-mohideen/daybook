@@ -7,6 +7,20 @@ import { rollPadPage } from './padCoverClose';
 import { scrollCopies, stripSnapshotIds } from './pageCopies';
 
 /**
+ * Keeps the book in the middle of the desk and shades it while its cover swings. A shut book is
+ * half as wide as an open one, so it slides along as the cover goes over.
+ * @param wrap - What holds the closed book.
+ * @param isFront - Front or back cover.
+ * @param absDeg - Opening angle.
+ */
+function poseCover(wrap: HTMLElement, isFront: boolean, absDeg: number): void {
+    const u = Math.max(0, Math.min(1, absDeg / 180));
+    const shut = 1 - u * u * (3 - 2 * u);
+    wrap.style.transform = `translateX(${((isFront ? -50 : 50) * shut).toFixed(3)}%)`;
+    wrap.style.setProperty('--cover-turn', Math.sin(u * Math.PI).toFixed(3));
+}
+
+/**
  * Moves the ribbon with a swinging cover.
  * @param spRibbon - Inner spine ribbon element.
  * @param tailVis - Optional closed ribbon tail element.
@@ -25,6 +39,8 @@ export function syncPcCoverRibbon(
 ): void {
     if (tipEl) tipEl.style.opacity = absDeg > 6 ? '0' : '';
     if (!spRibbon) return;
+    const wrap = spRibbon.closest<HTMLElement>('.closed-book-wrap');
+    if (wrap) poseCover(wrap, isFront, absDeg);
     spRibbon.className = `${isBm ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric pointer-events-none`;
     if (isBm) {
         spRibbon.style.bottom = '-22px';
@@ -94,7 +110,7 @@ export function animatePcCoverSwing(opts: {
     animateScalar(
         fromDeg,
         toDeg,
-        Math.round(440 * rem),
+        Math.round(720 * rem),
         checkToken,
         (deg) => {
             boardEl.style.transform = `rotateY(${deg.toFixed(2)}deg)`;

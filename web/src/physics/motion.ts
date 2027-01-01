@@ -134,7 +134,7 @@ export function springSheet(
         return;
     }
     let motion = opts.from;
-    let last = performance.now();
+    let last = 0;
     /**
      * Draws one frame of the move.
      * @param now - Frame time.
@@ -152,7 +152,11 @@ export function springSheet(
             });
     };
     sheet.turnTo(motion.position);
-    requestAnimationFrame(tick);
+    // The move starts once the sheet can be seen, or nothing of its start would be.
+    void sheet.ready.then(() => {
+        last = performance.now();
+        requestAnimationFrame(tick);
+    });
 }
 
 /**
@@ -204,7 +208,7 @@ export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
             springSheet(sheet, {
                 from: motion,
                 to: turns ? 1 : 0,
-                stiffness: 13,
+                stiffness: 8,
                 checkToken,
                 onDone: settle,
             });

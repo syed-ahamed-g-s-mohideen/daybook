@@ -1,8 +1,10 @@
 import {
     type BookTheme,
     LAST_PAGE_KEY,
+    THEMES,
     THEME_CYCLE,
     THEME_KEY,
+    applyTheme,
     loadBookmark,
     storeBookmark,
     loadTheme,
@@ -32,6 +34,7 @@ import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { watchPages } from '../physics/drape';
+import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
 
 /**
@@ -100,7 +103,7 @@ export function BookShell({
     }
     const frontIdx = syncRouteIdx;
     const activeProfile = profiles.find((p) => p.id === workspace)!;
-    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
+    const curThemeObj = THEMES.find((t) => t.id === theme)!;
 
     // The book is one run of spreads, and the open place is one of them. A spread of the pad is one page.
     const filters = useBookFilters(today);
@@ -131,6 +134,7 @@ export function BookShell({
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
     const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
+    // A theme that the button does not step through is followed by the first.
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
     useEffect(() => {
@@ -158,7 +162,7 @@ export function BookShell({
     }, []);
 
     useEffect(() => {
-        document.documentElement.dataset.theme = theme;
+        applyTheme(theme);
     }, [theme]);
 
     useEffect(() => {
@@ -182,12 +186,19 @@ export function BookShell({
     };
 
     /**
+     * Takes a colour theme, and keeps it for the next visit.
+     * @param next - The theme.
+     */
+    const chooseTheme = (next: BookTheme) => {
+        setTheme(next);
+        localStorage.setItem(THEME_KEY, next);
+    };
+
+    /**
      * Takes the next colour theme.
      */
     const cycleTheme = () => {
-        const next = nextThemeObj.id;
-        setTheme(next);
-        localStorage.setItem(THEME_KEY, next);
+        chooseTheme(nextThemeObj.id);
     };
 
     /**
@@ -228,7 +239,13 @@ export function BookShell({
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
 
     // The pages of the hardcover are curved, and what they hold is laid on the curve.
-    useLayoutEffect(() => (isPc ? watchPages(stageRef.current!) : undefined), [isPc, coverState, stageRef]);
+    useLayoutEffect(() => {
+        if (!isPc) return undefined;
+        return watchPages(stageRef.current!, () => {
+            const shell = stageRef.current?.querySelector<HTMLElement>('.pc-book-shell');
+            if (shell) printAhead(shell);
+        });
+    }, [isPc, coverState, stageRef]);
 
     // The page can be scrolled away from a failure.
     useEffect(() => {
@@ -274,6 +291,7 @@ export function BookShell({
             cycleTheme,
             curThemeObj,
             nextThemeObj,
+            chooseTheme,
             profiles,
             workspace,
             data,
@@ -319,6 +337,7 @@ export function BookShell({
                 isKeyboardUsedRef.current = false;
             }}
             data-theme={theme}
+            data-scheme={curThemeObj.scheme}
             className="desk-surface min-h-screen px-2 py-3 sm:px-5 sm:py-6"
             onClick={() => {
                 if (openProfileDd) setOpenProfileDd(false);

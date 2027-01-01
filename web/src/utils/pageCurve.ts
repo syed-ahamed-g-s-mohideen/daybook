@@ -70,17 +70,29 @@ function corner(t: number): number {
 }
 
 /**
- * Draws the outline of a page. The head and the foot run alongside each other, as on one sheet of paper.
+ * The joints of the outline of an open page: how far across each is, as a share of the width, and how far in from the
+ * head and from the foot the paper starts there.
  * @param side - Side of the book.
- * @returns A polygon for a clip path.
+ * @returns The joints from left to right.
+ */
+export function outlineJoints(side: Side): { across: number; head: number; foot: number }[] {
+    const joints = STOPS.map((t) => ({
+        across: side === 'right' ? t : 1 - t,
+        head: pageDepth(t) + corner(t),
+        foot: DEEPEST - pageDepth(t) + corner(t),
+    }));
+    return side === 'right' ? joints : joints.reverse();
+}
+
+/**
+ * The outline of an open page.
+ * @param side - Side of the book.
+ * @returns The value for a clip path.
  */
 export function pageOutline(side: Side): string {
-    const across = STOPS.map((t) => ({ t, x: Number(((side === 'right' ? t : 1 - t) * 100).toFixed(2)) }));
-    const leftToRight = side === 'right' ? across : [...across].reverse();
-    const head = leftToRight.map(({ t, x }) => `${x}% ${(pageDepth(t) + corner(t)).toFixed(2)}px`);
-    const foot = [...leftToRight]
-        .reverse()
-        .map(({ t, x }) => `${x}% calc(100% - ${(DEEPEST - pageDepth(t) + corner(t)).toFixed(2)}px)`);
+    const joints = outlineJoints(side).map((joint) => ({ ...joint, x: Number((joint.across * 100).toFixed(2)) }));
+    const head = joints.map(({ x, head }) => `${x}% ${head.toFixed(2)}px`);
+    const foot = [...joints].reverse().map(({ x, foot }) => `${x}% calc(100% - ${foot.toFixed(2)}px)`);
     return `polygon(${[...head, ...foot].join(', ')})`;
 }
 

@@ -25,7 +25,7 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
             <div className="closed-book-wrap">
                 <div
                     className="relative flex min-w-0 flex-1"
-                    style={{ perspective: '2200px', perspectiveOrigin: isFront ? '0% 50%' : '100% 50%' }}
+                    style={{ perspective: '4200px', perspectiveOrigin: isFront ? '0% 50%' : '100% 50%' }}
                 >
                     <div
                         className={`closed-paper-block ${isFront ? 'closed-paper-block-right' : 'closed-paper-block-left'}`}

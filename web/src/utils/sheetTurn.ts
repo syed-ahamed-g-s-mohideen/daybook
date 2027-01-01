@@ -7,11 +7,6 @@ export type Motion = {
 };
 
 /**
- * How high the corner of a page is lifted halfway over, as a share of the page's height.
- */
-const LIFT = 0.1;
-
-/**
  * Moves a value towards its target on a critically damped spring. The result depends on the time that passed and
  * not on how often the screen draws.
  * @param motion - Position and velocity before the step.
@@ -33,13 +28,13 @@ export function stepSpring(motion: Motion, target: number, stiffness: number, se
 /**
  * Most leaves that a far turn takes with it.
  */
-const MOST_LEAVES = 5;
+const MOST_LEAVES = 4;
 
 /**
  * Number of leaves that turn between two spreads.
  * @param from - Spread before.
  * @param to - Spread after.
- * @returns From 1 to 5.
+ * @returns From 1 to 4.
  */
 export function bundleSize(from: number, to: number): number {
     return Math.max(1, Math.min(MOST_LEAVES, Math.abs(to - from)));
@@ -72,48 +67,59 @@ export function leafProgress(progress: number, leaf: number, leaves: number): nu
 }
 
 /**
- * Where the corner of a turning page is held, from the top left of the open book. It starts at the outer foot of
- * the page, rises on the way over and comes down at the outer foot of the other page.
- * @param progress - 0 before the turn, 1 once the page has landed.
- * @param forward - Whether the page goes on in the book.
- * @param width - Width of both pages together.
- * @param height - Height of a page.
- * @returns The point.
+ * How far the free edge of a page trails behind its root halfway over, in radians.
  */
-export function foldCorner(
-    progress: number,
-    forward: boolean,
-    width: number,
-    height: number,
-): { x: number; y: number } {
+const TRAIL = 0.9;
+
+/**
+ * How much sooner the foot of a page goes than its head, as a share of the turn.
+ */
+const CORNER_LEAD = 0.13;
+
+/**
+ * Progress of one row of a turning page: the corner that is held runs ahead of the rest.
+ * @param progress - Progress of the page.
+ * @param down - How far down the page the row is, 0 at the head and 1 at the foot.
+ * @returns Progress of the row.
+ */
+export function rowProgress(progress: number, down: number): number {
     const turned = Math.max(0, Math.min(1, progress));
-    const along = forward ? 1 - turned : turned;
-    return {
-        x: Math.max(1, Math.min(width - 1, along * width)),
-        y: height - 1 - Math.sin(Math.PI * turned) * height * LIFT,
-    };
+    return Math.max(0, Math.min(1, turned + CORNER_LEAD * Math.sin(Math.PI * turned) * (down - 0.5)));
 }
 
 /**
- * Where the tabs of a turning page stand: on the outer side of its free edge, seen fully only while the page is near
- * flat.
- * @param progress - Progress of the page.
- * @param forward - Which way it goes.
- * @param width - Width of both pages together.
- * @param tabWidth - Width of a tab.
- * @returns Left edge of the tabs, which face of the page is up, and how strongly they show.
+ * Angle of the paper above the side it starts on, at a distance from the spine. The root goes first and the free edge
+ * trails it, so that the sheet bends while it is up and lies flat at both ends.
+ * @param progress - Progress of the row.
+ * @param along - Distance from the spine, 0 to 1 of the width.
+ * @returns Radians, 0 to pi.
  */
-export function tabPlace(
-    progress: number,
-    forward: boolean,
-    width: number,
-    tabWidth: number,
-): { left: number; face: 'front' | 'back'; opacity: number } {
-    const turned = Math.max(0, Math.min(1, progress));
-    const face = turned < 0.5 ? 'front' : 'back';
-    const edge = (forward ? 1 - turned : turned) * width;
-    const isRightOfEdge = forward === (face === 'front');
-    return { left: isRightOfEdge ? edge : edge - tabWidth, face, opacity: Math.abs(1 - 2 * turned) };
+export function paperAngle(progress: number, along: number): number {
+    const lift = Math.sin(Math.PI * progress);
+    const angle = Math.PI * progress + 0.3 * lift * (1 - along) ** 3 - TRAIL * lift * along ** 1.6;
+    return Math.max(0, Math.min(Math.PI, angle));
+}
+
+/**
+ * The cut through one row of a turning page, from the spine to the free edge. The paper keeps its length however it
+ * bends.
+ * @param progress - Progress of the row.
+ * @param width - Length of the paper.
+ * @param columns - Number of pieces it is cut into.
+ * @returns For each joint its distance across from the spine, its height and the angle there.
+ */
+export function paperRow(progress: number, width: number, columns: number): [number, number, number][] {
+    const step = width / columns;
+    let across = 0;
+    let up = 0;
+    const joints: [number, number, number][] = [[0, 0, paperAngle(progress, 0)]];
+    for (let column = 1; column <= columns; column++) {
+        const middle = paperAngle(progress, (column - 0.5) / columns);
+        across += Math.cos(middle) * step;
+        up += Math.sin(middle) * step;
+        joints.push([across, up, paperAngle(progress, column / columns)]);
+    }
+    return joints;
 }
 
 /**

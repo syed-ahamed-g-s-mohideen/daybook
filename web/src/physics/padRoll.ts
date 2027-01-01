@@ -189,9 +189,8 @@ export function mountUnifiedPadSheetRoll(opts: {
      * @returns True when dark.
      */
     const isDarkTheme = () => {
-        const t = document.documentElement.dataset.theme;
-        if (t === 'midnight') return true;
-        if (t === 'forest' || t === 'espresso') return false;
+        const { scheme } = document.documentElement.dataset;
+        if (scheme) return scheme === 'dark';
         return window.matchMedia('(prefers-color-scheme: dark)').matches;
     };
 
