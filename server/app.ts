@@ -232,10 +232,10 @@ export function createApp(store: Store, accounts: Accounts, sessions: Sessions =
         const { username, email, password } = check(signupInput, await sentJson(c));
 
         await ensureOwner(accounts);
-        if (accounts.find('username', username)) throw new Refusal(409, 'username: is taken');
-        if (accounts.find('email', email)) throw new Refusal(409, 'email: already has an account');
-
         const account = await addAccount(accounts, { username, email, password });
+        if (account === 'username') throw new Refusal(409, 'username: is taken');
+        if (account === 'email') throw new Refusal(409, 'email: already has an account');
+
         await startSession(c, account);
         return c.json(describeAccount(account), 201);
     });

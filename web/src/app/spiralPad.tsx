@@ -1,7 +1,7 @@
 import type { BookView } from './bookView';
 import { footEdges } from '../utils/bookSpreads';
 import { padBackPage, padFrontPage } from './padPages';
-import { padTabs, padTopTab } from './padTabs';
+import { padTabs } from './padTabs';
 import { renderPadClosedBoard } from './padClosedBoard';
 
 /**
@@ -103,7 +103,6 @@ export function renderSpiralPad(view: BookView) {
                                 data-edges={isFrontOpen ? footEdges(spreadNow, spreadCount) : undefined}
                             >
                                 {hasRolledTop && !showingBoard && <div className="pad-top-curl-shadow" aria-hidden />}
-                                {padTopTab(view)}
 
                                 {padSide === 'front'
                                     ? coverState === 'front'

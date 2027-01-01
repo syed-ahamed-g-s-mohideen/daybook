@@ -269,76 +269,9 @@
     pointer-events: none;
 }
 
-/* The tab of a section whose first page has been turned stands at the top of the pad, on the right. */
-.pad-top-tabs {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    display: grid;
-    /* The same columns as the tabs at the foot. */
-    grid-template-columns: repeat(6, minmax(max-content, 1fr));
-    align-items: end;
-    gap: 4px;
-    padding: 0 2px 11px;
-    /* Behind the rings, which hold the turned page that carries the tab. */
-    z-index: 43;
-    pointer-events: none;
-}
-
-@media (min-width: 640px) {
-    .pad-top-tabs {
-        gap: 6px;
-        padding-inline: 6px;
-    }
-}
-
-/* The top of the turned page, showing over the back of the pad with the tabs on it. */
-.pad-top-tabs:has(.top-bookmark:not(.is-hidden-slot))::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 16px;
-    border: 1px solid var(--paper-border);
-    border-bottom: 0;
-    border-radius: 7px 7px 0 0;
-    background: var(--paper-bg);
-    box-shadow: 0 -2px 5px -2px rgb(28 25 23 / 0.28);
-}
-
-.top-bookmark {
-    position: relative;
-    pointer-events: auto;
-    margin-bottom: -1px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-    min-width: 0;
-    min-height: 26px;
-    padding: 3px 4px 4px;
-    border-radius: 9px 9px 0 0;
-    background-color: var(--paper-bg);
-    border: 1px solid var(--paper-border);
-    border-top: 3px solid var(--tab-ink);
-    border-bottom: 0;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--ink);
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-    white-space: nowrap;
-    box-shadow: 0 -3px 6px -2px rgb(28 25 23 / 0.22);
-}
-
 /* Index tabs are cut from coloured card, one colour to a chapter. The open chapter's is the deeper. */
 .side-bookmark,
-.bottom-bookmark,
-.top-bookmark {
+.bottom-bookmark {
     --tab-face: color-mix(in srgb, var(--tab-ink) 24%, var(--paper-bg));
     background-color: var(--tab-face);
 }
@@ -472,22 +405,6 @@
     left: 40px;
 }
 
-.top-bookmark.is-hidden-slot {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-/* On a narrow screen the turned tabs show their signs only; the names stay for screen readers. */
-@media (max-width: 639px) {
-    .top-bookmark > span:last-child {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-}
-
 /* On the pad the parts of a chapter are folder tabs standing on a rule under its heading. */
 #pad-live .section-tabs,
 .pad-shell .section-tabs {
@@ -514,4 +431,24 @@
     box-shadow:
         inset 0 3px 0 var(--tab-ink),
         0 -2px 5px -3px rgb(28 25 23 / 0.35);
+}
+
+/* On a phone the tabs at the foot show their signs only, so that all six fit; their names stay for screen readers. */
+@media (max-width: 639px) {
+    .pad-bottom-tabs {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .bottom-bookmark > .truncate {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .bottom-bookmark .tab-icon {
+        font-size: 1.15rem;
+        line-height: 1.3;
+    }
 }

@@ -91,3 +91,26 @@ export function MoveIcon({ isDown }: { isDown: boolean }) {
         </svg>
     );
 }
+
+/**
+ * A leaf and its other side, for turning the notebook over.
+ * @returns SVG flip icon.
+ */
+export function FlipIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+        >
+            <path d="M12 3v18" strokeDasharray="2 3" />
+            <path d="M8 7 3 12l5 5Z" />
+            <path d="m16 7 5 5-5 5Z" fill="currentColor" />
+        </svg>
+    );
+}

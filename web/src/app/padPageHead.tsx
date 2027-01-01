@@ -1,4 +1,5 @@
 import type { BookView } from './bookView';
+import { FlipIcon } from '../icons';
 
 /**
  * The name, the chapter and the buttons at the top of a page of the pad.
@@ -8,7 +9,9 @@ import type { BookView } from './bookView';
  */
 export function padPageHead(view: BookView, chapterPrefix: string) {
     const { isPhone, activeCh, themeButton, resetButton, profileDropdown } = view;
-    const { padSide, coverState, spreadNow, spreadCount } = view;
+    const { padSide, coverState, spreadNow, spreadCount, padTurnedCount, flipPadOver } = view;
+    // Offered once a page has gone over to the back, and on the back to come round again.
+    const flipName = padSide === 'back' ? 'Turn back to the front' : 'Turn the notebook over';
     // The front of the pad numbers its pages, as the book of a computer does.
     const number = padSide === 'front' && coverState === 'open' ? `p. ${spreadNow + 1} of ${spreadCount}` : '';
     return (
@@ -33,6 +36,18 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
                 </div>
             </div>
             <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                {(padSide === 'back' || padTurnedCount > 0) && (
+                    <button
+                        type="button"
+                        data-test="pad-flip-icon"
+                        aria-label={flipName}
+                        title={flipName}
+                        className="book-dd-trigger min-h-6 shrink-0"
+                        onClick={() => flipPadOver(1)}
+                    >
+                        <FlipIcon />
+                    </button>
+                )}
                 {themeButton}
                 {resetButton}
                 {profileDropdown}

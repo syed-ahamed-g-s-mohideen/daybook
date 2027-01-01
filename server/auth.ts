@@ -47,19 +47,23 @@ export async function hashPassword(password: string, salt: string) {
 }
 
 /**
- * Keeps a new account with its password hashed.
+ * Keeps a new account with its password hashed, unless its name or email has been taken. Nothing is awaited between
+ * the check and the write, so two requests at once cannot both take one name.
  * @param accounts - Where it is kept.
  * @param account - Who it is.
  * @param account.username - Name to sign in with.
  * @param account.email - Address.
  * @param account.password - Password, kept only as its hash.
- * @returns The account.
+ * @returns The account, or which of the two is taken.
  */
 export async function addAccount(accounts: Accounts, account: { username: string; email: string; password: string }) {
     const salt = randomHex();
     const { username, email, password } = account;
+    const hash = await hashPassword(password, salt);
 
-    return accounts.add({ username, email, salt, hash: await hashPassword(password, salt) });
+    if (accounts.find('username', username)) return 'username';
+    if (accounts.find('email', email)) return 'email';
+    return accounts.add({ username, email, salt, hash });
 }
 
 /**

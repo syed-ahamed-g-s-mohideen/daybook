@@ -224,8 +224,8 @@ const PAGES = [
 ] as const;
 
 /**
- * The open book that is shown until someone signs in: one page to sign in, the facing one to sign up. A narrow
- * screen shows one page at a time, chosen by its tab.
+ * The book that is shown until someone signs in: on a computer one page to sign in and the facing one to sign up,
+ * on a phone or tablet a one-sided spiral notebook whose tabs at the foot choose the page.
  * @param props - What to say and what happens next.
  * @param props.problem - Why the session could not be checked, if it could not.
  * @param props.onSignedIn - Takes the account.
@@ -242,20 +242,12 @@ export function SignInBook({ problem, onSignedIn }: { problem: string; onSignedI
                     {problem}
                 </p>
             )}
-            <div className="signin-tabs">
-                {PAGES.map(({ id, tab }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        data-test={`signin-tab-${id}`}
-                        aria-pressed={open === id}
-                        onClick={() => setOpen(id)}
-                    >
-                        {tab}
-                    </button>
-                ))}
-            </div>
-            <div className="book-cover signin-cover rounded-3xl">
+            <div className="book-cover signin-cover rounded-2xl sm:rounded-3xl">
+                <div className="spiral-bar" aria-hidden>
+                    {Array.from({ length: 12 }, (_, ring) => (
+                        <span key={ring} className="spiral-ring" />
+                    ))}
+                </div>
                 <div className="signin-spread">
                     {PAGES.map(({ id, side, Page }) => (
                         <section
@@ -263,11 +255,29 @@ export function SignInBook({ problem, onSignedIn }: { problem: string; onSignedI
                             className={`signin-page paper-sheet-${side} ${open === id ? '' : 'is-away'}`}
                             style={{ clipPath: pageOutline(side) }}
                         >
+                            <p className="signin-running-head" aria-hidden>
+                                <span className="fill-accent">D</span> Daybook
+                            </p>
                             <Page onSignedIn={onSignedIn} />
                         </section>
                     ))}
                     <span className="signin-ribbon silk-ribbon-fabric" aria-hidden />
                 </div>
+                <nav className="signin-tabs pad-bottom-tabs" aria-label="Sign in or start a book">
+                    {PAGES.map(({ id, tab }, index) => (
+                        <button
+                            key={id}
+                            type="button"
+                            data-test={`signin-tab-${id}`}
+                            aria-current={open === id ? 'page' : undefined}
+                            className={`bottom-bookmark ${open === id ? 'active' : ''}`}
+                            style={{ ['--tab-ink' as string]: `var(--tab-${index})` }}
+                            onClick={() => setOpen(id)}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </nav>
             </div>
         </main>
     );

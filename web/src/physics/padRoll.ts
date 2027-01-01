@@ -122,14 +122,6 @@ export function mountUnifiedPadSheetRoll(opts: {
         });
     }
 
-    // A tab that goes with the sheet is not also left at the top.
-    shellEl.querySelectorAll<HTMLElement>('.pad-top-tabs > [data-tab]').forEach((btn) => {
-        if (liftedIndices.includes(Number(btn.dataset.tab))) {
-            btn.style.visibility = 'hidden';
-            hiddenBtns.push(btn);
-        }
-    });
-
     const frontTabs = liftedIndices.map((tIdx) => {
         const tCh = chapters[tIdx] ?? chapters[0];
         const isTopSheetTab = tIdx === topCurlingIdx;

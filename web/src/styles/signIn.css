@@ -4,7 +4,7 @@
     min-height: 100vh;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center; /* A page taller than the window starts at its top, and scrolls. */
     gap: 14px;
     padding: 20px 12px;
 }
@@ -157,36 +157,25 @@
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
 }
 
-.signin-tabs {
+.signin-cover .signin-tabs,
+.signin-running-head {
     display: none;
 }
 
-@media (max-width: 899px) {
-    .signin-tabs {
-        display: flex;
-        gap: 4px;
-        margin-bottom: -14px;
-    }
-
-    .signin-tabs button {
-        min-height: 34px;
-        padding: 4px 18px;
-        border: 1px solid var(--paper-border);
-        border-radius: 10px 10px 0 0;
-        background: var(--paper-card);
-        color: var(--ink);
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    .signin-tabs button[aria-pressed='true'] {
-        background: var(--accent-soft);
-        box-shadow: inset 0 -3px 0 var(--accent);
+/* A phone or tablet holds a one-sided spiral notebook: one page, rings at its head and tabs at its foot. */
+@media (max-width: 1023px) {
+    .signin-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
     .signin-cover {
-        width: min(480px, 100%);
-        padding: 12px;
+        width: min(560px, 100%);
+        margin-top: 12px;
+        padding: 8px 14px 12px;
     }
 
     .signin-spread {
@@ -194,13 +183,59 @@
     }
 
     .signin-page {
+        min-height: 600px;
         clip-path: none !important;
-        border-radius: 10px;
+        border-radius: 12px 12px 6px 6px;
+        box-shadow:
+            0 2px 0 0 var(--page-edge),
+            0 3px 0 0 var(--page-edge-line),
+            0 6px 0 -2px var(--page-edge),
+            0 7px 0 -2px var(--page-edge-line) !important;
         padding: 20px;
     }
 
     .signin-page.is-away,
     .signin-ribbon {
+        display: none;
+    }
+
+    .signin-running-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--paper-border);
+        font-family: 'Caveat', cursive;
+        font-size: 1.7rem;
+        font-weight: 700;
+    }
+
+    .signin-running-head > span {
+        display: inline-flex;
+        width: 24px;
+        height: 24px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 1rem;
+    }
+
+    .signin-cover .signin-tabs {
+        display: grid;
+        margin-top: 6px;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .signin-tabs .bottom-bookmark {
+        min-height: 40px;
+        cursor: pointer;
+    }
+}
+
+@media (max-width: 639px) {
+    .signin-cover .spiral-ring:nth-child(n + 8) {
         display: none;
     }
 }
