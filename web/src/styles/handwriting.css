@@ -157,3 +157,17 @@
     box-shadow: 0 1px 3px rgb(15 10 5 / 0.18);
     pointer-events: none;
 }
+
+/* What is done is struck out with one stroke of the pen, drawn across each line of the words. */
+.pen-strike {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 1.5px;
+    box-decoration-break: clone;
+    transition:
+        background-size 0.4s cubic-bezier(0.3, 0.7, 0.4, 1),
+        opacity 0.4s ease;
+}
+
+.pen-strike.is-struck {
+    background-size: 100% 1.5px;
+    opacity: 0.5;
+}

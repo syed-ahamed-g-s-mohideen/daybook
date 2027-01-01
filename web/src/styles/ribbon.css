@@ -85,6 +85,24 @@
     cursor: grabbing;
 }
 
+/* The loose end swings for a moment each time a page has landed. */
+@keyframes ribbon-sway {
+    20% {
+        transform: translateX(-50%) rotate(5deg);
+    }
+    45% {
+        transform: translateX(-50%) rotate(-3.5deg);
+    }
+    70% {
+        transform: translateX(-50%) rotate(1.8deg);
+    }
+}
+
+.pc-book-shell:not(.is-turning) > .spine-ribbon-tail {
+    transform-origin: top center;
+    animation: ribbon-sway 0.9s ease-in-out;
+}
+
 /* The stub that a swinging cover carries. */
 .spine-ribbon-pull {
     position: absolute;
