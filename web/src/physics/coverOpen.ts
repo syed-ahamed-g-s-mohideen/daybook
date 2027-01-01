@@ -287,8 +287,11 @@ export function runCoverOpenAnimation(opts: {
         });
         return;
     }
+    // The back cover of the pad stays until the last page has come down on it.
+    const board = stageEl?.querySelector('[data-test="closed-cover-back"]')?.outerHTML ?? '';
     navigateSync(resolvedIdx);
     if (!isPc && coverState === 'back' && !prefersReducedMotion()) {
-        rollPadPage({ stageEl, lifted, chapters, forward: false, checkToken: checkTok });
+        const under = { html: stripSnapshotIds(board), isPage: false };
+        rollPadPage({ stageEl, lifted, chapters, forward: false, checkToken: checkTok, under });
     }
 }

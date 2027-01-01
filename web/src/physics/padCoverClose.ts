@@ -3,7 +3,7 @@
 import type { ChapterMeta } from './types';
 import { animateCornerArc } from './pcCurl';
 import { animatePadFrontCoverHinge } from './coverOpen';
-import { mountUnifiedPadSheetRoll } from './padRoll';
+import { mountUnifiedPadSheetRoll, type Under } from './padRoll';
 import { prefersReducedMotion } from './motion';
 import { takePage } from './pageCopies';
 
@@ -16,6 +16,7 @@ import { takePage } from './pageCopies';
  * @param opts.pageHtml - Copy of the page.
  * @param opts.forward - Away or back.
  * @param opts.checkToken - Claim check.
+ * @param opts.under - What was open, under a page that comes down.
  */
 export function rollPadPage(opts: {
     stageEl: HTMLElement | null;
@@ -24,6 +25,7 @@ export function rollPadPage(opts: {
     pageHtml?: string;
     forward: boolean;
     checkToken: () => boolean;
+    under?: Under;
 }): void {
     const { stageEl, lifted, chapters, forward, checkToken } = opts;
     const shellEl = stageEl?.querySelector<HTMLElement>('.pad-shell');
@@ -39,6 +41,7 @@ export function rollPadPage(opts: {
         chapters,
         fromHasRoll: true,
         toHasRoll: true,
+        under: opts.under,
     });
     const { W, H } = roll;
     const down: [number, number] = [W * 0.5, H - 4];

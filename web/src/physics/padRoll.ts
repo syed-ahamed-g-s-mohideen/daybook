@@ -13,6 +13,18 @@ import { scrollCopies } from './pageCopies';
 export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7');
 
 /**
+ * What lies under a sheet that comes down: a copy of a page, or of a cover.
+ */
+export type Under = { html: string; isPage: boolean };
+
+/**
+ * How a copy of a page of the pad is cut and spaced.
+ * @returns The classes.
+ */
+const padSheetCls = () =>
+    `paper-sheet-single flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl ${padPageCls()}`;
+
+/**
  * The two faces of a sheet of the pad: what is written on it, and on the back ruled paper with that writing
  * showing through.
  * @param picture - Print of the sheet.
@@ -51,6 +63,8 @@ function padFaces(picture: HTMLCanvasElement) {
  * @param opts.chapters - The chapters of the book, in order.
  * @param opts.fromHasRoll - Whether a roll shows before.
  * @param opts.toHasRoll - Whether they show there after.
+ * @param opts.under - What was open, for a sheet that comes down over it: the book already shows what the sheet
+ * brings, so this stands until the sheet has covered it.
  * @returns Roll controls.
  */
 export function mountUnifiedPadSheetRoll(opts: {
@@ -63,11 +77,18 @@ export function mountUnifiedPadSheetRoll(opts: {
     chapters: ChapterMeta[];
     fromHasRoll?: boolean;
     toHasRoll?: boolean;
+    under?: Under;
 }) {
     const { turnLayer, shellEl, navEl, curlingHtml, liftedIndices, topCurlingIdx, chapters, fromHasRoll, toHasRoll } =
         opts;
     flushActiveTurnCleanup();
     turnLayer.innerHTML = '';
+    if (opts.under) {
+        const held = document.createElement('div');
+        held.className = opts.under.isPage ? `curl-front-sheet ${padSheetCls()}` : 'curl-front-sheet flex flex-col';
+        held.innerHTML = opts.under.html;
+        turnLayer.appendChild(held);
+    }
 
     const rect = shellEl.getBoundingClientRect();
     const W = rect.width;
@@ -87,7 +108,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     }
 
     const frontEl = document.createElement('div');
-    frontEl.className = `curl-front-sheet paper-sheet-single flex flex-col overflow-hidden rounded-t-xl rounded-b-md sm:rounded-t-2xl ${padPageCls()}`;
+    frontEl.className = `curl-front-sheet ${padSheetCls()}`;
     frontEl.innerHTML = curlingHtml;
 
     const liveTabs = navEl?.querySelectorAll<HTMLElement>('.bottom-bookmark');
