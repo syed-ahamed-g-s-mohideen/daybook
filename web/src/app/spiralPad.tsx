@@ -12,6 +12,7 @@ import { renderPadClosedBoard } from './padClosedBoard';
 export function renderSpiralPad(view: BookView) {
     const {
         isPhone,
+        padHeight,
         padSide,
         coverState,
         safeBackIdx,
@@ -99,7 +100,8 @@ export function renderSpiralPad(view: BookView) {
                         <div className="flex flex-col">
                             <div
                                 ref={paperShellRef}
-                                className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex h-[640px] min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:h-[660px] sm:rounded-t-2xl`}
+                                className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:rounded-t-2xl`}
+                                style={{ height: padHeight }}
                                 data-edges={isFrontOpen ? footEdges(spreadNow, spreadCount) : undefined}
                             >
                                 {hasRolledTop && !showingBoard && <div className="pad-top-curl-shadow" aria-hidden />}

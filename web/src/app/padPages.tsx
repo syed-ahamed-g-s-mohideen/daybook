@@ -10,10 +10,10 @@ export function padSpread(view: BookView) {
     const { isPhone, spread, sheet } = view;
     // Keeps the last row clear of the page corner.
     const foot = <div className="h-9 shrink-0" />;
-    if (sheet.left || !spread.right) {
+    if (sheet.half || sheet.left || !spread.right) {
         return (
             <div className="flex min-h-0 flex-1 flex-col">
-                {spread.left}
+                {sheet.half === 'right' ? spread.right : spread.left}
                 {foot}
             </div>
         );

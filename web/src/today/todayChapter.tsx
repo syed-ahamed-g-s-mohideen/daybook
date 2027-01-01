@@ -1,5 +1,4 @@
 import { type Chapter, type Spread, laterSpread, onFirst, ruled } from '../book/chapter';
-import { SectionTabs } from '../book/SectionTabs';
 import type { ListPage } from '../utils/bookSpreads';
 import { TODAY_PAGES } from '../book/types';
 import type { Todo } from '../../../shared/schemas';
@@ -20,12 +19,9 @@ import { tasksInOrder } from '../utils/tasks';
  * @returns What it shows.
  */
 export function todayChapter(chapter: Chapter): Spread {
-    const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
+    const { data, mode, subPages, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
-    // The open book of a computer names the parts at its foot.
-    const parts =
-        mode === 'pc' ? null : <SectionTabs pageKey="today" current={subPages.today} onSubPageTurn={onSubPageTurn} />;
     /**
      * Heading of a page of today.
      * @param title - Its words.
@@ -34,7 +30,6 @@ export function todayChapter(chapter: Chapter): Spread {
     const todayHead = (title: string) => (
         <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
-            {parts}
         </div>
     );
     const taskActions = {
@@ -114,7 +109,7 @@ export function todayChapter(chapter: Chapter): Spread {
             right: sheet.right ? listOn(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
         };
     }
-    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, parts, listOn);
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, null, listOn);
     if (later) return later;
 
     switch (subPages.today) {

@@ -1,6 +1,6 @@
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
-import { tabState } from '../utils/bookSpreads';
+import { chapterEnds } from '../utils/bookSpreads';
 
 /**
  * The chapter tabs below the pad.
@@ -11,6 +11,7 @@ import { tabState } from '../utils/bookSpreads';
 export function padTabs(view: BookView, underClosedFront: boolean) {
     const { padSide, padTurnedCount, coverState, frontIdx, safeBackIdx, selectChapter, padNavRef } = view;
     const { chapterStarts, spreadNow, spreadCount } = view;
+    const ends = chapterEnds(chapterStarts, spreadCount);
     // A closed cover lies before the first page or after the last one.
     const page = { front: 0, open: spreadNow, back: spreadCount }[coverState];
     return (
@@ -20,11 +21,9 @@ export function padTabs(view: BookView, underClosedFront: boolean) {
             aria-label="Diary section index tabs"
         >
             {CHAPTERS.map((ch, idx) => {
-                // On the front a tab stands here until the first page of its chapter has been turned.
-                const onThisSide =
-                    padSide === 'front'
-                        ? tabState('right', idx, frontIdx, page, chapterStarts).isShown
-                        : idx < padTurnedCount;
+                // On the front a tab stands in its place until the whole of its chapter has been turned, so that the
+                // open chapter always shows which it is.
+                const onThisSide = padSide === 'front' ? page < ends[idx] : idx < padTurnedCount;
                 const isActive =
                     onThisSide &&
                     (padSide === 'front' ? coverState === 'open' && idx === frontIdx : idx === safeBackIdx);

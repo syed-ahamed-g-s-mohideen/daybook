@@ -194,21 +194,21 @@ describe('the pages of the pad', () => {
     it('describes the sheet between two pages of the front', () => {
         const starts = [0, 1, 2, 5, 6];
 
-        expect(padSheet(starts, 0, 1)).toEqual({
+        expect(padSheet(starts, 0, 1, 12)).toEqual({
             forward: true,
             lifted: [0],
             topIdx: 0,
             fromHasRoll: false,
             toHasRoll: true,
         });
-        expect(padSheet(starts, 4, 3)).toEqual({
+        expect(padSheet(starts, 4, 3, 12)).toEqual({
             forward: false,
             lifted: [],
             topIdx: 2,
             fromHasRoll: true,
             toHasRoll: true,
         });
-        expect(padSheet(starts, 5, 0)).toEqual({
+        expect(padSheet(starts, 5, 0, 12)).toEqual({
             forward: false,
             lifted: [0, 1, 2],
             topIdx: 0,

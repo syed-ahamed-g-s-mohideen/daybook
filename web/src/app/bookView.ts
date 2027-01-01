@@ -1,3 +1,4 @@
+import type { SubPageKey } from '../book/types';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { BookSpread } from '../utils/bookSpreads';
 import type { ChapterMeta } from '../physics/types';
@@ -14,6 +15,7 @@ import { useBookTurns } from './useBookTurns';
 export type BookView = ReturnType<typeof useBookTurns> &
     ReturnType<typeof headerParts> & {
         isPhone: boolean;
+        padHeight: number;
         coverState: CoverState;
         padSide: 'front' | 'back';
         frontIdx: number;
@@ -28,6 +30,7 @@ export type BookView = ReturnType<typeof useBookTurns> &
         activeCh: ChapterMeta;
         spread: Spread;
         subPages: SubPagesState; // The part that each chapter with parts is open at.
+        onSubPageTurn: (key: SubPageKey, delta: number) => void;
         sheet: BookSpread; // What is open.
         spreadNow: number; // Open spread of the book, or page of the front of the pad.
         spreadCount: number;

@@ -17,12 +17,12 @@ import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
 import type { SubPagesState, ViewportMode } from '../book/types';
-import { detectViewportMode, needsAccounts } from './viewport';
+import { detectViewportMode, padPageHeight, needsAccounts } from './viewport';
 import type { BackPlace } from './bookView';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
 import { buildBook, chapterStarts, markAt, spreadIndex, SECTIONS } from '../utils/bookSpreads';
-import { bookLists } from '../book/bookLists';
+import { bookLists, rightLists } from '../book/bookLists';
 import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
 import { renderPcClosedStage } from './pcClosedStage';
@@ -84,6 +84,7 @@ export function BookShell({
         ...placeOf(location.pathname).sub,
     }));
 
+    const [padHeight, setPadHeight] = useState(padPageHeight);
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
     const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
@@ -107,7 +108,11 @@ export function BookShell({
 
     // The book is one run of spreads, and the open place is one of them. A spread of the pad is one page.
     const filters = useBookFilters(today);
-    const spreads = buildBook(bookLists({ data, meta, mode, ...filters }), isPc ? 2 : 1);
+    const spreads = buildBook(
+        bookLists({ data, meta, mode, padHeight, ...filters }),
+        isPc ? 2 : 1,
+        rightLists(filters.todoFilter),
+    );
     /**
      * Finds a page of a chapter.
      * @param idx - Position of the chapter.
@@ -140,9 +145,11 @@ export function BookShell({
     useEffect(() => {
         /**
          * Follows the width of the window.
-         * @returns Nothing.
          */
-        const onResize = () => setMode(detectViewportMode());
+        const onResize = () => {
+            setMode(detectViewportMode());
+            setPadHeight(padPageHeight());
+        };
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
     }, []);
@@ -287,6 +294,7 @@ export function BookShell({
     const view: BookView = {
         ...turns,
         subPages: shownSubPages,
+        onSubPageTurn: handleSubPageTurn,
         ...headerParts({
             ...actions,
             cycleTheme,
@@ -303,6 +311,7 @@ export function BookShell({
             activeProfile,
         }),
         isPhone,
+        padHeight,
         coverState,
         padSide,
         frontIdx,

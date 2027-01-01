@@ -4,7 +4,6 @@ import { accountTiles } from './accountTiles';
 import { ledgerCard } from './ledgerCard';
 import { ledgerFigures } from './ledgerFigures';
 import { InlinePager } from '../book/InlinePager';
-import { SectionTabs } from '../book/SectionTabs';
 import { MONEY_PAGES } from '../book/types';
 import { accountPages } from './accountPages';
 import { ledgerPages } from './ledgerPages';
@@ -19,11 +18,6 @@ import { recurringPages } from './recurringPages';
 export function moneyChapter(chapter: Chapter): Spread {
     const { data, meta, subPages, onSubPageTurn, onOpenModal, onMarkBillPaid, onSave, waitFor } = chapter;
     const { overviewMonth, setOverviewMonth, editingAccount, setEditingAccount, sheet, sheetCount } = chapter;
-    // The open book of a computer names the parts at its foot.
-    const parts =
-        chapter.mode === 'pc' ? null : (
-            <SectionTabs pageKey="moneyPage" current={subPages.moneyPage} onSubPageTurn={onSubPageTurn} />
-        );
     const newRecurring = (
         <button
             type="button"
@@ -90,7 +84,7 @@ export function moneyChapter(chapter: Chapter): Spread {
                     onSave,
                 }),
         }[label]!;
-        const later = laterSpread(chapter, label, parts, (page) => pages(page).left);
+        const later = laterSpread(chapter, label, null, (page) => pages(page).left);
         if (later) return later;
         const spread = pages();
 
@@ -101,7 +95,6 @@ export function moneyChapter(chapter: Chapter): Spread {
                         <h2 className="truncate font-serif text-base font-bold tracking-tight">{label}</h2>
                         <div className="flex flex-wrap items-center gap-1.5">
                             {label === 'Recurring' && newRecurring}
-                            {parts}
                         </div>
                     </div>
                     {spread.left}
@@ -124,5 +117,5 @@ export function moneyChapter(chapter: Chapter): Spread {
         (page) =>
             page.key === 'tiles' ? accountTiles(chapter, page) : ledgerCard(chapter, ledgerFigures(chapter), page),
     );
-    return later ?? ledgerPages(chapter, parts, newRecurring);
+    return later ?? ledgerPages(chapter, newRecurring);
 }

@@ -123,7 +123,8 @@ export function ProfileDropdown({
                     <span className="shrink-0" aria-hidden>
                         {current.icon}
                     </span>
-                    <span className="truncate">{current.name}</span>
+                    {/* A phone has room for the sign only; the button still tells its name to a screen reader. */}
+                    <span className="hidden truncate sm:inline">{current.name}</span>
                 </span>
                 <svg
                     className="dd-chev h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"

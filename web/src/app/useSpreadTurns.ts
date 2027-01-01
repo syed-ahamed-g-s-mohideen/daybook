@@ -108,7 +108,7 @@ export function useSpreadTurns(
                  * @param to - Where it ends.
                  * @returns The sheet.
                  */
-                sheetOf: (from, to) => padSheet(starts, from, to),
+                sheetOf: (from, to) => padSheet(starts, from, to, spreads.length),
                 chapters: CHAPTERS,
                 paperShellEl: paperShellRef.current,
                 turnLayerEl: turnLayerRef.current,

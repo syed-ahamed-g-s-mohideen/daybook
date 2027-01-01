@@ -46,6 +46,7 @@ export type BookSpread = {
     section: number;
     page: number; // Counted within the section.
     first: Record<string, Slice>; // Filled on the first spread only.
+    half?: 'left' | 'right'; // Which half of the first spread a page of the pad shows; absent when it shows both.
     left: ListPage | null;
     right: ListPage | null;
     totals: Record<string, number>; // Items in each list of the section.
@@ -97,13 +98,21 @@ function flowSpreads(section: number, lists: PageList[], leaves: 1 | 2, totals: 
 }
 
 /**
- * Lays out one section: its first spread, then what is left of each list, page after page.
+ * Lays out one section: its first spread, then what is left of each list, page after page. A page of the pad takes
+ * one half of the first spread, and each half is followed by what is left of its own lists, so that a list is never
+ * interrupted by the other half.
  * @param section - Position of the section.
  * @param lists - Its lists.
  * @param leaves - Pages in a spread.
+ * @param rightLists - Lists of the right half, for a section that a page of the pad cannot hold whole; else null.
  * @returns At least one spread.
  */
-export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2): BookSpread[] {
+export function sectionSpreads(
+    section: number,
+    lists: PageList[],
+    leaves: 1 | 2,
+    rightLists: string[] | null = null,
+): BookSpread[] {
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
     const later: ListPage[] = [];
@@ -118,10 +127,27 @@ export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2
         totals[list.key] = list.sizes.length;
         later.push(...tail.map((slice) => ({ key: list.key, ...slice })));
     }
-    const spreads: BookSpread[] = [{ section, page: 0, first, left: null, right: null, totals }];
+    const spreads: BookSpread[] = [];
+    /**
+     * Adds a page or a spread at the end of the section.
+     * @param content - What lies on it.
+     * @returns Nothing.
+     */
+    const add = (content: Pick<BookSpread, 'first' | 'left' | 'right' | 'half'>) =>
+        spreads.push({ section, page: spreads.length, totals, ...content });
+
+    if (leaves === 1 && rightLists) {
+        for (const half of ['left', 'right'] as const) {
+            add({ first, left: null, right: null, half });
+            for (const page of later.filter(({ key }) => rightLists.includes(key) === (half === 'right')))
+                add({ first: {}, left: page, right: null });
+        }
+        return spreads;
+    }
+    add({ first, left: null, right: null });
     for (let index = 0; index < later.length; index += leaves) {
         const [left, right = null] = later.slice(index, index + leaves);
-        spreads.push({ section, page: spreads.length, first: {}, left, right, totals });
+        add({ first: {}, left, right });
     }
     return spreads;
 }
@@ -130,10 +156,11 @@ export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2
  * Joins the sections into the book.
  * @param sections - The lists of each section, in book order.
  * @param leaves - Pages in a spread.
+ * @param rightLists - Lists of the right half of each section.
  * @returns Every spread in turn.
  */
-export function buildBook(sections: PageList[][], leaves: 1 | 2): BookSpread[] {
-    return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves));
+export function buildBook(sections: PageList[][], leaves: 1 | 2, rightLists: (string[] | null)[] = []): BookSpread[] {
+    return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves, rightLists[section]));
 }
 
 /**
@@ -262,6 +289,16 @@ export function tabsBetween(starts: number[], from: number, to: number): number[
 }
 
 /**
+ * Where each chapter ends: its tab stays on the front of the pad until that page has been reached.
+ * @param starts - First page of each chapter.
+ * @param pages - Pages in the book.
+ * @returns The page after the last of each chapter.
+ */
+export function chapterEnds(starts: number[], pages: number): number[] {
+    return [...starts.slice(1), pages];
+}
+
+/**
  * The pages that a turn of the pad stops at: both ends and each first page of a chapter between.
  * @param starts - First page of each chapter.
  * @param from - The open page.
@@ -289,13 +326,15 @@ export type PadSheet = {
  * @param starts - First page of each chapter.
  * @param from - The open page.
  * @param to - The page turned to.
+ * @param pages - Pages in the book.
  * @returns The sheet.
  */
-export function padSheet(starts: number[], from: number, to: number): PadSheet {
-    const low = Math.min(from, to);
+export function padSheet(starts: number[], from: number, to: number, pages: number): PadSheet {
+    const [low, high] = [Math.min(from, to), Math.max(from, to)];
     return {
         forward: to > from,
-        lifted: tabsBetween(starts, from, to),
+        // A chapter's tab goes over with the last of its pages.
+        lifted: tabsBetween(chapterEnds(starts, pages), low + 1, high + 1),
         topIdx: starts.filter((start) => start <= low).length - 1,
         fromHasRoll: from > 0,
         toHasRoll: to > 0,

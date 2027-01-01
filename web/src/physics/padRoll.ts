@@ -129,7 +129,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         const el = document.createElement('div');
         el.className = `bottom-bookmark ${isTopSheetTab ? 'active' : ''} pointer-events-none`;
         el.style.position = 'absolute';
-        el.style.top = `${H}px`;
+        el.style.top = `${H - 7}px`;
         el.style.left = `${leftX}px`;
         el.style.width = `${colW}px`;
         el.style.height = `${tabH}px`;

@@ -452,3 +452,26 @@
         line-height: 1.3;
     }
 }
+
+/* Turns the notebook over. Filled, so that it reads as something to press. */
+.pad-flip-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 3px 9px;
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* The chapter tabs reach a little onto their page, as index tabs that are stuck to it do. */
+.pad-bottom-tabs {
+    margin-top: -7px;
+}

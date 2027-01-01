@@ -190,7 +190,7 @@ export function bindPageDrags(gesture: Gesture): void {
                             paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl,
                         );
                         const turned = isFront
-                            ? padSheet(starts, origIdx, targetIdx)
+                            ? padSheet(starts, origIdx, targetIdx, spreads)
                             : backSheet(origIdx, targetIdx, chapters.length);
                         const padRoll = mountUnifiedPadSheetRoll({
                             turnLayer: turnLayerEl,
