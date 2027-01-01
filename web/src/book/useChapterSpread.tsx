@@ -2,6 +2,7 @@ import type { AccountWithBalance, SpreadProps } from './types';
 import { type Chapter, type Spread, readBook } from './chapter';
 import type { Checklist } from '../../../shared/schemas';
 import { dashboardChapter } from '../dashboard/dashboardChapter';
+import { journalChapter } from '../journal/journalChapter';
 import { moneyChapter } from '../money/moneyChapter';
 import { notesChapter } from '../notes/notesChapter';
 import { scheduleChapter } from '../schedule/scheduleChapter';
@@ -37,6 +38,6 @@ export function useChapterSpread(props: SpreadProps): Spread {
         setDraggedNoteId,
     };
 
-    const chapterPages = [todayChapter, dashboardChapter, scheduleChapter, notesChapter];
-    return (chapterPages[tabIndex] ?? moneyChapter)(chapter);
+    const chapterPages = [todayChapter, dashboardChapter, scheduleChapter, notesChapter, moneyChapter, journalChapter];
+    return chapterPages[tabIndex](chapter);
 }

@@ -8,6 +8,7 @@ import { api } from '../api';
 import { flushSync } from 'react-dom';
 import { holdRowFocus } from '../focus';
 import { localDate } from '../../../shared/dates';
+import { saver } from '../journal/useDayPage';
 
 /**
  * What the changes to the journal need.
@@ -86,7 +87,10 @@ export function useBookActions(context: ActionContext) {
              * Replaces the journal with sample data.
              * @returns Nothing.
              */
-            onYes: () => void runAction('data', () => api(`${sampleDataPath()}&replace=true`, 'POST')),
+            onYes: () =>
+                void runAction('data', () =>
+                    saver.replace(activeProfile.id, () => api(`${sampleDataPath()}&replace=true`, 'POST')),
+                ),
         });
     };
 
@@ -103,7 +107,12 @@ export function useBookActions(context: ActionContext) {
              * Deletes everything.
              * @returns Nothing.
              */
-            onYes: () => void runAction('data', () => api('/data', 'DELETE'), 'Everything was deleted'),
+            onYes: () =>
+                void runAction(
+                    'data',
+                    () => saver.replace(activeProfile.id, () => api('/data', 'DELETE')),
+                    'Everything was deleted',
+                ),
         });
     };
 

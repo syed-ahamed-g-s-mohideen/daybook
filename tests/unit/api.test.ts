@@ -518,6 +518,7 @@ describe('/api/data', () => {
                 [schemas.account, data.accounts],
                 [schemas.transaction, data.transactions],
                 [schemas.recurring, data.recurring],
+                [schemas.journalEntry, data.journal],
             ] as const;
             for (const [schema, list] of lists) {
                 expect(list.length).toBeGreaterThan(0);
@@ -559,6 +560,99 @@ describe('/api/data', () => {
         expect((await send('DELETE', '/data')).status).toBe(204);
 
         expect(store.read('default')).toEqual(schemas.emptyData());
+    });
+});
+
+describe('/api/journal', () => {
+    const day = '/journal/2026-03-15';
+    const entry = { date: '2026-03-15', text: 'A good day', mood: 'good' };
+
+    it('starts empty, saves the entry of a day and replaces it when the day is written again', async () => {
+        const { send } = client();
+        expect(await send('GET', '/journal')).toEqual({ status: 200, body: [] });
+
+        expect(await send('PUT', day, { text: 'A good day', mood: 'good' })).toEqual({ status: 200, body: entry });
+        expect(await send('PUT', day, { text: '  New words\n' })).toEqual({
+            status: 200,
+            body: { date: '2026-03-15', text: '  New words\n' },
+        });
+
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-15', text: '  New words\n' }]);
+    });
+
+    it('keeps one entry for each day', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'First' });
+        await send('PUT', '/journal/2026-03-16', { text: 'Second' });
+
+        expect((await send('GET', '/journal')).body).toEqual([
+            { date: '2026-03-15', text: 'First' },
+            { date: '2026-03-16', text: 'Second' },
+        ]);
+    });
+
+    it.each([
+        ['a mood alone', { text: '', mood: 'low' }],
+        ['a line break alone', { text: '\n' }],
+    ])('keeps an entry of %s', async (_, body) => {
+        const { send } = client();
+
+        expect((await send('PUT', day, body)).status).toBe(200);
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-15', ...body }]);
+    });
+
+    it('removes the entry of a day that is emptied, and leaves the others', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'Gone soon' });
+        await send('PUT', '/journal/2026-03-16', { text: 'Stays' });
+
+        expect(await send('PUT', day, { text: '' })).toEqual({ status: 204, body: undefined });
+
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-16', text: 'Stays' }]);
+    });
+
+    it.each([
+        ['/journal/2026-02-30', { text: 'x' }, 'date: '],
+        ['/journal/yesterday', { text: 'x' }, 'date: '],
+        [day, {}, 'text: '],
+        [day, { text: 'x'.repeat(20_001) }, 'text: '],
+        [day, { text: 'x', mood: 'elated' }, 'mood: '],
+        [day, { text: 'x', date: '2026-03-16' }, 'body: '],
+    ])('refuses %s with %o', async (path, body, field) => {
+        const { send } = client();
+
+        const answer = await send<{ error: string }>('PUT', path, body);
+
+        expect(answer.status).toBe(400);
+        expect(answer.body.error.startsWith(field)).toBe(true);
+        expect((await send('GET', '/journal')).body).toEqual([]);
+    });
+
+    it('takes the longest text', async () => {
+        expect((await client().send('PUT', day, { text: 'x'.repeat(20_000) })).status).toBe(200);
+    });
+
+    it('refuses a body that is not JSON', async () => {
+        expect(await client().send('PUT', day, '{')).toEqual({ status: 400, body: { error: 'body: is not JSON' } });
+    });
+
+    it('counts as data, so sample data does not silently replace it', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'Mine' });
+
+        expect((await send('GET', '/today?date=2026-03-15')).body).toMatchObject({ empty: false });
+        expect((await send('POST', '/data/sample?date=2026-03-15')).status).toBe(409);
+    });
+
+    it('is filled by the sample data with past days only, each once', async () => {
+        const { send } = client();
+        await send('POST', '/data/sample?date=2026-03-15');
+
+        const { body } = await send<{ date: string }[]>('GET', '/journal');
+
+        expect(body).toHaveLength(24);
+        expect(new Set(body.map((item) => item.date)).size).toBe(24);
+        expect(body.every((item) => item.date < '2026-03-15')).toBe(true);
     });
 });
 

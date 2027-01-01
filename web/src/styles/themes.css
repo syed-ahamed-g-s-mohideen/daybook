@@ -31,6 +31,7 @@
     --tab-2: #3b5998;
     --tab-3: #b04156;
     --tab-4: #2a7a52;
+    --tab-5: #7c4d8f;
     --spine-left: linear-gradient(to left, rgb(60 42 24 / 0.18) 0%, rgb(60 42 24 / 0.05) 16px, transparent 42px);
     --spine-right: linear-gradient(to right, rgb(60 42 24 / 0.18) 0%, rgb(60 42 24 / 0.05) 16px, transparent 42px);
     --page-edge: #f3ead8;
@@ -99,6 +100,7 @@
     --tab-2: #7c5c3e;
     --tab-3: #b45309;
     --tab-4: #5a6e32;
+    --tab-5: #1e5f74;
     --spine-left: linear-gradient(to left, rgb(60 32 18 / 0.2) 0%, rgb(60 32 18 / 0.06) 16px, transparent 42px);
     --spine-right: linear-gradient(to right, rgb(60 32 18 / 0.2) 0%, rgb(60 32 18 / 0.06) 16px, transparent 42px);
     --page-edge: #f4e8d6;
@@ -168,6 +170,7 @@
         --tab-2: #818cf8;
         --tab-3: #fb7185;
         --tab-4: #34d399;
+        --tab-5: #c084fc;
         --spine-left: linear-gradient(to left, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.18) 18px, transparent 44px);
         --spine-right: linear-gradient(to right, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.18) 18px, transparent 44px);
         --page-edge: #292524;
@@ -237,6 +240,7 @@
     --tab-2: #818cf8;
     --tab-3: #fb7185;
     --tab-4: #34d399;
+    --tab-5: #c084fc;
     --spine-left: linear-gradient(to left, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.18) 18px, transparent 44px);
     --spine-right: linear-gradient(to right, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.18) 18px, transparent 44px);
     --page-edge: #292524;

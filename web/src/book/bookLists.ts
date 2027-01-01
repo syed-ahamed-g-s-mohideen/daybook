@@ -5,6 +5,7 @@ import type { PageList } from '../utils/bookSpreads';
 import type { WorkspaceMeta } from '../profiles';
 import { billList, monthSummary } from '../../../shared/budget';
 import { dashboardFigures } from '../dashboard/figures';
+import { earlierEntries } from '../utils/entries';
 import { ledgerFigures } from '../money/ledgerFigures';
 import { sortNotes } from '../notes/notesLists';
 import { tasksInOrder } from '../utils/tasks';
@@ -71,7 +72,7 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
         meta,
         ...filters,
         mode: 'pc' as const,
-        subPages: { today: 0, schedule: 0, pinnedNotes: 0, notes: 0, money: 0, moneyPage: 0 },
+        subPages: { today: 0, schedule: 0, pinnedNotes: 0, notes: 0, money: 0, moneyPage: 0, journal: 0 },
         accById: new Map(data.accounts.map((account) => [account.id, account])),
         currentYm: data.today.slice(0, 7),
     };
@@ -119,5 +120,6 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
         [even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290)],
         [even('expense', rules('expense'), 56, 392), even('income', rules('income'), 56, 448)],
         [even('accounts', data.accounts.length, 56, PAGE)],
+        [even('entries', earlierEntries(data.journal, data.today).length, 80, 360)],
     ];
 }

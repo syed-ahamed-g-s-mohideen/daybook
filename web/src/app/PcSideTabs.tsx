@@ -35,7 +35,7 @@ export function PcSideTabs({
                 const { isShown: visible, isCurrent } = tab;
                 const isActive = !isLeft && tab.isJoined;
                 const isTopLeft = isLeft && tab.isJoined;
-                const topPx = 16 + idx * 105;
+                const topPx = 16 + idx * 102;
                 const zIdx = isLeft ? idx + 1 : CHAPTERS.length - idx;
                 return (
                     <button

@@ -25,6 +25,7 @@ import { pcOpenBook } from './pcOpenBook';
 import { renderPcClosedStage } from './pcClosedStage';
 import { renderSpiralPad } from './spiralPad';
 import { useBook } from '../useBook';
+import { useDayPage } from '../journal/useDayPage';
 import { useBookActions } from './useBookActions';
 import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
@@ -63,7 +64,9 @@ export function BookShell({
     const [padBackIdx, setPadBackIdx] = useState(0);
 
     const today = localDate(new Date());
-    const { data, parts, error, setError, refresh, showAgendaFrom } = useBook();
+    const book = useBook();
+    const { data, parts, error, setError, refresh, showAgendaFrom } = book;
+    const journal = useDayPage(workspace, book);
     const errorRef = useRef<HTMLDivElement | null>(null);
     const [meta, setMeta] = useState<WorkspaceMeta>(() => loadWorkspaceMeta(workspace));
     const [openProfileDd, setOpenProfileDd] = useState(location.state === 'settings');
@@ -77,6 +80,7 @@ export function BookShell({
         notes: 0,
         money: 0,
         moneyPage: 0,
+        journal: 0,
         ...placeOf(location.pathname).sub,
     }));
 
@@ -228,6 +232,7 @@ export function BookShell({
         mode,
         data,
         parts,
+        journal,
         meta,
         subPages,
         onSubPageTurn: handleSubPageTurn,

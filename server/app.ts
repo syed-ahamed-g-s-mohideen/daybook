@@ -270,6 +270,22 @@ export function createApp(store: Store) {
         });
     }
 
+    app.get('/journal', (c) => c.json(read(c).journal));
+
+    // Writing the day again replaces its entry, and an empty one is removed.
+    app.put('/journal/:date', async (c) => {
+        const body = await sentJson(c);
+        const { date } = check(z.object({ date: schemas.date }), c.req.param());
+        const entry = { ...check(schemas.journalInput, body), date };
+        const isBlank = !entry.text && !entry.mood;
+        const data = read(c);
+
+        data.journal = data.journal.filter((item) => item.date !== date);
+        if (!isBlank) data.journal.push(entry);
+        write(c, data);
+        return isBlank ? c.body(null, 204) : c.json(entry);
+    });
+
     // Items change one at a time, so another window's changes are kept.
     /**
      * Changes the items of the checklist that the address names, and saves the list.

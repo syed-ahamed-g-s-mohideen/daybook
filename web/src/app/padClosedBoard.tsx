@@ -20,7 +20,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
         ? 'Pull bottom cover up, tap a peeking tab, or click cover'
         : padSide === 'back'
           ? 'No chapters folded to the back yet'
-          : 'All 5 chapters rolled over to the back side';
+          : `All ${CHAPTERS.length} chapters rolled over to the back side`;
     const btnText = isFrontBoard
         ? 'Open Journal ↑'
         : padSide === 'back'

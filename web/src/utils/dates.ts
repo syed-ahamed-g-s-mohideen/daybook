@@ -24,6 +24,16 @@ export const MONTHS_LONG = [
 ];
 
 /**
+ * Names the weekday of a date.
+ * @param iso - Date as YYYY-MM-DD.
+ * @returns The name in full.
+ */
+export function weekdayName(iso: string): string {
+    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    return names[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+}
+
+/**
  * Writes a number with at least two digits, as clocks and dates do.
  * @param value - A whole number from 0.
  * @returns Padded number.

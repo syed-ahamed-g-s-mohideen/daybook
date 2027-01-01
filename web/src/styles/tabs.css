@@ -35,8 +35,8 @@
     writing-mode: vertical-rl;
     text-orientation: mixed;
     width: 34px;
-    height: 112px;
-    padding: 0.55rem 0.24rem;
+    height: 104px;
+    padding: 0.4rem 0.24rem;
     background-color: var(--paper-back);
     background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
     background-size: 18px 18px;
@@ -163,7 +163,7 @@
 /* Bottom tabs on tablet and phone. */
 .pad-bottom-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: start;
     min-height: 36px;
     gap: 4px;

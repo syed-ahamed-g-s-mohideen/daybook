@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDays, localDate } from '../../shared/dates';
+import type { JournalEntry } from '../../shared/schemas';
+import { withEntry } from './utils/entries';
 import { api } from './api';
 import type { BookData, BookPart, BookParts } from './book/types';
 
@@ -90,6 +92,14 @@ const PARTS: { part: BookPart; path: (today: string, agendaFrom: string) => stri
         path: () => '/notes',
     },
     {
+        part: 'journal',
+        /**
+         * Address of the journal.
+         * @returns The path.
+         */
+        path: () => '/journal',
+    },
+    {
         part: 'yearSummary',
         /**
          * Address of the sums of this year.
@@ -120,6 +130,7 @@ function emptyBook(today: string): BookData {
         events: [],
         agenda: [],
         notes: [],
+        journal: [],
         yearSummary: {
             year: today.slice(0, 4),
             months: [],
@@ -146,6 +157,9 @@ export function useBook() {
     const latest = useRef(0);
     const day = useRef(data.today);
     const agendaFrom = useRef(''); // Empty follows today.
+    // Entries saved since the book opened, so that an answer asked for before a save does not undo it.
+    const saved = useRef(new Map<string, { entry: JournalEntry; order: number }>());
+    const saves = useRef(0);
 
     /**
      * Loads everything; only the newest request wins.
@@ -153,6 +167,7 @@ export function useBook() {
      */
     const refresh = useCallback(async (refusal = '') => {
         const request = ++latest.current;
+        const savesBefore = saves.current;
         const today = localDate(new Date());
         day.current = today;
         let failure = '';
@@ -162,7 +177,11 @@ export function useBook() {
                 try {
                     const answer = await api<BookData[typeof part]>(path(today, agendaFrom.current || today));
                     if (request !== latest.current) return;
-                    setData((book) => ({ ...book, today, [part]: answer }));
+                    const newer = part === 'journal' ? [...saved.current.values()] : [];
+                    const value = newer
+                        .filter(({ order }) => order > savesBefore)
+                        .reduce((entries, { entry }) => withEntry(entries, entry), answer as JournalEntry[]);
+                    setData((book) => ({ ...book, today, [part]: newer.length ? value : answer }));
                     setParts((states) => (states[part] === 'ready' ? states : { ...states, [part]: 'ready' }));
                 } catch (problem) {
                     if (request !== latest.current) return;
@@ -204,5 +223,14 @@ export function useBook() {
         void refresh();
     };
 
-    return { data, parts, error, setError, refresh, showAgendaFrom };
+    /**
+     * Shows an entry that the server has taken, without loading the book again.
+     * @param entry - The entry of its day.
+     */
+    const applyEntry = (entry: JournalEntry) => {
+        saved.current.set(entry.date, { entry, order: ++saves.current });
+        setData((book) => ({ ...book, journal: withEntry(book.journal, entry) }));
+    };
+
+    return { data, parts, error, setError, refresh, showAgendaFrom, applyEntry };
 }

@@ -120,5 +120,6 @@ export function sampleData(today: string): Data {
             },
             ...more.recurring,
         ],
+        journal: more.journal,
     };
 }
