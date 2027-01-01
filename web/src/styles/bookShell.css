@@ -35,18 +35,18 @@
     box-shadow:
         0 2px 0 0 var(--page-edge),
         0 3px 0 0 var(--page-edge-line),
-        0 4px 0 -2px var(--page-edge),
-        0 5px 0 -2px var(--page-edge-line);
+        0 6px 0 -2px var(--page-edge),
+        0 7px 0 -2px var(--page-edge-line);
 }
 
 .pad-shell[data-edges='3'] {
     box-shadow:
         0 2px 0 0 var(--page-edge),
         0 3px 0 0 var(--page-edge-line),
-        0 4px 0 -2px var(--page-edge),
-        0 5px 0 -2px var(--page-edge-line),
-        0 6px 0 -4px var(--page-edge),
-        0 7px 0 -4px var(--page-edge-line);
+        0 6px 0 -2px var(--page-edge),
+        0 7px 0 -2px var(--page-edge-line),
+        0 10px 0 -4px var(--page-edge),
+        0 11px 0 -4px var(--page-edge-line);
 }
 
 .pad-shell-board {

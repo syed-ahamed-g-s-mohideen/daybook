@@ -114,11 +114,12 @@
     width: auto;
     height: 0;
     border-radius: 0 0 6px 6px;
+    /* Paper at the very edge, where the open tab joins the page. */
     background: linear-gradient(
         to top,
-        var(--page-edge) 0%,
-        var(--paper-border) 30%,
-        var(--paper-card) 55%,
+        var(--paper-bg) 0 4px,
+        var(--paper-border) 6px,
+        var(--paper-card) 8px,
         transparent 100%
     );
 }

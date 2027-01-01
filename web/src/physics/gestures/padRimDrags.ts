@@ -9,7 +9,7 @@ import { createPadFlip } from '../padFlip';
  * @param gesture - What the drag handlers work with.
  */
 export function bindPadRimDrags(gesture: Gesture): void {
-    const { isPc, stageEl, listen, book, padTurnedCount, chapters, suppressNextClick } = gesture;
+    const { isPc, stageEl, listen, book, coverState, padTurnedCount, suppressNextClick } = gesture;
 
     if (!isPc) {
         stageEl.querySelectorAll<HTMLElement>('[data-pad-side-drag]').forEach((strip) => {
@@ -46,7 +46,7 @@ export function bindPadRimDrags(gesture: Gesture): void {
                             /* ignore */
                         }
                         checkTok = book.current.nextToken();
-                        flip = createPadFlip(stageEl, padTurnedCount > 0 && padTurnedCount < chapters.length, () =>
+                        flip = createPadFlip(stageEl, coverState === 'open' && padTurnedCount > 0, () =>
                             book.current.onTurnPadOver(),
                         );
                     }

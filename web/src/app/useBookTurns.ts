@@ -180,7 +180,7 @@ export function useBookTurns(state: TurnState) {
             runPadFlipAnimation({
                 stageEl: stageRef.current,
                 dir: 1,
-                bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
+                bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
                 nextToken: nextAnimToken,
                 /**
                  * Shows the front of the pad at the chosen chapter.
@@ -230,7 +230,7 @@ export function useBookTurns(state: TurnState) {
         runPadFlipAnimation({
             stageEl: stageRef.current,
             dir,
-            bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
+            bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
             nextToken: nextAnimToken,
             applyState: showOtherPadSide,
         });

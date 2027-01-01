@@ -14,6 +14,8 @@ import { tasksInOrder } from '../utils/tasks';
 const PAGE = 420;
 // The same for the lists of the pad whose items differ in height.
 const PAD_PAGE = 430;
+// Room for checklists, whose cards are counted a little higher than they are.
+const PAD_CARDS = 500;
 const ITEMS_PER_CARD = 9;
 
 /**
@@ -25,11 +27,12 @@ export type ChecklistPart = { list: Checklist; from: number; to: number };
  * Splits the checklists of one column into parts that fit a page.
  * @param lists - All checklists.
  * @param side - 0 for the left column, 1 for the right.
+ * @param columns - Columns in use; the pad has one.
  * @returns The parts, in order.
  */
-export function checklistParts(lists: Checklist[], side: number): ChecklistPart[] {
+export function checklistParts(lists: Checklist[], side: number, columns: number): ChecklistPart[] {
     return lists
-        .filter((_, index) => index % 2 === side)
+        .filter((_, index) => index % columns === side)
         .flatMap((list) =>
             Array.from({ length: Math.max(1, Math.ceil(list.items.length / ITEMS_PER_CARD)) }, (_, part) => {
                 const from = part * ITEMS_PER_CARD;
@@ -87,7 +90,8 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta; mode: V
     const open = filters.todoFilter === 'Done' ? [] : inOrder.filter((todo) => !todo.done);
     const done = filters.todoFilter === 'Open' ? [] : inOrder.filter((todo) => todo.done);
     const notes = sortNotes(chapter);
-    const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
+    const columns = mode === 'pc' ? 2 : 1;
+    const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side, columns));
     /**
      * Counts a list of the pad in items instead of pixels.
      * @param list - The list of a computer.
@@ -128,16 +132,18 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta; mode: V
         ],
         [measured(tasks('open', open, 400), 300), measured(tasks('done', done, 400), 200)],
         [
-            measured({ key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }, PAD_PAGE),
-            measured({ key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE }, PAD_PAGE),
+            mode === 'pc'
+                ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }
+                : { key: 'leftLists', sizes: cards(leftParts), first: PAD_CARDS, rest: PAD_CARDS },
+            { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
         ],
         [
             counted(even('accounts', data.accounts.length, 52, 104), [3, 7], [4, 8]),
             counted(even('categories', dashboardFigures(chapter).cats.length, 36, 180), [5, 8], [5, 9]),
         ],
         [
-            counted(even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460), [4, 7], [8, 14]),
-            counted(even('agenda', data.agenda.length, 42, 378, 378), [4, 8], [5, 9]),
+            counted(even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460), [8, 7], [8, 14]),
+            counted(even('agenda', data.agenda.length, 42, 378, 378), [4, 7], [5, 9]),
         ],
         [
             counted(even('pinned', notes.pinnedNotes.length, 1, 4, 4), [1, 2], [2, 4]),

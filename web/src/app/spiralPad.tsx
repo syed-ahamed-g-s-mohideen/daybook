@@ -1,5 +1,4 @@
 import type { BookView } from './bookView';
-import { CHAPTERS } from './chapters';
 import { footEdges } from '../utils/bookSpreads';
 import { padBackPage, padFrontPage } from './padPages';
 import { padTabs, padTopTab } from './padTabs';
@@ -29,10 +28,9 @@ export function renderSpiralPad(view: BookView) {
     } = view;
     const ringCount = isPhone ? 7 : 12;
     const isFrontOpen = padSide === 'front' && coverState === 'open';
-    const isMidBack = padTurnedCount > 0 && padTurnedCount < CHAPTERS.length;
-    const hasRolledTop =
-        padSide === 'front' ? (coverState === 'open' ? spreadNow > 0 : coverState === 'back') : isMidBack;
-    const padCanPullDown = padSide === 'front' ? coverState === 'open' || coverState === 'back' : isMidBack;
+    const isMidBook = coverState === 'open' && padTurnedCount > 0;
+    const hasRolledTop = isMidBook || (padSide === 'front' && coverState === 'back');
+    const padCanPullDown = padSide === 'front' ? coverState === 'open' || coverState === 'back' : isMidBook;
     const padCanPullUp = padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0;
     const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
     const underClosedFront = padSide === 'front' && coverState === 'front';

@@ -97,10 +97,6 @@ export function BookShell({
         setSubPages((prev) => ({ ...prev, ...sub }));
     }
     const frontIdx = syncRouteIdx;
-    const padTurnedCount = coverState === 'back' ? CHAPTERS.length : coverState === 'front' ? 0 : frontIdx;
-    const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
-    const displayedIdx = !isPc && padSide === 'back' ? safeBackIdx : frontIdx;
-
     const activeProfile = profiles.find((p) => p.id === workspace)!;
     const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
 
@@ -120,6 +116,11 @@ export function BookShell({
     const spreadNow = spreadOf(frontIdx, sheetPage);
     const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
+    // On the back of the pad lie the chapters whose first page has been turned.
+    const turned = starts.filter((start) => start < spreadNow).length;
+    const padTurnedCount = { front: 0, open: turned, back: CHAPTERS.length }[coverState];
+    const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
+    const displayedIdx = isBack ? safeBackIdx : frontIdx;
     const sheet = spreads[isBack ? spreadOf(safeBackIdx, backPage) : spreadNow];
     const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
