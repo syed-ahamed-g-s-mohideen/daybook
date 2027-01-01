@@ -289,16 +289,6 @@ export function tabsBetween(starts: number[], from: number, to: number): number[
 }
 
 /**
- * Where each chapter ends: its tab stays on the front of the pad until that page has been reached.
- * @param starts - First page of each chapter.
- * @param pages - Pages in the book.
- * @returns The page after the last of each chapter.
- */
-export function chapterEnds(starts: number[], pages: number): number[] {
-    return [...starts.slice(1), pages];
-}
-
-/**
  * The pages that a turn of the pad stops at: both ends and each first page of a chapter between.
  * @param starts - First page of each chapter.
  * @param from - The open page.
@@ -326,15 +316,13 @@ export type PadSheet = {
  * @param starts - First page of each chapter.
  * @param from - The open page.
  * @param to - The page turned to.
- * @param pages - Pages in the book.
  * @returns The sheet.
  */
-export function padSheet(starts: number[], from: number, to: number, pages: number): PadSheet {
-    const [low, high] = [Math.min(from, to), Math.max(from, to)];
+export function padSheet(starts: number[], from: number, to: number): PadSheet {
+    const low = Math.min(from, to);
     return {
         forward: to > from,
-        // A chapter's tab goes over with the last of its pages.
-        lifted: tabsBetween(chapterEnds(starts, pages), low + 1, high + 1),
+        lifted: tabsBetween(starts, from, to),
         topIdx: starts.filter((start) => start <= low).length - 1,
         fromHasRoll: from > 0,
         toHasRoll: to > 0,
@@ -349,10 +337,11 @@ export function padSheet(starts: number[], from: number, to: number, pages: numb
  * @returns The sheet.
  */
 export function backSheet(from: number, to: number, chapters: number): PadSheet {
-    const [low, high] = [Math.min(from, to), Math.max(from, to)];
+    const high = Math.max(from, to);
     return {
         forward: to < from,
-        lifted: Array.from({ length: high - low }, (_, index) => low + 1 + index),
+        // Every turned chapter keeps its tab on the back, so none goes with the sheet.
+        lifted: [],
         topIdx: high,
         fromHasRoll: from < chapters - 1,
         toHasRoll: to < chapters - 1,

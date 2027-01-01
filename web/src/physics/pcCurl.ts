@@ -28,17 +28,19 @@ export function animateCornerArc(
         onDone();
         return;
     }
-    // Time counts frame by frame, each no longer than two of a screen, so that a slow first drawing of the paper
-    // does not skip the turn it was drawn for.
+    // The first two frames count for no more than two of a screen each, so that a slow first drawing of the paper
+    // does not skip the turn it was drawn for. Later frames count in full, so that a slow device turns no longer.
     let last = performance.now();
     let elapsed = 0;
+    let frames = 0;
     /**
      * Draws one frame.
      * @param now - Time of the frame.
      */
     const tick = (now: number) => {
         if (!checkToken()) return;
-        elapsed += Math.max(0, Math.min(34, now - last));
+        frames += 1;
+        elapsed += Math.max(0, frames > 2 ? now - last : Math.min(34, now - last));
         last = now;
         const raw = Math.min(1, elapsed / Math.max(1, durationMs));
         const t = easeMode === 'riffle' ? raw * (2 - raw) : 1 - Math.pow(1 - raw, 3);

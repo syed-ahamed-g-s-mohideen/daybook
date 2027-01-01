@@ -4,7 +4,6 @@ import {
     SECTIONS,
     backSheet,
     buildBook,
-    chapterEnds,
     chapterStarts,
     cutList,
     footEdges,
@@ -195,21 +194,21 @@ describe('the pages of the pad', () => {
     it('describes the sheet between two pages of the front', () => {
         const starts = [0, 1, 2, 5, 6];
 
-        expect(padSheet(starts, 0, 1, 12)).toEqual({
+        expect(padSheet(starts, 0, 1)).toEqual({
             forward: true,
             lifted: [0],
             topIdx: 0,
             fromHasRoll: false,
             toHasRoll: true,
         });
-        expect(padSheet(starts, 4, 3, 12)).toEqual({
+        expect(padSheet(starts, 4, 3)).toEqual({
             forward: false,
             lifted: [],
             topIdx: 2,
             fromHasRoll: true,
             toHasRoll: true,
         });
-        expect(padSheet(starts, 5, 0, 12)).toEqual({
+        expect(padSheet(starts, 5, 0)).toEqual({
             forward: false,
             lifted: [0, 1, 2],
             topIdx: 0,
@@ -222,14 +221,14 @@ describe('the pages of the pad', () => {
     it('describes the sheet between two chapters of the back', () => {
         expect(backSheet(2, 1, 6)).toEqual({
             forward: true,
-            lifted: [2],
+            lifted: [],
             topIdx: 2,
             fromHasRoll: true,
             toHasRoll: true,
         });
         expect(backSheet(3, 5, 6)).toEqual({
             forward: false,
-            lifted: [4, 5],
+            lifted: [],
             topIdx: 5,
             fromHasRoll: true,
             toHasRoll: false,
@@ -322,16 +321,5 @@ describe('a section that a page of the pad cannot hold whole', () => {
 
     it('stays one page where nothing is named for a right half', () => {
         expect(sectionSpreads(2, [list('leftLists', 1)], 1, null)).toHaveLength(1);
-    });
-});
-
-describe('chapterEnds', () => {
-    it('ends each chapter where the next begins, and the last at the end of the book', () => {
-        expect(chapterEnds([0, 3, 7], 9)).toEqual([3, 7, 9]);
-    });
-
-    it("lifts a chapter's tab with the last of its pages, not the first", () => {
-        expect(padSheet([0, 3, 7], 0, 1, 9).lifted).toEqual([]);
-        expect(padSheet([0, 3, 7], 2, 3, 9).lifted).toEqual([0]);
     });
 });

@@ -40,6 +40,7 @@ export function padFrontPage(view: BookView) {
         <section
             id="pad-live"
             data-half={view.sheet.half}
+            data-chapter={view.activeCh.label}
             className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
         >
             {padPageHead(view, '')}
@@ -61,6 +62,7 @@ export function padBackPage(view: BookView) {
         <section
             id="pad-live"
             data-half={view.sheet.half}
+            data-chapter={view.activeCh.label}
             className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
         >
             {padPageHead(view, 'Turned · ')}

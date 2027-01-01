@@ -190,7 +190,7 @@ export function bindPageDrags(gesture: Gesture): void {
                             paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl,
                         );
                         const turned = isFront
-                            ? padSheet(starts, origIdx, targetIdx, spreads)
+                            ? padSheet(starts, origIdx, targetIdx)
                             : backSheet(origIdx, targetIdx, chapters.length);
                         const padRoll = mountUnifiedPadSheetRoll({
                             turnLayer: turnLayerEl,
@@ -383,8 +383,8 @@ export function bindPageDrags(gesture: Gesture): void {
             } else if (coverState === 'front') {
                 attachPageOrTabDrag(tabEl, true, idx, true);
             } else {
-                // Pulling the tab of the open chapter turns its open page; pressing it goes to the chapter's start.
-                const target = idx === activeIdx ? spread + 1 : starts[idx];
+                // Pulling the tab of the open page turns that page.
+                const target = starts[idx] === spread ? spread + 1 : starts[idx];
                 attachPageOrTabDrag(tabEl, target > spread, target, true);
             }
         });

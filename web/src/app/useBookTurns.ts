@@ -1,5 +1,5 @@
 import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState } from './chapters';
-import { SECTIONS, backSheet, chapterEnds, spreadIndex, tabsBetween } from '../utils/bookSpreads';
+import { SECTIONS, backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
 import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SubPageKey } from '../book/types';
@@ -110,7 +110,7 @@ export function useBookTurns(state: TurnState) {
             coverState,
             isBm: markedSpread === spreadTo,
             resolvedIdx: resolved,
-            lifted: tabsBetween(chapterEnds(starts, spreads.length), spreadTo + 1, spreads.length + 1),
+            lifted: tabsBetween(starts, spreadTo, spreads.length),
             startDeg,
             stageEl: stageRef.current,
             closedBoardEl: closedBoardRef.current,
@@ -155,7 +155,7 @@ export function useBookTurns(state: TurnState) {
         runPadCoverCloseAnimation({
             stageEl: stageRef.current,
             which,
-            lifted: tabsBetween(chapterEnds(starts, spreads.length), spreadNow + 1, spreads.length + 1),
+            lifted: tabsBetween(starts, spreadNow, spreads.length),
             chapters: CHAPTERS,
             nextToken: nextAnimToken,
             /**
