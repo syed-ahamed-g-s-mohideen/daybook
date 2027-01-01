@@ -1,8 +1,15 @@
 import { send } from '#transport';
 import { readWorkspace } from './profiles';
 
-/** A refusal or failure that the server answered with. */
+/**
+ * A refusal or failure that the server answered with.
+ */
 export class ApiError extends Error {
+    /**
+     * Keeps what the server said.
+     * @param message - The reason it gave.
+     * @param status - The HTTP status.
+     */
     constructor(
         message: string,
         readonly status: number,
@@ -16,12 +23,21 @@ export class ApiError extends Error {
  * @param path - Path after "/api".
  * @param method - HTTP method.
  * @param body - What to send.
+ * @param options - How to send it.
+ * @param options.workspace - Profile to send it to, the open one by default.
+ * @param options.keepalive - Lets the request finish when the page closes.
  * @returns The answer.
  */
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(
+    path: string,
+    method = 'GET',
+    body?: unknown,
+    { workspace = readWorkspace(), keepalive }: { workspace?: string; keepalive?: boolean } = {},
+): Promise<T> {
     const response = await send(`/api${path}`, {
         method,
-        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(readWorkspace()) },
+        keepalive,
+        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(workspace) },
         body: JSON.stringify(body),
     }).catch(() => {
         throw new Error('Cannot reach the server. Check your connection and try again.');
@@ -29,7 +45,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
     if (response.status === 204) return undefined as T;
 
-    // A proxy or a server that is starting may answer with a page instead of JSON.
+    // A starting server may answer with a page instead of JSON.
     const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
     if (!response.ok || !answer) {
         throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);

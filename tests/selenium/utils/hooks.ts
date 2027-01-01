@@ -2,7 +2,7 @@ import type { WebDriver } from 'selenium-webdriver';
 import { openWorkspace, saveScreenshot, startBrowser } from './browser';
 
 /**
- * Gives each test of a suite its own browser and workspace, and keeps a screenshot of a failure.
+ * Gives each test its own browser and workspace.
  * @returns Reads the browser of the running test.
  */
 export function useBrowser() {

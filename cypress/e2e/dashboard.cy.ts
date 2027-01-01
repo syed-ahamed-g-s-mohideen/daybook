@@ -1,17 +1,18 @@
 import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import overviewPage from '@support/pages/overviewPage/overviewPage';
+import recurringPage from '@support/pages/recurringPage/recurringPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 02: Dashboard', () => {
     /**
-     * Test Description: Displays empty messages before any accounts, transactions, or recurring bills exist.
+     * Test Description: Empty messages show before any data.
      */
     it('Shows empty states when no data exists', TEST_TAG_REGRESSION, () => {
-        overviewPage.open();
-        overviewPage.verifySummary({
+        appPage.visit('/dashboard');
+        overviewPage.checkSummary({
             netWorth: '₹0.00',
             cashFlow: '+₹0.00',
             accounts: ['No accounts yet.'],
@@ -19,11 +20,11 @@ describe('Chapter 02: Dashboard', () => {
             categories: ['No expenses in January 2026.'],
             rightText: 'No recurring bills configured',
         });
-        overviewPage.verifySummary({ rightText: 'No expenses in this period.' });
+        overviewPage.checkSummary({ rightText: 'No expenses in this period.' });
     });
 
     /**
-     * Test Description: Summarizes multi-account net worth, cash flow, trend, categories, top expenses, recurring summary, and filters by account.
+     * Test Description: Totals, trend, categories, bills and the account filter.
      */
     it('Computes multi-account overview and filters by individual account', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
@@ -73,27 +74,34 @@ describe('Chapter 02: Dashboard', () => {
             });
         });
 
-        overviewPage.open();
-        overviewPage.verifySummary({
+        appPage.visit('/dashboard');
+        overviewPage.checkSummary({
             netWorth: '₹4,600.00',
             cashFlow: '+₹3,500.00',
-            accounts: ['Bank', 'Cash'],
-            categories: ['Rent', 'Food'],
+            accounts: [
+                { name: 'Bank', balance: '₹4,300.00' },
+                { name: 'Cash', balance: '₹300.00' },
+            ],
+            categories: [
+                { name: 'Rent', amount: '₹1,200.00' },
+                { name: 'Food', amount: '₹300.00' },
+            ],
             rightText: '1 bill',
         });
 
-        cy.request('/api/accounts').then(({ body }) => {
-            const cash = body.find((a: { name: string }) => a.name === 'Cash');
-            overviewPage.filterAccount(cash.id);
+        overviewPage.configureOverview({ account: 'Cash' });
+        overviewPage.checkSummary({
+            netWorth: '₹300.00',
+            cashFlow: '-₹300.00',
+            categories: [{ name: 'Food', amount: '₹300.00' }],
         });
-        overviewPage.verifySummary({ netWorth: '₹300.00', cashFlow: '-₹300.00', categories: ['Food'] });
 
-        overviewPage.filterAccount('all');
-        overviewPage.verifySummary({ netWorth: '₹4,600.00' });
+        overviewPage.configureOverview({ account: 'All' });
+        overviewPage.checkSummary({ netWorth: '₹4,600.00' });
     });
 
     /**
-     * Test Description: Filters dashboard metrics across month, 3-month, year, all-time, and custom date ranges (including inverted dates and year-boundary calendar shifts).
+     * Test Description: Every date range, including reversed dates and year ends.
      */
     it('Filters spending by date range presets and custom calendar range', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bank }) => {
@@ -141,48 +149,41 @@ describe('Chapter 02: Dashboard', () => {
             });
         });
 
-        overviewPage.open();
-        overviewPage.verifySummary({ cashFlow: '-₹400.00', rightText: '2 bills' });
+        appPage.visit('/dashboard');
+        overviewPage.checkSummary({ cashFlow: '-₹400.00', rightText: '2 bills' });
 
-        overviewPage.selectRange('3m');
-        overviewPage.verifySummary({ cashFlow: '-₹1,300.00' });
+        overviewPage.configureOverview({ range: '3m' });
+        overviewPage.checkSummary({ cashFlow: '-₹1,300.00' });
 
-        overviewPage.selectRange('year');
-        overviewPage.verifySummary({ cashFlow: '-₹400.00' });
+        overviewPage.configureOverview({ range: 'year' });
+        overviewPage.checkSummary({ cashFlow: '-₹400.00' });
 
-        overviewPage.selectRange('all');
-        overviewPage.verifySummary({ cashFlow: '-₹1,500.00' });
+        overviewPage.configureOverview({ range: 'all' });
+        overviewPage.checkSummary({ cashFlow: '-₹1,500.00' });
 
-        overviewPage.selectRange('custom');
-        overviewPage.toggleDatePicker('dashFrom');
-        overviewPage.toggleDatePicker('dashFrom');
-        overviewPage.toggleDatePicker('dashFrom');
-        modalPage.shiftCalendarPrev();
-        modalPage.pickCalendarDayDirect('2025-11-01');
+        overviewPage.configureOverview({ range: 'custom' });
+        modalPage.openCalendar('dashFrom');
+        modalPage.closeCalendar('dashFrom');
+        overviewPage.configureOverview({ from: '2025-11-01' }); // the calendar pages back into last year
+        modalPage.checkPicker('dashFrom', { choice: '01 Nov 2025' });
 
-        overviewPage.toggleDatePicker('dashTo');
-        modalPage.closeCalendarDone();
-        overviewPage.toggleDatePicker('dashTo');
-        overviewPage.clickOutsideFilters();
-        overviewPage.toggleDatePicker('dashTo');
-        modalPage.shiftCalendarPrev();
-        modalPage.shiftCalendarPrev();
-        modalPage.pickCalendarDayDirect('2025-11-30');
-        overviewPage.verifySummary({ cashFlow: '-₹900.00' });
+        modalPage.openCalendar('dashTo');
+        modalPage.closeCalendarDone('dashTo');
+        modalPage.openCalendar('dashTo');
+        overviewPage.configureOverview({ clickOutside: true });
+        overviewPage.configureOverview({ to: '2025-11-30' });
+        overviewPage.checkSummary({ cashFlow: '-₹900.00' });
 
-        overviewPage.toggleDatePicker('dashFrom');
-        modalPage.shiftCalendarNext();
-        modalPage.shiftCalendarNext();
-        modalPage.pickCalendarDayDirect('2026-01-15');
-        overviewPage.verifySummary({ cashFlow: '-₹400.00' });
+        overviewPage.configureOverview({ from: '2026-01-15' }); // later than the last day
+        overviewPage.checkSummary({ cashFlow: '-₹400.00' });
 
-        overviewPage.openNewBillModal();
-        modalPage.verifyOpen('New Recurring Payment');
-        modalPage.close();
+        recurringPage.addBill({}, { from: 'dashboard', submit: false });
+        modalPage.checkDialog({ heading: 'New Recurring Payment' });
+        modalPage.dismiss();
 
         cy.viewport(768, 1024);
-        appPage.verifyMode('tablet');
-        overviewPage.verifySummary({ netWorth: '-₹500.00' });
+        appPage.checkBook({ mode: 'tablet' });
+        overviewPage.checkSummary({ netWorth: '-₹500.00' });
     });
 
     /**
@@ -196,8 +197,8 @@ describe('Chapter 02: Dashboard', () => {
             seed('recurring', { ...monthly, name: 'Loan', kind: 'expense', start: '2025-01-05', end: '2025-12-05' });
         });
 
-        overviewPage.open();
+        appPage.visit('/dashboard');
 
-        overviewPage.verifySummary({ rightText: '₹12,000.00 in 2026 (₹1,000.00/mo average across 1 bill)' });
+        overviewPage.checkSummary({ rightText: '₹12,000.00 in 2026 (₹1,000.00/mo average across 1 bill)' });
     });
 });

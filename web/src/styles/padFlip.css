@@ -1,0 +1,352 @@
+/* Pad flip and hinged cover. */
+.pad-3d-stage {
+    perspective: 2000px;
+}
+
+.pad-3d-flipper {
+    position: relative;
+    will-change: transform;
+    transform-style: preserve-3d;
+}
+
+.pad-3d-rig {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.pad-3d-face-front {
+    position: absolute;
+    inset: 0;
+    transform: translateZ(9px);
+    backface-visibility: hidden;
+}
+
+.pad-3d-face-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg) translateZ(9px);
+    backface-visibility: hidden;
+    pointer-events: none;
+}
+
+.pad-3d-slice-cover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 14px;
+    bottom: 0;
+    border-radius: 16px;
+    background: var(--cover-solid);
+    border: 1px solid var(--cover-edge);
+    pointer-events: none;
+}
+
+@media (min-width: 640px) {
+    .pad-3d-slice-cover {
+        top: 18px;
+        border-radius: 24px;
+    }
+}
+
+.pad-3d-slice-paper {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 16px;
+    bottom: 2px;
+    border-radius: 14px;
+    pointer-events: none;
+}
+
+@media (min-width: 640px) {
+    .pad-3d-slice-paper {
+        left: 3px;
+        right: 3px;
+        top: 20px;
+        bottom: 3px;
+        border-radius: 21px;
+    }
+}
+
+.pad-3d-slice-roll {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    height: 26px;
+    border-radius: 14px 14px 2px 2px / 28px 28px 2px 2px;
+    background: var(--page-edge);
+    border-top: 1px solid var(--page-edge-line);
+    pointer-events: none;
+}
+
+@media (min-width: 640px) {
+    .pad-3d-slice-roll {
+        left: 20px;
+        right: 20px;
+        height: 32px;
+    }
+}
+
+.pad-3d-edge-wall {
+    position: absolute;
+    top: 24px;
+    bottom: 10px;
+    width: 18px;
+    border-radius: 3px;
+    background-image: linear-gradient(
+        to right,
+        var(--cover-edge) 0px,
+        var(--cover-solid) 3.5px,
+        var(--page-edge-line) 3.5px,
+        var(--page-edge) 5px,
+        var(--page-edge-line) 6.8px,
+        var(--page-edge) 8.5px,
+        var(--page-edge-line) 10.2px,
+        var(--page-edge) 12px,
+        var(--page-edge-line) 14px,
+        var(--cover-solid) 14.5px,
+        var(--cover-edge) 18px
+    );
+    pointer-events: none;
+    backface-visibility: hidden;
+}
+
+@media (min-width: 640px) {
+    .pad-3d-edge-wall {
+        top: 34px;
+        bottom: 16px;
+    }
+}
+
+.pad-3d-edge-right {
+    right: 2px;
+    transform-origin: right center;
+    transform: translateZ(-9px) rotateY(90deg);
+}
+
+.pad-3d-edge-left {
+    left: 2px;
+    transform-origin: left center;
+    transform: translateZ(-9px) rotateY(-90deg);
+}
+
+@media (min-width: 640px) {
+    .pad-3d-edge-right {
+        right: 3px;
+    }
+    .pad-3d-edge-left {
+        left: 3px;
+    }
+}
+
+.pad-front-cover-overhang {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: -33px;
+    z-index: 32 !important;
+}
+
+@media (min-width: 640px) {
+    .pad-front-cover-overhang {
+        bottom: -27px;
+    }
+}
+
+.pad-tabs-under-cover .bottom-bookmark:hover {
+    transform: translateY(18px);
+}
+
+.pad-cover-hinge-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: -30px;
+    z-index: 32;
+    perspective: 1800px;
+    pointer-events: none;
+}
+
+@media (min-width: 640px) {
+    .pad-cover-hinge-stage {
+        bottom: -27px;
+    }
+}
+
+.pad-cover-hinge-board {
+    position: absolute;
+    inset: 0;
+    transform-origin: center top;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.pad-cover-hinge-front,
+.pad-cover-hinge-back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: inherit;
+    backface-visibility: hidden;
+}
+
+.pad-cover-hinge-front {
+    transform: translateZ(4px);
+}
+
+.pad-cover-hinge-back {
+    transform: rotateX(180deg);
+    background: var(--cover-bg);
+    box-shadow:
+        inset 0 0 0 1.5px var(--cover-stitch),
+        0 -14px 28px -8px rgb(15 23 42 / 0.4);
+}
+
+.pad-cover-hinge-back::after {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1.5px dashed var(--cover-stitch);
+    border-radius: 12px;
+}
+
+.pad-cover-hinge-lip {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 0;
+    height: 5px;
+    background: var(--cover-edge);
+    transform-origin: center bottom;
+    transform: rotateX(-90deg);
+    pointer-events: none;
+}
+
+.pad-cover-cast-shadow {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+        to bottom,
+        rgb(10 12 16 / 0.42) 0%,
+        rgb(10 12 16 / 0.22) 55%,
+        rgb(10 12 16 / 0.08) 100%
+    );
+    pointer-events: none;
+}
+
+.pad-side-drag-strip {
+    position: absolute;
+    top: 24px;
+    width: 14px;
+    height: calc(100% - 64px);
+    z-index: 34;
+    cursor: grab;
+    touch-action: none;
+    transition: background-color 0.16s ease;
+}
+
+@media (min-width: 640px) {
+    .pad-side-drag-strip {
+        width: 20px;
+    }
+}
+
+.pad-side-drag-strip:active {
+    cursor: grabbing;
+}
+
+.pad-side-drag-left {
+    left: 0;
+    border-radius: 16px 0 0 16px;
+}
+
+.pad-side-drag-right {
+    right: 0;
+    border-radius: 0 16px 16px 0;
+}
+
+.pad-side-drag-strip:hover {
+    background: rgb(255 255 255 / 0.07);
+}
+
+.cover-close-strip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    z-index: 32;
+    cursor: grab;
+    touch-action: none;
+}
+
+.cover-close-strip:active {
+    cursor: grabbing;
+}
+
+.cover-close-strip-left {
+    left: 0;
+    border-radius: 24px 0 0 24px;
+}
+
+.cover-close-strip-right {
+    right: 0;
+    border-radius: 0 24px 24px 0;
+}
+
+.cover-close-strip:hover {
+    background: rgb(255 255 255 / 0.06);
+}
+
+.cover-emboss-frame {
+    border: 1.5px solid var(--cover-stitch);
+    border-radius: 16px;
+    padding: 36px 28px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.05) 0%, rgb(0 0 0 / 0.1) 100%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.1),
+        0 10px 24px -14px rgb(0 0 0 / 0.45);
+}
+
+.cover-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--cover-stitch);
+    background: rgb(255 255 255 / 0.08);
+    color: var(--cover-emboss);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition:
+        background-color 0.18s ease,
+        transform 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.cover-action-btn:hover {
+    background: rgb(255 255 255 / 0.16);
+    border-color: var(--cover-emboss);
+    transform: translateY(-1px);
+}
+
+.pc-close-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+
+.bar {
+    transition: width 0.4s ease-out;
+}

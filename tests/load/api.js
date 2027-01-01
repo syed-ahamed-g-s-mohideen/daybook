@@ -135,7 +135,7 @@ export function writeCycle({ runId }) {
 }
 
 /**
- * Reads summaries from a workspace holding 2,000 transactions and 50 recurring payments.
+ * Measures summaries over a large workspace.
  * @param data - Setup output with heavy workspace id and current year/date.
  */
 export function heavyReads({ heavyWorkspace, year, today }) {

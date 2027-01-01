@@ -1,0 +1,144 @@
+/* Bookmark ribbon. */
+.silk-ribbon-fabric {
+    background-color: var(--ribbon);
+    background-image:
+        repeating-linear-gradient(
+            180deg,
+            rgb(255 255 255 / 0.08) 0px,
+            rgb(255 255 255 / 0.08) 1px,
+            rgb(0 0 0 / 0.09) 1px,
+            rgb(0 0 0 / 0.09) 2.5px
+        ),
+        linear-gradient(
+            90deg,
+            var(--ribbon-dark) 0%,
+            var(--ribbon-edge) 14%,
+            rgb(255 255 255 / 0.06) 38%,
+            rgb(0 0 0 / 0.06) 66%,
+            var(--ribbon-edge) 88%,
+            var(--ribbon-dark) 100%
+        );
+    box-shadow:
+        inset 1px 0 0 rgb(255 255 255 / 0.16),
+        inset -1px 0 0 rgb(0 0 0 / 0.22);
+}
+
+.spine-ribbon-laid {
+    position: absolute;
+    top: 0;
+    bottom: -36px;
+    left: 50%;
+    width: 13px;
+    transform: translateX(-50%);
+    z-index: 33;
+    clip-path: polygon(8% 0, 92% 0, 100% 6%, 96% 52%, 100% 100%, 50% calc(100% - 8px), 0 100%, 4% 52%, 0 6%);
+    filter: drop-shadow(1px 3px 5px rgb(15 10 5 / 0.28));
+    border: 0;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    transition:
+        bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.22s ease;
+}
+
+.spine-ribbon-laid:hover {
+    bottom: -44px;
+    filter: drop-shadow(1px 5px 8px rgb(15 10 5 / 0.38));
+}
+
+.spine-ribbon-laid:active {
+    cursor: grabbing;
+}
+
+.spine-ribbon-pull {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 13px;
+    height: 28px;
+    transform: translateX(-50%);
+    z-index: 33;
+    clip-path: polygon(8% 0, 92% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
+    filter: drop-shadow(0 2px 4px rgb(15 10 5 / 0.25));
+    border: 0;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    opacity: 0.86;
+    transition:
+        height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease;
+}
+
+.spine-ribbon-pull:hover {
+    height: 42px;
+    opacity: 1;
+}
+
+.spine-ribbon-pull:active {
+    cursor: grabbing;
+}
+
+.closed-ribbon-visual {
+    position: absolute;
+    bottom: -22px;
+    width: 15px;
+    height: 26px;
+    z-index: 4;
+    clip-path: polygon(4% 0, 96% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+    filter: drop-shadow(0 4px 6px rgb(15 10 5 / 0.32));
+    pointer-events: none;
+    transition:
+        height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.closed-ribbon-hit {
+    position: absolute;
+    bottom: -24px; /* Longer would add a scrollbar. */
+    width: 26px;
+    height: 24px;
+    z-index: 25;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.closed-ribbon-hit:active {
+    cursor: grabbing;
+}
+
+.closed-ribbon-hit:hover ~ .spine-ribbon-laid,
+.closed-ribbon-hit:hover ~ .closed-ribbon-visual {
+    bottom: -24px !important;
+}
+
+.closed-ribbon-tip {
+    position: absolute;
+    bottom: -24px;
+    white-space: nowrap;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--paper-card);
+    color: var(--ink);
+    border: 1px solid var(--paper-border);
+    box-shadow: 0 4px 12px -4px rgb(15 23 42 / 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition:
+        opacity 0.16s ease,
+        transform 0.16s ease;
+    z-index: 30;
+}
+
+.closed-ribbon-hit:hover ~ .closed-ribbon-tip,
+.closed-ribbon-hit:focus-visible ~ .closed-ribbon-tip {
+    opacity: 1;
+    transform: translateY(0);
+}

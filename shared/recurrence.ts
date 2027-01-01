@@ -7,8 +7,10 @@ type Repeat = (typeof REPEATS)[number];
 export type Schedule = { start: string; repeat: Repeat; end?: string };
 
 /**
- * Counted from the start date, so a payment on the 31st returns to the 31st after a shorter month.
+ * Counted from the start, so a 31st stays a 31st.
  * @param schedule - What repeats.
+ * @param schedule.start - First date.
+ * @param schedule.repeat - How often it comes back.
  * @param index - 0 for the start date.
  * @returns The date.
  */
@@ -20,8 +22,10 @@ function occurrence({ start, repeat }: Schedule, index: number) {
 }
 
 /**
- * An index at or just before the first occurrence on or after a date, so long ranges cost little.
+ * Finds an index at or just before a date.
  * @param schedule - What repeats.
+ * @param schedule.start - First date.
+ * @param schedule.repeat - How often it comes back.
  * @param from - Date to reach.
  * @returns The index to start counting at.
  */
@@ -36,6 +40,7 @@ function firstIndex({ start, repeat }: Schedule, from: string) {
 }
 
 /**
+ * Lists the dates that a schedule falls on in a range.
  * @param schedule - What repeats.
  * @param from - First date wanted.
  * @param to - Last date wanted.

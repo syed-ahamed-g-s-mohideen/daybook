@@ -24,6 +24,9 @@ export const CATEGORIES = [
 export type BuiltInCategory = (typeof CATEGORIES)[number];
 export type Category = string;
 
+export const MOODS = ['great', 'good', 'okay', 'low', 'bad'] as const;
+export type Mood = (typeof MOODS)[number];
+
 export const category = z.string().trim().min(1).max(40);
 export const date = z.iso.date();
 export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
@@ -80,8 +83,8 @@ export const transactionInput = z.strictObject({
     category,
     note: z.string().max(200),
     // Set when the purchase pays one occurrence of a recurring payment.
-    recurringId: id.optional(),
-    due: date.optional(),
+    recurringId: id.optional().describe('The recurring payment that this pays, together with due'),
+    due: date.optional().describe('Which due date of the recurring payment this pays. Each one can be paid once.'),
 });
 
 export const recurringInput = z.strictObject({
@@ -96,6 +99,10 @@ export const recurringInput = z.strictObject({
 });
 
 export const settingsInput = z.strictObject({ currency: z.enum(CURRENCIES) });
+
+// One entry for each day, so the date is its key.
+export const journalInput = z.strictObject({ text: z.string().max(20_000), mood: z.enum(MOODS).optional() });
+export const journalEntry = journalInput.extend({ date });
 
 export const note = noteInput.extend({ id });
 export const todo = todoInput.extend({ id });
@@ -113,8 +120,11 @@ export type Account = z.infer<typeof account>;
 export type Transaction = z.infer<typeof transaction>;
 export type Recurring = z.infer<typeof recurring>;
 export type Settings = z.infer<typeof settingsInput>;
+export type JournalEntry = z.infer<typeof journalEntry>;
 
-/** Everything one person has. */
+/**
+ * Everything one person has.
+ */
 export type Data = {
     settings: Settings;
     notes: Note[];
@@ -124,9 +134,11 @@ export type Data = {
     accounts: Account[];
     transactions: Transaction[];
     recurring: Recurring[];
+    journal: JournalEntry[];
 };
 
 /**
+ * Makes the data that a new workspace starts with.
  * @returns A person's data before anything is added.
  */
 export function emptyData(): Data {
@@ -139,5 +151,6 @@ export function emptyData(): Data {
         accounts: [],
         transactions: [],
         recurring: [],
+        journal: [],
     };
 }

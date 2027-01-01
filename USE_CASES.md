@@ -1,9 +1,9 @@
 # Use cases
 
-What a person does across the 5-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`),
-and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>` stands for
-each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not skipped. It does not
-run them.
+What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`,
+`Journal`), and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>`
+stands for each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not
+skipped. It does not run them.
 
 ## Today
 
@@ -170,6 +170,31 @@ run them.
 | An account in use is kept (Playwright)                         | `ui/money.spec.ts`: an account in use is kept                                                       |
 | The reason of a refusal is brought into view                   | `accounts.cy.ts`: Brings the reason of a refusal into view                                          |
 
+## Journal
+
+| Case                                                                      | Test                                                                                    |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A day is saved as it is written and is there after a reload               | `journal.cy.ts`: Saves the words and the mood as they are written                       |
+| A day is saved as it is written (Playwright)                              | `ui/journal.spec.ts`: an entry is saved as it is written                                |
+| The arrows walk through the days and Today comes back                     | `journal.cy.ts`: Walks through the days with the arrows and comes back to today         |
+| A quick change of day or chapter loses no words                           | `journal.cy.ts`: Loses no words when the day or the chapter changes at once             |
+| Turning to another chapter keeps what was typed                           | `ui/journal.spec.ts`: turning to another chapter loses no words                         |
+| Words go to the journal they were written in                              | `journal.cy.ts`: Keeps each journal to its own words                                    |
+| A failed save is shown and can be tried again                             | `journal.cy.ts`: Says when an entry is not saved and saves it on another try            |
+| Words typed during a save are sent after it                               | `journal.cy.ts`: Sends what was typed while a save was on its way                       |
+| A slow load does not bring old words back                                 | `journal.cy.ts`: Does not let a slow load undo a save                                   |
+| A day without words or mood is removed                                    | `journal.cy.ts`: Removes a day that is emptied of words and mood                        |
+| An earlier day opens from the list of a later page                        | `journal.cy.ts`: Opens an earlier day from the list of a later page                     |
+| An earlier day opens on a tablet                                          | `journal.cy.ts`: Opens an earlier day on a tablet                                       |
+| Deleted data does not come back from an unsent day                        | `journal.cy.ts`: Does not bring words back after everything is deleted                  |
+| Words written during a delete are kept and shown if the server takes them | `journal.cy.ts`: Shows what the server takes while everything is being deleted          |
+| A day written past midnight stays the same day                            | `journal.cy.ts`: Stays on its day while it is written past midnight                     |
+| Closing asks first on unsaved words and hiding sends them                 | `journal.cy.ts`: Asks before closing on unsaved words and sends them when hidden        |
+| A journal that did not load cannot be written over                        | `journal.cy.ts`: Takes no words before the journal has loaded                           |
+| The API keeps one entry for each day                                      | `api/journal.spec.ts`: the entry of a day is saved, replaced and removed                |
+| Only words that are still waiting are dropped by a delete                 | `web/entrySaver.test.ts`: drops what is still waiting and reports what the server takes |
+| Data saved before the journal still loads                                 | `stores.test.ts`: loads with an empty journal beside what was saved                     |
+
 ## Profiles, currency, theme and workspace data
 
 | Case                                                               | Test                                                                                         |
@@ -246,10 +271,12 @@ run them.
 
 | Case                                                                    | Test                                                                                                    |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Side bookmark tabs reach all 5 chapters                                 | `navigation.cy.ts`: Navigates across all 5 chapters via side bookmark tabs                              |
+| Side bookmark tabs reach all 6 chapters                                 | `navigation.cy.ts`: Navigates across all 6 chapters via side bookmark tabs                              |
 | Closed cover opens the journal on Today                                 | `ui/navigation.spec.ts`: closed cover opens the journal on Today                                        |
 | Tabs under the closed cover cannot take the focus                       | `ui/navigation.spec.ts`: tabs under the closed cover cannot take the focus                              |
-| Chapter tabs reach all five chapters (Playwright)                       | `ui/navigation.spec.ts`: the chapter tabs reach all five chapters                                       |
+| The closed book fits the window without a scrollbar                     | `ui/navigation.spec.ts`: the closed book needs no scrollbar                                             |
+| Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
+| Chapter tabs reach all six chapters (Playwright)                        | `ui/navigation.spec.ts`: the chapter tabs reach all six chapters                                        |
 | Preserves chapter across reload, history navigation, and unknown routes | `navigation.cy.ts`: Preserves chapter across reload, history navigation, and unknown routes             |
 | Unknown routes redirect to Today                                        | `ui/navigation.spec.ts`: unknown routes redirect to Today                                               |
 | Direct hash opens each chapter                                          | `ui/navigation.spec.ts`: direct hash opens <page>                                                       |
@@ -258,7 +285,19 @@ run them.
 | The bookmark is remembered over a reload                                | `navigation.cy.ts`: Remembers the bookmark over a reload                                                |
 | Dragging the edge closes the book                                       | `navigation.cy.ts`: Closes the book by dragging its edge                                                |
 | Tablet notebook by cover button, corners and rolled page                | `navigation.cy.ts`: Turns the tablet notebook by its cover button, corners and rolled page              |
-| Corner peels turn pages forward and backward                            | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
+| Corner peels turn chapters on a phone, forward and backward             | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
+| Every spread of the book is new, numbered and fits                      | `ui/spreads.spec.ts`: every spread of the book is a new pair of pages that fits                         |
+| A long list is ruled off until its last page                            | `ui/spreads.spec.ts`: a list is ruled off until its last page                                           |
+| A list that ends on the left leaves the right page blank                | `ui/spreads.spec.ts`: a list that ends on the left leaves the right page blank                          |
+| Only the first page of a chapter holds its tab                          | `ui/spreads.spec.ts`: a tab stays with the first page of its chapter                                    |
+| A tab and an address open a first page                                  | `ui/spreads.spec.ts`: a tab and an address open a first page                                            |
+| Every spread is numbered up to the back cover                           | `spreads.cy.ts`: Numbers every spread up to the back cover                                              |
+| Rules between pages and blank pages (Cypress)                           | `spreads.cy.ts`: Rules off a list until its last page and leaves the odd page blank                     |
+| Tabs stay with first pages (Cypress)                                    | `spreads.cy.ts`: Keeps each tab with the first page of its chapter                                      |
+| A long list of income goes on over the leaf                             | `spreads.cy.ts`: Writes a long list of income on the next spread                                        |
+| The notebook keeps whole checklists                                     | `spreads.cy.ts`: Keeps whole checklists on the notebook                                                 |
+| Money pages of the notebook have addresses                              | `spreads.cy.ts`: Gives the pages of Money their addresses on the notebook                               |
+| The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
@@ -277,6 +316,8 @@ run them.
 | Nothing behind the closed cover can be reached (phone)                  | `a11y/accessibility.spec.ts`: the closed cover is accessible on a phone                                 |
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
+| A far turn takes a few leaves and their tabs                            | `motion/book.spec.ts`: a far turn takes a few leaves and their tabs                                     |
+| A leaf within a long list has no tab                                    | `motion/book.spec.ts`: a leaf within a long list has no tab                                             |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
 | The closing cover shows the journal name as typed                       | `motion/book.spec.ts`: the closing cover shows the name as it was typed                                 |
 | Closing the book from the keyboard keeps the focus                      | `navigation.cy.ts`: Closes the book from the keyboard and keeps the focus                               |
@@ -298,10 +339,15 @@ run them.
 | A window keeps its profile when another one switches                  | `ui/settings.spec.ts`: a window keeps its profile when another one switches     |
 | The last profile is open after the browser was closed                 | `ui/settings.spec.ts`: the last profile is open after the browser was closed    |
 | The README's way to run the app can save                              | `devServer.test.ts`: saves what its own page sends                              |
+| A late answer never replaces a newer one                              | `useBook.test.ts`: never lets the answer of an older load replace a newer one   |
+| The pages load again when midnight has passed                         | `useBook.test.ts`: loads again when midnight has passed, for the new day        |
 | Repeating dates stay in order and in range, for any schedule          | `properties.test.ts`: stay in order, inside the range and before the end        |
 | Any range of repeating dates gives the same as its two parts          | `properties.test.ts`: are the same for a whole range and for its two parts      |
 | Any amount that is shown can be typed back                            | `properties.test.ts`: reads every amount that it writes                         |
 | A transfer never changes what the accounts hold together              | `properties.test.ts`: never appears or goes away when it moves between accounts |
+| Two bills on the same day can both be paid                            | `api.test.ts`: pays two bills that are due on the same day                      |
+| A payment cannot move to a day its bill is not due                    | `api.test.ts`: cannot move a payment to a day its bill is not due               |
+| A bill is not overdue on the day it is due                            | `api.test.ts`: does not call a bill overdue on the day it is due                |
 | A change that adds tests passes the comparison with the branch before | `testsKept.test.ts`: finds nothing when a test is added                         |
 | A test that is gone stops a change                                    | `testsKept.test.ts`: finds a test that is gone                                  |
 | An exact check that became a loose one stops a change                 | `testsKept.test.ts`: finds an exact check that became a loose one               |
@@ -327,6 +373,7 @@ run them.
 | A first visit shows sample data                                     | `demo/demo.spec.ts`: a first visit shows the sample data                                     |
 | What a visitor already has is not replaced                          | `demo/demo.spec.ts`: leaves saved data alone                                                 |
 | Clear workspace stays deleted over reloads                          | `demo/demo.spec.ts`: clear workspace stays deleted                                           |
+| A journal entry is kept in the browser over a reload                | `demo/demo.spec.ts`: keeps a journal entry after a reload                                    |
 | Data is kept in the browser over a reload                           | `demo/demo.spec.ts`: keeps a task after a reload                                             |
 | Two windows saving at once lose nothing                             | `demo/demo.spec.ts`: keeps what two windows add at once                                      |
 | Separate journal profiles stay isolated in the demo                 | `demo/demo.spec.ts`: keeps separate journal profiles isolated in the demo                    |
@@ -339,6 +386,7 @@ run them.
 
 | Case                                             | Test                                                                                                 |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| A day is written, opened again and emptied       | `selenium/specs/journal.test.ts`: saves each day as it is written and opens an earlier one           |
 | A checklist is used, reset and deleted           | `selenium/specs/checklists.test.ts`: tracks progress, resets and deletes a checklist                 |
 | Balances and totals stay right as money moves    | `selenium/specs/money.test.ts`: keeps balances, filters and dashboard totals right as money moves    |
 | A bill is added, paid and deleted                | `selenium/specs/money.test.ts`: adds a recurring bill, marks it paid on Today and deletes it         |

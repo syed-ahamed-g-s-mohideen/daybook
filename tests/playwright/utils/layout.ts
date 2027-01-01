@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+/**
+ * Checks that the page does not scroll sideways.
+ * @param page - The page.
+ */
 export const verifyNoSidewaysScroll = async (page: Page) => {
     const tooWide = await page.evaluate(() =>
         [document.documentElement, ...document.querySelectorAll('#pc-left, #pc-right, #pad-live')]
@@ -11,11 +15,15 @@ export const verifyNoSidewaysScroll = async (page: Page) => {
 };
 
 // Text may scroll inside its own box, but may not stick out of its card/section.
+/**
+ * Checks that no element reaches outside its card.
+ * @param page - The page.
+ */
 export const verifyNothingOutsideCards = async (page: Page) => {
     const { outside, checked } = await page.evaluate(() => {
         const cards = 'section, article, [data-test$="-row"]';
         const inCards = [...document.querySelectorAll('main section *')]
-            // Text that ends in dots, and a table that scrolls in its own box, are meant to be wider than they show.
+            // Ellipses and scrolling tables are wider by design.
             .filter((element) => !element.closest('.overflow-x-auto, .truncate, .sr-only'))
             .map((element) => ({ element, card: element.parentElement!.closest(cards)! }));
 
@@ -34,9 +42,18 @@ export const verifyNothingOutsideCards = async (page: Page) => {
     expect(checked, 'elements checked').toBeGreaterThan(0);
 };
 
-// An amount moves to the next line as a whole, wherever it is shown; it is not broken in the middle.
+/**
+ * Amounts wrap as a whole.
+ * @param page - The page.
+ * @returns How many amounts were looked at.
+ */
 export const verifyAmountsUnbroken = async (page: Page) => {
     const { broken, checked } = await page.evaluate(() => {
+        /**
+         * Tells whether a piece of text is drawn on more than one line.
+         * @param range - The text.
+         * @returns True when it is.
+         */
         const spansMultipleLines = (range: Range) => {
             const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
             if (rects.length <= 1) return false;
@@ -65,9 +82,18 @@ export const verifyAmountsUnbroken = async (page: Page) => {
     return checked;
 };
 
-// Short words and dates stay whole. Only a name too long for the screen may be broken.
+/**
+ * Only a name too long for the screen may break.
+ * @param page - The page.
+ * @returns How many words were looked at.
+ */
 export const verifyShortWordsUnbroken = async (page: Page) => {
     const broken = await page.evaluate(() => {
+        /**
+         * Tells whether a piece of text is drawn on more than one line.
+         * @param range - The text.
+         * @returns True when it is.
+         */
         const spansMultipleLines = (range: Range) => {
             const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
             if (rects.length <= 1) return false;
@@ -98,8 +124,18 @@ export const verifyShortWordsUnbroken = async (page: Page) => {
 };
 
 // In non-wrapping rows, the action buttons stay level with the row text.
+/**
+ * Checks that the buttons of each row stay beside its text.
+ * @param page - The page.
+ * @returns How many rows were looked at.
+ */
 export const verifyRowButtonsBesideText = async (page: Page) => {
     const { dropped, checked } = await page.evaluate(() => {
+        /**
+         * Finds the height at which an element is centred.
+         * @param element - The element.
+         * @returns Pixels from the top.
+         */
         const middle = (element: Element) => {
             const box = element.getBoundingClientRect();
             return box.top + box.height / 2;
@@ -113,6 +149,11 @@ export const verifyRowButtonsBesideText = async (page: Page) => {
         ].join(', ');
 
         const rows = [...document.querySelectorAll(rowSelector)];
+        /**
+         * Tells whether a button of a row moved to another line.
+         * @param row - The row.
+         * @returns True when one did.
+         */
         const isDropped = (row: Element) => {
             const text = row.querySelector('label, :scope > div:first-child, :scope > span')!;
             return [...row.querySelectorAll('button')].some((button) => Math.abs(middle(button) - middle(text)) > 4);
@@ -127,9 +168,17 @@ export const verifyRowButtonsBesideText = async (page: Page) => {
     return checked;
 };
 
-// Figures in neighbouring columns of a table do not run into each other.
+/**
+ * Figures in neighbouring columns of a table do not run into each other.
+ * @param page - The page.
+ */
 export const verifyColumnsApart = async (page: Page) => {
     const touching = await page.evaluate(() => {
+        /**
+         * Measures the content of a cell.
+         * @param cell - The cell.
+         * @returns Its box.
+         */
         const edges = (cell: Element) => {
             const range = document.createRange();
             range.selectNodeContents(cell);
@@ -142,4 +191,66 @@ export const verifyColumnsApart = async (page: Page) => {
     });
 
     expect(touching, 'columns touching the one before').toEqual([]);
+};
+
+/**
+ * Checks that no card rules off the foot of a page: only a list that goes on over the leaf is ruled there.
+ * @param page - Page that shows the open book.
+ */
+export const verifyNoClosingRule = async (page: Page) => {
+    const closing = await page.evaluate(() =>
+        ['#pc-left', '#pc-right'].flatMap((side) => {
+            const written = [...document.querySelectorAll(`${side} *`)]
+                .filter((part) => part.textContent.trim())
+                .map((part) => ({ part, box: part.getBoundingClientRect() }));
+
+            return [...document.querySelectorAll(`${side} .journal-card`)]
+                .filter((card) => {
+                    const { bottom, left, right } = card.getBoundingClientRect();
+                    if (card.closest('.is-continued') || !parseFloat(getComputedStyle(card).borderBottomWidth))
+                        return false;
+
+                    return !written.some(
+                        ({ part, box }) =>
+                            box.height > 0 &&
+                            !card.contains(part) &&
+                            !part.contains(card) &&
+                            box.top >= bottom - 2 &&
+                            box.left < right &&
+                            box.right > left,
+                    );
+                })
+                .map((card) => `${side}: ${card.textContent.slice(0, 60)}`);
+        }),
+    );
+
+    expect(closing, 'cards ruled off at the foot of a page').toEqual([]);
+};
+
+/**
+ * Checks that each page of the open book shows all it holds: nothing on it scrolls or is cut off.
+ * @param page - Page that shows the open book.
+ */
+export const verifyPagesFit = async (page: Page) => {
+    const { hidden, checked } = await page.evaluate(() => {
+        const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];
+        // The tails of handwritten headings reach a little below their line, dots end a long name, and a long note
+        // is cut to a few lines under a button that shows the rest.
+        const boxes = parts.filter(
+            (part) =>
+                part.clientHeight > 12 &&
+                !part.closest('h2, h3, .truncate, .sr-only') &&
+                getComputedStyle(part).webkitLineClamp === 'none',
+        );
+
+        return {
+            hidden: boxes
+                .filter((part) => part.scrollHeight > part.clientHeight + 6)
+                .map((part) => `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`),
+            checked: boxes.length,
+        };
+    });
+
+    expect(hidden, 'parts of a page that scroll or are cut off').toEqual([]);
+    expect(checked, 'elements checked').toBeGreaterThan(0);
 };

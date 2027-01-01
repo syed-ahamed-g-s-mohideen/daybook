@@ -13,7 +13,7 @@ test('workspaces do not share data', { tag: '@smoke' }, async ({ api, otherApi }
     expect(await api.list('notes')).toEqual([mine]);
 });
 
-// Test Description: loading sample data and deleting everything only touch the caller's workspace.
+// Test Description: sample data and deletion stay in one workspace.
 test('clearing one workspace leaves the other', { tag: '@regression' }, async ({ api, otherApi }) => {
     const mine = await api.add('notes', note);
     await otherApi.loadSample();
@@ -28,7 +28,7 @@ test('clearing one workspace leaves the other', { tag: '@regression' }, async ({
 });
 
 for (const name of ['Capital', 'under_score', '..%2Fescape', 'a'.repeat(65)]) {
-    // Test Description: a workspace name outside lowercase letters, digits and hyphens is refused.
+    // Test Description: invalid workspace names are refused.
     test(`refuses the workspace name ${name.slice(0, 20)}`, { tag: '@regression' }, async ({ playwright, baseURL }) => {
         const request = await playwright.request.newContext({
             baseURL,

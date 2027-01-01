@@ -6,127 +6,120 @@ import { returnToWindow } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Chapter 04: Notes', () => {
-    /**
-     * Test Description: Adds a sticky note with a chosen color, edits it, pins and unpins it, and deletes it.
-     */
     it('Creates, edits, pins, unpins, and deletes sticky notes', TEST_TAG_SMOKE, () => {
-        notesPage.open();
-        notesPage.verifyZone('pinned', { text: 'Click the pin icon on any sticker to keep it here.' });
+        const body = 'Borrow two.\nReturn in May.';
 
-        notesPage.openNewNoteModal();
-        modalPage.fillNote({ title: 'Book list', body: 'Borrow two.{enter}Return in May.', colorIdx: 2 });
+        appPage.visit('/notes');
+        notesPage.checkZone('pinned', { text: 'Click the pin icon on any sticker to keep it here.' });
+
+        notesPage.addNote({ title: 'Book list', body, color: 2 });
+        notesPage.checkZone('all', { titles: ['Book list'] });
+        notesPage.checkNote('Book list', { body, isPinned: false });
+
+        notesPage.openNote('Book list');
+        modalPage.checkNoteForm({ body, color: 2 });
+        modalPage.configureNote({ title: 'Reading list', body: 'Updated body', color: 1 });
         modalPage.submit();
-        notesPage.verifyZone('all', { titles: ['Book list'] });
+        notesPage.checkZone('all', { titles: ['Reading list'] });
+        notesPage.checkNote('Reading list', { body: 'Updated body' });
 
-        cy.request('/api/notes').then(({ body }) => {
-            const note = body[0];
-            notesPage.editNote(note.id);
-            modalPage.verifyOpen('Edit Sticker Note');
-            modalPage.fillNote({ title: 'Reading list', body: 'Updated body', colorIdx: 1 });
-            modalPage.submit();
-            notesPage.verifyZone('all', { titles: ['Reading list'] });
+        cy.reload();
+        notesPage.openNote('Reading list');
+        modalPage.checkNoteForm({ body: 'Updated body', color: 1 });
+        modalPage.dismiss();
 
-            notesPage.togglePin(note.id);
-            notesPage.verifyZone('pinned', { titles: ['Reading list'] });
-            notesPage.verifyZone('all', { text: 'All your notes are pinned' });
+        notesPage.configureNotes({ pin: ['Reading list'] });
+        notesPage.checkZone('pinned', { titles: ['Reading list'] });
+        notesPage.checkZone('all', { text: 'All your notes are pinned' });
+        notesPage.checkNote('Reading list', { isPinned: true });
 
-            notesPage.togglePin(note.id);
-            notesPage.verifyZone('all', { titles: ['Reading list'] });
+        notesPage.configureNotes({ unpin: ['Reading list'] });
+        notesPage.checkZone('all', { titles: ['Reading list'] });
+        notesPage.checkNote('Reading list', { isPinned: false });
 
-            notesPage.deleteNote(note.id);
-            notesPage.verifyZone('all', { titles: [] });
-        });
+        notesPage.configureNotes({ remove: ['Reading list'] });
+        notesPage.checkZone('all', { titles: [] });
     });
 
     /**
-     * Test Description: Filters pinned and unpinned sticky notes by case-insensitive title or body search.
+     * Test Description: Searches title and body, ignoring case.
      */
     it('Searches across pinned and unpinned notes and handles no matches', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Pinned Idea', body: 'Solar charger', pinned: true });
         seed('notes', { title: 'Weekend Plan', body: 'Cycle to the lake.', pinned: false });
 
-        notesPage.open();
-        notesPage.verifyZone('pinned', { titles: ['Pinned Idea'] });
-        notesPage.verifyZone('all', { titles: ['Weekend Plan'] });
+        appPage.visit('/notes');
+        notesPage.checkZone('pinned', { titles: ['Pinned Idea'] });
+        notesPage.checkZone('all', { titles: ['Weekend Plan'] });
 
-        notesPage.search('LAKE');
-        notesPage.verifyZone('pinned', { titles: [] });
-        notesPage.verifyZone('all', { titles: ['Weekend Plan'] });
+        notesPage.configureNotes({ search: 'LAKE' });
+        notesPage.checkZone('pinned', { titles: [] });
+        notesPage.checkZone('all', { titles: ['Weekend Plan'] });
 
-        notesPage.search('mountain');
-        notesPage.verifyZone('all', { text: 'No matching notes found.' });
+        notesPage.configureNotes({ search: 'mountain' });
+        notesPage.checkZone('all', { text: 'No matching notes found.' });
 
-        notesPage.search('');
-        notesPage.verifyZone('pinned', { titles: ['Pinned Idea'] });
-        notesPage.verifyZone('all', { titles: ['Weekend Plan'] });
+        notesPage.configureNotes({ search: '' });
+        notesPage.checkZone('pinned', { titles: ['Pinned Idea'] });
+        notesPage.checkZone('all', { titles: ['Weekend Plan'] });
     });
 
     /**
-     * Test Description: Reorders sticky notes by dragging onto another note or zone background, including pinning/unpinning via drag.
+     * Test Description: Dragging reorders, pins and unpins.
      */
     it('Reorders and pins/unpins notes via drag and drop', TEST_TAG_REGRESSION, () => {
-        let idA = '';
-        let idB = '';
-        let idC = '';
+        seed('notes', { title: 'Alpha', body: 'First', pinned: false });
+        seed('notes', { title: 'Beta', body: 'Second', pinned: false });
+        seed('notes', { title: 'Gamma', body: 'Third', pinned: false });
 
-        seed('notes', { title: 'Alpha', body: 'First', pinned: false }).then(({ id }) => {
-            idA = id;
-            seed('notes', { title: 'Beta', body: 'Second', pinned: false }).then(({ id: next }) => {
-                idB = next;
-                seed('notes', { title: 'Gamma', body: 'Third', pinned: false }).then(({ id: third }) => {
-                    idC = third;
-                });
-            });
-        });
+        appPage.visit('/notes');
+        notesPage.checkZone('all', { titles: ['Alpha', 'Beta', 'Gamma'] });
+        notesPage.dropWithoutDrag('pinned');
+        notesPage.dropWithoutDrag('all');
+        notesPage.dropWithoutDrag('Alpha');
+        notesPage.checkZone('all', { titles: ['Alpha', 'Beta', 'Gamma'] });
 
-        notesPage.open();
-        cy.then(() => {
-            notesPage.dropWithoutDrag('pinned');
-            notesPage.dropWithoutDrag('all');
-            notesPage.dropWithoutDrag(idA);
+        notesPage.configureNotes({ drag: { from: 'Gamma', to: 'Alpha' } });
+        notesPage.checkZone('all', { titles: ['Gamma', 'Alpha', 'Beta'] });
 
-            notesPage.dragNote(idC, idA);
-            notesPage.verifyZone('all', { titles: ['Gamma', 'Alpha', 'Beta'] });
+        notesPage.configureNotes({ drag: { from: 'Beta', to: 'pinned' } });
+        notesPage.checkZone('pinned', { titles: ['Beta'] });
+        notesPage.checkZone('all', { titles: ['Gamma', 'Alpha'] });
 
-            notesPage.dragNote(idB, 'pinned');
-            notesPage.verifyZone('pinned', { titles: ['Beta'] });
-            notesPage.verifyZone('all', { titles: ['Gamma', 'Alpha'] });
+        notesPage.openNote('Beta');
+        modalPage.submit();
 
-            notesPage.editNote(idB);
-            modalPage.verifyOpen('Edit Sticker Note');
-            modalPage.submit();
+        notesPage.configureNotes({ drag: { from: 'Gamma', to: 'Beta' } });
+        notesPage.checkZone('pinned', { titles: ['Gamma', 'Beta'] });
 
-            notesPage.dragNote(idC, idB);
-            notesPage.verifyZone('pinned', { titles: ['Gamma', 'Beta'] });
-
-            notesPage.dragNote(idB, 'all');
-            notesPage.verifyZone('pinned', { titles: ['Gamma'] });
-            notesPage.verifyZone('all', { titles: ['Alpha', 'Beta'] });
-        });
+        notesPage.configureNotes({ drag: { from: 'Beta', to: 'all' } });
+        notesPage.checkZone('pinned', { titles: ['Gamma'] });
+        notesPage.checkZone('all', { titles: ['Alpha', 'Beta'] });
+        notesPage.checkNote('Beta', { body: 'Second', isPinned: false });
     });
 
     /**
-     * Test Description: Deletes a note in another window while it is being dragged, and verifies that dropping it changes nothing.
+     * Test Description: Dropping a note deleted elsewhere changes nothing.
      */
     it('Ignores the drop of a note that another window has deleted', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Stays', body: 'First', pinned: false });
         seed('notes', { title: 'Goes', body: 'Second', pinned: false }).then(({ id }) => {
-            notesPage.open();
-            notesPage.pickUpNote(id);
+            appPage.visit('/notes');
+            notesPage.configureNotes({ pickUp: 'Goes' });
             cy.request('DELETE', `/api/notes/${id}`);
             returnToWindow();
-            notesPage.verifyZone('all', { titles: ['Stays'] });
+            notesPage.checkZone('all', { titles: ['Stays'] });
 
             notesPage.dropWithoutDrag('pinned');
         });
 
-        notesPage.verifyZone('pinned', { titles: [] });
-        notesPage.verifyZone('all', { titles: ['Stays'] });
-        appPage.verifyError();
+        notesPage.checkZone('pinned', { titles: [] });
+        notesPage.checkZone('all', { titles: ['Stays'] });
+        appPage.checkPage({ error: false });
     });
 
     /**
-     * Test Description: Paginates both Pinned Notes and All Notes across PC, tablet, and phone viewports.
+     * Test Description: Both note lists paginate on each viewport.
      */
     it('Paginates pinned and unpinned sticky notes across viewports', TEST_TAG_REGRESSION, () => {
         for (let i = 1; i <= 5; i++) {
@@ -134,37 +127,35 @@ describe('Chapter 04: Notes', () => {
             seed('notes', { title: `Note ${i}`, body: `Text ${i}`, pinned: false });
         }
 
-        notesPage.open();
-        notesPage.verifyZone('pinned', { pager: '1/2' });
-        notesPage.verifyZone('all', { pager: '1/2' });
-        notesPage.turnPage('pinned', 'next');
-        notesPage.verifyZone('pinned', { pager: '2/2' });
-        notesPage.turnPage('pinned', 'prev');
-        notesPage.verifyZone('pinned', { pager: '1/2' });
+        appPage.visit('/notes');
+        // A computer has one run of spreads for both areas, with one pager.
+        notesPage.checkZone('pinned', { titles: ['Pinned 1', 'Pinned 2', 'Pinned 3', 'Pinned 4'], pager: false });
+        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2', 'Note 3', 'Note 4'], pager: '1/2' });
 
-        notesPage.turnPage('notes', 'next');
-        notesPage.verifyZone('all', { pager: '2/2' });
-        notesPage.turnPage('notes', 'prev');
-        notesPage.verifyZone('all', { pager: '1/2' });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('pinned', { titles: ['Pinned 5'] });
+        notesPage.checkZone('all', { titles: ['Note 5'], pager: '2/2' });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
+        notesPage.checkZone('all', { pager: '1/2' });
 
         cy.viewport(768, 1024);
-        appPage.verifyMode('tablet');
-        notesPage.verifyZone('pinned', { pager: '1/3' });
+        appPage.checkBook({ mode: 'tablet' });
+        notesPage.checkZone('pinned', { pager: '1/3' });
 
         cy.viewport(390, 844);
-        appPage.verifyMode('phone');
-        notesPage.verifyZone('pinned', { pager: '1/5' });
+        appPage.checkBook({ mode: 'phone' });
+        notesPage.checkZone('pinned', { pager: '1/5' });
     });
 
     /**
-     * Test Description: Uses the order that was saved before the book had its new look, until the notes are moved again.
+     * Test Description: An order saved by the old look still applies.
      */
     it('Keeps the order from before the new look', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
             seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
                 cy.getCookie('workspace').then((cookie) => {
-                    notesPage.open();
-                    notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+                    appPage.visit('/notes');
+                    notesPage.checkZone('all', { titles: ['First', 'Second'] });
                     cy.window().then((win) => {
                         win.localStorage.setItem(
                             `daybook:note-order:${cookie!.value}`,
@@ -175,31 +166,28 @@ describe('Chapter 04: Notes', () => {
             });
         });
         cy.reload();
-        notesPage.verifyZone('all', { titles: ['Second', 'First'] });
+        notesPage.checkZone('all', { titles: ['Second', 'First'] });
 
-        cy.request('/api/notes').then(({ body }) => {
-            const idOf = (title: string) => body.find((note: { title: string }) => note.title === title).id;
-            notesPage.dragNote(idOf('First'), idOf('Second'));
-        });
-        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+        notesPage.configureNotes({ drag: { from: 'First', to: 'Second' } });
+        notesPage.checkZone('all', { titles: ['First', 'Second'] });
         cy.reload();
-        notesPage.verifyZone('all', { titles: ['First', 'Second'] });
+        notesPage.checkZone('all', { titles: ['First', 'Second'] });
     });
 
     /**
-     * Test Description: Saves the text of a note while another window has changed its title. Both changes are kept.
+     * Test Description: Edits from two windows are both kept.
      */
     it('Keeps what another window changed in a field left alone', TEST_TAG_REGRESSION, () => {
         seed('notes', { title: 'Plan', body: 'Old text', pinned: false }).then(({ id }) => {
-            notesPage.open();
-            notesPage.editNote(id);
+            appPage.visit('/notes');
+            notesPage.openNote('Plan');
             cy.request('PATCH', `/api/notes/${id}`, { title: 'Better plan' });
 
-            modalPage.fillNote({ body: 'New text' });
+            modalPage.configureNote({ body: 'New text' });
             modalPage.submit();
 
-            modalPage.verifyClosed();
-            notesPage.verifyZone('all', { titles: ['Better plan'], text: 'New text' });
+            notesPage.checkZone('all', { titles: ['Better plan'] });
+            notesPage.checkNote('Better plan', { body: 'New text' });
         });
     });
 
@@ -207,15 +195,18 @@ describe('Chapter 04: Notes', () => {
      * Test Description: A note keeps its color when another note before it is pinned.
      */
     it('Keeps the color of a note when others move', TEST_TAG_REGRESSION, () => {
-        seed('notes', { title: 'First', body: '', pinned: false }).then(({ id: first }) => {
-            seed('notes', { title: 'Second', body: '', pinned: false }).then(({ id: second }) => {
-                notesPage.open();
-                notesPage.colorOf(second).then((color) => {
-                    notesPage.togglePin(first);
-                    notesPage.verifyZone('all', { titles: ['Second'] });
-                    notesPage.colorOf(second).should('equal', color);
-                });
-            });
+        seed('notes', { title: 'First', body: '', pinned: false });
+        seed('notes', { title: 'Second', body: '', pinned: false });
+
+        appPage.visit('/notes');
+        notesPage.checkNote('Second', {
+            /**
+             * Moves the note by pinning the one before it.
+             */
+            keepsColorThrough: () => {
+                notesPage.configureNotes({ pin: ['First'] });
+                notesPage.checkZone('all', { titles: ['Second'] });
+            },
         });
     });
 
@@ -226,16 +217,13 @@ describe('Chapter 04: Notes', () => {
         const body = Array.from({ length: 20 }, (_, index) => `Line ${index + 1}`).join('\n');
         seed('notes', { title: 'Long', body, pinned: false });
 
-        notesPage.open();
-        notesPage.verifyWholeText(false);
-        notesPage.verifyReadButton('Read more');
-        notesPage.toggleWholeText();
-        notesPage.verifyWholeText(true);
-        notesPage.verifyReadButton('Show less');
-        notesPage.toggleWholeText();
-        notesPage.verifyWholeText(false);
+        appPage.visit('/notes');
+        notesPage.checkNote('Long', { body });
+        notesPage.checkLongText({ isWhole: false, button: 'Read more' });
+        notesPage.showWholeText(true);
+        notesPage.showWholeText(false);
 
-        notesPage.search('nothing');
-        notesPage.verifyReadButton(null);
+        notesPage.configureNotes({ search: 'nothing' });
+        notesPage.checkLongText({ button: null });
     });
 });

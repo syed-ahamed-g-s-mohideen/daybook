@@ -3,19 +3,30 @@ const selectors = {
     search: '[data-test="note-search"]',
     pinnedZone: '[data-test="pinned-notes-zone"]',
     allZone: '[data-test="all-notes-zone"]',
+    titles: {
+        pinned: '[data-test="pinned-notes-zone"] [data-test="sticky-note"] h4',
+        all: '[data-test="all-notes-zone"] [data-test="sticky-note"] h4',
+    },
     note: '[data-test="sticky-note"]',
-    pinnedNoteTitle: '[data-test="pinned-notes-zone"] [data-test="sticky-note"] h4',
-    unpinnedNoteTitle: '[data-test="all-notes-zone"] [data-test="sticky-note"] h4',
-    noteBody: 'p.sticker-body',
-    pin: '[data-test^="pin-note-"]',
-    edit: '[data-test^="edit-note-"]',
-    remove: '[data-test^="del-note-"]',
-    modalBackdrop: '[data-test="modal-backdrop"]',
-    modalForm: '[data-test="modal-form"]',
-    modalSubmit: '[data-test="modal-submit"]',
-    title: '[data-test="note-title"]',
-    body: '[data-test="note-body"]',
-    color: (idx: number) => `[data-test="note-color-${idx}"]`,
+    parts: { title: 'h4', body: '.sticker-body' },
+    /**
+     * Finds the button that pins or unpins a note.
+     * @param title - Its title, as shown.
+     * @returns The selector.
+     */
+    pin: (title: string) => `[aria-label="Pin ${title}"]`,
+    /**
+     * Finds the edit button of a note.
+     * @param title - Its title, as shown.
+     * @returns The selector.
+     */
+    edit: (title: string) => `[aria-label="Edit ${title}"]`,
+    /**
+     * Finds the delete button of a note.
+     * @param title - Its title, as shown.
+     * @returns The selector.
+     */
+    remove: (title: string) => `[aria-label="Delete ${title}"]`,
 };
 
 export default selectors;

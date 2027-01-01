@@ -5,9 +5,6 @@ import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 describe('Money: Months, Filters & Pagination', () => {
-    /**
-     * Test Description: Switches between previous, next, current, and all months on the Money ledger.
-     */
     it('Switches between previous, next, current, and all months', TEST_TAG_SMOKE, () => {
         seedAccount('Bank', 100_000).then(({ id: bankId }) => {
             seed('transactions', {
@@ -28,23 +25,24 @@ describe('Money: Months, Filters & Pagination', () => {
             });
         });
 
-        transactionsPage.open();
-        transactionsPage.verifyLedger({ month: 'January 2026', text: 'January Lunch' });
+        appPage.visit('/money');
+        transactionsPage.checkLedger({ month: 'January 2026', text: 'January Lunch' });
 
-        transactionsPage.switchMonth('prev');
-        transactionsPage.verifyLedger({ month: 'December 2025', text: 'Winter Coat', summary: '-₹900.00' });
+        transactionsPage.configureLedger({ month: 'prev' });
+        transactionsPage.checkLedger({ month: 'December 2025', count: 1, summary: '-₹900.00' });
+        transactionsPage.checkTransaction('Winter Coat', { amount: '-₹900.00', date: '2025-12-20', account: 'Bank' });
 
-        transactionsPage.switchMonth('all');
-        transactionsPage.verifyLedger({ month: 'All Months', text: ['January Lunch', 'Winter Coat'] });
+        transactionsPage.configureLedger({ month: 'all' });
+        transactionsPage.checkLedger({ month: 'All Months', count: 2, text: ['January Lunch', 'Winter Coat'] });
 
-        transactionsPage.switchMonth('next');
-        transactionsPage.verifyLedger({ month: 'February 2026' });
-        transactionsPage.switchMonth('current');
-        transactionsPage.verifyLedger({ month: 'January 2026' });
+        transactionsPage.configureLedger({ month: 'next' });
+        transactionsPage.checkLedger({ month: 'February 2026' });
+        transactionsPage.configureLedger({ month: 'current' });
+        transactionsPage.checkLedger({ month: 'January 2026' });
     });
 
     /**
-     * Test Description: Filters ledger rows by type and category, closes filter menu on outside click, and resets filters.
+     * Test Description: Type and category filters, closing and reset.
      */
     it('Filters ledger by type and category and resets filters', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000).then(({ id: bankId }) => {
@@ -74,35 +72,40 @@ describe('Money: Months, Filters & Pagination', () => {
             });
         });
 
-        transactionsPage.open();
-        transactionsPage.verifyLedger({ count: 3 });
+        appPage.visit('/money');
+        transactionsPage.checkLedger({ count: 3 });
 
-        transactionsPage.toggleTypeMenu();
-        transactionsPage.verifyLedger({ typeMenuOpen: true });
-        transactionsPage.clickOutsideFilterMenu();
-        transactionsPage.verifyLedger({ typeMenuOpen: false, resetVisible: false });
+        transactionsPage.configureLedger({ menu: 'type' });
+        transactionsPage.checkLedger({ typeMenuOpen: true });
+        transactionsPage.configureLedger({ clickOutside: true });
+        transactionsPage.checkLedger({ typeMenuOpen: false, resetVisible: false });
 
-        transactionsPage.toggleTypeMenu();
-        transactionsPage.toggleTypeMenu();
-        transactionsPage.verifyLedger({ typeMenuOpen: false });
-        transactionsPage.toggleCategoryMenu();
-        transactionsPage.verifyLedger({ categoryMenuOpen: true });
-        transactionsPage.toggleCategoryMenu();
-        transactionsPage.verifyLedger({ categoryMenuOpen: false });
+        transactionsPage.configureLedger({ menu: 'type' });
+        transactionsPage.configureLedger({ menu: 'type' });
+        transactionsPage.checkLedger({ typeMenuOpen: false });
+        transactionsPage.configureLedger({ menu: 'category' });
+        transactionsPage.checkLedger({ categoryMenuOpen: true });
+        transactionsPage.configureLedger({ menu: 'category' });
+        transactionsPage.checkLedger({ categoryMenuOpen: false });
 
-        transactionsPage.filter({ type: 'expense' });
-        transactionsPage.verifyLedger({ resetVisible: true, count: 2 });
+        transactionsPage.configureLedger({ type: 'expense' });
+        transactionsPage.checkLedger({ resetVisible: true, count: 2 });
 
-        transactionsPage.filter({ category: 'groceries' });
-        transactionsPage.verifyLedger({ count: 1, text: 'Supermarket' });
+        transactionsPage.configureLedger({ category: 'groceries' });
+        transactionsPage.checkLedger({ count: 1, text: 'Supermarket' });
+        transactionsPage.checkTransaction('Supermarket', {
+            amount: '-₹350.50',
+            date: TODAY,
+            account: 'Bank',
+            category: 'Groceries',
+        });
 
-        transactionsPage.resetFilters();
-        transactionsPage.verifyLedger({ count: 3 });
+        transactionsPage.configureLedger({ reset: true });
+        transactionsPage.checkLedger({ count: 3, resetVisible: false });
+        transactionsPage.checkTransaction('Monthly Salary', { amount: '+₹5,000.00', category: 'Salary' });
+        transactionsPage.checkTransaction('Cafe', { amount: '-₹125.00', category: 'Food' });
     });
 
-    /**
-     * Test Description: Paginates the transaction ledger across PC, tablet, and phone viewports.
-     */
     it('Paginates transaction ledger across PC, tablet, and phone viewports', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 200_000).then(({ id: bankId }) => {
             seed('transactions', {
@@ -125,26 +128,26 @@ describe('Money: Months, Filters & Pagination', () => {
             }
         });
 
-        transactionsPage.open();
-        transactionsPage.verifyLedger({ pager: '1/2' });
-        transactionsPage.turnPage('next');
-        transactionsPage.verifyLedger({ pager: '2/2' });
-        transactionsPage.turnPage('prev');
-        transactionsPage.verifyLedger({ pager: '1/2' });
+        appPage.visit('/money');
+        transactionsPage.checkLedger({ pager: '1/2' });
+        transactionsPage.configureLedger({ page: 'next' });
+        transactionsPage.checkLedger({ pager: '2/2' });
+        transactionsPage.configureLedger({ page: 'prev' });
+        transactionsPage.checkLedger({ pager: '1/2' });
 
-        transactionsPage.switchMonth('all');
-        transactionsPage.verifyLedger({ month: 'All Months', text: 'Meal 1' });
-        transactionsPage.turnPage('next');
-        transactionsPage.verifyLedger({ text: ['Winter Coat', 'Meal 8'] });
-        transactionsPage.turnPage('prev');
-        transactionsPage.switchMonth('current');
+        transactionsPage.configureLedger({ month: 'all' });
+        transactionsPage.checkLedger({ month: 'All Months', text: 'Meal 1' });
+        transactionsPage.configureLedger({ page: 'next' });
+        transactionsPage.checkLedger({ text: ['Winter Coat', 'Meal 8'] });
+        transactionsPage.configureLedger({ page: 'prev' });
+        transactionsPage.configureLedger({ month: 'current' });
 
         cy.viewport(768, 1024);
-        appPage.verifyMode('tablet');
-        transactionsPage.verifyLedger({ pager: '1/2' });
+        appPage.checkBook({ mode: 'tablet' });
+        transactionsPage.checkLedger({ pager: '1/2' });
 
         cy.viewport(390, 844);
-        appPage.verifyMode('phone');
-        transactionsPage.verifyLedger({ pager: '1/3' });
+        appPage.checkBook({ mode: 'phone' });
+        transactionsPage.checkLedger({ pager: '1/3' });
     });
 });

@@ -1,0 +1,159 @@
+/* The book is written in by hand: ink straight on the paper, no cards, and a loose sheet for each new entry. */
+.paper-sheet-left,
+.paper-sheet-right,
+.paper-sheet-single,
+.modal-panel,
+.side-bookmark {
+    --font-sans: 'Kalam', cursive;
+    --font-mono: 'Kalam', cursive;
+    --font-serif: 'Caveat', cursive;
+    --ink-line: color-mix(in srgb, var(--ink) 20%, transparent);
+    font-family: var(--font-sans);
+    font-size-adjust: 0.5;
+}
+
+/* A written heading is larger than a printed one of the same weight. */
+.paper-sheet-left :is(h1, h2, h3),
+.paper-sheet-right :is(h1, h2, h3),
+.paper-sheet-single :is(h1, h2, h3),
+.modal-panel h2 {
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    line-height: 1.1;
+    /* The last letter leans past its width, which a heading cut with dots would slice. */
+    padding-inline-end: 0.15em;
+}
+
+/* The ruled margin down the left of a page. */
+.pc-book-shell .paper-sheet-left,
+.sheet-page.paper-sheet-left {
+    box-shadow: inset 13px 0 0 -12px color-mix(in srgb, var(--negative) 45%, transparent);
+}
+
+/* A part of a page is set off by a pen line under its heading, not by a box. */
+.journal-card {
+    border-bottom: 1.5px solid var(--ink-line);
+    border-radius: 0;
+}
+
+.journal-card.edge-positive,
+.journal-card.edge-negative {
+    border-bottom: 0;
+}
+
+.ink-box {
+    border-bottom: 1px solid var(--ink-line);
+}
+
+/* A list is ruled off where it goes on to the next page, and left open where it ends. */
+.page-list:not(.is-continued),
+.page-list:not(.is-continued) > .journal-card:last-child,
+.grid.page-list:not(.is-continued) > :nth-child(odd):nth-last-child(2),
+.journal-card.page-end {
+    border-bottom-width: 0;
+}
+
+.page-list:not(.is-continued) .page-rows > :last-child {
+    border-bottom-width: 0;
+}
+
+/* A button is a word with a ring drawn around it, never quite round. */
+.pen-button,
+:is(.paper-sheet-left, .paper-sheet-right, .paper-sheet-single) button.fill-accent {
+    border: 1.5px solid var(--ink-line);
+    border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+
+.pen-button:hover {
+    border-color: var(--ink);
+}
+
+:is(.paper-sheet-left, .paper-sheet-right, .paper-sheet-single) button.fill-accent {
+    background: transparent;
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* Marks made with a highlighter have uneven ends. */
+:is(.paper-sheet-left, .paper-sheet-right, .paper-sheet-single) span[class*='rounded'][class*='px-'] {
+    border-radius: 3px 9px 4px 8px;
+}
+
+.icon-action {
+    background: transparent;
+    border-color: transparent;
+}
+
+.icon-action:hover {
+    border-color: var(--ink-line);
+}
+
+/* What is filled in is written on a line. */
+.ink-field {
+    background: transparent;
+    border-bottom: 1.5px solid var(--ink-line);
+    border-radius: 0;
+}
+
+.ink-field:focus-visible {
+    border-bottom-color: var(--accent);
+}
+
+/* Words written on the ruled lines of a page, with no box around them. */
+.ruled-field {
+    resize: none;
+    border: 0;
+    font-size: 1rem;
+    line-height: 2rem;
+    background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--ink-line) calc(2rem - 1px) 2rem);
+    background-attachment: local;
+}
+
+/* A mood is a word, ringed by pen once it is picked. */
+.mood-word {
+    border: 1.5px solid transparent;
+    border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+
+.mood-word[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+}
+
+/* The lists that open from a dialog are written on the same lines. */
+:is(.modal-panel, .paper-sheet-left, .paper-sheet-right, .paper-sheet-single) .book-dd-trigger {
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid var(--ink-line);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* A new entry is written on a small page of its own, taped into the book. */
+.modal-panel {
+    position: relative;
+    border-radius: 3px 3px 10px 4px;
+    background-color: var(--paper-bg);
+    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow:
+        0 1px 0 var(--page-edge-line),
+        4px 5px 0 -1px var(--page-edge),
+        4px 6px 0 -1px var(--page-edge-line),
+        0 28px 60px -15px rgb(15 23 42 / 0.45);
+}
+
+.modal-panel::before {
+    content: '';
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: 112px;
+    height: 24px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: var(--washi-bg);
+    border-inline: 1px dashed var(--washi-bd);
+    box-shadow: 0 1px 3px rgb(15 10 5 / 0.18);
+    pointer-events: none;
+}

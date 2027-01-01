@@ -1,4 +1,5 @@
 /**
+ * Makes the id of a new entry.
  * @returns A new id. Also works in a browser page that is not served over HTTPS.
  */
 export function randomUUID() {

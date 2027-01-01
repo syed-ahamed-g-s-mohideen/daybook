@@ -1,12 +1,19 @@
 /**
- * Computes realistic per-half stacked paper edge box-shadow (0 left sheets on Chapter 1, 0 right sheets on Chapter 5).
- * @param side - Left or right half of the open book spread.
- * @param activeIdx - Zero-based active chapter index.
- * @param total - Total number of chapters in the book.
- * @returns CSS box-shadow value for that half-sheet.
+ * Most page edges drawn beside one half.
+ */
+const MOST_EDGES = 4;
+
+/**
+ * Shadow of the page stack on one half. A thick book shares its edges out by where it lies open.
+ * @param side - Which half.
+ * @param activeIdx - Zero-based open spread.
+ * @param total - Number of spreads in the book.
+ * @returns CSS box-shadow.
  */
 export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number, total: number): string {
-    const sheets = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
+    const beyond = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
+    const share = Math.max(1, Math.round((MOST_EDGES * beyond) / Math.max(1, total - 1)));
+    const sheets = total - 1 > MOST_EDGES && beyond > 0 ? share : beyond;
     const sign = side === 'left' ? -1 : 1;
     const parts: string[] = [];
     for (let index = 1; index <= sheets; index++) {
@@ -20,12 +27,12 @@ export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number,
 }
 
 /**
- * Clips a 2D polygon against a half-plane nx*x + ny*y <= d (or >= d) via Sutherland-Hodgman clipping.
+ * Clips a polygon against a half-plane.
  * @param poly - Input polygon vertices.
  * @param nx - Unit normal X.
  * @param ny - Unit normal Y.
  * @param d - Signed offset of the fold crease line.
- * @param keepLe - Keep <= d side when true, >= d side when false.
+ * @param keepLe - Which side stays.
  * @returns Clipped polygon vertices.
  */
 export function clipHalfPlane(
@@ -37,7 +44,19 @@ export function clipHalfPlane(
 ): [number, number][] {
     const out: [number, number][] = [];
     const count = poly.length;
+    /**
+     * Signed distance of a point from the line, by its side.
+     * @param root0 - The point.
+     * @param root0."0" - Across.
+     * @param root0."1" - Down.
+     * @returns Signed distance.
+     */
     const evalPt = ([x, y]: [number, number]) => nx * x + ny * y - d;
+    /**
+     * Whether a point is kept.
+     * @param val - The signed distance.
+     * @returns True when the point stays.
+     */
     const inside = (val: number) => (keepLe ? val <= 1e-4 : val >= -1e-4);
 
     for (let index = 0; index < count; index++) {
@@ -62,7 +81,7 @@ export function clipHalfPlane(
 }
 
 /**
- * Formats a 2D polygon into a CSS clip-path polygon string relative to an origin offset.
+ * Writes a polygon as a CSS clip-path.
  * @param poly - Polygon vertices.
  * @param ox - Origin X offset.
  * @param oy - Origin Y offset.
@@ -74,7 +93,7 @@ export function toClipPath(poly: [number, number][], ox = 0, oy = 0): string {
 }
 
 /**
- * Clamps a 2D point inside a circle of radius r centered at (cx, cy) to enforce spine binding distance.
+ * Keeps a point within a circle.
  * @param px - Candidate X.
  * @param py - Candidate Y.
  * @param cx - Circle center X.

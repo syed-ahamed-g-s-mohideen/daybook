@@ -14,8 +14,19 @@ beforeEach(() => {
     vi.stubGlobal('indexedDB', device.indexedDB);
     vi.stubGlobal('navigator', device.navigator);
     vi.stubGlobal('localStorage', {
+        /**
+         * Reads the old storage of the page.
+         * @param key - Entry name.
+         * @returns Its text, or null.
+         */
         getItem: (key: string) => local.get(key) ?? null,
-        removeItem: (key: string) => void local.delete(key),
+        /**
+         * Removes an entry of the old storage.
+         * @param key - Entry name.
+         */
+        removeItem: (key: string) => {
+            local.delete(key);
+        },
     });
 });
 afterEach(() => {
@@ -23,7 +34,10 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-// Importing the transport afresh is what opening the page again does.
+/**
+ * Imports the transport afresh, which is what opening the page again does.
+ * @returns Sends a request and reads the answer.
+ */
 const openPage = async () => {
     vi.resetModules();
     const { send } = await import('../../server/browser');

@@ -1,0 +1,182 @@
+/* The bent sheet that turns on the open book, and the bend of the pages that lie still. */
+.sheet-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    perspective: 4600px;
+    transform-style: preserve-3d;
+}
+
+/* A sheet that comes towards the reader reaches past the book. It may be painted there, but must not scroll the page. */
+@supports (overflow-clip-margin: 1px) {
+    .curl-pc-layer {
+        overflow: clip;
+        overflow-clip-margin: 36px;
+    }
+}
+
+.sheet-strip {
+    position: absolute;
+    top: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.sheet-strip-right {
+    transform-origin: left center;
+}
+
+.sheet-strip-left {
+    transform-origin: right center;
+}
+
+/* A pixel more than the strip, so that no seam shows between two of them. */
+.sheet-face {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: -1px;
+    overflow: hidden;
+}
+
+.sheet-tab {
+    position: absolute;
+    inset: 0;
+}
+
+.sheet-face-front,
+.sheet-face-back {
+    backface-visibility: hidden;
+}
+
+.sheet-face-back {
+    transform: rotateY(180deg);
+}
+
+/* Its own stacking group, under the shades: otherwise what is printed on it takes a drawing layer in every strip. */
+.sheet-page {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 0;
+    isolation: isolate;
+}
+
+.sheet-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: 0;
+    will-change: opacity;
+}
+
+.sheet-shade-start {
+    background: linear-gradient(to right, rgb(20 12 4), transparent);
+}
+
+.sheet-shade-end {
+    background: linear-gradient(to left, rgb(20 12 4), transparent);
+}
+
+/* The shadow that the lifted sheet casts on the page it passes over. */
+.sheet-cast-area {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.sheet-cast {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 90px;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.sheet-cast-right {
+    left: 0;
+    background: linear-gradient(to right, rgb(20 12 4 / 0.3), transparent);
+}
+
+.sheet-cast-left {
+    right: 0;
+    background: linear-gradient(to left, rgb(20 12 4 / 0.3), transparent);
+}
+
+.page-bend {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 19;
+}
+
+.page-bend-live {
+    width: 50%;
+}
+
+.sheet-page > .page-bend {
+    left: 0;
+    right: 0;
+}
+
+/* Dark where the paper falls into the spine, light on the crest of the bend, a little darker at the outer edge. */
+.page-bend-left {
+    left: 0;
+    background: linear-gradient(
+        to left,
+        rgb(50 34 16 / 0.2),
+        rgb(50 34 16 / 0.07) 6%,
+        rgb(255 255 255 / 0.11) 19%,
+        transparent 38%,
+        transparent 88%,
+        rgb(50 34 16 / 0.05)
+    );
+}
+
+.page-bend-right {
+    right: 0;
+    background: linear-gradient(
+        to right,
+        rgb(50 34 16 / 0.2),
+        rgb(50 34 16 / 0.07) 6%,
+        rgb(255 255 255 / 0.11) 19%,
+        transparent 38%,
+        transparent 88%,
+        rgb(50 34 16 / 0.05)
+    );
+}
+
+:root[data-theme='midnight'] .page-bend-left {
+    background: linear-gradient(
+        to left,
+        rgb(0 0 0 / 0.4),
+        rgb(0 0 0 / 0.14) 6%,
+        rgb(255 255 255 / 0.04) 19%,
+        transparent 38%
+    );
+}
+
+:root[data-theme='midnight'] .page-bend-right {
+    background: linear-gradient(
+        to right,
+        rgb(0 0 0 / 0.4),
+        rgb(0 0 0 / 0.14) 6%,
+        rgb(255 255 255 / 0.04) 19%,
+        transparent 38%
+    );
+}
+
+/* The top and bottom of a page dip into the spine, so the open book shows two curved sheets. */
+.pc-book-shell .paper-sheet-left {
+    border-top-right-radius: 46px 11px;
+    border-bottom-right-radius: 46px 11px;
+}
+
+.pc-book-shell .paper-sheet-right {
+    border-top-left-radius: 46px 11px;
+    border-bottom-left-radius: 46px 11px;
+}

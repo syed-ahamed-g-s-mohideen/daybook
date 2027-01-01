@@ -1,0 +1,43 @@
+/* Paper-curl overlay layers */
+.curl-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.curl-pc-layer {
+    overflow: visible;
+    border-radius: 8px;
+    z-index: 35;
+}
+
+.curl-pad-layer {
+    overflow: visible;
+    border-radius: 12px 12px 6px 6px;
+    z-index: 38;
+    clip-path: inset(-96px 0px -96px 0px);
+}
+
+@media (min-width: 640px) {
+    .curl-pad-layer {
+        border-radius: 16px 16px 8px 8px;
+    }
+}
+
+.curl-front-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    will-change: clip-path, transform;
+    backface-visibility: hidden;
+}
+
+.curl-pad-front-shadow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 36px;
+    z-index: 12;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(15 10 5 / 0.28) 0%, rgb(15 10 5 / 0.09) 48%, transparent 100%);
+}

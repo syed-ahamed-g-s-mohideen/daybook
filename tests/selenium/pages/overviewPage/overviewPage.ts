@@ -1,70 +1,66 @@
-import type { WebDriver } from 'selenium-webdriver';
 import { BASE_URL } from '../../utils/browser';
-import { click, clickWithText, verifyShows, visible } from '../../utils/element';
+import { contentsOf, verifyShows, verifyText, visible } from '../../utils/element';
+import { BookShell } from '../bookShell/bookShell';
 import selectors from './selectors';
 
-/** Dashboard overview: net worth, cash flow, categories and account filter. */
-export class OverviewPage {
-    constructor(private readonly driver: WebDriver) {}
+type OverviewExpectations = {
+    netWorth?: string;
+    cashFlow?: string;
+    accounts?: { name: string; balance: string }[];
+    categories?: { name: string; amount: string }[];
+};
 
+/**
+ * Dashboard overview: net worth, cash flow, accounts and categories.
+ */
+export class OverviewPage extends BookShell {
+    /**
+     * Opens the money overview page.
+     */
     async open() {
         await this.driver.get(`${BASE_URL}/#/dashboard`);
         await visible(this.driver, selectors.netWorth);
     }
 
-    async filterAccount(name: string) {
-        await clickWithText(this.driver, selectors.accountFilter, name);
+    /**
+     * Checks totals, and the amount that stands beside an account or a category.
+     * @param expected - Only what is given is checked.
+     * @param expected.netWorth - All accounts together.
+     * @param expected.cashFlow - Received less spent in the period.
+     * @param expected.accounts - Names with the balance on the same line.
+     * @param expected.categories - Names with the amount on the same line.
+     * @example await overview.checkSummary({ netWorth: '₹1,750.00', cashFlow: '+₹1,750.00' });
+     */
+    async checkSummary({ netWorth, cashFlow, accounts, categories }: OverviewExpectations) {
+        if (netWorth !== undefined) await verifyText(this.driver, selectors.netWorthFigure, netWorth);
+        if (cashFlow !== undefined) await verifyText(this.driver, selectors.cashFlowFigure, cashFlow);
+        const accountLines = accounts?.map(({ name, balance }) => ({ name, amount: balance }));
+        if (accountLines) await this.checkLines(selectors.accountLines, accountLines);
+        if (categories) await this.checkLines(selectors.categoryLines, categories);
     }
 
-    async filterAllAccounts() {
-        await click(this.driver, selectors.accountFilterAll);
-    }
+    /**
+     * Checks that each name stands on a line together with its amount.
+     * @param css - The lines of a card.
+     * @param expected - Names and amounts.
+     */
+    private async checkLines(css: string, expected: { name: string; amount: string }[]) {
+        /**
+         * Reads what the summary shows now.
+         * @returns Its parts.
+         */
+        const read = async () => {
+            const lines = await contentsOf(this.driver, css);
 
-    async selectRange(range: 'month' | '3m' | 'year' | 'all' | 'custom') {
-        await click(this.driver, selectors.range(range));
-    }
+            return expected.map(({ name, amount }) =>
+                lines.some((line) => line.includes(name) && line.endsWith(amount)),
+            );
+        };
 
-    /** @param amount - Formatted Net Worth value expected on the Dashboard. */
-    async verifyNetWorth(amount: string) {
         await verifyShows(
             this.driver,
-            async () => (await visible(this.driver, selectors.netWorth)).getText().then((t) => t.includes(amount)),
-            true,
-        );
-    }
-
-    /** @param amount - Formatted Cash Flow value expected on the Dashboard. */
-    async verifyCashFlow(amount: string) {
-        await verifyShows(
-            this.driver,
-            async () => (await visible(this.driver, selectors.cashFlow)).getText().then((t) => t.includes(amount)),
-            true,
-        );
-    }
-
-    /** @param fragments - Category names and amounts expected in Spending by Category. */
-    async verifyCategoriesContain(fragments: string[]) {
-        await verifyShows(
-            this.driver,
-            async () => {
-                const text = await (await visible(this.driver, selectors.categories)).getText();
-
-                return fragments.every((fragment) => text.includes(fragment));
-            },
-            true,
-        );
-    }
-
-    /** @param fragments - Account names and balances expected in the Dashboard accounts summary. */
-    async verifyAccountsContain(fragments: string[]) {
-        await verifyShows(
-            this.driver,
-            async () => {
-                const text = await (await visible(this.driver, selectors.accounts)).getText();
-
-                return fragments.every((fragment) => text.includes(fragment));
-            },
-            true,
+            read,
+            expected.map(() => true),
         );
     }
 }

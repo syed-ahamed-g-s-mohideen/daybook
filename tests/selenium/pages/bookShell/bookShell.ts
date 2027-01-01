@@ -1,86 +1,118 @@
 import type { WebDriver } from 'selenium-webdriver';
-import { click, clickWithText, fill, verifyShows, visible, waitGone } from '../../utils/element';
+import type { EntryOptions, ProfileForm } from '../../../forms';
+import { click, clickWithText, verifyContains, verifyShows, visible, waitGone } from '../../utils/element';
+import { ModalPage } from '../modalPage/modalPage';
 import selectors from './selectors';
 
-export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money';
+export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money' | 'journal';
 
-/** Shared open-book shell: cover open/close, chapter tabs, profiles, currency and theme. */
+export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
+
+/**
+ * The open book around every section: cover, chapter tabs, journals and currency.
+ */
 export class BookShell {
-    constructor(private readonly driver: WebDriver) {}
+    readonly modal: ModalPage;
 
-    /** Clicks "Open Journal" on the closed front cover and waits for Today to render. */
-    async openFromCover() {
-        await visible(this.driver, selectors.closedFront);
-        await click(this.driver, selectors.openJournal);
+    /**
+     * Binds the book and its menus to a browser.
+     * @param driver - The browser.
+     */
+    constructor(protected readonly driver: WebDriver) {
+        this.modal = new ModalPage(driver);
+    }
+
+    /**
+     * Opens the book with the button of its closed front cover, and waits for Today.
+     * @param turn - What to turn.
+     * @param turn.open - The cover to open.
+     * @example await book.turnBook({ open: 'front' });
+     */
+    async turnBook({ open }: { open: 'front' }) {
+        await click(this.driver, selectors.openCover[open]);
         await waitGone(this.driver, selectors.coverBoard); // it lies over the page until it has swung open
-        await visible(this.driver, '[data-test="tasks-card"]');
+        await visible(this.driver, selectors.tasksCard);
     }
 
     /**
-     * Turns directly to one of the 5 chapter tabs on the open PC book spread.
-     * @param chapter - Chapter slug ("today", "dashboard", "schedule", "notes", "money").
-     * @param readySelector - Element selector confirming the destination chapter spread is mounted.
+     * Checks which side of the book is in front of the reader.
+     * @param expected - What the book should be like.
+     * @param expected.cover - Which closed cover to check.
+     * @param expected.cover.front - Whether the closed front cover is shown.
+     * @example await book.checkBook({ cover: { front: false } });
      */
-    async turnTo(chapter: ChapterName, readySelector: string) {
+    async checkBook({ cover }: { cover: { front: boolean } }) {
+        if (cover.front) await visible(this.driver, selectors.closedFront);
+        else await waitGone(this.driver, selectors.closedFront);
+    }
+
+    /**
+     * Turns to a chapter and waits for its tab.
+     * @param chapter - Which chapter.
+     */
+    async goTo(chapter: ChapterName) {
         await click(this.driver, selectors.tab(chapter));
-        await visible(this.driver, readySelector);
+        /**
+         * Reads whether the tab is the current one.
+         * @returns Its aria-current value.
+         */
+        const read = async () => (await visible(this.driver, selectors.tab(chapter))).getAttribute('aria-current');
+
+        await verifyShows(this.driver, read, 'page');
     }
 
     /**
-     * Creates a new isolated journal profile using the profile dropdown and modal.
-     * @param name - Display name for the new profile.
-     * @param icon - Optional emoji icon from the picker.
+     * Creates a journal from the menu.
+     * @param config - The journal, as ModalPage.configureProfile takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example await book.addProfile({ name: 'Work Ledger', icon: '💼' });
      */
-    async createProfile(name: string, icon?: string) {
-        await click(this.driver, selectors.profileTrigger);
-        await visible(this.driver, selectors.profileMenu);
+    async addProfile(config: ProfileForm, { submit = {} }: EntryOptions = {}) {
+        await this.openMenu();
         await click(this.driver, selectors.newProfileBtn);
-        await visible(this.driver, selectors.modalForm);
-        if (icon) await click(this.driver, selectors.profileIcon(icon));
-        await fill(this.driver, selectors.profileName, name);
-        await click(this.driver, selectors.modalSubmit);
-        await waitGone(this.driver, selectors.modalBackdrop);
-        await this.verifyActiveProfile(name);
+        await this.modal.configureProfile(config);
+        if (submit) await this.modal.submit(submit);
     }
 
     /**
-     * Switches to an existing journal profile by visible name.
-     * @param name - Profile name shown in the dropdown.
+     * Switches journal and currency.
+     * @param config - What to change. What is left out stays as it is.
+     * @param config.profile - Name of the journal to switch to.
+     * @param config.currency - Currency that the book shows amounts in.
+     * @example await book.configureSettings({ currency: 'USD' });
      */
-    async switchProfile(name: string) {
-        await click(this.driver, selectors.profileTrigger);
-        await visible(this.driver, selectors.profileMenu);
-        await clickWithText(this.driver, selectors.profileOption, name);
-        await this.verifyActiveProfile(name);
+    async configureSettings({ profile, currency }: { profile?: string; currency?: CurrencyCode }) {
+        if (profile !== undefined) {
+            await this.openMenu();
+            await clickWithText(this.driver, selectors.profileOption, profile);
+            await this.checkProfile({ label: profile });
+        }
+        if (currency !== undefined) {
+            await this.openMenu();
+            await click(this.driver, selectors.currency(currency));
+            await waitGone(this.driver, selectors.profileMenu);
+        }
     }
 
     /**
-     * Changes the active workspace currency from the profile dropdown.
-     * @param code - Currency code (INR, USD, EUR, GBP).
+     * Checks the journal button and its menu.
+     * @param expected - Only what is given is checked.
+     * @param expected.label - Name of the open journal.
+     * @param expected.menuOpen - Whether the menu is shown.
+     * @example await book.checkProfile({ label: 'Personal Journal', menuOpen: false });
      */
-    async selectCurrency(code: 'INR' | 'USD' | 'EUR' | 'GBP') {
+    async checkProfile({ label, menuOpen }: { label?: string; menuOpen?: boolean }) {
+        if (label !== undefined) await verifyContains(this.driver, selectors.profileTrigger, label);
+        if (menuOpen === true) await visible(this.driver, selectors.profileMenu);
+        if (menuOpen === false) await waitGone(this.driver, selectors.profileMenu);
+    }
+
+    /**
+     * Opens the menu of journals and currencies.
+     */
+    private async openMenu() {
         await click(this.driver, selectors.profileTrigger);
         await visible(this.driver, selectors.profileMenu);
-        await click(this.driver, selectors.currency(code));
-        await waitGone(this.driver, selectors.profileMenu);
-    }
-
-    /** Closes the open book back to the front cover. */
-    async closeToFrontCover() {
-        await click(this.driver, selectors.closeFrontStrip);
-        await visible(this.driver, selectors.closedFront);
-    }
-
-    async verifyClosedFront() {
-        await visible(this.driver, selectors.closedFront);
-    }
-
-    /** @param name - Expected profile name shown in the header trigger. */
-    async verifyActiveProfile(name: string) {
-        await verifyShows(
-            this.driver,
-            async () => (await visible(this.driver, selectors.profileTrigger)).getText().then((t) => t.includes(name)),
-            true,
-        );
     }
 }

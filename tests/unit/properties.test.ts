@@ -6,8 +6,7 @@ import { CURRENCIES, formatMoney, parseAmount } from '../../shared/money';
 import { occurrences, REPEATS } from '../../shared/recurrence';
 import { emptyData, type Transaction } from '../../shared/schemas';
 
-// Rules that hold for every date and amount. fast-check makes the values up, and when a rule fails it prints the
-// smallest case that breaks it, with the seed and path that run the same case again.
+// Properties for any date and amount; a failure prints a small case and its seed.
 
 const anyDate = fc.integer({ min: 0, max: 73_000 }).map((days) => addDays('1950-01-01', days));
 // Half of the dates are the last of a month, where months of different lengths go wrong.

@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage
+.stryker-tmp
 .nyc_output
 data
 test-results

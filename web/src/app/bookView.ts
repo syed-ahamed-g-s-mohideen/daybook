@@ -1,0 +1,60 @@
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { BookSpread } from '../utils/bookSpreads';
+import type { ChapterMeta } from '../physics/types';
+import type { CoverState } from './chapters';
+import type { Profile } from '../profiles';
+import type { Spread } from '../book/chapter';
+import type { SubPagesState } from '../book/types';
+import { headerParts } from './headerParts';
+import { useBookTurns } from './useBookTurns';
+
+/**
+ * What the book is drawn from, on a computer and on the pad.
+ */
+export type BookView = ReturnType<typeof useBookTurns> &
+    ReturnType<typeof headerParts> & {
+        isPhone: boolean;
+        coverState: CoverState;
+        padSide: 'front' | 'back';
+        frontIdx: number;
+        safeBackIdx: number;
+        padTurnedCount: number;
+        bookmarkedIdx: number | null;
+        saveBookmark: (next: number | null) => void;
+        cycleTheme: () => void;
+        curThemeObj: { label: string; icon: string };
+        activeProfile: Profile;
+        activeCh: ChapterMeta;
+        spread: Spread;
+        spreadNow: number; // Open spread of a computer.
+        spreadCount: number;
+        chapterStarts: number[];
+        errorBanner: ReactNode;
+    };
+
+/**
+ * What the turns of the book are decided by.
+ */
+export type TurnState = {
+    isPc: boolean;
+    coverState: CoverState;
+    setCoverState: Dispatch<SetStateAction<CoverState>>;
+    padSide: 'front' | 'back';
+    setPadSide: Dispatch<SetStateAction<'front' | 'back'>>;
+    setPadBackIdx: Dispatch<SetStateAction<number>>;
+    setSyncRouteIdx: Dispatch<SetStateAction<number>>;
+    setSheetPage: Dispatch<SetStateAction<number>>;
+    spreads: BookSpread[];
+    spreadNow: number;
+    frontIdx: number;
+    safeBackIdx: number;
+    displayedIdx: number;
+    padTurnedCount: number;
+    bookmarkedIdx: number | null;
+    saveBookmark: (next: number | null) => void;
+    subPages: SubPagesState;
+    setSubPages: Dispatch<SetStateAction<SubPagesState>>;
+    setOpenProfileDd: Dispatch<SetStateAction<boolean>>;
+    activeProfile: Profile;
+    curThemeObj: { label: string; icon: string };
+};

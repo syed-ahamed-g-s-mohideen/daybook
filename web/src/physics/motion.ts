@@ -1,0 +1,213 @@
+/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
+
+import type { PcSheet } from './pcSheet';
+import { type Motion, stepSpring, willTurn } from '../utils/sheetTurn';
+
+let activeTurnCleanup: (() => void) | null = null;
+
+/**
+ * Finishes any running transition.
+ */
+export function flushActiveTurnCleanup(): void {
+    if (activeTurnCleanup) {
+        const fn = activeTurnCleanup;
+        activeTurnCleanup = null;
+        fn();
+    }
+}
+
+/**
+ * Registers a cleanup that runs once.
+ * @param fn - Cleanup function to run once.
+ * @returns Idempotent cleanup wrapper.
+ */
+export function registerTurnCleanup(fn: () => void): () => void {
+    let done = false;
+    /**
+     * Runs the cleanup the first time only.
+     */
+    const wrapped = () => {
+        if (done) return;
+        done = true;
+        if (activeTurnCleanup === wrapped) activeTurnCleanup = null;
+        fn();
+    };
+    activeTurnCleanup = wrapped;
+    return wrapped;
+}
+
+/**
+ * Checks whether the user prefers reduced motion.
+ * @returns Whether to skip animation.
+ */
+export function prefersReducedMotion(): boolean {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Eases a value over time.
+ * @param fromVal - Initial value.
+ * @param toVal - Target value.
+ * @param durationMs - Animation duration in milliseconds.
+ * @param checkToken - Claim check.
+ * @param onStep - Takes each value.
+ * @param onDone - Callback invoked once complete.
+ * @param onCancel - Runs if superseded.
+ */
+export function animateScalar(
+    fromVal: number,
+    toVal: number,
+    durationMs: number,
+    checkToken: () => boolean,
+    onStep: (val: number) => void,
+    onDone: () => void,
+    onCancel?: () => void,
+): void {
+    if (prefersReducedMotion()) {
+        onStep(toVal);
+        onDone();
+        return;
+    }
+    const t0 = performance.now();
+    /**
+     * Draws one frame, or stops when another transition has taken over.
+     * @param now - Time of the frame.
+     */
+    const tick = (now: number) => {
+        if (!checkToken()) {
+            onCancel?.();
+            return;
+        }
+        const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
+        const eased = 1 - Math.pow(1 - raw, 3);
+        onStep(fromVal + (toVal - fromVal) * eased);
+        if (raw < 1) requestAnimationFrame(tick);
+        else
+            requestAnimationFrame(() => {
+                if (checkToken()) onDone();
+                else onCancel?.();
+            });
+    };
+    onStep(fromVal);
+    requestAnimationFrame(tick);
+}
+
+/**
+ * Where a released sheet of the pad ends up.
+ * @param page - Page size.
+ * @param page.W - Its width.
+ * @param page.H - Its height.
+ * @param curPt - Where the corner is now.
+ * @param forward - Whether the turn goes on in the book.
+ * @returns Outcome and path.
+ */
+export function releasePath(
+    page: { W: number; H: number },
+    curPt: [number, number],
+    forward: boolean,
+): { commit: boolean; endPt: [number, number]; ctrlPt: [number, number] } {
+    const { W, H } = page;
+    const progress = forward ? (H - curPt[1]) / (H * 1.95) : (curPt[1] + H * 0.95) / (H * 1.95);
+    const commit = progress > 0.2;
+    const [on, back] = forward ? [-H * 1.02, H] : [H, -H * 1.02];
+    const endPt: [number, number] = [W * 0.5, commit ? on : back];
+    return { commit, endPt, ctrlPt: [W * 0.5, (curPt[1] + endPt[1]) / 2] };
+}
+
+/**
+ * Turns a sheet on its spring until it gets where it is going.
+ * @param sheet - The sheet to turn.
+ * @param opts - The move.
+ * @param opts.from - Where it starts.
+ * @param opts.to - Where it goes.
+ * @param opts.stiffness - How stiff the spring is.
+ * @param opts.checkToken - Guard of this turn.
+ * @param opts.onDone - Runs on arrival.
+ */
+export function springSheet(
+    sheet: PcSheet,
+    opts: { from: Motion; to: number; stiffness: number; checkToken: () => boolean; onDone: () => void },
+): void {
+    const { to, stiffness, checkToken, onDone } = opts;
+    if (prefersReducedMotion()) {
+        onDone();
+        return;
+    }
+    let motion = opts.from;
+    let last = performance.now();
+    /**
+     * Draws one frame of the move.
+     * @param now - Frame time.
+     */
+    const tick = (now: number) => {
+        if (!checkToken()) return;
+        motion = stepSpring(motion, to, stiffness, Math.max(0, Math.min(0.05, (now - last) / 1000)));
+        last = now;
+        const arrived = Math.abs(motion.position - to) < 0.004;
+        sheet.turnTo(arrived ? to : motion.position);
+        if (!arrived) requestAnimationFrame(tick);
+        else
+            requestAnimationFrame(() => {
+                if (checkToken()) onDone();
+            });
+    };
+    sheet.turnTo(motion.position);
+    requestAnimationFrame(tick);
+}
+
+/**
+ * Lets a sheet follow a pointer and settle when it is let go.
+ * @param sheet - The sheet that is held.
+ * @param checkToken - Guard of this turn.
+ * @returns What moves the sheet and what lets it go. Letting go reports whether the page turns.
+ */
+export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
+    let motion: Motion = { position: 0, velocity: 0 };
+    let target = 0;
+    let frame = 0;
+    let last = 0;
+
+    /**
+     * Draws one frame behind the pointer.
+     * @param now - Frame time.
+     */
+    const follow = (now: number) => {
+        frame = 0;
+        if (!checkToken()) return;
+        motion = stepSpring(motion, target, 34, Math.max(0, Math.min(0.05, (now - last) / 1000)));
+        last = now;
+        sheet.turnTo(motion.position);
+        if (Math.abs(motion.position - target) > 0.001) frame = requestAnimationFrame(follow);
+    };
+
+    return {
+        /**
+         * Follows the pointer.
+         * @param progress - 0 to 1.
+         */
+        move: (progress: number) => {
+            target = Math.max(0, Math.min(1, progress));
+            if (!frame) {
+                last = performance.now();
+                frame = requestAnimationFrame(follow);
+            }
+        },
+        /**
+         * Lets the sheet go.
+         * @param onSettle - Makes what runs once it rests.
+         */
+        release: (onSettle: (turns: boolean) => () => void) => {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            const turns = willTurn(motion);
+            const settle = onSettle(turns);
+            springSheet(sheet, {
+                from: motion,
+                to: turns ? 1 : 0,
+                stiffness: 13,
+                checkToken,
+                onDone: settle,
+            });
+        },
+    };
+}

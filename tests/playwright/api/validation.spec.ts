@@ -10,9 +10,21 @@ const account = { name: 'Account', type: 'cash', opening: 0 };
 const payment = { date: TODAY, kind: 'expense', amount: 100, category: 'food', note: '' };
 const recurring = { name: 'Bill', kind: 'expense', amount: 100, category: 'rent', every: 'monthly', start: TODAY };
 
+/**
+ * Builds checklist items.
+ * @param count - How many.
+ * @returns Items with different ids.
+ */
 const items = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `i${i}`, text: 'x', done: false }));
 
 // Payments also need a real account.
+/**
+ * Sends a body after adding the account that it needs.
+ * @param api - The API of the workspace.
+ * @param collection - Name of the collection.
+ * @param body - Fields to send besides the account.
+ * @returns The status and body of the answer.
+ */
 const withAccount = async (api: Api, collection: string, body: Record<string, unknown>) => {
     if (collection !== 'transactions' && collection !== 'recurring') return body;
     return { accountId: (await api.add('accounts', account)).id, ...body };

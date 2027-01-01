@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 
-/** Something to ask before it is done. */
+/**
+ * Something to ask before it is done.
+ */
 export type Question = {
     text: string;
     yes: string;
@@ -9,9 +11,10 @@ export type Question = {
 };
 
 /**
- * Asks before something is lost. The browser keeps the focus inside, closes the dialog on Escape, and gives the focus
- * back afterwards. It opens on the answer that changes nothing.
- * @param props - What to ask, and what to do once it is answered.
+ * Asks before something is lost, defaulting to no.
+ * @param props - Question and close action.
+ * @param props.question - Text, answers and action.
+ * @param props.onClose - Closes the form.
  * @returns The dialog.
  */
 export function ConfirmDialog({ question, onClose }: { question: Question; onClose: () => void }) {
@@ -38,7 +41,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question; onClo
                 <button
                     type="button"
                     data-test="confirm-no"
-                    className="cursor-pointer rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-3.5 py-1.5 text-xs font-semibold"
+                    className="cursor-pointer pen-button px-3.5 py-1.5 text-xs font-semibold"
                     onClick={onClose}
                 >
                     {question.no}

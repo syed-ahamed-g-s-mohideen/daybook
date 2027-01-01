@@ -15,9 +15,12 @@ type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'tr
 
 const MAX_AGENDA_DAYS = 366;
 
-/** A request that cannot be met, with the status to answer. */
+/**
+ * A request that cannot be met, with the status to answer.
+ */
 class Refusal extends Error {
     /**
+     * A request that is turned down, with the status and the reason to answer with.
      * @param status - HTTP status.
      * @param message - Reason shown to the person.
      */
@@ -30,6 +33,7 @@ class Refusal extends Error {
 }
 
 /**
+ * Validates a value, refusing with its first error.
  * @param schema - What the value must look like.
  * @param value - What was sent.
  * @returns The value, checked.
@@ -44,7 +48,7 @@ function check<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 /**
- * Await this before reading the data. A write made while the body was still arriving would be lost.
+ * Await before reading data, or a write made meanwhile is lost.
  * @param c - The request.
  * @returns What was sent.
  */
@@ -54,19 +58,41 @@ function sentJson(c: Context) {
     });
 }
 
+/**
+ * Refuses an entry that names an account which is not there.
+ * @param data - Everything the person has.
+ * @param id - The account that is named.
+ * @throws {Error} A refusal with status 400.
+ */
 function mustHaveAccount(data: Data, id: string) {
     if (!data.accounts.some((item) => item.id === id)) throw new Refusal(400, 'accountId: no such account');
 }
 
 // Rules that need more than one field or list.
 const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: never) => void>> = {
+    /**
+     * Refuses an event that ends before it starts.
+     * @param _data - Everything the person has.
+     * @param item - The event to save.
+     */
     events: (_data, item: schemas.Event) => {
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
+    /**
+     * Refuses a recurring payment without an account or with reversed dates.
+     * @param data - Everything the person has.
+     * @param item - The payment to save.
+     */
     recurring: (data, item: schemas.Recurring) => {
         mustHaveAccount(data, item.accountId);
         if (item.end && item.end < item.start) throw new Refusal(400, 'end: is before the start');
     },
+    /**
+     * Refuses a transaction its account, payment or kind does not allow.
+     * @param data - Everything the person has.
+     * @param item - The transaction to save.
+     * @param previous - The transaction as it was, when it is changed.
+     */
     transactions: (data, item: schemas.Transaction & { id: string }, previous?: schemas.Transaction) => {
         mustHaveAccount(data, item.accountId);
         if (Boolean(item.recurringId) !== Boolean(item.due)) {
@@ -80,7 +106,7 @@ const RULES: Partial<Record<Collection, (data: Data, item: never, previous?: nev
             const bill = data.recurring.find((entry) => entry.id === item.recurringId);
             if (bill && bill.kind !== item.kind) throw new Refusal(400, 'kind: does not match the recurring payment');
 
-            // The amount may differ from the bill's. A payment can still be edited after its bill was removed or moved.
+            // The amount may differ, and a payment outlives its bill.
             const unchangedBill = previous?.recurringId === item.recurringId && previous.due === item.due;
             if (!unchangedBill) {
                 if (!bill) throw new Refusal(400, 'recurringId: no such recurring payment');
@@ -118,7 +144,7 @@ const INPUTS = {
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Extracts the host (`hostname[:port]`) from an Origin header, or an empty string if malformed.
+ * Extracts the host of an Origin header, or an empty string.
  * @param value - Raw Origin header value.
  * @returns Host string or empty string.
  */
@@ -161,8 +187,18 @@ export function createApp(store: Store) {
         await next();
     });
 
+    /**
+     * Reads the data of the workspace that asks.
+     * @param c - The request.
+     * @returns Its data.
+     */
     const read = (c: Context) => store.read(c.get('workspace') as string);
 
+    /**
+     * Saves the data of the workspace that asks.
+     * @param c - The request.
+     * @param data - What to keep.
+     */
     const write = (c: Context, data: Data) => {
         store.write(c.get('workspace') as string, data);
     };
@@ -234,8 +270,29 @@ export function createApp(store: Store) {
         });
     }
 
-    // A checklist's items are changed one at a time, in the list as it is saved now. Sending the whole list back
-    // would undo what another window changed since it was read.
+    app.get('/journal', (c) => c.json(read(c).journal));
+
+    // Writing the day again replaces its entry, and an empty one is removed.
+    app.put('/journal/:date', async (c) => {
+        const body = await sentJson(c);
+        const { date } = check(z.object({ date: schemas.date }), c.req.param());
+        const entry = { ...check(schemas.journalInput, body), date };
+        const isBlank = !entry.text && !entry.mood;
+        const data = read(c);
+
+        data.journal = data.journal.filter((item) => item.date !== date);
+        if (!isBlank) data.journal.push(entry);
+        write(c, data);
+        return isBlank ? c.body(null, 204) : c.json(entry);
+    });
+
+    // Items change one at a time, so another window's changes are kept.
+    /**
+     * Changes the items of the checklist that the address names, and saves the list.
+     * @param c - The request.
+     * @param change - Gives the new items from the saved ones.
+     * @returns The saved list.
+     */
     const changeItems = (c: Context, change: (items: schemas.Checklist['items']) => schemas.Checklist['items']) => {
         const data = read(c);
         const list = data.checklists.find((item) => item.id === c.req.param('id'));
@@ -247,6 +304,11 @@ export function createApp(store: Store) {
         return list;
     };
 
+    /**
+     * Refuses a request for an item that the list does not hold.
+     * @param c - The request, which names the item.
+     * @param items - The items of the list.
+     */
     const mustHold = (c: Context, items: schemas.Checklist['items']) => {
         if (!items.some((item) => item.id === c.req.param('itemId'))) throw new Refusal(404, 'No such item');
     };
@@ -300,6 +362,11 @@ export function createApp(store: Store) {
         return c.json(yearSummary(read(c), year));
     });
 
+    /**
+     * Tells whether a workspace holds nothing.
+     * @param data - Everything the person has.
+     * @returns True when every list is empty.
+     */
     const isEmpty = (data: schemas.Data) =>
         Object.values(data).every((value) => !Array.isArray(value) || !value.length);
 
@@ -310,7 +377,7 @@ export function createApp(store: Store) {
 
         return c.json({
             date,
-            // Loading sample data replaces everything, so it is offered only when there is nothing to lose.
+            // Sample data replaces everything, so it is offered only for an empty journal.
             empty: isEmpty(data),
             tasks: data.todos.filter((item) => !item.done && item.due && item.due <= date),
             events: data.events
@@ -343,7 +410,7 @@ export function createApp(store: Store) {
         return c.body(null, 204);
     });
 
-    // A route, because a notFound handler is lost when this app is mounted inside another server.
+    // A route, since a mounted app loses its notFound handler.
     app.all('*', (c) => c.json({ error: 'No such address' }, 404));
 
     return app;

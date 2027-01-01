@@ -1,0 +1,23 @@
+/* Modal */
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-panel {
+    background: var(--paper-bg);
+    color: var(--ink);
+    border: 1.5px solid var(--paper-border);
+    box-shadow: 0 28px 60px -15px rgb(15 23 42 / 0.45);
+    animation: modalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-panel.is-editing {
+    border-color: var(--edit-border);
+}

@@ -48,8 +48,8 @@ const today = z.strictObject({
     events: z.array(schemas.event),
     payments: z.array(due),
     overdue: z.array(due),
-    spent: amount,
-    income: amount,
+    spent: amount.describe('Expenses of the whole month of the date'),
+    income: amount.describe('Income of the whole month of the date'),
 });
 
 const description = z.looseObject({
@@ -73,12 +73,17 @@ const COLLECTIONS = {
     recurring: [schemas.recurringInput, schemas.recurring],
 };
 
+/**
+ * Describes a JSON body.
+ * @param schema - What the body looks like.
+ * @returns The content entry of OpenAPI.
+ */
 function json(schema: z.ZodType) {
     return { content: { 'application/json': { schema: z.toJSONSchema(schema, { io: 'input' }) } } };
 }
 
 /**
- * Builds a PATCH request schema from a collection input: every field is optional, and optional fields may also be null.
+ * Builds a PATCH schema with every field optional.
  * @param input - Full collection input schema.
  * @returns Partial PATCH schema.
  */
@@ -97,15 +102,29 @@ function patchSchema(input: z.ZodObject<z.ZodRawShape>) {
     return z.strictObject(shape);
 }
 
+/**
+ * Describes one answer of an operation.
+ * @param status - HTTP status.
+ * @param description - What the status means.
+ * @param schema - Body of the answer, if it has one.
+ * @returns The answer under its status.
+ */
 function answer(status: number, description: string, schema?: z.ZodType) {
     return { [status]: { description, ...(schema && json(schema)) } };
 }
 
+/**
+ * Describes a part of the query that must be given.
+ * @param name - Name of the part.
+ * @param schema - What its value looks like.
+ * @returns The parameter of OpenAPI.
+ */
 function query(name: string, schema: z.ZodType) {
     return { name, in: 'query', required: true, schema: z.toJSONSchema(schema) };
 }
 
 /**
+ * Describes every address of the API, built from the schemas that it checks with.
  * @returns The description of the API in OpenAPI 3.1.
  */
 export function openApi() {
@@ -168,6 +187,29 @@ export function openApi() {
         },
     };
 
+    const journal = {
+        '/api/journal': {
+            get: { responses: { ...answer(200, 'Every entry', z.array(schemas.journalEntry)), ...bad } },
+        },
+        '/api/journal/{date}': {
+            parameters: [{ name: 'date', in: 'path', required: true, schema: z.toJSONSchema(schemas.date) }],
+            put: {
+                requestBody: json(schemas.journalInput),
+                responses: {
+                    ...answer(200, 'Saved', schemas.journalEntry),
+                    ...answer(204, 'The entry was empty and is gone'),
+                    ...bad,
+                },
+            },
+        },
+    };
+
+    /**
+     * Describes an address that is only read.
+     * @param parameters - Parts of the query.
+     * @param schema - Body of the answer.
+     * @returns The path entry with its GET operation.
+     */
     const read = (parameters: object[], schema: z.ZodType) => ({
         get: { parameters, responses: { ...answer(200, 'The result', schema), ...bad } },
     });
@@ -175,6 +217,7 @@ export function openApi() {
     const paths = {
         ...(Object.fromEntries(collections) as Record<string, Path>),
         ...items,
+        ...journal,
         '/api/settings': {
             get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
             put: {

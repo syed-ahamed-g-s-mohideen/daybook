@@ -1,0 +1,32 @@
+.book-cover {
+    background: var(--cover-bg);
+    box-shadow:
+        0 26px 52px -16px rgb(15 23 42 / 0.46),
+        0 10px 22px -8px rgb(15 23 42 / 0.26);
+    position: relative;
+}
+
+.book-cover::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1.5px dashed var(--cover-stitch);
+    border-radius: 16px;
+    pointer-events: none;
+}
+
+.pc-book-shell {
+    background: var(--paper-bg);
+}
+
+.pad-shell {
+    background: var(--paper-bg);
+    box-shadow:
+        0 2px 0 0 var(--page-edge),
+        0 3px 0 0 var(--page-edge-line);
+}
+
+.pad-shell-board {
+    background: transparent !important;
+    box-shadow: none !important;
+}

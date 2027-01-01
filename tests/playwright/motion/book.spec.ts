@@ -2,31 +2,69 @@ import { BookMotion } from '@pw/pages/bookMotion/bookMotion';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 
+/**
+ * Finds the route of a page, which tells when the page is ready.
+ * @param name - Name of the route.
+ * @returns The route.
+ */
 const readyOn = (name: string) => ROUTES.find((route) => route.name === name)!;
 
 test.beforeEach(({ api }) => api.loadSample());
 
-// Test Description: a page pulled past the limit turns; short of it, it falls back and the address stays.
+// Test Description: a pull turns one spread, and only past the limit.
 test('a page turns only when it is pulled far enough', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
     const { path, ready } = readyOn('Schedule');
     await book.open(path, ready(page));
     const { width } = (await book.parts.spread.boundingBox())!;
 
-    await book.drag(book.selectors.peelNext, -0.12 * width, 0);
-    await book.verifyCurrentChapter('Schedule');
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
+    await book.checkChapter('Schedule');
+    await book.checkBook({ pages: 'p. 23-24 of 60' });
     await expect(page).toHaveURL(/#\/schedule$/);
 
-    await book.drag(book.selectors.peelNext, -0.2 * width, 0);
-    await book.verifyCurrentChapter('Notes');
-    await expect(page).toHaveURL(/#\/notes$/);
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
+    await book.checkChapter('Schedule');
+    await book.checkBook({ pages: 'p. 25-26 of 60' });
 
-    await book.drag(book.selectors.peelPrev, 0.2 * width, 0);
-    await book.verifyCurrentChapter('Schedule');
-    await expect(page).toHaveURL(/#\/schedule$/);
+    await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
+    await book.checkBook({ pages: 'p. 23-24 of 60' });
+
+    await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
+    await book.checkChapter('Dashboard');
+    await book.checkBook({ pages: 'p. 21-22 of 60' });
+    await expect(page).toHaveURL(/#\/dashboard$/);
 });
 
-// Test Description: a tab far down the book turns every page between, and one press of Back returns to where it was.
+// Test Description: a far tab turns five leaves at most, with the tabs of the chapters that are passed.
+test('a far turn takes a few leaves and their tabs', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Today');
+    await book.open(path, ready(page));
+
+    await book.chapterTab('Money').click();
+    await book.move({ wait: 100 });
+
+    await book.checkTurn({ leaves: 5, tabs: ['Today', 'Dashboard', 'Schedule', 'Notes'] });
+});
+
+// Test Description: only the leaf of a chapter's first page has a tab; the leaves within a long list have none.
+test('a leaf within a long list has no tab', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+
+    await book.turnBook({ peel: 'next' });
+    await book.move({ wait: 100 });
+    await book.checkTurn({ leaves: 1, tabs: ['Schedule'] });
+    await book.move();
+
+    await book.turnBook({ peel: 'next' });
+    await book.move({ wait: 100 });
+    await book.checkTurn({ leaves: 1, tabs: [] });
+});
+
+// Test Description: a far tab turns every page; Back returns.
 test('one press of Back undoes a turn over many pages', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
     const { path, ready } = readyOn('Today');
@@ -34,15 +72,15 @@ test('one press of Back undoes a turn over many pages', { tag: '@regression' }, 
     const steps = await page.evaluate(() => window.history.length);
 
     await book.chapterTab('Money').click();
-    await book.run(3000);
-    await book.verifyCurrentChapter('Money');
+    await book.move({ wait: 3000 });
+    await book.checkChapter('Money');
     expect(await page.evaluate(() => window.history.length)).toBe(steps + 1);
 
     await page.goBack();
-    await book.verifyCurrentChapter('Today');
+    await book.checkChapter('Today');
 });
 
-// Test Description: the front cover follows a pull of its edge, and shows the journal's name as it was typed.
+// Test Description: a pull of the cover's edge closes the book.
 test('the closing cover shows the name as it was typed', { tag: '@regression' }, async ({ page, workspace }) => {
     const name = '<b>Plans</b> & <i>ideas</i>';
     const book = new BookMotion(page);
@@ -54,31 +92,31 @@ test('the closing cover shows the name as it was typed', { tag: '@regression' },
     await book.open(path, ready(page));
     const { width } = (await book.parts.spread.boundingBox())!;
 
-    await book.pull(book.selectors.closeFrontStrip, 0.4 * width, 0);
+    await book.move({ pull: { handle: book.selectors.closeFrontStrip, right: 0.4 * width, down: 0 } });
     await expect(book.parts.swingingCover).toContainText(name);
 
-    await book.letGo();
+    await book.move({ release: true });
     await expect(book.selectors.closedCoverFront).toBeVisible();
     await expect(book.selectors.closedCoverFront).toContainText(name);
 });
 
-// Test Description: with the keyboard alone, closing the book leaves the focus on the button that opens it again.
+// Test Description: closing by keyboard keeps the focus.
 test('the keyboard focus stays in the book', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
     const { path, ready } = readyOn('Today');
     await book.open(path, ready(page));
 
     await book.selectors.peelPrev.press('Enter');
-    await book.run();
+    await book.move();
     await expect(book.selectors.openJournalBtn).toBeFocused();
 
     await page.keyboard.press('Enter');
-    await book.run();
-    await book.verifyCurrentChapter('Today');
+    await book.move();
+    await book.checkChapter('Today');
     await expect(book.chapterTab('Today')).toBeFocused();
 });
 
-// Test Description: on a large screen the book is as tall as the window, apart from the desk around it.
+// Test Description: a large screen's book fills the window height.
 test('the book fills the height of the screen', { tag: '@regression' }, async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     const book = new BookMotion(page);

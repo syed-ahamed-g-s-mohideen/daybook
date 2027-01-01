@@ -1,0 +1,99 @@
+import type { BookView } from './bookView';
+import { PcSideTabs } from './PcSideTabs';
+import { closedRibbon } from './closedRibbon';
+import { pcCoverBack } from './pcCoverBack';
+import { pcCoverFront } from './pcCoverFront';
+import { pcHalfPageStackShadow } from '../foldGeometry';
+import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
+
+/**
+ * The closed hardcover on the desk.
+ * @param view - What the book is drawn from.
+ * @param which - The closed cover.
+ * @returns What it shows.
+ */
+export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
+    const { frontIdx, openFromCover, closedBoardRef, spreadNow, spreadCount, chapterStarts } = view;
+    const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: openFromCover };
+    const isFront = which === 'front';
+    const underSide = isFront ? 'right' : 'left';
+    const swingSide = isFront ? 'left' : 'right';
+
+    return (
+        <main className={`closed-book-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`}>
+            <div className="closed-book-wrap">
+                <div
+                    className="relative flex min-w-0 flex-1"
+                    style={{ perspective: '2200px', perspectiveOrigin: isFront ? '0% 50%' : '100% 50%' }}
+                >
+                    <div
+                        className={`closed-paper-block ${isFront ? 'closed-paper-block-right' : 'closed-paper-block-left'}`}
+                        aria-hidden
+                    />
+
+                    {closedRibbon(view, which)}
+
+                    <div
+                        aria-hidden
+                        inert
+                        className={`closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}`}
+                    >
+                        <div className="relative h-full w-full">
+                            <div
+                                id="pc-closed-under"
+                                className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}`}
+                                style={{
+                                    boxShadow: pcHalfPageStackShadow(underSide, spreadNow, spreadCount),
+                                }}
+                            >
+                                {isFront ? renderPcRightHalf(view, false) : renderPcLeftHalf(view, false)}
+                            </div>
+                            <PcSideTabs side={underSide} {...tabs} />
+                        </div>
+                    </div>
+
+                    <div
+                        ref={closedBoardRef}
+                        id="pc-closed-board"
+                        data-test={`closed-cover-${which}`}
+                        className={`closed-cover-flipper ${isFront ? 'closed-cover-flipper-front' : 'closed-cover-flipper-back'}`}
+                    >
+                        <div
+                            className={`closed-cover-edge ${isFront ? 'closed-cover-edge-right' : 'closed-cover-edge-left'}`}
+                            aria-hidden
+                        />
+                        <div className="closed-face-front">
+                            <div
+                                className={`closed-cover-board ${isFront ? 'closed-cover-front' : 'closed-cover-back'}`}
+                                onClick={() => openFromCover()}
+                            >
+                                {isFront ? pcCoverFront(view) : pcCoverBack(view)}
+                            </div>
+                        </div>
+
+                        <div
+                            aria-hidden
+                            inert
+                            className={`closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}`}
+                        >
+                            <div className="relative h-full w-full">
+                                <div
+                                    id="pc-closed-back-page"
+                                    className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}`}
+                                    style={{
+                                        boxShadow: pcHalfPageStackShadow(swingSide, spreadNow, spreadCount),
+                                    }}
+                                >
+                                    {isFront ? renderPcLeftHalf(view, false) : renderPcRightHalf(view, false)}
+                                </div>
+                                <div id="pc-closed-swing-tabs">
+                                    <PcSideTabs side={swingSide} {...tabs} />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    );
+}

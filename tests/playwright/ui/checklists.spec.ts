@@ -3,38 +3,63 @@ import type { Api } from '@pw/utils/api';
 import { holdRequest } from '@pw/utils/network';
 import { expect, test } from '@pw/fixtures/test';
 
+/**
+ * Stores a list of three items.
+ * @param api - API of the test's workspace.
+ * @param name - Title of the list.
+ * @param done - Whether its items are ticked.
+ */
 const seedList = async (api: Api, name = 'Camping', done = false) => {
     const items = ['Tent', 'Torch', 'Map'].map((text, index) => ({ id: `i${index}`, text, done }));
 
     await api.add('checklists', { name, items });
 };
 
+/**
+ * Lists the seeded items as a card shows them.
+ * @param ticked - Items that are ticked.
+ * @returns Every item of the list, from the top down.
+ */
+const camping = (ticked: string[]) => ['Tent', 'Torch', 'Map'].map((text) => ({ text, done: ticked.includes(text) }));
+
 // Test Description: a new list takes items and counts the ticked ones.
-test('a checklist can be made and ticked off', { tag: '@smoke' }, async ({ page }) => {
+test('a checklist can be made and ticked off', { tag: '@smoke' }, async ({ page, api }) => {
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
+    await checklists.checkLists({ names: [] });
 
-    await checklists.addList('Gym bag');
-    await checklists.addItem('Gym bag', 'Towel');
-    await checklists.verifyProgress('Gym bag', 0, 1);
-    await checklists.addItem('Gym bag', 'Shoes');
-    await checklists.verifyProgress('Gym bag', 0, 2);
-    await checklists.toggle('Gym bag', 'Towel');
+    await checklists.addList('Gym bag', ['Towel']);
+    await checklists.checkList('Gym bag', { items: [{ text: 'Towel', done: false }] });
+    await checklists.configureList('Gym bag', { add: ['Shoes'], tick: ['Towel'] });
 
-    await checklists.verifyProgress('Gym bag', 1, 2);
-    await expect(checklists.selectors.item('Gym bag', 'Towel')).toBeChecked();
+    await checklists.checkList('Gym bag', {
+        items: [
+            { text: 'Towel', done: true },
+            { text: 'Shoes', done: false },
+        ],
+        typedItem: '',
+    });
+    expect(await api.list('checklists')).toMatchObject([
+        {
+            name: 'Gym bag',
+            items: [
+                { text: 'Towel', done: true },
+                { text: 'Shoes', done: false },
+            ],
+        },
+    ]);
 });
 
 // Test Description: a finished list can be cleared to use again.
 test('every tick can be cleared', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api, 'Camping', true);
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
-    await checklists.verifyProgress('Camping', 3, 3);
+    await checklists.visit('/checklists');
+    await checklists.checkList('Camping', { items: camping(['Tent', 'Torch', 'Map']) });
 
-    await checklists.untickAll('Camping');
+    await checklists.configureList('Camping', { untickAll: true });
 
-    await checklists.verifyProgress('Camping', 0, 3);
+    await checklists.checkList('Camping', { items: camping([]) });
     const [saved] = await api.list('checklists');
     expect(saved.items).toMatchObject([{ done: false }, { done: false }, { done: false }]);
 });
@@ -43,13 +68,13 @@ test('every tick can be cleared', { tag: '@regression' }, async ({ page, api }) 
 test('items and lists can be deleted', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
 
-    await checklists.remove('Camping', 'Torch');
-    await checklists.verifyProgress('Camping', 0, 2);
-    await checklists.remove('Camping', 'Camping');
+    await checklists.configureList('Camping', { remove: ['Torch'] });
+    await checklists.checkList('Camping', { items: camping([]).filter((item) => item.text !== 'Torch') });
+    await checklists.configureList('Camping', { isDeleted: true });
 
-    await expect(checklists.selectors.card('Camping')).toBeHidden();
+    await checklists.checkLists({ names: [] });
     expect(await api.list('checklists')).toEqual([]);
 });
 
@@ -58,30 +83,44 @@ test('each list keeps its own ticks', { tag: '@regression' }, async ({ page, api
     await seedList(api);
     await seedList(api, 'Hiking');
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
+    await checklists.checkLists({ names: ['Camping', 'Hiking'] });
 
-    await checklists.toggle('Hiking', 'Map');
-    await checklists.verifyProgress('Hiking', 1, 3);
+    await checklists.configureList('Hiking', { tick: ['Map'] });
     await page.reload();
 
-    await expect(checklists.selectors.item('Hiking', 'Map')).toBeChecked();
-    await checklists.verifyProgress('Camping', 0, 3);
+    await checklists.checkList('Hiking', { items: camping(['Map']) });
+    await checklists.checkList('Camping', { items: camping([]) });
 });
 
-// Test Description: while a slow save is running the list is locked, so a second tick cannot undo the first.
+// Test Description: renaming keeps items; Cancel changes nothing.
+test('a list can be renamed', { tag: '@regression' }, async ({ page, api }) => {
+    await seedList(api, 'Camping', true);
+    const checklists = new ChecklistsPage(page);
+    await checklists.visit('/checklists');
+
+    await checklists.configureList('Camping', { rename: 'Never saved', isCancelled: true });
+    await checklists.checkLists({ names: ['Camping'], typedName: '' });
+    await checklists.configureList('Camping', { rename: 'Summer camp' });
+
+    await checklists.checkLists({ names: ['Summer camp'] });
+    await checklists.checkList('Summer camp', { items: camping(['Tent', 'Torch', 'Map']) });
+    expect(await api.list('checklists')).toMatchObject([{ name: 'Summer camp' }]);
+});
+
+// Test Description: a slow save locks the list.
 test('two quick ticks are both kept', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
     const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
 
-    await checklists.toggle('Camping', 'Tent');
-    await expect(checklists.selectors.item('Camping', 'Torch')).toBeDisabled();
-    await expect(checklists.selectors.untickAll('Camping')).toBeDisabled();
+    await checklists.configureList('Camping', { tick: ['Tent'], isSaved: false });
+    await checklists.checkList('Camping', { isLocked: true });
     held.release();
-    await checklists.toggle('Camping', 'Torch');
+    await checklists.configureList('Camping', { tick: ['Torch'], isSaved: false });
 
-    await checklists.verifyProgress('Camping', 2, 3);
+    await checklists.checkList('Camping', { items: camping(['Tent', 'Torch']), isLocked: false });
     const [saved] = await api.list('checklists');
     expect(saved.items).toMatchObject([{ done: true }, { done: true }, { done: false }]);
 });
@@ -90,23 +129,23 @@ test('two quick ticks are both kept', { tag: '@regression' }, async ({ page, api
 test('keeps the focus on an item ticked with the keyboard', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
     const tent = checklists.selectors.item('Camping', 'Tent');
 
     await tent.focus();
     await page.keyboard.press('Space');
-    await checklists.verifyProgress('Camping', 1, 3);
+    await checklists.checkList('Camping', { items: camping(['Tent']) });
     await expect(tent).toBeEnabled();
 
     await expect(tent).toBeFocused();
 });
 
-// Test Description: someone who has moved on to another field while a tick is saving is left there.
+// Test Description: focus moved during a save stays.
 test('leaves the focus where it moved during a save', { tag: '@regression' }, async ({ page, api }) => {
     await seedList(api);
     const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const checklists = new ChecklistsPage(page);
-    await checklists.open();
+    await checklists.visit('/checklists');
     const tent = checklists.selectors.item('Camping', 'Tent');
 
     await tent.focus();
@@ -114,44 +153,40 @@ test('leaves the focus where it moved during a save', { tag: '@regression' }, as
     await expect(tent).toBeDisabled();
     await checklists.selectors.nameInput.focus();
     held.release();
-    await checklists.verifyProgress('Camping', 1, 3);
+    await checklists.checkList('Camping', { items: camping(['Tent']) });
     await expect(tent).toBeEnabled();
 
-    await expect(checklists.selectors.nameInput).toBeFocused();
+    await checklists.checkLists({ isNameFocused: true });
 });
 
-// Test Description: a tick in a window that has not reloaded keeps what another window added.
+// Test Description: a stale window's tick keeps new items.
 test('a second window does not lose items', { tag: '@regression' }, async ({ page, context, api }) => {
     await seedList(api);
     const first = new ChecklistsPage(page);
-    await first.open();
-    await first.verifyProgress('Camping', 0, 3);
+    await first.visit('/checklists');
+    await first.checkList('Camping', { items: camping([]) });
     const second = new ChecklistsPage(await context.newPage());
-    await second.open();
+    await second.visit('/checklists');
 
-    await second.addItem('Camping', 'Stove');
-    await second.verifyProgress('Camping', 0, 4);
-    await first.toggle('Camping', 'Tent');
+    await second.configureList('Camping', { add: ['Stove'] });
+    await first.configureList('Camping', { tick: ['Tent'], isSaved: false });
 
-    await first.verifyProgress('Camping', 1, 4);
-    await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();
+    await first.checkList('Camping', { items: [...camping(['Tent']), { text: 'Stove', done: false }] });
 });
 
-// Test Description: an item another window adds while a tick is still being saved is kept, and so is the tick.
+// Test Description: a tick and a new item are both kept.
 test('keeps a change made elsewhere during a save', { tag: '@regression' }, async ({ page, context, api }) => {
     await seedList(api);
     const held = await holdRequest(page, 'PATCH', '**/api/checklists/**');
     const first = new ChecklistsPage(page);
-    await first.open();
+    await first.visit('/checklists');
     const second = new ChecklistsPage(await context.newPage());
-    await second.open();
+    await second.visit('/checklists');
 
-    await first.toggle('Camping', 'Tent');
-    await expect(first.selectors.item('Camping', 'Torch')).toBeDisabled();
-    await second.addItem('Camping', 'Stove');
-    await second.verifyProgress('Camping', 0, 4);
+    await first.configureList('Camping', { tick: ['Tent'], isSaved: false });
+    await first.checkList('Camping', { isLocked: true });
+    await second.configureList('Camping', { add: ['Stove'] });
     held.release();
 
-    await first.verifyProgress('Camping', 1, 4);
-    await expect(first.selectors.item('Camping', 'Stove')).toBeVisible();
+    await first.checkList('Camping', { items: [...camping(['Tent']), { text: 'Stove', done: false }] });
 });

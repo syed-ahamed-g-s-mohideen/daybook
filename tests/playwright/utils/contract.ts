@@ -14,6 +14,7 @@ const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 
 /**
+ * Replaces the ids of a path by their names.
  * @param path - Request path without the query.
  * @returns The path as openapi.json writes it.
  */
@@ -26,6 +27,7 @@ function template(path: string) {
 }
 
 /**
+ * Finds what openapi.json promises for one answer.
  * @param operation - Method and templated path.
  * @param status - Status answered.
  * @returns The body's schema, or null when it must be empty.

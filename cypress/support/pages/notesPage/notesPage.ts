@@ -1,172 +1,242 @@
+import modalPage from '../modalPage/modalPage';
+import type { EntryOptions, NoteForm } from '../../../../tests/forms';
 import selectors from './selectors';
 
 type NoteZone = 'pinned' | 'all';
 
-/** The notes page: save notes, pin them, search, reorder by dragging, and edit. */
+type ZoneExpectations = { titles?: string[]; text?: string; pager?: string | false };
+
+type NoteExpectations = { body?: string; isPinned?: boolean; keepsColorThrough?: () => void };
+type NoteActions = {
+    search?: string;
+    pin?: string[];
+    unpin?: string[];
+    remove?: string[];
+    drag?: { from: string; to: NoteZone | string };
+    pickUp?: string;
+    turn?: { zone: NoteZone; dir: 'prev' | 'next' };
+    times?: 1 | 2;
+    isSaved?: boolean;
+};
+
+type PinChange = { isPinned: boolean; times: 1 | 2; isSaved: boolean };
+
+/**
+ * The notes page: save notes, pin them, search, reorder by dragging, and edit.
+ */
 class NotesPage {
-    /** Opens the Notes page. */
-    open() {
-        cy.visit('/#/notes');
-    }
-
-    /** Shows the rest of a long note, or hides it again. */
-    toggleWholeText() {
-        cy.get(selectors.readButton).click();
-    }
-
-    verifyReadButton(text: string | null) {
-        if (text === null) cy.get(selectors.readButton).should('not.exist');
-        else cy.get(selectors.readButton).should('have.text', text);
-    }
-
     /**
-     * Checks whether all of the note's text can be seen.
-     * @param isWhole - Whether it should.
+     * Writes a new note.
+     * @param config - The note, as ModalPage.configureNote takes it.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example notesPage.addNote({ title: 'Door code', color: 2 });
      */
-    verifyWholeText(isWhole: boolean) {
-        cy.get(selectors.noteText).should(([text]) => {
-            expect(text.scrollHeight <= text.clientHeight + 1).to.equal(isWhole);
-        });
-    }
-
-    /**
-     * Reads the color of a note.
-     * @param id - Id of the note.
-     * @returns Its background.
-     */
-    colorOf(id: string) {
-        return cy.get(selectors.noteCard(id)).invoke('css', 'background-color');
-    }
-
-    /** Opens the dialog to create a new note. */
-    openNewNoteModal() {
+    addNote(config: NoteForm, { submit = {} }: EntryOptions = {}) {
         cy.get(selectors.openNoteModal).click();
+        modalPage.configureNote(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Filters visible notes by a search phrase, or clears the search when empty.
-     * @param query - Text to type, or an empty string to clear the search.
+     * Opens the edit dialog of a note.
+     * @param title - Its heading.
      */
-    search(query: string) {
-        cy.get(selectors.search).clear();
-        if (query) cy.get(selectors.search).type(query);
+    openNote(title: string) {
+        cy.get(selectors.editNote(title)).click();
+        modalPage.checkDialog({ heading: 'Edit Sticker Note' });
+        modalPage.checkNoteForm({ title });
     }
 
     /**
-     * Pins an unpinned note or unpins a pinned note.
-     * @param id - Id of the note.
+     * Opens a note and changes it.
+     * @param title - Title of the note.
+     * @param config - What to change.
+     * @param options - How to finish.
+     * @param options.submit - How to save, or false to leave the dialog open.
+     * @example notesPage.editNote('Recipes', { body: 'Tomato soup' });
      */
-    togglePin(id: string) {
-        cy.get(selectors.pinNote(id)).click();
+    editNote(title: string, config: NoteForm, { submit = {} }: EntryOptions = {}) {
+        this.openNote(title);
+        modalPage.configureNote(config);
+        if (submit) modalPage.submit(submit);
     }
 
     /**
-     * Presses the pin of a note twice in a row.
-     * @param id - Id of the note.
+     * Expands or folds a long note and checks what shows.
+     * @param isWhole - Whether all of it should be shown afterwards.
      */
-    togglePinTwice(id: string) {
-        cy.get(selectors.pinNote(id)).dblclick();
+    showWholeText(isWhole: boolean) {
+        cy.get(selectors.readButton).click();
+        this.checkLongText({ isWhole, button: isWhole ? 'Show less' : 'Read more' });
     }
 
     /**
-     * Presses the delete button of a note twice in a row.
-     * @param id - Id of the note.
+     * Checks a long note.
+     * @param expected - Only what is given is checked.
+     * @param expected.isWhole - Whether all of its text can be seen.
+     * @param expected.button - Text of the button under it, or null when it has none.
+     * @example notesPage.checkLongText({ isWhole: false, button: 'Read more' });
      */
-    deleteNoteTwice(id: string) {
-        cy.get(selectors.delNote(id)).dblclick();
+    checkLongText({ isWhole, button }: { isWhole?: boolean; button?: string | null }) {
+        if (isWhole !== undefined) {
+            cy.get(selectors.noteText).should(([text]) => {
+                expect(text.scrollHeight <= text.clientHeight + 1).to.equal(isWhole);
+            });
+        }
+        switch (button) {
+            case undefined:
+                break;
+            case null:
+                cy.get(selectors.readButton).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.readButton).should('have.text', button);
+        }
     }
 
     /**
-     * Opens the edit dialog for a note.
-     * @param id - Id of the note.
+     * Searches, pins, deletes, drags and pages the notes of the board.
+     * @param actions - What to do, in this order.
+     * @param actions.search - Words to look for; an empty string shows every note.
+     * @param actions.pin - Titles of notes to pin.
+     * @param actions.unpin - Titles of notes to unpin.
+     * @param actions.remove - Titles of notes to delete.
+     * @param actions.drag - Drags one note onto another, or onto "pinned" or "all".
+     * @param actions.pickUp - Takes hold of a note and does not let go.
+     * @param actions.turn - Arrow of the pages of one zone.
+     * @param actions.times - 2 presses a pin or a delete button twice in a row.
+     * @param actions.isSaved - False to press without waiting for the result, for a change that is held or refused.
+     * @example notesPage.configureNotes({ pin: ['Movies'] });
      */
-    editNote(id: string) {
-        cy.get(selectors.editNote(id)).click();
+    configureNotes({
+        search,
+        pin = [],
+        unpin = [],
+        remove = [],
+        drag,
+        pickUp,
+        turn,
+        times = 1,
+        isSaved = true,
+    }: NoteActions) {
+        if (search !== undefined) {
+            cy.get(selectors.search).clear();
+            if (search) cy.get(selectors.search).type(search);
+            cy.get(selectors.search).should('have.value', search);
+        }
+        for (const title of pin) this.setPinned(title, { isPinned: true, times, isSaved });
+        for (const title of unpin) this.setPinned(title, { isPinned: false, times, isSaved });
+        for (const title of remove) {
+            if (times === 2) cy.get(selectors.delNote(title)).dblclick();
+            else cy.get(selectors.delNote(title)).click();
+            if (isSaved) cy.get(selectors.delNote(title)).should('not.exist');
+        }
+        if (drag) {
+            const dataTransfer = new DataTransfer();
+            this.card(drag.from).trigger('dragstart', { dataTransfer });
+            this.destination(drag.to).trigger('dragover', { dataTransfer });
+            this.destination(drag.to).trigger('drop', { dataTransfer });
+            this.card(drag.from).trigger('dragend', { dataTransfer });
+        }
+        if (pickUp !== undefined) this.card(pickUp).trigger('dragstart', { dataTransfer: new DataTransfer() });
+        if (turn) cy.get(selectors.turn[turn.zone][turn.dir]).click();
     }
 
     /**
-     * Deletes a note.
-     * @param id - Id of the note.
-     */
-    deleteNote(id: string) {
-        cy.get(selectors.delNote(id)).click();
-    }
-
-    /**
-     * Drags a note onto another note or into the pinned or unpinned area.
-     * @param fromId - Id of the note to drag.
-     * @param target - Area to drop it in, or the id of the note to drop it on.
-     */
-    dragNote(fromId: string, target: NoteZone | string) {
-        const dataTransfer = new DataTransfer();
-        const destination =
-            target === 'pinned'
-                ? selectors.pinnedZone
-                : target === 'all'
-                  ? selectors.allZone
-                  : selectors.noteCard(target);
-        cy.get(selectors.noteCard(fromId)).trigger('dragstart', { dataTransfer });
-        cy.get(destination).trigger('dragover', { dataTransfer });
-        cy.get(destination).trigger('drop', { dataTransfer });
-        cy.get(selectors.noteCard(fromId)).trigger('dragend', { dataTransfer });
-    }
-
-    /**
-     * Picks a note up and keeps holding it.
-     * @param id - Id of the note.
-     */
-    pickUpNote(id: string) {
-        cy.get(selectors.noteCard(id)).trigger('dragstart', { dataTransfer: new DataTransfer() });
-    }
-
-    /**
-     * Simulates dropping onto a note or zone without dragging a note first.
-     * @param target - Area to drop in, or the id of the note to drop on.
+     * Drops onto a note or area without dragging a note first.
+     * @param target - Area to drop in, or the heading of the note to drop on.
      */
     dropWithoutDrag(target: NoteZone | string) {
-        const destination =
-            target === 'pinned'
-                ? selectors.pinnedZone
-                : target === 'all'
-                  ? selectors.allZone
-                  : selectors.noteCard(target);
-        cy.get(destination).trigger('dragover');
-        cy.get(destination).trigger('drop');
-    }
-
-    /**
-     * Moves to the previous or next page of pinned or unpinned notes.
-     * @param zone - Area whose pages to turn.
-     * @param dir - Direction to turn.
-     */
-    turnPage(zone: 'pinned' | 'notes', dir: 'prev' | 'next') {
-        const target =
-            zone === 'pinned'
-                ? dir === 'prev'
-                    ? selectors.prevPinned
-                    : selectors.nextPinned
-                : dir === 'prev'
-                  ? selectors.prevNotes
-                  : selectors.nextNotes;
-        cy.get(target).click();
+        this.destination(target).trigger('dragover');
+        this.destination(target).trigger('drop');
     }
 
     /**
      * Checks the ordered note titles, visible text, or pager state for one notes area.
      * @param zone - Area to check.
-     * @param expected - Titles in order, text to find, and pager state. Only what is given is checked.
+     * @param expected - Only what is given is checked.
+     * @param expected.titles - Headings from the first note on.
+     * @param expected.text - Text to find in the area.
+     * @param expected.pager - Text of its pager, or false for no pager.
+     * @example notesPage.checkZone('pinned', { titles: ['Pinned Idea'], pager: '1/2' });
      */
-    verifyZone(zone: NoteZone, { titles, text, pager }: { titles?: string[]; text?: string; pager?: string }) {
-        const root = zone === 'pinned' ? selectors.pinnedZone : selectors.allZone;
-        const pagerSel = zone === 'pinned' ? selectors.pagerPinned : selectors.pagerNotes;
+    checkZone(zone: NoteZone, { titles, text, pager }: ZoneExpectations) {
+        const root = selectors.zone[zone];
+
         if (titles) {
             cy.get(root).find(selectors.stickyNote).should('have.length', titles.length);
             titles.forEach((title, idx) => {
-                cy.get(root).find(selectors.stickyNote).eq(idx).should('contain.text', title);
+                cy.get(root).find(selectors.stickyNote).eq(idx).find(selectors.title).should('have.text', title);
             });
         }
         if (text !== undefined) cy.get(root).should('contain.text', text);
-        if (pager !== undefined) cy.get(pagerSel).should('contain.text', pager);
+        switch (pager) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.pager[zone]).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.pager[zone]).should('contain.text', pager);
+        }
+    }
+
+    /**
+     * Checks one note.
+     * @param title - Its heading.
+     * @param expected - Only what is given is checked.
+     * @param expected.body - All of its text.
+     * @param expected.isPinned - Whether its pin is pressed.
+     * @example notesPage.checkNote('Reading list', { body: 'Updated body', isPinned: false });
+     * @param expected.keepsColorThrough - Action that must not change the color.
+     */
+    checkNote(title: string, { body, isPinned, keepsColorThrough }: NoteExpectations) {
+        this.card(title).find(selectors.title).should('have.text', title);
+        if (keepsColorThrough !== undefined) {
+            this.card(title)
+                .invoke('css', 'background-color')
+                .then((color) => {
+                    keepsColorThrough();
+                    this.card(title).invoke('css', 'background-color').should('equal', color);
+                });
+        }
+        if (body !== undefined) this.card(title).find(selectors.body).should('have.text', body);
+        if (isPinned !== undefined) cy.get(selectors.pinNote(title)).should('have.attr', 'aria-pressed', `${isPinned}`);
+    }
+
+    /**
+     * Finds the sticker of a note by its pin.
+     * @param title - Its heading.
+     * @returns The sticker.
+     */
+    private card(title: string) {
+        return cy.get(selectors.pinNote(title)).parents(selectors.stickyNote);
+    }
+
+    /**
+     * Finds where to drop a note.
+     * @param target - Area, or heading of a note.
+     * @returns The area or the note.
+     */
+    private destination(target: string) {
+        if (target === 'pinned' || target === 'all') return cy.get(selectors.zone[target]);
+        return this.card(target);
+    }
+
+    /**
+     * Presses the pin of a note once or twice, and waits for it to change.
+     * @param title - Title of the note.
+     * @param change - What to do.
+     * @param change.isPinned - Whether the note should be pinned afterwards.
+     * @param change.times - 2 presses twice, which still changes it once.
+     * @param change.isSaved - False to not wait for the change.
+     */
+    private setPinned(title: string, { isPinned, times, isSaved }: PinChange) {
+        cy.get(selectors.pinNote(title)).should('have.attr', 'aria-pressed', `${!isPinned}`);
+        if (times === 2) cy.get(selectors.pinNote(title)).dblclick();
+        else cy.get(selectors.pinNote(title)).click();
+        if (isSaved) cy.get(selectors.pinNote(title)).should('have.attr', 'aria-pressed', `${isPinned}`);
     }
 }
 

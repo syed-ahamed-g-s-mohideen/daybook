@@ -14,173 +14,158 @@ const NOTE = { title: 'Keep me', body: 'Written by hand', pinned: false };
 
 describe('Nothing is lost without a question', () => {
     /**
-     * Test Description: Declines the question of the Reset button and keeps the note, then accepts it and gets the sample data.
+     * Test Description: No keeps the note; yes loads sample data.
      */
     it('Asks before Reset replaces everything', TEST_TAG_SMOKE, () => {
         seed('notes', NOTE);
-        notesPage.open();
-        notesPage.verifyZone('all', { titles: [NOTE.title] });
+        appPage.visit('/notes');
+        notesPage.checkZone('all', { titles: [NOTE.title] });
 
-        appPage.clickReset();
-        appPage.verifyQuestion('Replace everything in this journal with sample data?');
-        appPage.answerQuestion('no');
-        appPage.verifyQuestion();
-        notesPage.verifyZone('all', { titles: [NOTE.title] });
+        appPage.resetData({ answer: 'no' });
+        notesPage.checkZone('all', { titles: [NOTE.title] });
 
-        appPage.clickReset();
-        appPage.answerQuestion('yes');
-        notesPage.verifyZone('all', { titles: ['Book list'] });
+        appPage.resetData({ answer: 'yes' });
+        notesPage.checkZone('all', { titles: ['Book list', 'Films to watch', 'Podcast list', 'Wifi at home'] });
     });
 
     /**
-     * Test Description: Declines the question of Clear Workspace Data and keeps the note, then accepts it and reads that everything was deleted.
+     * Test Description: No keeps the note; yes deletes everything.
      */
     it('Asks before the workspace is cleared and says when it is done', TEST_TAG_SMOKE, () => {
         seed('notes', NOTE);
-        notesPage.open();
+        appPage.visit('/notes');
 
-        settingsPage.clearWorkspaceData();
-        appPage.verifyQuestion('Delete everything in Personal Journal?');
-        appPage.answerQuestion('no');
-        notesPage.verifyZone('all', { titles: [NOTE.title] });
+        settingsPage.clearWorkspaceData({ answer: 'no', journal: 'Personal Journal' });
+        notesPage.checkZone('all', { titles: [NOTE.title] });
 
-        settingsPage.clearWorkspaceData();
-        appPage.answerQuestion('yes');
-        appPage.verifyNotice('Everything was deleted');
-        notesPage.verifyZone('all', { titles: [] });
+        settingsPage.clearWorkspaceData({ answer: 'yes' });
+        appPage.checkPage({ notice: 'Everything was deleted' });
+        notesPage.checkZone('all', { titles: [] });
     });
 
     /**
-     * Test Description: Adds a note in another window and confirms that the empty page in this one cannot replace it with sample data.
+     * Test Description: A stale empty page cannot overwrite a note with sample data.
      */
     it('Does not load sample data over what another window added', TEST_TAG_REGRESSION, () => {
-        todayPage.open();
-        todayPage.verifyEmptyBanner(true);
+        appPage.visit('/');
+        todayPage.checkToday({ isEmpty: true });
         seed('notes', NOTE);
 
-        todayPage.loadSample();
+        todayPage.configureToday({ sample: true });
 
-        appPage.verifyError('This workspace already has data');
-        todayPage.verifyEmptyBanner(false);
+        appPage.checkPage({ error: 'This workspace already has data' });
+        todayPage.checkToday({ isEmpty: false });
         appPage.goTo('notes');
-        notesPage.verifyZone('all', { titles: [NOTE.title] });
+        notesPage.checkZone('all', { titles: [NOTE.title] });
     });
 
     /**
-     * Test Description: Clicks beside a half-filled dialog, goes on editing, then discards it, and closes an untouched dialog without a question.
+     * Test Description: A click beside a half-filled dialog does not close it.
      */
     it('Asks before a dialog throws away what was typed', TEST_TAG_REGRESSION, () => {
-        notesPage.open();
-        notesPage.openNewNoteModal();
-        modalPage.fillNote({ title: NOTE.title, body: NOTE.body });
+        appPage.visit('/notes');
+        notesPage.addNote({ title: NOTE.title, body: NOTE.body }, { submit: false });
 
-        modalPage.clickBackdrop();
-        appPage.verifyQuestion('Discard what you typed?');
-        appPage.answerQuestion('no');
-        modalPage.verifyNote(NOTE);
+        modalPage.dismiss({ by: 'backdrop', discard: false });
+        modalPage.checkNoteForm({ title: NOTE.title, body: NOTE.body });
 
-        modalPage.cancel();
-        appPage.answerQuestion('yes');
-        modalPage.verifyClosed();
+        modalPage.dismiss({ by: 'cancel', discard: true });
+        notesPage.checkZone('all', { titles: [] });
 
-        notesPage.openNewNoteModal();
-        modalPage.close();
-        appPage.verifyQuestion();
-        modalPage.verifyClosed();
+        // nothing was typed, so it closes without a question
+        notesPage.addNote({}, { submit: false });
+        modalPage.dismiss();
     });
 
     /**
-     * Test Description: Edits a note that another window deletes meanwhile, keeps the text, and saves it as a new note.
+     * Test Description: A note deleted elsewhere is saved as a new one.
      */
     it('Offers to save an entry as new when another window deleted it', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
-            notesPage.open();
-            notesPage.editNote(id);
-            modalPage.fillNote({ title: 'Edited here' });
+            appPage.visit('/notes');
+            notesPage.openNote(NOTE.title);
+            modalPage.configureNote({ title: 'Edited here' });
             cy.request('DELETE', `/api/notes/${id}`);
         });
 
-        modalPage.submit();
-        modalPage.verifyError('This entry was deleted in another window. You can save it as a new one.');
+        modalPage.submit({ error: 'This entry was deleted in another window. You can save it as a new one.' });
+        modalPage.checkNoteForm({ title: 'Edited here', body: NOTE.body });
 
         modalPage.submit();
-        modalPage.verifyClosed();
-        notesPage.verifyZone('all', { titles: ['Edited here'], text: NOTE.body });
+        notesPage.checkZone('all', { titles: ['Edited here'] });
+        notesPage.checkNote('Edited here', { body: NOTE.body });
     });
 });
 
 describe('A second press does nothing', () => {
     /**
-     * Test Description: Double clicks the save button while the first request is held and confirms that one task is saved.
+     * Test Description: A double save makes one task.
      */
     it('Saves an entry once when the button is pressed twice', TEST_TAG_SMOKE, () => {
-        tasksPage.open();
+        appPage.visit('/tasks');
         const release = holdRequest('POST', '/api/todos');
-        tasksPage.openModal();
-        modalPage.fillTask({ title: 'Only once' });
-
-        modalPage.submitTwice();
+        tasksPage.addTask({ title: 'Only once' }, { submit: { times: 2, shouldClose: false } });
         release();
 
-        modalPage.verifyClosed();
-        tasksPage.verifyTasks({ count: 1, text: 'Only once' });
+        modalPage.checkDialog({ isOpen: false });
+        tasksPage.checkTasks({ order: ['Only once'] });
         verifyOneRequestHeld();
     });
 
     /**
-     * Test Description: Double clicks the pin of a note while the first request is held and confirms that it stays pinned.
+     * Test Description: A double pin stays pinned.
      */
     it('Pins a note once when the pin is pressed twice', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
-            notesPage.open();
+            appPage.visit('/notes');
             const release = holdRequest('PATCH', `/api/notes/${id}`);
-            notesPage.togglePinTwice(id);
+            notesPage.configureNotes({ pin: [NOTE.title], times: 2, isSaved: false });
             release();
         });
 
-        notesPage.verifyZone('pinned', { titles: [NOTE.title] });
+        notesPage.checkZone('pinned', { titles: [NOTE.title] });
         verifyOneRequestHeld();
-        appPage.verifyError();
+        appPage.checkPage({ error: false });
     });
 
     /**
-     * Test Description: Double clicks the delete button of a note while the first request is held and confirms that no error shows.
+     * Test Description: A double delete shows no error.
      */
     it('Deletes a note once when the button is pressed twice', TEST_TAG_REGRESSION, () => {
         seed('notes', NOTE).then(({ id }) => {
-            notesPage.open();
+            appPage.visit('/notes');
             const release = holdRequest('DELETE', `/api/notes/${id}`);
-            notesPage.deleteNoteTwice(id);
+            notesPage.configureNotes({ remove: [NOTE.title], times: 2, isSaved: false });
             release();
         });
 
-        notesPage.verifyZone('all', { titles: [] });
+        notesPage.checkZone('all', { titles: [] });
         verifyOneRequestHeld();
-        appPage.verifyError();
+        appPage.checkPage({ error: false });
     });
 
     /**
-     * Test Description: Refuses a transfer after both of its new accounts were made and confirms that the next try does not make them again, also when one gets another name.
+     * Test Description: A retry does not remake the new accounts.
      */
     it('Does not make new accounts again after a refused transaction', TEST_TAG_REGRESSION, () => {
         seedAccount('Bank', 100_000);
-        transactionsPage.open();
+        appPage.visit('/money');
         failOnce('POST', '/api/transactions', 'Not this time');
-        transactionsPage.openModal('tx');
-        modalPage.fillTransaction({
-            kind: 'transfer',
-            amount: '50',
-            account: '__custom_acc__',
-            customAccountName: 'Wallet',
-            toAccount: '__custom_acc__',
-            customToAccountName: 'Jar',
-        });
-        modalPage.submit();
-        modalPage.verifyError('Not this time');
+        transactionsPage.addTransaction(
+            { kind: 'transfer', amount: '50', newAccount: { name: 'Wallet' }, newToAccount: { name: 'Jar' } },
+            { submit: { error: 'Not this time' } },
+        );
+        modalPage.checkTransactionForm({ amount: '50', newAccount: { name: 'Wallet' }, newToAccount: { name: 'Jar' } });
 
-        modalPage.fillTransaction({ customAccountName: 'Purse' });
+        modalPage.configureTransaction({ newAccount: { name: 'Purse' } });
         modalPage.submit();
-        modalPage.verifyClosed();
-        accountsPage.verifyAccounts({ count: 3, text: ['Bank', 'Purse', 'Jar'] });
+        accountsPage.checkAccounts({
+            count: 3,
+            accounts: [
+                { name: 'Bank', balance: '₹1,000.00' },
+                { name: 'Purse', balance: '-₹50.00' },
+                { name: 'Jar', balance: '₹50.00' },
+            ],
+        });
     });
 });

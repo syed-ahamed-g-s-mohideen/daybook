@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
+import { addDays } from '../../../shared/dates';
 import type { Api } from '@pw/utils/api';
 import {
     verifyAmountsUnbroken,
     verifyColumnsApart,
     verifyNoSidewaysScroll,
     verifyNothingOutsideCards,
+    verifyPagesFit,
     verifyRowButtonsBesideText,
     verifyShortWordsUnbroken,
 } from '@pw/utils/layout';
@@ -16,6 +18,10 @@ import { expect, test } from '@pw/fixtures/test';
 const LONG = 'w'.repeat(120);
 const MOST = 1_000_000_000_000;
 
+/**
+ * Fills a workspace with the longest names and largest amounts.
+ * @param api - The API of the workspace.
+ */
 const seedLongest = async (api: Api) => {
     const { id: accountId } = await api.add('accounts', { name: LONG, type: 'bank', opening: MOST });
     const money = { accountId, amount: MOST, category: 'entertainment' };
@@ -34,12 +40,20 @@ const seedLongest = async (api: Api) => {
         start: TODAY,
         end: '2030-12-31',
     });
+    for (const date of [TODAY, addDays(TODAY, -1)]) {
+        await api.verifyCall('PUT', `/api/journal/${date}`, 200, { text: LONG, mood: 'great' });
+    }
 };
 
 const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money', 'Month', 'Recurring', 'Accounts']);
 
 const ROW_ROUTES = new Set(['Today', 'To-do', 'Schedule']);
 
+/**
+ * Waits for the data of a page.
+ * @param page - The page.
+ * @returns A wait for each route.
+ */
 const readyFor = (page: Page) =>
     page
         .locator(
@@ -54,6 +68,7 @@ const readyFor = (page: Page) =>
                 'due-row',
                 'payment-row',
                 'account-row',
+                'entry-row',
             ]
                 .map((name) => `main [data-test="${name}"]`)
                 .join(', '),
@@ -62,7 +77,7 @@ const readyFor = (page: Page) =>
         .first();
 
 for (const route of ROUTES) {
-    // Test Description: the longest names and largest amounts wrap inside the chapter and its cards.
+    // Test Description: long names and large amounts wrap inside.
     test(`${route.name} holds the longest names and amounts`, { tag: '@regression' }, async ({ page, api }) => {
         await seedLongest(api);
         await page.goto(route.path);
@@ -74,6 +89,16 @@ for (const route of ROUTES) {
         await verifyNothingOutsideCards(page);
         const checked = await verifyAmountsUnbroken(page);
         expect(checked, 'amounts checked').toBeGreaterThanOrEqual(AMOUNT_ROUTES.has(route.name) ? 1 : 0);
+    });
+
+    // Test Description: a page of the book of a computer does not scroll, so the longest names must still fit on it.
+    test(`${route.name} fits them on the pages of the book`, { tag: '@regression' }, async ({ page, api }) => {
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await seedLongest(api);
+        await page.goto(route.path);
+        await expect(readyFor(page)).toBeVisible();
+
+        await verifyPagesFit(page);
     });
 
     // Test Description: the same holds on the narrowest phone the app is made for.
@@ -95,7 +120,7 @@ for (const route of ROUTES) {
         await verifyColumnsApart(page);
     });
 
-    // Test Description: with everyday data on a narrow phone, short words stay whole and rows stay on one line.
+    // Test Description: short words stay whole on a narrow phone.
     test(
         `${route.name} keeps everyday rows tidy at 375 pixels`,
         { tag: '@regression' },

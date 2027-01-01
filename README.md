@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/syed-ahamed-g-s-mohideen/daybook/actions/workflows/ci.yml/badge.svg)](https://github.com/syed-ahamed-g-s-mohideen/daybook/actions/workflows/ci.yml)
 
-A small planner for the day: schedule, to-do list, checklists, notes and money across several accounts, with
-payments that repeat weekly, monthly or yearly. It is also an app for practising tests at every level.
+A small planner for the day: schedule, to-do list, checklists, notes, a journal and money across several accounts,
+with payments that repeat weekly, monthly or yearly. It is also an app for practising tests at every level.
 
 [Live demo](https://syed-ahamed-g-s-mohideen.github.io/daybook/). The demo has no server: it runs the same API inside
 the browser and keeps your data in that browser only. A first visit starts with sample data.
@@ -31,16 +31,17 @@ dates as `YYYY-MM-DD`. A `workspace` cookie separates data, so tests can run in 
 
 ## Tests
 
-| Level                    | Tool              | What it checks                                                                                | Command                                               |
-| ------------------------ | ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Unit                     | Vitest            | rules, API and the page fold, 100% coverage, with made-up dates and amounts from fast-check   | `npm run test:unit`                                   |
-| API and contract         | Playwright        | API responses against `openapi.json`                                                          | `npm run test:api`                                    |
-| End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size                                   | `npm run test:e2e`                                    |
-| Page turns               | Playwright        | drags and covers with motion on and the clock stopped                                         | `npm run test:e2e`                                    |
-| Accessibility            | axe in Playwright | WCAG 2.0, 2.1 and 2.2 AA on every page, in every theme                                        | `npm run test:e2e`                                    |
-| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src` without `bookPhysics.ts`, which the page turns cover | `npm run test:cypress`, then `npm run coverage:check` |
-| Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes                                           | `npm run test:selenium`                               |
-| Load                     | k6                | latency and error rate limits on the API                                                      | `npm run test:load`                                   |
+| Level                    | Tool              | What it checks                                                                                    | Command                                               |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Unit                     | Vitest            | rules, API and the page fold, 100% coverage, with made-up dates and amounts from fast-check       | `npm run test:unit`                                   |
+| Tests of the unit tests  | StrykerJS         | plants a fault in the rules, the API or the fold and checks that a unit test fails; 95% at least  | `npm run test:mutation`                               |
+| API and contract         | Playwright        | API responses against `openapi.json`                                                              | `npm run test:api`                                    |
+| End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size                                       | `npm run test:e2e`                                    |
+| Page turns               | Playwright        | drags and covers with motion on and the clock stopped                                             | `npm run test:e2e`                                    |
+| Accessibility            | axe in Playwright | WCAG 2.0, 2.1 and 2.2 AA on every page, in every theme                                            | `npm run test:e2e`                                    |
+| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src` without the `physics` folder, which the page turns cover | `npm run test:cypress`, then `npm run coverage:check` |
+| Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes, journal                                      | `npm run test:selenium`                               |
+| Load                     | k6                | latency and error rate limits on the API                                                          | `npm run test:load`                                   |
 
 Playwright needs its browsers once: `npx playwright install`. The load test needs k6 installed.
 
@@ -60,7 +61,12 @@ screen-reader phrasing, or visual hierarchy on their own.
 ## CI
 
 Pushes to `main` and pull requests run lint, types, unit tests, the three browser suites and the load test. When all
-pass on `main`, the demo is published to GitHub Pages and tested on the live page.
+pass on `main`, the demo is published to GitHub Pages and tested on the live page. The reports of that run are published
+with it:
+
+- [Playwright report](https://syed-ahamed-g-s-mohideen.github.io/daybook/report/)
+- [Coverage of the pages in Cypress](https://syed-ahamed-g-s-mohideen.github.io/daybook/coverage/)
+- [Planted faults and the tests that caught them](https://syed-ahamed-g-s-mohideen.github.io/daybook/mutation/)
 
 A pull request also has its tests compared with those of the branch it goes to. The check fails when there are fewer
 tests, a new `.skip`, a forced click, a fixed wait, a comment that hides code from coverage, a lower coverage limit, or

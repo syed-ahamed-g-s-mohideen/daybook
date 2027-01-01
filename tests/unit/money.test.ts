@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatMoney, parseAmount } from '../../shared/money';
 
 describe('parseAmount', () => {
-    it.each(['12,50', '1,2,345', ',500', '500,'])('refuses the comma in %s', (text) => {
+    it.each(['12,50', '1,2,345', ',500', '500,', '1,234,5'])('refuses the comma in %s', (text) => {
         expect(parseAmount(text)).toBeUndefined();
     });
 

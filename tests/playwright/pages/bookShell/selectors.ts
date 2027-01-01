@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
 
+/**
+ * Builds the locators of the book and its menus.
+ * @param page - The page to look in.
+ * @returns The locators.
+ */
 const selectors = (page: Page) => ({
     stage: page.locator('#book-stage'), // root stage holding data-theme
     error: page.locator('[data-test="error"]'), // API error alert banner
@@ -8,12 +13,33 @@ const selectors = (page: Page) => ({
     resetData: page.locator('[data-test="reset-data"]'), // resets workspace to sample data
     profileTrigger: page.locator('[data-test="profile-trigger"]'), // opens journal profile & currency dropdown
     profileMenu: page.locator('[data-test="profile-menu"]'), // dropdown panel
-    profileOption: (id: string) => page.locator(`[data-test="profile-option-${id}"]`), // profile row
+    /**
+     * Finds one journal in the menu by its id.
+     * @param id - Its id.
+     * @returns The locator.
+     */
+    profileOption: (id: string) => page.locator(`[data-test="profile-option-${id}"]`),
+    /**
+     * Finds one journal in the menu by its name.
+     * @param name - Its name, as shown.
+     * @returns The locator.
+     */
     profileOptionByName: (name: string) =>
         page.locator('[data-test="profile-menu"] button[data-test^="profile-option-"]', { hasText: name }), // profile row by label
-    currencyButton: (code: 'INR' | 'USD' | 'EUR' | 'GBP') => page.locator(`[data-test="currency-${code}"]`), // currency picker button
+    /**
+     * Finds the button of a currency.
+     * @param code - Currency code.
+     * @returns The locator.
+     */
+    currencyButton: (code: 'INR' | 'USD' | 'EUR' | 'GBP') => page.locator(`[data-test="currency-${code}"]`),
     newProfileBtn: page.locator('[data-test="new-profile-btn"]'), // opens New Journal Profile modal
-    confirmYes: page.locator('[data-test="confirm-yes"]'), // goes on with what the page asked about
+    question: page.locator('[data-test="confirm-dialog"]'), // question in front of the page
+    /**
+     * Finds the button that answers the question of the page.
+     * @param which - Which of the two.
+     * @returns The locator.
+     */
+    answer: (which: 'yes' | 'no') => page.locator(`[data-test="confirm-${which}"]`),
     clearWorkspaceBtn: page.locator('[data-test="clear-workspace-btn"]'), // clears all workspace data
     // Closed covers & book chrome
     closedCoverFront: page.locator('[data-test="closed-cover-front"]'),
@@ -26,46 +52,54 @@ const selectors = (page: Page) => ({
     closeBackStrip: page.locator('[data-test="close-back-strip"]'),
     peelPrev: page.locator('[data-test="peel-prev"]'),
     peelNext: page.locator('[data-test="peel-next"]'),
+    // Open book of a computer
+    spreadNumber: page.locator('#pc-shell [data-test="page-number"]'),
+    leftPage: page.locator('#pc-left'),
+    rightPage: page.locator('#pc-right'),
+    blankPage: page.locator('#pc-right [data-test="blank-page"]'),
+    ruledList: page.locator('#pc-shell .page-list.is-continued'), // list that goes on over the leaf
+    /**
+     * Finds the tabs of one side of the open book.
+     * @param side - Which side.
+     * @returns The locator.
+     */
+    sideTabs: (side: 'left' | 'right') => page.locator(`#pc-shell [data-tab-side="${side}"][data-test^="pc-tab-"]`),
+    joinedTabs: page.locator('#pc-shell .side-bookmark.active, #pc-shell .side-bookmark.is-top-left'),
     // Chapter tabs (PC side tabs vs tablet/phone pad bottom tabs)
+    /**
+     * Finds the side tab of a chapter in the open book.
+     * @param name - Its name, as shown.
+     * @returns The locator.
+     */
     pcTab: (name: string) => page.locator(`[data-test="pc-tab-${name.toLowerCase()}"]`),
+    /**
+     * Finds the tab of a chapter in the notebook.
+     * @param name - Its name, as shown.
+     * @returns The locator.
+     */
     padTab: (name: string) => page.locator(`[data-test="pad-tab-${name.toLowerCase()}"]`),
     padFlip: page.locator('[data-test="pad-flip-right"]'), // turns the spiral pad over
     padBringFront: page.locator('[data-test="pad-bring-front"]'), // brings a page on the back to the front
 
     // Pager of a list that goes on over more pages
+    /**
+     * Finds the pager of a long list.
+     * @param key - Name of the list.
+     * @returns The locator.
+     */
     listPager: (key: string) => page.locator(`[data-test="pager-${key}"]`),
+    /**
+     * Finds the button that shows the part of a long list before this one.
+     * @param key - Name of the list.
+     * @returns The locator.
+     */
     listPrev: (key: string) => page.locator(`[data-test="subpage-prev-${key}"]`),
+    /**
+     * Finds the button that shows the next part of a long list.
+     * @param key - Name of the list.
+     * @returns The locator.
+     */
     listNext: (key: string) => page.locator(`[data-test="subpage-next-${key}"]`),
-    // Shared BookModal elements
-    modal: page.locator('[data-test="modal-backdrop"]'),
-    modalHeading: page.locator('[data-test="modal-backdrop"] h2'),
-    modalForm: page.locator('[data-test="modal-form"]'),
-    modalError: page.locator('[data-test="modal-error"]'),
-    modalClose: page.locator('[data-test="modal-close"]'),
-    modalCancel: page.locator('[data-test="modal-cancel"]'),
-    modalSubmit: page.locator('[data-test="modal-submit"]'),
-    selectTrigger: (fieldKey: string) => page.locator(`[data-test="select-${fieldKey}"]`),
-    selectMenu: (fieldKey: string) => page.locator(`[data-test="menu-${fieldKey}"]`),
-    selectOption: (fieldKey: string, value: string) => page.locator(`[data-test="option-${fieldKey}-${value}"]`),
-    selectOptionByLabel: (fieldKey: string, label: string) =>
-        page.locator(`[data-test="menu-${fieldKey}"] button`, { hasText: label }),
-    dateTrigger: (fieldKey: string) => page.locator(`[data-test="date-${fieldKey}"]`),
-    calendar: (fieldKey: string) => page.locator(`[data-test="calendar-${fieldKey}"]`),
-    calendarDay: (iso: string) => page.locator(`[data-test="cal-day-${iso}"]`),
-    calPrev: page.locator('[data-test="cal-prev"]'),
-    calNext: page.locator('[data-test="cal-next"]'),
-    calToday: page.locator('[data-test="cal-today"]'),
-    calClear: page.locator('[data-test="cal-clear"]'),
-    calDone: page.locator('[data-test="cal-done"]'),
-    timeTrigger: (fieldKey: string) => page.locator(`[data-test="time-${fieldKey}"]`),
-    timePopover: (fieldKey: string) => page.locator(`[data-test="time-popover-${fieldKey}"]`),
-    timePeriod: (period: 'AM' | 'PM') => page.locator(`[data-test="time-period-${period}"]`),
-    timeHour: (hour12: number) => page.locator(`[data-test="time-hour-${hour12}"]`),
-    timeMinute: (minute: number) => page.locator(`[data-test="time-min-${minute}"]`),
-    timeClear: page.locator('[data-test="time-clear"]'),
-    timeDone: page.locator('[data-test="time-done"]'),
-    profileNameInput: page.locator('[data-test="profile-name"]'),
-    profileIcon: (icon: string) => page.locator(`[data-test="profile-icon-${icon}"]`),
 });
 
 export default selectors;

@@ -6,12 +6,28 @@ import { browserStore, memoryStore, parseData, type Store } from '../../server/s
 import { emptyData, type Data } from '../../shared/schemas';
 import { tempFolder } from './helpers';
 
+/**
+ * Makes text storage in memory, like the one of a browser.
+ * @returns Its getter and setter.
+ */
 const fakeStorage = () => {
     const saved = new Map<string, string>();
 
     return {
+        /**
+         * Reads an entry.
+         * @param key - Entry name.
+         * @returns Its text, or null.
+         */
         getItem: (key: string) => saved.get(key) ?? null,
-        setItem: (key: string, value: string) => void saved.set(key, value),
+        /**
+         * Keeps an entry.
+         * @param key - Entry name.
+         * @param value - Text to keep.
+         */
+        setItem: (key: string, value: string) => {
+            saved.set(key, value);
+        },
     };
 };
 
@@ -82,11 +98,14 @@ describe('file store', () => {
         expect(fileStore(folder.path).read('one').notes).toEqual([note]);
     });
 
-    it('throws when an existing data file is empty instead of opening an empty workspace', () => {
-        writeFileSync(join(folder.path, 'broken.json'), '');
+    it.each(['', ' \n'])(
+        'throws when an existing data file is empty (%j) instead of opening an empty workspace',
+        (text) => {
+            writeFileSync(join(folder.path, 'broken.json'), text);
 
-        expect(() => fileStore(folder.path).read('broken')).toThrow('Saved data file is empty');
-    });
+            expect(() => fileStore(folder.path).read('broken')).toThrow('Saved data file is empty');
+        },
+    );
 
     it('leaves the existing file readable when writing the temporary file fails mid-save', () => {
         const store = fileStore(folder.path);
@@ -97,6 +116,16 @@ describe('file store', () => {
 
         expect(() => store.write('safe', emptyData())).toThrow();
         expect(store.read('safe').notes).toEqual([note]);
+    });
+});
+
+describe('data saved before the journal', () => {
+    it('loads with an empty journal beside what was saved', () => {
+        const old: Partial<Data> = { ...emptyData(), notes: [note] };
+        delete old.journal;
+        writeFileSync(join(folder.path, 'old.json'), JSON.stringify(old));
+
+        expect(fileStore(folder.path).read('old')).toEqual({ ...emptyData(), notes: [note], journal: [] });
     });
 });
 

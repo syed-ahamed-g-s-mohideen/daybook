@@ -10,7 +10,10 @@ import { client, tempFolder } from './helpers';
 
 afterEach(() => vi.restoreAllMocks());
 
-// An app with two accounts, which payments need.
+/**
+ * Makes an app with two accounts, which payments need.
+ * @returns The client, the ids and an item of each kind that uses an account.
+ */
 const withAccounts = async () => {
     const api = client();
     const bank = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 10_000 });
@@ -36,6 +39,11 @@ const withAccounts = async () => {
     return { ...api, bank, cash, purchase, rent };
 };
 
+/**
+ * Reads what every account holds.
+ * @param api - The client.
+ * @returns The balances by account name.
+ */
 const balances = async (api: ReturnType<typeof client>) => {
     const { body } = await api.send<{ name: string; balance: number }[]>('GET', '/accounts');
 
@@ -53,11 +61,18 @@ describe.each<[string, (setup: Setup) => Record<string, unknown>, Record<string,
     ['transactions', (setup) => setup.purchase, { amount: 750 }],
     ['recurring', (setup) => setup.rent, { every: 'yearly' }],
 ])('/api/%s', (collection, build, change) => {
-    // An app holding one item of this collection, and a way to find it in the list.
+    /**
+     * Makes an app with one item and a way to find it.
+     * @returns The client, the item and the finder.
+     */
     const withItem = async () => {
         const setup = await withAccounts();
         const sent = build(setup);
         const added = await setup.send<{ id: string }>('POST', `/${collection}`, sent);
+        /**
+         * Finds the item in the list.
+         * @returns The item, or nothing.
+         */
         const find = async () => {
             const { body } = await setup.send<{ id: string }[]>('GET', `/${collection}`);
             return body.find((item) => item.id === added.body.id);
@@ -253,6 +268,40 @@ describe('transactions', () => {
         expect((await setup.send<unknown[]>('GET', '/transactions')).body).toHaveLength(2);
     });
 
+    it('pays two bills that are due on the same day', async () => {
+        const setup = await withAccounts();
+        const rent = await setup.add('recurring', setup.rent);
+        const power = await setup.add('recurring', { ...setup.rent, name: 'Power' });
+
+        await setup.add('transactions', { ...setup.purchase, recurringId: rent, due: '2026-03-01' });
+        const second = { ...setup.purchase, recurringId: power, due: '2026-03-01' };
+
+        expect((await setup.send('POST', '/transactions', second)).status).toBe(201);
+    });
+
+    it('cannot move a payment to a day its bill is not due', async () => {
+        const setup = await withAccounts();
+        const recurringId = await setup.add('recurring', setup.rent);
+        const id = await setup.add('transactions', { ...setup.purchase, recurringId, due: '2026-03-01' });
+
+        expect(await setup.send('PATCH', `/transactions/${id}`, { due: '2026-03-02' })).toEqual({
+            status: 400,
+            body: { error: 'due: is not a due date of this recurring payment' },
+        });
+    });
+
+    it('refuses a category of only spaces', async () => {
+        const setup = await withAccounts();
+
+        const refused = await setup.send<{ error: string }>('POST', '/transactions', {
+            ...setup.purchase,
+            category: '  ',
+        });
+
+        expect(refused.status).toBe(400);
+        expect(refused.body.error).toMatch(/^category: /);
+    });
+
     it('needs the second account removed when a transfer becomes an expense', async () => {
         const setup = await withAccounts();
         const id = await setup.add('transactions', { ...setup.purchase, kind: 'transfer', toAccountId: setup.cash });
@@ -289,9 +338,11 @@ describe('removing an account', () => {
 
     it('is allowed while only other accounts have payments', async () => {
         const setup = await withAccounts();
+        const spare = await setup.add('accounts', { name: 'Spare', type: 'cash', opening: 0 });
         await setup.add('transactions', setup.purchase);
+        await setup.add('transactions', { ...setup.purchase, kind: 'transfer', toAccountId: setup.cash });
 
-        expect((await setup.send('DELETE', `/accounts/${setup.cash}`)).status).toBe(204);
+        expect((await setup.send('DELETE', `/accounts/${spare}`)).status).toBe(204);
     });
 });
 
@@ -435,6 +486,15 @@ describe('/api/today', () => {
         expect(after.body.overdue).toEqual([]);
     });
 
+    it('does not call a bill overdue on the day it is due', async () => {
+        const setup = await withAccounts();
+        await setup.add('recurring', { ...setup.rent, start: '2026-12-10' });
+
+        const { body } = await setup.send('GET', '/today?date=2026-12-10');
+
+        expect(body).toMatchObject({ overdue: [], payments: [{ name: 'Rent', due: '2026-12-10' }] });
+    });
+
     it('needs a date', async () => {
         expect((await client().send('GET', '/today')).status).toBe(400);
     });
@@ -458,6 +518,7 @@ describe('/api/data', () => {
                 [schemas.account, data.accounts],
                 [schemas.transaction, data.transactions],
                 [schemas.recurring, data.recurring],
+                [schemas.journalEntry, data.journal],
             ] as const;
             for (const [schema, list] of lists) {
                 expect(list.length).toBeGreaterThan(0);
@@ -484,7 +545,7 @@ describe('/api/data', () => {
         await api.add('notes', { title: 'Keep me', body: '', pinned: false });
 
         const refused = await api.send('POST', '/data/sample?date=2026-03-15');
-        expect(refused.status).toBe(409);
+        expect(refused).toEqual({ status: 409, body: { error: 'This workspace already has data' } });
         expect((await api.send('GET', '/notes')).body).toMatchObject([{ title: 'Keep me' }]);
 
         expect((await api.send('POST', '/data/sample?date=2026-03-15&replace=true')).status).toBe(204);
@@ -499,6 +560,99 @@ describe('/api/data', () => {
         expect((await send('DELETE', '/data')).status).toBe(204);
 
         expect(store.read('default')).toEqual(schemas.emptyData());
+    });
+});
+
+describe('/api/journal', () => {
+    const day = '/journal/2026-03-15';
+    const entry = { date: '2026-03-15', text: 'A good day', mood: 'good' };
+
+    it('starts empty, saves the entry of a day and replaces it when the day is written again', async () => {
+        const { send } = client();
+        expect(await send('GET', '/journal')).toEqual({ status: 200, body: [] });
+
+        expect(await send('PUT', day, { text: 'A good day', mood: 'good' })).toEqual({ status: 200, body: entry });
+        expect(await send('PUT', day, { text: '  New words\n' })).toEqual({
+            status: 200,
+            body: { date: '2026-03-15', text: '  New words\n' },
+        });
+
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-15', text: '  New words\n' }]);
+    });
+
+    it('keeps one entry for each day', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'First' });
+        await send('PUT', '/journal/2026-03-16', { text: 'Second' });
+
+        expect((await send('GET', '/journal')).body).toEqual([
+            { date: '2026-03-15', text: 'First' },
+            { date: '2026-03-16', text: 'Second' },
+        ]);
+    });
+
+    it.each([
+        ['a mood alone', { text: '', mood: 'low' }],
+        ['a line break alone', { text: '\n' }],
+    ])('keeps an entry of %s', async (_, body) => {
+        const { send } = client();
+
+        expect((await send('PUT', day, body)).status).toBe(200);
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-15', ...body }]);
+    });
+
+    it('removes the entry of a day that is emptied, and leaves the others', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'Gone soon' });
+        await send('PUT', '/journal/2026-03-16', { text: 'Stays' });
+
+        expect(await send('PUT', day, { text: '' })).toEqual({ status: 204, body: undefined });
+
+        expect((await send('GET', '/journal')).body).toEqual([{ date: '2026-03-16', text: 'Stays' }]);
+    });
+
+    it.each([
+        ['/journal/2026-02-30', { text: 'x' }, 'date: '],
+        ['/journal/yesterday', { text: 'x' }, 'date: '],
+        [day, {}, 'text: '],
+        [day, { text: 'x'.repeat(20_001) }, 'text: '],
+        [day, { text: 'x', mood: 'elated' }, 'mood: '],
+        [day, { text: 'x', date: '2026-03-16' }, 'body: '],
+    ])('refuses %s with %o', async (path, body, field) => {
+        const { send } = client();
+
+        const answer = await send<{ error: string }>('PUT', path, body);
+
+        expect(answer.status).toBe(400);
+        expect(answer.body.error.startsWith(field)).toBe(true);
+        expect((await send('GET', '/journal')).body).toEqual([]);
+    });
+
+    it('takes the longest text', async () => {
+        expect((await client().send('PUT', day, { text: 'x'.repeat(20_000) })).status).toBe(200);
+    });
+
+    it('refuses a body that is not JSON', async () => {
+        expect(await client().send('PUT', day, '{')).toEqual({ status: 400, body: { error: 'body: is not JSON' } });
+    });
+
+    it('counts as data, so sample data does not silently replace it', async () => {
+        const { send } = client();
+        await send('PUT', day, { text: 'Mine' });
+
+        expect((await send('GET', '/today?date=2026-03-15')).body).toMatchObject({ empty: false });
+        expect((await send('POST', '/data/sample?date=2026-03-15')).status).toBe(409);
+    });
+
+    it('is filled by the sample data with past days only, each once', async () => {
+        const { send } = client();
+        await send('POST', '/data/sample?date=2026-03-15');
+
+        const { body } = await send<{ date: string }[]>('GET', '/journal');
+
+        expect(body).toHaveLength(24);
+        expect(new Set(body.map((item) => item.date)).size).toBe(24);
+        expect(body.every((item) => item.date < '2026-03-15')).toBe(true);
     });
 });
 
@@ -599,9 +753,15 @@ describe('when something breaks', () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         const failure = new Error('disk is full');
         const app = createApp({
+            /**
+             * Fails, as a disk without room does.
+             */
             read: () => {
                 throw failure;
             },
+            /**
+             * Keeps nothing, as the request never gets this far.
+             */
             write: () => {},
         });
 
@@ -611,7 +771,18 @@ describe('when something breaks', () => {
 
     it('does not blame the request for saved data that cannot be read', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        const app = createApp(browserStore({ getItem: () => '{damaged', setItem: () => {} }));
+        const damaged = {
+            /**
+             * Gives text that is not JSON.
+             * @returns The damaged text.
+             */
+            getItem: () => '{damaged',
+            /**
+             * Keeps nothing, as nothing is saved in this test.
+             */
+            setItem: () => {},
+        };
+        const app = createApp(browserStore(damaged));
 
         expect(await client(app).send('GET', '/notes')).toEqual({ status: 500, body: broken });
     });
@@ -620,7 +791,10 @@ describe('when something breaks', () => {
 describe('checklist items', () => {
     type List = { items: { id: string; text: string; done: boolean }[] };
 
-    // A list with two items, and a way to see them as they are saved.
+    /**
+     * Makes a list with two items, and a way to see them as they are saved.
+     * @returns The client, the items and the reader.
+     */
     const withList = async () => {
         const api = client();
         const items = [
@@ -628,6 +802,10 @@ describe('checklist items', () => {
             { id: 'b', text: 'Torch', done: true },
         ];
         const path = `/checklists/${await api.add('checklists', { name: 'Camping', items })}/items`;
+        /**
+         * Reads the items as they are saved.
+         * @returns The items of the list.
+         */
         const saved = async () => (await api.send<List[]>('GET', '/checklists')).body[0].items;
 
         return { ...api, items, path, saved };
@@ -651,6 +829,9 @@ describe('checklist items', () => {
 
         expect(status).toBe(200);
         expect(await saved()).toMatchObject([{ done: true }, { done: true }]);
+
+        await send('PATCH', `${path}/a`, { done: false });
+        expect(await saved()).toMatchObject([{ done: false }, { done: true }]);
     });
 
     it('unticks every item at once', async () => {
@@ -691,7 +872,7 @@ describe('checklist items', () => {
     ])('answers %s for an item the list does not have with 404', async (method, body) => {
         const { send, items, path, saved } = await withList();
 
-        expect((await send(method, `${path}/z`, body)).status).toBe(404);
+        expect(await send(method, `${path}/z`, body)).toEqual({ status: 404, body: { error: 'No such item' } });
         expect(await saved()).toEqual(items);
     });
 
@@ -741,6 +922,19 @@ describe('cross-origin protection', () => {
         expect(await list.json()).toEqual([]);
     });
 
+    it.each([
+        ['PUT', '/settings'],
+        ['PATCH', '/notes/any'],
+        ['DELETE', '/data'],
+    ])('refuses %s from another origin', async (method, path) => {
+        const res = await createApp(memoryStore()).request(`http://localhost:4310/api${path}`, {
+            method,
+            headers: { host: 'localhost:4310', origin: 'https://evil.example' },
+        });
+
+        expect(res.status).toBe(403);
+    });
+
     it('refuses a mutating request with a malformed Origin header', async () => {
         const app = createApp(memoryStore());
         const res = await app.request('http://localhost:4310/api/notes', {
@@ -780,6 +974,10 @@ describe('cross-origin protection', () => {
 });
 
 describe('recurring payment and checklist item integrity', () => {
+    /**
+     * Makes two accounts, a recurring payment and what the tests of this group need.
+     * @returns The client and the ids.
+     */
     const setupBill = async () => {
         const api = client();
         const accountId = await api.add('accounts', { name: 'Bank', type: 'bank', opening: 100_000 });

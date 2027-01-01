@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import {
+    buildBook,
+    chapterStarts,
+    cutList,
+    isContinued,
+    pageLabel,
+    type PageList,
+    SECTIONS,
+    sectionSpreads,
+    spreadIndex,
+    tabState,
+} from '../../web/src/utils/bookSpreads';
+import { bundleLeaf, bundleSize } from '../../web/src/utils/sheetTurn';
+
+/**
+ * A list of equal items.
+ * @param key - Name of the list.
+ * @param count - Number of items.
+ * @param first - Items on the first spread.
+ * @param rest - Items on a later page.
+ * @returns The list.
+ */
+function list(key: string, count: number, first: number, rest: number): PageList {
+    return { key, sizes: Array.from({ length: count }, () => 1), first, rest };
+}
+
+/**
+ * A book where each section holds the lists given for it.
+ * @param filled - Lists by position of the section.
+ * @returns The spreads.
+ */
+function bookWith(filled: Record<number, PageList[]> = {}) {
+    return buildBook(SECTIONS.map((_, section) => filled[section] ?? []));
+}
+
+describe('cutList', () => {
+    // Test Description: the first page takes its room, and each later page its own.
+    it('fills the first page and then the later ones', () => {
+        expect(cutList([1, 1, 1, 1, 1, 1], 2, 3)).toEqual([
+            { from: 0, to: 2 },
+            { from: 2, to: 5 },
+            { from: 5, to: 6 },
+        ]);
+    });
+
+    // Test Description: an empty list still has its first page.
+    it('keeps one empty page for an empty list', () => {
+        expect(cutList([], 5, 5)).toEqual([{ from: 0, to: 0 }]);
+    });
+
+    // Test Description: an item taller than a page lies alone on one.
+    it('gives an item that is too tall a page of its own', () => {
+        expect(cutList([9, 1, 9], 4, 4)).toEqual([
+            { from: 0, to: 1 },
+            { from: 1, to: 2 },
+            { from: 2, to: 3 },
+        ]);
+    });
+});
+
+describe('sectionSpreads', () => {
+    // Test Description: what is left fills the left page and then the right, list after list.
+    it('lays the rest of each list out in turn', () => {
+        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)]);
+
+        expect(spreads.map(({ left, right }) => [left, right])).toEqual([
+            [null, null],
+            [
+                { key: 'a', from: 2, to: 4 },
+                { key: 'a', from: 4, to: 5 },
+            ],
+            [{ key: 'b', from: 2, to: 4 }, null],
+        ]);
+        expect(spreads[0].first).toEqual({ a: { from: 0, to: 2 }, b: { from: 0, to: 2 } });
+    });
+
+    // Test Description: a section whose lists fit has one spread and nothing beyond it.
+    it('has one spread when everything fits', () => {
+        expect(sectionSpreads(0, [list('a', 2, 2, 2)])).toHaveLength(1);
+    });
+});
+
+describe('the book', () => {
+    const book = bookWith({ 4: [list('a', 11, 2, 2)], 6: [list('b', 3, 1, 1)] });
+
+    // Test Description: each section starts on a spread of its own, in book order.
+    it('has a spread for every section and more for long lists', () => {
+        expect(book.map((spread) => spread.section)).toEqual([0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 6, 7, 8, 9, 10]);
+        expect(chapterStarts(book)).toEqual([0, 3, 4, 8, 9, 14]);
+    });
+
+    // Test Description: a place is found by section, so it holds when an earlier section grows.
+    it('finds a place and keeps it inside its section', () => {
+        expect(spreadIndex(book, 2, 0, 2)).toBe(6);
+        expect(spreadIndex(book, 2, 0, 99)).toBe(7);
+        expect(spreadIndex(book, 0, 1, -1)).toBe(1);
+    });
+
+    // Test Description: a list goes on until the spread that holds its last item.
+    it('tells where a list goes on', () => {
+        expect(book.slice(4, 8).map((spread) => isContinued(spread, 'a'))).toEqual([true, true, true, false]);
+        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)]);
+        expect([isContinued(head, 'a'), isContinued(head, 'b')]).toEqual([true, true]);
+        expect([isContinued(second, 'a'), isContinued(second, 'b')]).toEqual([false, false]);
+    });
+
+    // Test Description: page numbers count two to a spread, with the total.
+    it('numbers both pages of a spread', () => {
+        expect(pageLabel(3, 21)).toBe('p. 7-8 of 42');
+    });
+});
+
+describe('tabState', () => {
+    const starts = [0, 3, 4, 8, 9];
+
+    // Test Description: a tab is on the right until its first page is turned, and joined while that page lies open.
+    it('joins the tab of an open first spread', () => {
+        expect(tabState('right', 2, 2, 4, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: true });
+        expect(tabState('left', 2, 2, 4, starts).isShown).toBe(false);
+    });
+
+    // Test Description: on a later spread the tab is on the left, joined only while its leaf shows that page.
+    it('moves the tab to the left on a later spread', () => {
+        expect(tabState('left', 2, 2, 5, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: true });
+        expect(tabState('left', 2, 2, 6, starts)).toEqual({ isShown: true, isCurrent: true, isJoined: false });
+        expect(tabState('right', 2, 2, 5, starts).isShown).toBe(false);
+        expect(tabState('right', 3, 2, 5, starts)).toEqual({ isShown: true, isCurrent: false, isJoined: false });
+    });
+});
+
+describe('the leaves of a turn', () => {
+    // Test Description: a turn takes one leaf per spread, and never more than five.
+    it('caps a far turn', () => {
+        expect([bundleSize(2, 3), bundleSize(8, 5), bundleSize(0, 30), bundleSize(4, 4)]).toEqual([1, 3, 5, 1]);
+    });
+
+    // Test Description: a tab rides the leaf that holds its first page, counted from the top of the bundle.
+    it('puts each tab on its leaf', () => {
+        expect([bundleLeaf(3, 3, 6), bundleLeaf(4, 3, 6)]).toEqual([0, 1]);
+        expect([bundleLeaf(5, 6, 3), bundleLeaf(3, 6, 3)]).toEqual([0, 2]);
+        expect([bundleLeaf(0, 0, 20), bundleLeaf(8, 0, 20), bundleLeaf(19, 0, 20)]).toEqual([0, 2, 4]);
+    });
+});
