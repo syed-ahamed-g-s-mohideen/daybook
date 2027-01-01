@@ -300,6 +300,7 @@ skipped. It does not run them.
 | The phone turns page by page and the tab moves to the top               | `spreads.cy.ts`: Turns through the pages of a section on a phone                                        |
 | The tablet turns page by page and the tab moves to the top              | `spreads.cy.ts`: Turns through the pages of a section on a tablet                                       |
 | The back of the notebook turns its own pages                            | `spreads.cy.ts`: Turns the pages on the back of the notebook by themselves                              |
+| A filter on the back starts the list at its first page                  | `spreads.cy.ts`: Starts a filtered list at its first page on the back of the notebook                   |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
@@ -331,6 +332,7 @@ skipped. It does not run them.
 | A scrolled page keeps its place                                         | `motion/notebook.spec.ts`: a scrolled page keeps its place                                              |
 | The other side shows while the notebook is turned                       | `motion/notebook.spec.ts`: the other side shows while the notebook is turned over                       |
 | A notebook let go too early stays on its side                           | `motion/notebook.spec.ts`: a notebook let go too early stays on its side                                |
+| A pull let go early on the back keeps its page                          | `motion/notebook.spec.ts`: a back page let go early stays where it was                                  |
 | The rolled page works from the keyboard                                 | `motion/notebook.spec.ts`: the rolled page works from the keyboard                                      |
 | Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
 | The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |

@@ -2,6 +2,7 @@ import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
 import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
+import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
@@ -179,5 +180,20 @@ describe('Long lists beside the sample book', () => {
         appPage.turnBook({ bringFront: true });
         cy.location('hash').should('eq', '#/money/month');
         appPage.checkPad({ topTab: 'money', heading: 'Due in January' });
+    });
+
+    /**
+     * Test Description: A filter on the back of the notebook starts the list at its first page.
+     */
+    it('Starts a filtered list at its first page on the back of the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        appPage.visit('/journal');
+        appPage.turnBook({ flip: 'right' });
+        appPage.checkBook({ padBack: 'Money' });
+
+        transactionsPage.configureLedger({ page: 'next' });
+        transactionsPage.checkLedger({ pager: '2/' });
+        transactionsPage.configureLedger({ month: 'all' });
+        transactionsPage.checkLedger({ pager: '1/' });
     });
 });

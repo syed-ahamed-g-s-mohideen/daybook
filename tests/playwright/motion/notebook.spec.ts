@@ -95,6 +95,28 @@ test('a notebook let go too early stays on its side', { tag: '@regression' }, as
     await book.checkChapter('Schedule');
 });
 
+// Test Description: on the back, a pull let go early leaves the page that was open.
+test('a back page let go early stays where it was', { tag: '@regression' }, async ({ page, api }) => {
+    await api.verifyCall('DELETE', '/api/data', 204);
+    for (const event of eventsOfToday(16)) await api.add('events', event);
+    const book = new BookMotion(page);
+    await book.open('./#/notes', book.chapterTab('Notes'));
+    const { height } = (await book.parts.padPage.boundingBox())!;
+    const pager = book.selectors.listPager('schedule');
+    await book.selectors.padFlip.click();
+    await book.move();
+    await book.selectors.listNext('schedule').click();
+    await book.move();
+    await expect(pager).toContainText('2/3');
+
+    await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.1 * height }, release: true });
+    await expect(pager).toContainText('2/3');
+
+    // A full pull on the back goes to another chapter.
+    await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
+    await expect(pager).toBeHidden();
+});
+
 // Test Description: the rolled page at the top can be pulled down from the keyboard.
 test('the rolled page works from the keyboard', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);

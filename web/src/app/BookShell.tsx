@@ -16,6 +16,7 @@ import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
 import type { SubPagesState, ViewportMode } from '../book/types';
 import { detectViewportMode, needsAccounts } from './viewport';
+import type { BackPlace } from './bookView';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
 import { buildBook, chapterStarts, spreadIndex, SECTIONS } from '../utils/bookSpreads';
@@ -84,7 +85,7 @@ export function BookShell({
     const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
     const [lastPathname, setLastPathname] = useState(location.pathname);
     const [sheetPage, setSheetPage] = useState(0); // Spread within the open section.
-    const [backPage, setBackPage] = useState(0); // The same on the back of the pad.
+    const [backPlace, setBackPlace] = useState<BackPlace | null>(null); // Page open on the back of the pad.
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
         const { idx, sub } = placeOf(location.pathname);
@@ -121,9 +122,9 @@ export function BookShell({
     const padTurnedCount = { front: 0, open: turned, back: CHAPTERS.length }[coverState];
     const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
     const displayedIdx = isBack ? safeBackIdx : frontIdx;
-    // The back is read from the first page of a chapter, so turning there leaves the front where it was.
-    const backSpread = Math.min(starts[safeBackIdx] + backPage, (starts[safeBackIdx + 1] ?? spreads.length) - 1);
-    const sheet = spreads[isBack ? backSpread : spreadNow];
+    // The back has a place of its own, and shows any other chapter from its first page.
+    const back = backPlace?.idx === safeBackIdx ? backPlace : { sub: 0, page: 0 };
+    const sheet = spreads[isBack ? spreadIndex(spreads, safeBackIdx, back.sub, back.page) : spreadNow];
     const key = ADDRESSED[displayedIdx]?.key;
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
@@ -205,7 +206,7 @@ export function BookShell({
         setPadBackIdx,
         setSyncRouteIdx,
         setSheetPage,
-        setBackPage,
+        setBackPlace,
         spreads,
         spreadNow,
         sheet,
@@ -257,9 +258,11 @@ export function BookShell({
         showAgendaFrom,
         /**
          * Goes back to the first page of what is open.
-         * @returns Nothing.
          */
-        showFirstPage: () => (isBack ? setBackPage : setSheetPage)(0),
+        showFirstPage: () => {
+            if (isBack) setBackPlace((place) => place && { ...place, page: 0 });
+            else setSheetPage(0);
+        },
         setOpenProfileDd,
         setError,
         setModalReq,

@@ -19,7 +19,7 @@ import { runPadFlipAnimation } from '../physics/padFlip';
  * @returns Refs and turn actions.
  */
 export function useBookTurns(state: TurnState) {
-    const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPage } = state;
+    const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPlace } = state;
     const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
     const { subPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
     const { spreads, spreadNow, sheet } = state;
@@ -54,7 +54,6 @@ export function useBookTurns(state: TurnState) {
         flushSync(() => {
             setCoverState('open');
             setPadBackIdx(clamped);
-            setBackPage(0);
         });
     };
 
@@ -216,7 +215,7 @@ export function useBookTurns(state: TurnState) {
     const showOtherPadSide = () => {
         flushSync(() => {
             setPadSide(padSide === 'front' ? 'back' : 'front');
-            setBackPage(0);
+            setBackPlace(null);
             if (padSide === 'front' && padTurnedCount > 0) setPadBackIdx(padTurnedCount - 1);
         });
     };
@@ -265,7 +264,8 @@ export function useBookTurns(state: TurnState) {
              * Shows the page turned to.
              */
             applySubPage: () => {
-                flushSync(() => setBackPage(target - starts[displayedIdx]));
+                const { section: to, page } = spreads[target];
+                flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[to].sub, page }));
             },
         });
     };
