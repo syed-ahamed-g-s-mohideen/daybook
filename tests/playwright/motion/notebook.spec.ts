@@ -139,6 +139,14 @@ for (const viewport of [PHONE, TABLET]) {
             for (const event of eventsOfToday(16)) await api.add('events', event);
         });
 
+        // Test Description: the curl under the pointer belongs to the page edge and never lies over a tab.
+        test('the curl of the foot stays on the edge of the page', { tag: '@regression' }, async ({ page }) => {
+            const book = new BookMotion(page);
+            await book.open(SCHEDULE, page.getByRole('button', { name: FIRST_EVENT, exact: true }));
+
+            await book.checkFootCurl();
+        });
+
         // Test Description: the foot turns page by page, and the tab of the section moves to the top after its first.
         test('dragging up turns through a section and then to the next', { tag: '@regression' }, async ({ page }) => {
             const book = new BookMotion(page);

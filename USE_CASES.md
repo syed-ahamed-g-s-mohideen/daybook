@@ -337,6 +337,7 @@ skipped. It does not run them.
 | Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
 | The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |
 | A finger scrolls the page and turns it only from its foot               | `motion/notebook.spec.ts`: a swipe scrolls the page, and one from its foot turns it                     |
+| The curl of the notebook stays on the edge of its page                  | `motion/notebook.spec.ts`: the curl of the foot stays on the edge of the page                           |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
 
 ## Two windows and API rules

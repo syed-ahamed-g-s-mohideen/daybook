@@ -64,6 +64,31 @@ export class BookMotion extends BookShell {
     }
 
     /**
+     * Checks that the curl under the pointer is a strip of the page edge, clear of the tabs.
+     */
+    async checkFootCurl() {
+        const { peelNext, padBottomTabs } = this.selectors;
+
+        await peelNext.hover();
+        await expect
+            .poll(() =>
+                peelNext.evaluate((foot: HTMLElement) => {
+                    const curl = getComputedStyle(foot, '::before');
+                    return { narrowerBy: foot.clientWidth - Number.parseFloat(curl.width), height: curl.height };
+                }),
+            )
+            .toEqual({ narrowerBy: 0, height: '12px' });
+
+        const foot = (await peelNext.boundingBox())!;
+        const tabs = await padBottomTabs.all();
+
+        expect(tabs.length).toBeGreaterThan(0);
+        for (const tab of tabs) {
+            expect((await tab.boundingBox())!.y).toBeGreaterThanOrEqual(foot.y + foot.height - 1);
+        }
+    }
+
+    /**
      * Puts the mouse button or the finger down, moves it or lifts it.
      * @param stage - Which of the three.
      * @param x - Across; not needed to lift.
