@@ -10,11 +10,11 @@ import { monthTotals } from './monthTotals';
 /**
  * Draws the first page of Money: accounts, filters and the ledger.
  * @param chapter - The book and what the pages need of it.
- * @param moneyPager - Turns to the other pages of Money.
+ * @param parts - Turns to the other pages of Money.
  * @param newRecurring - The button for a new recurring payment.
  * @returns What it shows.
  */
-export function ledgerPages(chapter: Chapter, moneyPager: ReactNode, newRecurring: ReactNode): Spread {
+export function ledgerPages(chapter: Chapter, parts: ReactNode, newRecurring: ReactNode): Spread {
     const { openMoneyDd, setOpenMoneyDd, onOpenModal } = chapter;
     const figures = ledgerFigures(chapter);
     const { isTabletMoney } = figures;
@@ -27,9 +27,9 @@ export function ledgerPages(chapter: Chapter, moneyPager: ReactNode, newRecurrin
                 }}
             >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-serif text-base font-bold">Accounts &amp; Month</h3>
-                        {moneyPager}
+                        {parts}
                     </div>
                     <div className="flex items-center gap-1.5">
                         {newRecurring}

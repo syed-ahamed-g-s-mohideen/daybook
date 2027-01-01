@@ -7,11 +7,15 @@
     }
 }
 
-/* The spine and a ribbon lying on the pages are above the flat ones and under a lifted one. */
-.curl-pc-layer > .center-spine-line,
+/* The spine is above the flat pages and under a lifted one. */
+.curl-pc-layer > .center-spine-line {
+    z-index: 2;
+}
+
+/* A ribbon in the gutter is whole or faded away: a lifting page never covers half of it. */
 .curl-pc-layer > .spine-ribbon-laid,
 .curl-pc-layer > .spine-ribbon-tail[data-place='loose'] {
-    z-index: 2;
+    z-index: 31;
 }
 
 /* The leaves that are turning, drawn over the pages and past the edges of the book. */

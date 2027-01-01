@@ -284,6 +284,7 @@ export function BookShell({
 
     const view: BookView = {
         ...turns,
+        subPages: shownSubPages,
         ...headerParts({
             ...actions,
             cycleTheme,

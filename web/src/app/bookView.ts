@@ -27,6 +27,7 @@ export type BookView = ReturnType<typeof useBookTurns> &
         activeProfile: Profile;
         activeCh: ChapterMeta;
         spread: Spread;
+        subPages: SubPagesState; // The part that each chapter with parts is open at.
         sheet: BookSpread; // What is open.
         spreadNow: number; // Open spread of the book, or page of the front of the pad.
         spreadCount: number;

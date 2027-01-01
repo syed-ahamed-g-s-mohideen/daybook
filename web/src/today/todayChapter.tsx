@@ -1,5 +1,5 @@
 import { type Chapter, type Spread, laterSpread, onFirst, ruled } from '../book/chapter';
-import { InlinePager } from '../book/InlinePager';
+import { SectionTabs } from '../book/SectionTabs';
 import type { ListPage } from '../utils/bookSpreads';
 import { TODAY_PAGES } from '../book/types';
 import type { Todo } from '../../../shared/schemas';
@@ -23,24 +23,18 @@ export function todayChapter(chapter: Chapter): Spread {
     const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
-    const todayPager = (
-        <InlinePager
-            pageKey="today"
-            safePage={subPages.today}
-            pages={TODAY_PAGES.length}
-            label="page of Today"
-            onSubPageTurn={onSubPageTurn}
-        />
-    );
+    // The open book of a computer names the parts at its foot.
+    const parts =
+        mode === 'pc' ? null : <SectionTabs pageKey="today" current={subPages.today} onSubPageTurn={onSubPageTurn} />;
     /**
      * Heading of a page of today.
      * @param title - Its words.
      * @returns The heading.
      */
     const todayHead = (title: string) => (
-        <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
-            {todayPager}
+            {parts}
         </div>
     );
     const taskActions = {
@@ -96,7 +90,7 @@ export function todayChapter(chapter: Chapter): Spread {
                 .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }))}
         </div>
     );
-    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, todayPager, (page) => (
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, parts, (page) => (
         <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
             {(sections[page.key as keyof typeof sections] ?? checklistColumn)(page)}
         </div>
