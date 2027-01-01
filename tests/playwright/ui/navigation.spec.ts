@@ -127,6 +127,21 @@ test('the closed book needs no scrollbar', { tag: '@regression' }, async ({ page
     expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+// Test Description: the bookmark does not bring a scrollbar, which would move the book away from the pointer.
+test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ page }) => {
+    const shell = new BookShell(page);
+    const { spineRibbon } = shell.selectors;
+    await page.setViewportSize({ width: 1463, height: 736 });
+    await page.goto('./#/schedule');
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ bookmark: 'Schedule' });
+
+    await spineRibbon.hover();
+    await spineRibbon.evaluate((ribbon) => Promise.all(ribbon.getAnimations().map((animation) => animation.finished)));
+
+    expect(await page.evaluate(() => document.body.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
 // Test Description: the page under the cover is the one that opens.
 test('nothing on the page moves when the cover has opened', { tag: '@regression' }, async ({ page }) => {
     const { closedCoverFront, openJournalBtn, themeToggle } = new BookShell(page).selectors;

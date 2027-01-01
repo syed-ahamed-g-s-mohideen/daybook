@@ -42,9 +42,9 @@
         filter 0.22s ease;
 }
 
+/* Growing here would reach below the window, and the scrollbar it brings moves the book off the pointer. */
 .spine-ribbon-laid:hover {
-    bottom: -44px;
-    filter: drop-shadow(1px 5px 8px rgb(15 10 5 / 0.38));
+    filter: brightness(1.12) drop-shadow(1px 5px 8px rgb(15 10 5 / 0.38));
 }
 
 .spine-ribbon-laid:active {
