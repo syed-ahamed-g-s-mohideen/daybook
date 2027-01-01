@@ -24,16 +24,31 @@ export function loadTheme(): BookTheme {
 }
 
 /**
- * Reads which chapter the ribbon marks.
- * @returns Chapter index or null when unplaced.
+ * The page that the ribbon marks: a chapter, a page of that chapter, and a spread within it.
  */
-export function loadBookmark(): number | null {
+export type Mark = { chapter: number; sub: number; page: number };
+
+/**
+ * Reads which page the ribbon marks.
+ * @returns The page, or null when the ribbon is not placed.
+ */
+export function loadBookmark(): Mark | null {
     const raw = localStorage.getItem(BOOKMARK_KEY);
-    if (raw === null) return 0;
     if (raw === 'none') return null;
-    // Older versions stored a number.
-    const idx = CHAPTERS.findIndex(({ to }, index) => raw === to || raw === String(index));
-    return Math.max(0, idx);
+    const [at, sub, page] = (raw ?? '').split(':');
+    // Older versions stored a chapter alone, by its address or its number.
+    const chapter = CHAPTERS.findIndex(({ to }, index) => at === to || at === String(index));
+    if (chapter < 0) return { chapter: 0, sub: 0, page: 0 };
+    return { chapter, sub: Number(sub) || 0, page: Number(page) || 0 };
+}
+
+/**
+ * Stores which page the ribbon marks.
+ * @param mark - The page, or null.
+ */
+export function storeBookmark(mark: Mark | null) {
+    const value = mark ? `${CHAPTERS[mark.chapter].to}:${mark.sub}:${mark.page}` : 'none';
+    localStorage.setItem(BOOKMARK_KEY, value);
 }
 
 /**

@@ -1,10 +1,10 @@
 import {
-    BOOKMARK_KEY,
     type BookTheme,
     LAST_PAGE_KEY,
     THEME_CYCLE,
     THEME_KEY,
     loadBookmark,
+    storeBookmark,
     loadTheme,
 } from './settings';
 import { BookModal } from '../modal/BookModal';
@@ -19,7 +19,7 @@ import { detectViewportMode, needsAccounts } from './viewport';
 import type { BackPlace } from './bookView';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
-import { buildBook, chapterStarts, spreadIndex, SECTIONS } from '../utils/bookSpreads';
+import { buildBook, chapterStarts, markAt, spreadIndex, SECTIONS } from '../utils/bookSpreads';
 import { bookLists } from '../book/bookLists';
 import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
@@ -57,7 +57,7 @@ export function BookShell({
 
     const [mode, setMode] = useState<ViewportMode>(detectViewportMode);
     const [theme, setTheme] = useState<BookTheme>(loadTheme);
-    const [bookmarkedIdx, setBookmarkedIdx] = useState<number | null>(loadBookmark);
+    const [mark, setMark] = useState(loadBookmark);
     const [coverState, setCoverState] = useState<CoverState>(() =>
         window.location.hash === '' || window.location.hash === '#' ? 'front' : 'open',
     );
@@ -117,6 +117,7 @@ export function BookShell({
     const spreadNow = spreadOf(frontIdx, sheetPage);
     const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
+    const markedSpread = mark ? spreadIndex(spreads, mark.chapter, mark.sub, mark.page) : null;
     // On the back of the pad lie the chapters whose first page has been turned.
     const turned = starts.filter((start) => start < spreadNow).length;
     const padTurnedCount = { front: 0, open: turned, back: CHAPTERS.length }[coverState];
@@ -189,12 +190,13 @@ export function BookShell({
     };
 
     /**
-     * Lays the ribbon in a chapter, or lifts it.
-     * @param next - The chapter, or null.
+     * Lays the ribbon in a page, or lifts it.
+     * @param next - Position of the page in the book, or null.
      */
     const saveBookmark = (next: number | null) => {
-        setBookmarkedIdx(next);
-        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : CHAPTERS[next].to);
+        const marked = next === null ? null : markAt(spreads, next);
+        setMark(marked);
+        storeBookmark(marked);
     };
 
     const turns = useBookTurns({
@@ -214,7 +216,7 @@ export function BookShell({
         safeBackIdx,
         displayedIdx,
         padTurnedCount,
-        bookmarkedIdx,
+        markedSpread,
         saveBookmark,
         subPages,
         setSubPages,
@@ -283,7 +285,8 @@ export function BookShell({
         frontIdx,
         safeBackIdx,
         padTurnedCount,
-        bookmarkedIdx,
+        markedSpread,
+        markedChapter: mark?.chapter ?? null,
         saveBookmark,
         cycleTheme,
         curThemeObj,

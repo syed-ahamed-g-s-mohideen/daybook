@@ -114,6 +114,8 @@ describe('pcHalfPageStackShadow', () => {
 
         expect([sheets('left', 0), sheets('left', 1), sheets('left', 10), sheets('left', 20)]).toEqual([0, 1, 2, 4]);
         expect([sheets('right', 0), sheets('right', 20)]).toEqual([4, 0]);
+        // Two pages on a side show two edges, however thick the rest of the book is.
+        expect(sheets('left', 2)).toBe(2);
     });
 
     // Test Description: sharing starts only once a side could hold more edges than are drawn.

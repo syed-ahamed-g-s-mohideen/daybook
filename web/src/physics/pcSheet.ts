@@ -3,7 +3,7 @@
 import { pcHalfPageStackShadow } from '../foldGeometry';
 import { bundleLeaf, bundleSize, freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
-import { scrollCopies, takePage } from './pageCopies';
+import { scrollCopies, takePage, takeRibbon } from './pageCopies';
 
 /**
  * Number of strips the sheet bends at. More bends more smoothly and costs more to build.
@@ -107,6 +107,7 @@ function pageCopy(html: string, side: 'left' | 'right', width: number): HTMLDivE
 type Leaf = {
     strips: HTMLDivElement[];
     shades: { start: HTMLDivElement; end: HTMLDivElement }[][];
+    tabs: HTMLDivElement[]; // The columns of tabs on its front and back.
 };
 
 /**
@@ -136,6 +137,7 @@ function makeLeaf(opts: {
     const stripWidth = half / STRIPS;
     const strips: HTMLDivElement[] = [];
     const shades: Leaf['shades'] = [];
+    const columns: HTMLDivElement[] = [];
 
     for (let index = 0; index < STRIPS; index++) {
         const strip = box(`sheet-strip sheet-strip-${forward ? 'right' : 'left'}`, {
@@ -181,12 +183,13 @@ function makeLeaf(opts: {
     ] as const) {
         const column = box('diary-tabs-col', { left });
         column.append(...tabs);
+        columns.push(column);
         const holder = box(`sheet-tab sheet-face-${face}`);
         holder.appendChild(column);
         strips[STRIPS - 1].appendChild(holder);
     }
 
-    return { strips, shades };
+    return { strips, shades, tabs: columns };
 }
 
 /**
@@ -214,6 +217,11 @@ function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number
         // Seen from behind, left and right change places.
         back.start.style.opacity = rightShade;
         back.end.style.opacity = leftShade;
+        // A tab stands at the free edge, and darkens with the paper there.
+        if (index === STRIPS - 1) {
+            const light = `brightness(${(1 - Number(endShade)).toFixed(3)})`;
+            leaf.tabs.forEach((column) => (column.style.filter = light));
+        }
     });
     return angles;
 }
@@ -312,7 +320,7 @@ export function createPcSheet(opts: {
 
     const spine = box('center-spine-line');
     turnLayer.append(still, castFar, castNear, spine);
-    if (before.ribbon) turnLayer.appendChild(before.ribbon);
+    const moveRibbon = takeRibbon(turnLayer, before.ribbon, after.ribbon);
     turnLayer.appendChild(scene);
     scrollCopies(turnLayer);
     requestAnimationFrame(() => {
@@ -346,6 +354,7 @@ export function createPcSheet(opts: {
         });
         const turn = forward ? -1 : 1;
         const lift = Math.sin(Math.PI * turned).toFixed(3);
+        moveRibbon(turned);
         const nearEdge = Math.max(...edges);
         const farEdge = Math.min(...edges);
         nearShadow.style.transform = `translate3d(${(turn * -Math.max(0, nearEdge)).toFixed(1)}px, 0, 0)`;

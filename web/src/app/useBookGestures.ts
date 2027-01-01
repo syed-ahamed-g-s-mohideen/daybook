@@ -11,7 +11,7 @@ type Position = Pick<
     GestureOptions,
     'isPc' | 'coverState' | 'padSide' | 'activeIdx' | 'spread' | 'spreads' | 'starts' | 'padTurnedCount'
 > &
-    Pick<GestureOptions, 'bookmarkedIdx' | 'profileName' | 'profileIcon' | 'themeLabel' | 'themeIcon'>;
+    Pick<GestureOptions, 'markedSpread' | 'profileName' | 'profileIcon' | 'themeLabel' | 'themeIcon'>;
 
 /**
  * The elements of the book.
@@ -40,7 +40,7 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
         book.current = moves;
     });
 
-    const { isPc, coverState, padSide, activeIdx, spread, spreads, padTurnedCount, bookmarkedIdx } = position;
+    const { isPc, coverState, padSide, activeIdx, spread, spreads, padTurnedCount, markedSpread } = position;
     const { profileName, profileIcon, themeLabel, themeIcon } = position;
     const starts = position.starts.join();
     const { stageRef, paperShellRef, turnLayerRef, padNavRef } = elements;
@@ -63,7 +63,7 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
                 spreads,
                 starts: starts.split(',').map(Number),
                 padTurnedCount,
-                bookmarkedIdx,
+                markedSpread,
                 chapters: CHAPTERS,
                 book,
                 profileName,
@@ -87,7 +87,7 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
             spreads,
             starts,
             padTurnedCount,
-            bookmarkedIdx,
+            markedSpread,
             profileName,
             profileIcon,
             themeLabel,

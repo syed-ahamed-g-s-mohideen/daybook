@@ -132,14 +132,48 @@ test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ p
     const shell = new BookShell(page);
     const { spineRibbon } = shell.selectors;
     await page.setViewportSize({ width: 1463, height: 736 });
+    /**
+     * Hovers the ribbon, and measures how far the page then reaches below the window.
+     * @returns Pixels, none or less when there is no scrollbar.
+     */
+    const overflowWhenHovered = async () => {
+        await spineRibbon.hover();
+        await spineRibbon.evaluate((ribbon) =>
+            Promise.all(ribbon.getAnimations().map((animation) => animation.finished)),
+        );
+        return page.evaluate(() => document.body.scrollHeight - window.innerHeight);
+    };
     await page.goto('./#/schedule');
+    await shell.checkBook({ hangs: 'before' });
+    expect(await overflowWhenHovered()).toBeLessThanOrEqual(0);
+
     await shell.turnBook({ ribbon: 'spine' });
-    await shell.checkBook({ bookmark: 'Schedule' });
+    await shell.checkBook({ bookmark: 'Schedule', hangs: 'laid' });
+    expect(await overflowWhenHovered()).toBeLessThanOrEqual(0);
+});
 
-    await spineRibbon.hover();
-    await spineRibbon.evaluate((ribbon) => Promise.all(ribbon.getAnimations().map((animation) => animation.finished)));
+// Test Description: the ribbon marks one page, hangs towards it from every other, and reopens it from the cover.
+test('the ribbon marks a page and hangs towards it', { tag: '@regression' }, async ({ page, api }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- spine silk ribbon is a desktop hardcover control
+    test.skip(testInfo.project.name === 'phone', 'spine ribbon is desktop hardcover only');
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/today');
+    await shell.checkBook({ hangs: 'laid' });
 
-    expect(await page.evaluate(() => document.body.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await shell.turnBook({ spreads: 1 });
+    await shell.checkBook({ hangs: 'before' });
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ bookmark: 'Today', hangs: 'laid' });
+    await shell.turnBook({ spreads: -1 });
+    await shell.checkBook({ hangs: 'after' });
+
+    await shell.turnBook({ close: 'front' });
+    await shell.turnBook({ ribbon: 'closed' });
+    await shell.checkBook({ hangs: 'laid' });
+
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ hangs: 'loose' });
 });
 
 // Test Description: the page under the cover is the one that opens.

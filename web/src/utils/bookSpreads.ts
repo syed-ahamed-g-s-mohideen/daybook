@@ -123,6 +123,39 @@ export function spreadIndex(book: BookSpread[], chapter: number, sub: number, pa
 }
 
 /**
+ * Names the page at a position, so that it is found again when earlier lists grow.
+ * @param book - The spreads.
+ * @param index - Position in the book.
+ * @returns Its chapter, the page of the chapter and the spread within its section.
+ */
+export function markAt(book: BookSpread[], index: number): { chapter: number; sub: number; page: number } {
+    const { section, page } = book[index];
+    return { ...SECTIONS[section], page };
+}
+
+/**
+ * How the ribbon hangs: down the spine of the marked page, else out of the foot on the side of that page.
+ */
+export type RibbonPlace = 'laid' | 'before' | 'after' | 'loose';
+
+/**
+ * Where across the book the ribbon hangs, in percent of its width.
+ */
+export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 32, after: 68, loose: 50 };
+
+/**
+ * Places the ribbon.
+ * @param mark - Position of the marked page, or null.
+ * @param open - Position of the open page.
+ * @returns How it hangs.
+ */
+export function ribbonPlace(mark: number | null, open: number): RibbonPlace {
+    if (mark === null) return 'loose';
+    if (mark === open) return 'laid';
+    return mark < open ? 'before' : 'after';
+}
+
+/**
  * Finds where each chapter begins.
  * @param book - The spreads.
  * @returns The first spread of each chapter.

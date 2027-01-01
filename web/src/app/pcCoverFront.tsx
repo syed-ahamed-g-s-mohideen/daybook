@@ -1,3 +1,4 @@
+import { CHAPTERS } from './chapters';
 import type { BookView } from './bookView';
 
 /**
@@ -58,7 +59,9 @@ export function pcCoverFront(view: BookView) {
                 </div>
             </div>
             <div className="relative z-10 flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
-                <span>5 Chapters · {spreadCount * 2} Pages</span>
+                <span>
+                    {CHAPTERS.length} Chapters · {spreadCount * 2} Pages
+                </span>
                 <span>Drag right edge or click cover</span>
             </div>
         </>

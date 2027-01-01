@@ -19,7 +19,8 @@ export type BookView = ReturnType<typeof useBookTurns> &
         frontIdx: number;
         safeBackIdx: number;
         padTurnedCount: number;
-        bookmarkedIdx: number | null;
+        markedSpread: number | null;
+        markedChapter: number | null;
         saveBookmark: (next: number | null) => void;
         cycleTheme: () => void;
         curThemeObj: { label: string; icon: string };
@@ -55,7 +56,7 @@ export type TurnState = {
     safeBackIdx: number;
     displayedIdx: number;
     padTurnedCount: number;
-    bookmarkedIdx: number | null;
+    markedSpread: number | null;
     saveBookmark: (next: number | null) => void;
     subPages: SubPagesState;
     setSubPages: Dispatch<SetStateAction<SubPagesState>>;

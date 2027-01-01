@@ -47,12 +47,7 @@ export function syncPcCoverRibbon(
         spRibbon.style.opacity = '1';
         if (tailVis) tailVis.style.opacity = '0';
     } else {
-        spRibbon.style.top = '14px';
-        spRibbon.style.bottom = '';
-        spRibbon.style.left = isFront ? '0' : 'auto';
-        spRibbon.style.right = isFront ? 'auto' : '0';
-        spRibbon.style.transform = `translate3d(${isFront ? '-50%' : '50%'}, 0, 2.5px)`;
-        spRibbon.style.opacity = absDeg < 158 ? '0' : Math.min(1, (absDeg - 158) / 18).toFixed(3);
+        spRibbon.style.opacity = '0';
         if (tailVis) {
             const retract = Math.max(0, Math.min(1, absDeg / 65));
             tailVis.style.opacity = (1 - retract).toFixed(3);

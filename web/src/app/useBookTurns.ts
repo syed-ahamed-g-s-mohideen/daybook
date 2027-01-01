@@ -20,7 +20,7 @@ import { runPadFlipAnimation } from '../physics/padFlip';
  */
 export function useBookTurns(state: TurnState) {
     const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPlace } = state;
-    const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
+    const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, markedSpread, saveBookmark } = state;
     const { subPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
     const { spreads, spreadNow, sheet } = state;
     const isBack = !isPc && padSide === 'back';
@@ -93,17 +93,18 @@ export function useBookTurns(state: TurnState) {
      * Opens the closed book.
      * @param targetIdx - Chapter to open at.
      * @param startDeg - Angle at which a drag left the cover.
+     * @param toSpread - Page to open at, when it is not the first of the chapter.
      */
-    const openFromCover = (targetIdx?: number, startDeg = 0) => {
+    const openFromCover = (targetIdx?: number, startDeg = 0, toSpread?: number) => {
         const fallback = coverState === 'front' ? 0 : CHAPTERS.length - 1;
         const resolved = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx ?? fallback));
         setOpenProfileDd(false);
         const isLastSpread = targetIdx === undefined && coverState === 'back';
-        const spreadTo = isLastSpread ? spreads.length - 1 : starts[resolved];
+        const spreadTo = toSpread ?? (isLastSpread ? spreads.length - 1 : starts[resolved]);
         runCoverOpenAnimation({
             isPc,
             coverState,
-            isBm: bookmarkedIdx === resolved,
+            isBm: markedSpread === spreadTo,
             resolvedIdx: resolved,
             lifted: tabsBetween(starts, spreadTo, spreads.length),
             startDeg,
@@ -137,7 +138,7 @@ export function useBookTurns(state: TurnState) {
                 profileIcon: activeProfile.icon,
                 themeLabel: curThemeObj.label,
                 themeIcon: curThemeObj.icon,
-                isBm: bookmarkedIdx === frontIdx,
+                isBm: markedSpread === spreadNow,
                 nextToken: nextAnimToken,
                 /**
                  * Draws the closed book once the cover is down.
@@ -282,7 +283,7 @@ export function useBookTurns(state: TurnState) {
             spreads: spreads.length,
             starts,
             padTurnedCount,
-            bookmarkedIdx,
+            markedSpread,
             profileName: activeProfile.name,
             profileIcon: activeProfile.icon,
             themeLabel: curThemeObj.label,

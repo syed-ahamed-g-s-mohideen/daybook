@@ -22,7 +22,7 @@ export type GestureOptions = {
     spreads: number;
     starts: number[]; // First spread of each chapter.
     padTurnedCount: number;
-    bookmarkedIdx: number | null;
+    markedSpread: number | null;
     chapters: ChapterMeta[];
     profileName?: string;
     profileIcon?: string;

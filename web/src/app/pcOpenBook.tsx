@@ -1,6 +1,7 @@
 import type { BookView } from './bookView';
 import { PcSideTabs } from './PcSideTabs';
 import { pcHalfPageStackShadow } from '../foldGeometry';
+import { RIBBON_AT, ribbonPlace } from '../utils/bookSpreads';
 import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
 
 /**
@@ -11,7 +12,7 @@ import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
 export function pcOpenBook(view: BookView) {
     const {
         frontIdx,
-        bookmarkedIdx,
+        markedSpread,
         saveBookmark,
         closeToCover,
         selectChapter,
@@ -26,7 +27,8 @@ export function pcOpenBook(view: BookView) {
     const canPrev = spreadNow > 0;
     const canNext = spreadNow < spreadCount - 1;
     const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: selectChapter };
-    const isLaidBookmark = bookmarkedIdx === frontIdx;
+    const place = ribbonPlace(markedSpread, spreadNow);
+    const isLaidBookmark = place === 'laid';
 
     return (
         <main className="book-cover rounded-3xl px-12 py-3.5 book-depth">
@@ -65,7 +67,9 @@ export function pcOpenBook(view: BookView) {
                     <button
                         type="button"
                         data-test="spine-ribbon"
-                        className={`${isLaidBookmark ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric`}
+                        data-place={place}
+                        style={{ left: `${RIBBON_AT[place]}%` }}
+                        className={`${isLaidBookmark ? 'spine-ribbon-laid' : 'spine-ribbon-tail'} silk-ribbon-fabric`}
                         aria-label={
                             isLaidBookmark
                                 ? `Bookmarked on ${activeCh.label} — click to remove bookmark`
@@ -74,10 +78,10 @@ export function pcOpenBook(view: BookView) {
                         title={
                             isLaidBookmark
                                 ? `Bookmarked: ${activeCh.label} (click to remove)`
-                                : `Click or pull down to bookmark ${activeCh.label}`
+                                : `Click or pull up to bookmark this page of ${activeCh.label}`
                         }
                         onClick={() => {
-                            saveBookmark(isLaidBookmark ? null : frontIdx);
+                            saveBookmark(isLaidBookmark ? null : spreadNow);
                         }}
                     />
 

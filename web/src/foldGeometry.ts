@@ -12,7 +12,8 @@ const MOST_EDGES = 4;
  */
 export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number, total: number): string {
     const beyond = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);
-    const share = Math.max(1, Math.round((MOST_EDGES * beyond) / Math.max(1, total - 1)));
+    // A single edge is hard to see, so a side that holds two pages or more draws at least two.
+    const share = Math.max(Math.min(beyond, 2), Math.round((MOST_EDGES * beyond) / Math.max(1, total - 1)));
     const sheets = total - 1 > MOST_EDGES && beyond > 0 ? share : beyond;
     const sign = side === 'left' ? -1 : 1;
     const parts: string[] = [];

@@ -23,6 +23,7 @@ export type BookTurn = {
 export type BookExpected = {
     cover?: { front?: boolean };
     bookmark?: string;
+    hangs?: 'laid' | 'before' | 'after' | 'loose';
     pages?: string;
     blankPage?: boolean;
     goesOn?: boolean;
@@ -136,6 +137,7 @@ export class BookShell {
      * @param expected.cover - Which closed cover to check.
      * @param expected.cover.front - Whether the closed front cover is shown.
      * @param expected.bookmark - Chapter that the spine ribbon says is bookmarked.
+     * @param expected.hangs - How the ribbon hangs: down the marked page, or from the foot towards it.
      * @param expected.pages - Page numbers, such as 'p. 3-4 of 50'.
      * @param expected.blankPage - Whether the right page is left blank.
      * @param expected.goesOn - Whether a list is ruled off to go on over the leaf.
@@ -144,7 +146,7 @@ export class BookShell {
      * @param expected.joinedTabs - Chapters whose tab is part of a page in sight.
      * @example await shell.checkBook({ cover: { front: false }, bookmark: 'Notes' });
      */
-    async checkBook({ cover, bookmark, ...open }: BookExpected) {
+    async checkBook({ cover, bookmark, hangs, ...open }: BookExpected) {
         if (cover?.front !== undefined) {
             await expect(this.selectors.closedCoverFront).toBeVisible({ visible: cover.front });
         }
@@ -154,6 +156,7 @@ export class BookShell {
                 new RegExp(`Bookmarked on ${bookmark}`),
             );
         }
+        if (hangs !== undefined) await expect(this.selectors.spineRibbon).toHaveAttribute('data-place', hangs);
         await this.checkSpread(open);
     }
 

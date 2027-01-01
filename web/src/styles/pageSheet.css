@@ -123,17 +123,27 @@
     right: 0;
 }
 
-/* Dark where the paper falls into the spine, light on the crest of the bend, a little darker at the outer edge. */
+/* Across a page: dark in the fold, light on the crest of the bend, then falling away to the outer edge. */
 .page-bend-left {
     left: 0;
     background: linear-gradient(
         to left,
-        rgb(50 34 16 / 0.2),
-        rgb(50 34 16 / 0.07) 6%,
-        rgb(255 255 255 / 0.11) 19%,
-        transparent 38%,
-        transparent 88%,
-        rgb(50 34 16 / 0.05)
+        rgb(50 34 16 / 0.34) 0%,
+        rgb(50 34 16 / 0.22) 1.5%,
+        rgb(50 34 16 / 0.12) 4%,
+        rgb(50 34 16 / 0.045) 7.5%,
+        rgb(50 34 16 / 0) 11%,
+        rgb(255 255 255 / 0.16) 14%,
+        rgb(255 255 255 / 0.34) 19%,
+        rgb(255 255 255 / 0.3) 24%,
+        rgb(255 255 255 / 0.14) 31%,
+        rgb(255 255 255 / 0) 40%,
+        rgb(50 34 16 / 0.012) 50%,
+        rgb(50 34 16 / 0.035) 62%,
+        rgb(50 34 16 / 0.062) 74%,
+        rgb(50 34 16 / 0.092) 86%,
+        rgb(50 34 16 / 0.125) 95%,
+        rgb(50 34 16 / 0.17) 100%
     );
 }
 
@@ -141,42 +151,78 @@
     right: 0;
     background: linear-gradient(
         to right,
-        rgb(50 34 16 / 0.2),
-        rgb(50 34 16 / 0.07) 6%,
-        rgb(255 255 255 / 0.11) 19%,
-        transparent 38%,
-        transparent 88%,
-        rgb(50 34 16 / 0.05)
+        rgb(50 34 16 / 0.34) 0%,
+        rgb(50 34 16 / 0.22) 1.5%,
+        rgb(50 34 16 / 0.12) 4%,
+        rgb(50 34 16 / 0.045) 7.5%,
+        rgb(50 34 16 / 0) 11%,
+        rgb(255 255 255 / 0.16) 14%,
+        rgb(255 255 255 / 0.34) 19%,
+        rgb(255 255 255 / 0.3) 24%,
+        rgb(255 255 255 / 0.14) 31%,
+        rgb(255 255 255 / 0) 40%,
+        rgb(50 34 16 / 0.012) 50%,
+        rgb(50 34 16 / 0.035) 62%,
+        rgb(50 34 16 / 0.062) 74%,
+        rgb(50 34 16 / 0.092) 86%,
+        rgb(50 34 16 / 0.125) 95%,
+        rgb(50 34 16 / 0.17) 100%
     );
 }
 
 :root[data-theme='midnight'] .page-bend-left {
     background: linear-gradient(
         to left,
-        rgb(0 0 0 / 0.4),
-        rgb(0 0 0 / 0.14) 6%,
-        rgb(255 255 255 / 0.04) 19%,
-        transparent 38%
+        rgb(0 0 0 / 0.62) 0%,
+        rgb(0 0 0 / 0.4) 1.5%,
+        rgb(0 0 0 / 0.22) 4%,
+        rgb(0 0 0 / 0.08) 7.5%,
+        rgb(0 0 0 / 0) 11%,
+        rgb(255 255 255 / 0.045) 14%,
+        rgb(255 255 255 / 0.095) 19%,
+        rgb(255 255 255 / 0.085) 24%,
+        rgb(255 255 255 / 0.045) 31%,
+        rgb(255 255 255 / 0) 42%,
+        rgb(0 0 0 / 0.04) 52%,
+        rgb(0 0 0 / 0.09) 64%,
+        rgb(0 0 0 / 0.15) 76%,
+        rgb(0 0 0 / 0.22) 88%,
+        rgb(0 0 0 / 0.3) 100%
     );
 }
 
 :root[data-theme='midnight'] .page-bend-right {
     background: linear-gradient(
         to right,
-        rgb(0 0 0 / 0.4),
-        rgb(0 0 0 / 0.14) 6%,
-        rgb(255 255 255 / 0.04) 19%,
-        transparent 38%
+        rgb(0 0 0 / 0.62) 0%,
+        rgb(0 0 0 / 0.4) 1.5%,
+        rgb(0 0 0 / 0.22) 4%,
+        rgb(0 0 0 / 0.08) 7.5%,
+        rgb(0 0 0 / 0) 11%,
+        rgb(255 255 255 / 0.045) 14%,
+        rgb(255 255 255 / 0.095) 19%,
+        rgb(255 255 255 / 0.085) 24%,
+        rgb(255 255 255 / 0.045) 31%,
+        rgb(255 255 255 / 0) 42%,
+        rgb(0 0 0 / 0.04) 52%,
+        rgb(0 0 0 / 0.09) 64%,
+        rgb(0 0 0 / 0.15) 76%,
+        rgb(0 0 0 / 0.22) 88%,
+        rgb(0 0 0 / 0.3) 100%
     );
 }
 
-/* The top and bottom of a page dip into the spine, so the open book shows two curved sheets. */
-.pc-book-shell .paper-sheet-left {
-    border-top-right-radius: 46px 11px;
-    border-bottom-right-radius: 46px 11px;
+/* The outline of a page seen a little from above: it rises out of the spine to a crest and falls to its edge. */
+:is(.pc-book-shell .paper-sheet-left, .sheet-page.paper-sheet-left, .page-bend-left) {
+    border-radius: 72% 24% 24% 72% / 13px 18px 18px 13px;
 }
 
-.pc-book-shell .paper-sheet-right {
-    border-top-left-radius: 46px 11px;
-    border-bottom-left-radius: 46px 11px;
+:is(.pc-book-shell .paper-sheet-right, .sheet-page.paper-sheet-right, .page-bend-right) {
+    border-radius: 24% 72% 72% 24% / 18px 13px 13px 18px;
+}
+
+/* The fold starts where the pages dip to, not at the head of the cover. */
+:is(.pc-book-shell, .curl-pc-layer) > .center-spine-line {
+    top: 17px;
+    bottom: 17px;
 }

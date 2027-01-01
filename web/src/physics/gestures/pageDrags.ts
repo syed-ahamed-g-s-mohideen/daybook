@@ -34,7 +34,7 @@ export function bindPageDrags(gesture: Gesture): void {
         profileIcon,
         themeLabel,
         themeIcon,
-        bookmarkedIdx,
+        markedSpread,
         navEl,
         suppressNextClick,
     } = gesture;
@@ -166,7 +166,7 @@ export function bindPageDrags(gesture: Gesture): void {
                             profileIcon,
                             themeLabel,
                             themeIcon,
-                            isBm: bookmarkedIdx === activeIdx,
+                            isBm: markedSpread === spread,
                         });
                         closeProgress = 0;
                     } else if (isPc) {

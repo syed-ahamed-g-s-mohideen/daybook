@@ -18,7 +18,9 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
         listen,
         closedSpRibbonEl,
         closedTailVisEl,
-        bookmarkedIdx,
+        markedSpread,
+        spreads,
+        starts,
         book,
         suppressNextClick,
     } = gesture;
@@ -53,6 +55,9 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                 let vx = 0;
                 let released = false;
                 const resolvedIdx = targetTab ?? (isFront ? 0 : chapters.length - 1);
+                // The page that the swing opens to: the back cover itself opens on the last one.
+                const opensAt = targetTab === undefined && !isFront ? spreads - 1 : starts[resolvedIdx];
+                const isMarked = markedSpread === opensAt;
 
                 /**
                  * Swings the cover with the pointer.
@@ -92,14 +97,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                         : Math.max(0, Math.min(1, dx / (box.width * 0.85)));
                     curDeg = isFront ? -frac * 180 : frac * 180;
                     closedBoardEl.style.transform = `rotateY(${curDeg.toFixed(2)}deg)`;
-                    syncPcCoverRibbon(
-                        closedSpRibbonEl,
-                        closedTailVisEl,
-                        tipEl,
-                        isFront,
-                        bookmarkedIdx === resolvedIdx,
-                        Math.abs(curDeg),
-                    );
+                    syncPcCoverRibbon(closedSpRibbonEl, closedTailVisEl, tipEl, isFront, isMarked, Math.abs(curDeg));
                 };
 
                 /**
@@ -137,20 +135,13 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                                     closedTailVisEl,
                                     tipEl,
                                     isFront,
-                                    bookmarkedIdx === resolvedIdx,
+                                    isMarked,
                                     Math.abs(d),
                                 );
                             },
                             () => {
                                 closedBoardEl.style.transform = '';
-                                syncPcCoverRibbon(
-                                    closedSpRibbonEl,
-                                    closedTailVisEl,
-                                    tipEl,
-                                    isFront,
-                                    bookmarkedIdx === resolvedIdx,
-                                    0,
-                                );
+                                syncPcCoverRibbon(closedSpRibbonEl, closedTailVisEl, tipEl, isFront, isMarked, 0);
                             },
                         );
                     }
@@ -168,7 +159,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
 
         const ribbonHit = stageEl.querySelector<HTMLElement>('[data-test="closed-ribbon"]');
         const ribbonVis = closedTailVisEl ?? closedSpRibbonEl;
-        if (ribbonHit && bookmarkedIdx !== null) {
+        if (ribbonHit && markedSpread !== null) {
             listen(ribbonHit, (startEv) => {
                 if (startEv.button !== 0 || prefersReducedMotion()) return;
                 startEv.preventDefault();
@@ -206,7 +197,8 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                     }
                     if (!moved) return;
                     suppressNextClick();
-                    book.current.onOpenCover(bookmarkedIdx);
+                    const chapter = starts.filter((start) => start <= markedSpread).length - 1;
+                    book.current.onOpenCover(chapter, 0, markedSpread);
                 };
                 window.addEventListener('pointermove', onMove);
                 window.addEventListener('pointerup', onUp);

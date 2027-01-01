@@ -303,6 +303,7 @@ skipped. It does not run them.
 | A day and the notes can be used on the back                             | `spreads.cy.ts`: Writes a day and pages the notes on the back of the notebook                           |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
+| The ribbon marks a page and hangs towards it                            | `ui/navigation.spec.ts`: the ribbon marks a page and hangs towards it                                   |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
 | A task can be added with the keyboard alone                             | `keyboard.cy.ts`: Adds a task with the keyboard alone                                                   |

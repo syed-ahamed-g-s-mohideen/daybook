@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
+    RIBBON_AT,
+    SECTIONS,
     backSheet,
     buildBook,
     chapterStarts,
     cutList,
     footEdges,
     isContinued,
-    pageLabel,
-    type PageList,
+    markAt,
     padSheet,
+    pageLabel,
     pagesPassed,
-    SECTIONS,
+    ribbonPlace,
     sectionSpreads,
     spreadIndex,
-    tabsBetween,
     tabState,
+    tabsBetween,
+    type PageList,
 } from '../../web/src/utils/bookSpreads';
 import { bundleLeaf, bundleSize } from '../../web/src/utils/sheetTurn';
 
@@ -237,5 +240,32 @@ describe('the pages of the pad', () => {
     it('counts the edges below the open page', () => {
         expect([footEdges(0, 20), footEdges(17, 20), footEdges(18, 20), footEdges(19, 20)]).toEqual([3, 2, 1, 0]);
         expect([footEdges(0, 1), footEdges(5, 2)]).toEqual([0, 0]);
+    });
+});
+
+describe('the place of the ribbon', () => {
+    // Test Description: the ribbon lies down the marked page, and hangs on that page's side of any other.
+    it('hangs towards the marked page', () => {
+        expect([ribbonPlace(null, 3), ribbonPlace(3, 3), ribbonPlace(1, 3), ribbonPlace(5, 3)]).toEqual([
+            'loose',
+            'laid',
+            'before',
+            'after',
+        ]);
+        expect(RIBBON_AT.before).toBeLessThan(RIBBON_AT.laid);
+        expect(RIBBON_AT.after).toBeGreaterThan(RIBBON_AT.laid);
+    });
+
+    // Test Description: a page is named by its section and its place within it, so that it is found again.
+    it('names a page so that it is found again', () => {
+        const book = buildBook(
+            SECTIONS.map((_, section) => (section === 4 ? [{ key: 'a', sizes: [2, 2, 2], first: 2, rest: 2 }] : [])),
+            2,
+        );
+        const index = book.findIndex((spread) => spread.section === 4 && spread.page === 1);
+        const { chapter, sub, page } = markAt(book, index);
+
+        expect([chapter, sub, page]).toEqual([2, 0, 1]);
+        expect(spreadIndex(book, chapter, sub, page)).toBe(index);
     });
 });
