@@ -30,17 +30,17 @@ toy examples.
 - **One vocabulary for forms.** In all three tools a form or panel has one `configure*` method that takes one options
   object, where a field that is left out stays as it is, and a `check*` method that says what should be shown. The types
   of the options are shared in `tests/forms.ts`.
-- **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
-  objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
-  `notesPage`, `accountsPage`, `transactionsPage`, `journalPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
-  (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
-  while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a browser, in
-  `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
-- **Selenium is intentionally lean.** Six critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`, `journal`)
-  backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
-  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`,
-  `journalPage`) verify real
-  installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
+- **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page objects
+  (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
+  `notesPage`, `accountsPage`, `transactionsPage`, `journalPage`, `settingsPage`) exercise deterministic `cy.intercept`
+  holds (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and
+  `refused_input.cy.ts` while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a
+  browser, in `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
+- **Selenium is intentionally lean.** Six critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`,
+  `journal`) backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
+  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`, `journalPage`)
+  verify real installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright
+  and Cypress.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 

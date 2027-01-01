@@ -1,9 +1,9 @@
 # Use cases
 
-What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`, `Journal`),
-and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>` stands for
-each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not skipped. It does not
-run them.
+What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`,
+`Journal`), and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>`
+stands for each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not
+skipped. It does not run them.
 
 ## Today
 
