@@ -12,6 +12,7 @@ import { scoped } from '../scope';
 import { BookModal } from '../modal/BookModal';
 import type { BookView } from './bookView';
 import { ErrorBanner } from './ErrorBanner';
+import { useTurnToNew } from './useTurnToNew';
 import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState, pageAt, placeOf } from './chapters';
 import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
@@ -36,14 +37,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { watchPages } from '../physics/drape';
 import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
-
-/**
- * Whether what a form adds is listed on the right half of its section: a new note, event or money entry.
- * @param request - What the form was opened for.
- * @returns True when it is.
- */
-const isListedOverleaf = (request: ModalRequest) =>
-    !('editing' in request && request.editing) && ['note', 'ev', 'tx'].includes(request.type);
 
 /**
  * The open book and the spiral pad.
@@ -116,11 +109,9 @@ export function BookShell({
 
     // The book is one run of spreads, and the open place is one of them. A spread of the pad is one page.
     const filters = useBookFilters(today);
-    const spreads = buildBook(
-        bookLists({ data, meta, mode, padHeight, ...filters }),
-        isPc ? 2 : 1,
-        rightLists(filters.todoFilter),
-    );
+    const lists = bookLists({ data, meta, mode, padHeight, ...filters });
+    const rights = rightLists(filters.todoFilter);
+    const spreads = buildBook(lists, isPc ? 2 : 1, rights);
     /**
      * Finds a page of a chapter.
      * @param idx - Position of the chapter.
@@ -299,7 +290,10 @@ export function BookShell({
         setModalReq,
     });
 
-    const rightHalf = spreads.findIndex(({ section, half }) => section === sheet.section && half === 'right');
+    const isLoaded = Object.values(parts).every((part) => part === 'ready');
+    const { turnToSpread, turnBackPage } = turns;
+    const place = { spreads, sheet, lists, rightLists: rights, isBack, turnToSpread, turnBackPage };
+    useTurnToNew(data, isLoaded, workspace, place);
 
     const view: BookView = {
         ...turns,
@@ -385,8 +379,6 @@ export function BookShell({
                     onSaved={async (createdDate) => {
                         if (createdDate) filters.setMoneyMonth(createdDate.slice(0, 7));
                         await refresh();
-                        // A page of the pad lists these overleaf from where they are added, so it turns to them.
-                        if (sheet.half === 'left' && isListedOverleaf(modalReq)) turns.turnToSpread(rightHalf);
                     }}
                     onClose={() => setModalReq(null)}
                 />

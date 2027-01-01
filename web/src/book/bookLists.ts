@@ -124,11 +124,25 @@ export function bookLists(
     const measured = (list: PageList, first: number): PageList =>
         mode === 'pc' ? list : { ...list, first: fitted(first), rest: fitted(PAD_PAGE) };
     /**
+     * Names the items of a list, so that the page of any one can be found.
+     * @param list - The list.
+     * @param items - What it lists, in order.
+     * @returns The list.
+     */
+    const named = (list: PageList, items: { id: string }[]): PageList => ({ ...list, ids: items.map(({ id }) => id) });
+    /**
+     * The recurring rules of one kind.
+     * @param kind - Bills or income.
+     * @returns The rules.
+     */
+    const recurring = (kind: 'expense' | 'income') => data.recurring.filter((rule) => rule.kind === kind);
+    const ledger = ledgerFigures(chapter).filtered;
+    /**
      * Number of recurring rules of one kind.
      * @param kind - Bills or income.
      * @returns How many.
      */
-    const rules = (kind: 'expense' | 'income') => data.recurring.filter((rule) => rule.kind === kind).length;
+    const rules = (kind: 'expense' | 'income') => recurring(kind).length;
     /**
      * Heights of checklist parts.
      * @param parts - The parts.
@@ -143,37 +157,50 @@ export function bookLists(
         ],
         // A list that the filter leaves out takes no page.
         [
-            ...(filters.todoFilter === 'Done' ? [] : [measured(tasks('open', open, 400), 300)]),
-            ...(filters.todoFilter === 'Open' ? [] : [measured(tasks('done', done, 400), 200)]),
+            ...(filters.todoFilter === 'Done' ? [] : [named(measured(tasks('open', open, 400), 300), open)]),
+            ...(filters.todoFilter === 'Open' ? [] : [named(measured(tasks('done', done, 400), 200), done)]),
         ],
         [
-            mode === 'pc'
-                ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }
-                : { key: 'leftLists', sizes: cards(leftParts), first: fitted(PAD_CARDS), rest: fitted(PAD_CARDS) },
-            { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
+            named(
+                mode === 'pc'
+                    ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }
+                    : { key: 'leftLists', sizes: cards(leftParts), first: fitted(PAD_CARDS), rest: fitted(PAD_CARDS) },
+                leftParts.map(({ list }) => list),
+            ),
+            named(
+                { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
+                rightParts.map(({ list }) => list),
+            ),
         ],
         [
             counted(even('accounts', data.accounts.length, 52, 104), [3, 7], [4, 8]),
             counted(even('categories', dashboardFigures(chapter).cats.length, 36, 180), [5, 8], [5, 9]),
         ],
         [
-            counted(even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460), [8, 7], [8, 14]),
-            counted(even('agenda', data.agenda.length, 42, 378, 378), [6, 7], [8, 9]),
+            named(
+                counted(
+                    even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460),
+                    [8, 7],
+                    [8, 14],
+                ),
+                data.events.filter((ev) => ev.repeat !== 'none'),
+            ),
+            named(counted(even('agenda', data.agenda.length, 42, 378, 378), [6, 7], [8, 9]), data.agenda),
         ],
         [
-            counted(even('pinned', notes.pinnedNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]),
-            counted(even('notes', notes.otherNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]),
+            named(counted(even('pinned', notes.pinnedNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]), notes.pinnedNotes),
+            named(counted(even('notes', notes.otherNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]), notes.otherNotes),
         ],
         [
-            counted(even('ledger', ledgerFigures(chapter).filtered.length, 58, 406), [4.6, 4.6], [6, 6]),
+            named(counted(even('ledger', ledger.length, 58, 406), [4.6, 4.6], [6, 6]), ledger),
             counted(even('tiles', data.accounts.length, 1, 6, 16), [4, 12], [4, 12]),
         ],
         [counted(even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290), [4, 5], [3.9, 6])],
         [
-            counted(even('expense', rules('expense'), 56, 392), [3, 4], [5, 7]),
-            counted(even('income', rules('income'), 56, 448), [3, 4], [5, 7]),
+            named(counted(even('expense', rules('expense'), 56, 392), [3, 4], [5, 7]), recurring('expense')),
+            named(counted(even('income', rules('income'), 56, 448), [3, 4], [5, 7]), recurring('income')),
         ],
-        [counted(even('accounts', data.accounts.length, 56, PAGE), [5, 7], [6, 8])],
+        [named(counted(even('accounts', data.accounts.length, 56, PAGE), [5, 7], [6, 8]), data.accounts)],
         [counted(even('entries', earlierEntries(data.journal, data.today).length, 80, 360), [3, 4], [3, 4])],
     ];
 }

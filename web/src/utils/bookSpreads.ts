@@ -27,6 +27,7 @@ export type PageList = {
     sizes: number[];
     first: number; // Room on the first spread.
     rest: number; // Room on a later page.
+    ids?: string[]; // Names of the items, in the order they are listed.
 };
 
 /**
