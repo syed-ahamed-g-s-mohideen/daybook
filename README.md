@@ -6,7 +6,10 @@ A small planner for the day: schedule, to-do list, checklists, notes, a journal 
 with payments that repeat weekly, monthly or yearly. It is also an app for practising tests at every level.
 
 [Live demo](https://syed-ahamed-g-s-mohideen.github.io/daybook/). The demo has no server: it runs the same API inside
-the browser and keeps your data in that browser only. A first visit starts with sample data.
+the browser and keeps your data in that browser only.
+
+Sign in with `Admin` / `Admin`, also written on the sign-in page, to open the book with the sample data. "Start a new
+book" makes an account with an empty book of its own.
 
 ## Run it
 
@@ -22,7 +25,7 @@ npm run dev:web     # page, in a second terminal
 
 ```text
 shared/   rules: dates, repeats, money, balances, input schemas
-server/   REST API (Hono) with a JSON file per workspace, and its OpenAPI description
+server/   REST API (Hono) with accounts in SQLite, a JSON file per workspace, and its OpenAPI description
 web/      React pages
 ```
 
@@ -70,7 +73,8 @@ checkouts on your own machine.
 
 ## Limits
 
-- There are no sign-ins. A workspace cookie keeps data apart but does not protect it.
+- Sign-in is meant for a demo. Passwords are kept as salted PBKDF2 hashes and the session is an `HttpOnly` cookie, but
+  there is no limit on attempts, no password reset, no email check, and anyone can sign in as `Admin`.
 - To limit cross-site tampering while running locally, the server binds to `localhost` by default (override with `HOST`)
   and refuses mutating requests whose `Origin` host does not match the `Host` header.
 - Changing the currency symbol in Settings changes how amounts are formatted; stored amounts are not converted.

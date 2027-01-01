@@ -5,6 +5,20 @@ What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboa
 stands for each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not
 skipped. It does not run them.
 
+## Sign in and sign up
+
+| Case                                                       | Test                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| The listed account opens the sample book, and can sign out | `ui/signin.spec.ts`: the listed account opens the sample book                              |
+| A wrong password is refused                                | `ui/signin.spec.ts`: a wrong password is refused                                           |
+| Password rules are ticked off as they are met              | `ui/signin.spec.ts`: the password rules are ticked off as they are met                     |
+| A new account has an empty book without reset or sample    | `ui/signin.spec.ts`: a new account starts with an empty book                               |
+| Signing up on a phone keeps a profile for that account     | `signin.cy.ts`: Signs up on a phone, one page at a time, and keeps a profile of its own    |
+| An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                           |
+| A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                   |
+| A failed sign out keeps the session and says so            | `signin.cy.ts`: Stays signed in when signing out fails                                     |
+| No account can reach the books of another                  | `unit/accounts.test.ts`: gives a new account an empty book that no other account can reach |
+
 ## Today
 
 | Case                                                             | Test                                                                                           |
