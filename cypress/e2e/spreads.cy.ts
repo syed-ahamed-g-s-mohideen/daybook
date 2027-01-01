@@ -267,6 +267,20 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
+     * Test Description: A note added on a page that does not list it is turned to.
+     */
+    it('Turns to what is added on the front of the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        loadSample();
+        appPage.visit('/notes');
+        cy.get('#pad-live [data-test="open-note-modal"]').click();
+        cy.get('[data-test="note-title"]').type('Written on the front');
+        cy.get('[data-test="modal-submit"]').click();
+
+        cy.get('#pad-live').should('contain.text', 'Written on the front');
+    });
+
+    /**
      * Test Description: A note added on the back of the notebook is turned to there.
      */
     it('Turns to what is added on the back of the notebook', TEST_TAG_REGRESSION, () => {
@@ -343,7 +357,7 @@ describe('Long lists beside the sample book', () => {
             cy.get(`[data-test="${control}"]`).filter(':visible').first().focus();
             // The app tells a keyboard from a pointer by the key; the button is then pressed as a browser would.
             cy.focused().trigger('keydown', { key: 'Enter' });
-            cy.focused().click();
+            cy.focused().then(([button]) => button.click());
             cy.get('#pad-live').should('be.visible');
             cy.focused().should('exist');
         });

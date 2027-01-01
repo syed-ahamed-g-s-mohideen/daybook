@@ -53,8 +53,8 @@ export function padPageHead(view: BookView) {
                         data-test="pad-back-prev"
                         aria-label="Previous page of the chapter"
                         className="pad-back-step"
-                        disabled={backPage === 0}
-                        onClick={() => turnBackPage(-1)}
+                        aria-disabled={backPage === 0}
+                        onClick={() => backPage > 0 && turnBackPage(-1)}
                     >
                         ‹
                     </button>
@@ -64,8 +64,8 @@ export function padPageHead(view: BookView) {
                         data-test="pad-back-next"
                         aria-label="Next page of the chapter"
                         className="pad-back-step"
-                        disabled={backPage === backPages - 1}
-                        onClick={() => turnBackPage(1)}
+                        aria-disabled={backPage === backPages - 1}
+                        onClick={() => backPage < backPages - 1 && turnBackPage(1)}
                     >
                         ›
                     </button>

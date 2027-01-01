@@ -88,6 +88,7 @@ export function createPadFlip(stageEl: HTMLElement | null, bothHaveRoll: boolean
  * @param opts.bothHaveRoll - Whether both sides show a roll.
  * @param opts.nextToken - Claims the book.
  * @param opts.applyState - Draws the other side.
+ * @param opts.onTurned - Runs once the flip is over.
  */
 export function runPadFlipAnimation(opts: {
     stageEl: HTMLElement | null;
@@ -95,13 +96,21 @@ export function runPadFlipAnimation(opts: {
     bothHaveRoll: boolean;
     nextToken: () => () => boolean;
     applyState: () => void;
+    onTurned: () => void;
 }): void {
-    const { stageEl, dir, bothHaveRoll, nextToken, applyState } = opts;
+    const { stageEl, dir, bothHaveRoll, nextToken, applyState, onTurned } = opts;
     const checkTok = nextToken();
     const flip = prefersReducedMotion() ? null : createPadFlip(stageEl, bothHaveRoll, applyState);
     if (!flip) {
         applyState();
         return;
     }
-    animateScalar(0, dir >= 0 ? 180 : -180, 460, checkTok, flip.update, flip.end, flip.end);
+    /**
+     * Ends the flip: what was pressed to start it is gone by now.
+     */
+    const end = () => {
+        flip.end();
+        onTurned();
+    };
+    animateScalar(0, dir >= 0 ? 180 : -180, 460, checkTok, flip.update, end, end);
 }

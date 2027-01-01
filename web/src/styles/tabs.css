@@ -483,7 +483,7 @@
     cursor: pointer;
 }
 
-.pad-back-step:disabled {
+.pad-back-step[aria-disabled='true'] {
     cursor: default;
     opacity: 0.4;
 }

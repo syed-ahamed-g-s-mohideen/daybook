@@ -239,6 +239,7 @@ export function useBookTurns(state: TurnState) {
              * @returns Nothing.
              */
             applyState: () => navigateSpread(shown),
+            onTurned: keepFocus,
         });
     };
 
@@ -254,6 +255,7 @@ export function useBookTurns(state: TurnState) {
             bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
             nextToken: nextAnimToken,
             applyState: showOtherPadSide,
+            onTurned: keepFocus,
         });
     };
 
