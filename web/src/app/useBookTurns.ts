@@ -180,20 +180,9 @@ export function useBookTurns(state: TurnState) {
             turnToSpread(starts[nextIdx]);
             return;
         }
+        // The tab of the chapter that the back shows goes to its first page. A tab never turns the pad over.
         if (nextIdx === safeBackIdx) {
-            // The front opens at the page that the back shows.
-            const shown = spreads.indexOf(sheet);
-            runPadFlipAnimation({
-                stageEl: stageRef.current,
-                dir: 1,
-                bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
-                nextToken: nextAnimToken,
-                /**
-                 * Shows the front of the pad at the chosen chapter.
-                 * @returns Nothing.
-                 */
-                applyState: () => navigateSpread(shown),
-            });
+            setBackPlace(null);
             return;
         }
         const step = nextIdx > safeBackIdx ? 1 : -1;
@@ -224,6 +213,25 @@ export function useBookTurns(state: TurnState) {
             setPadSide(padSide === 'front' ? 'back' : 'front');
             setBackPlace(null);
             if (padSide === 'front' && padTurnedCount > 0) setPadBackIdx(padTurnedCount - 1);
+        });
+    };
+
+    /**
+     * Turns the pad over to its front, open at the page that the back shows.
+     */
+    const bringToFront = () => {
+        const shown = spreads.indexOf(sheet);
+        setOpenProfileDd(false);
+        runPadFlipAnimation({
+            stageEl: stageRef.current,
+            dir: 1,
+            bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
+            nextToken: nextAnimToken,
+            /**
+             * Shows the front of the pad at that page.
+             * @returns Nothing.
+             */
+            applyState: () => navigateSpread(shown),
         });
     };
 
@@ -351,6 +359,7 @@ export function useBookTurns(state: TurnState) {
         selectChapter,
         turnToSpread,
         flipPadOver,
+        bringToFront,
         handleSubPageTurn,
     };
 }

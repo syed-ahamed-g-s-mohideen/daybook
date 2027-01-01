@@ -4,6 +4,7 @@ import {
     SECTIONS,
     backSheet,
     buildBook,
+    chapterEnds,
     chapterStarts,
     cutList,
     footEdges,
@@ -299,5 +300,38 @@ describe('a section whose lists flow', () => {
         expect(written).toEqual(expected);
         expect(spreads.map((spread) => spread.page)).toEqual(spreads.map((_, index) => index));
         expect(spreads[0].totals).toEqual({ open: 7, done: 4 });
+    });
+});
+
+describe('a section that a page of the pad cannot hold whole', () => {
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+
+    it('follows each half with what is left of its own list', () => {
+        const spreads = sectionSpreads(5, [list('pinned', 6), list('notes', 3)], 1, ['notes']);
+        const written = spreads.map(({ half, left }) => half ?? `${left!.key} ${left!.from}-${left!.to}`);
+
+        expect(written).toEqual(['left', 'pinned 2-5', 'pinned 5-6', 'right', 'notes 2-3']);
+        expect(spreads.map(({ page }) => page)).toEqual([0, 1, 2, 3, 4]);
+    });
+
+    it('stays one page where nothing is named for a right half', () => {
+        expect(sectionSpreads(2, [list('leftLists', 1)], 1, null)).toHaveLength(1);
+    });
+});
+
+describe('chapterEnds', () => {
+    it('ends each chapter where the next begins, and the last at the end of the book', () => {
+        expect(chapterEnds([0, 3, 7], 9)).toEqual([3, 7, 9]);
+    });
+
+    it("lifts a chapter's tab with the last of its pages, not the first", () => {
+        expect(padSheet([0, 3, 7], 0, 1, 9).lifted).toEqual([]);
+        expect(padSheet([0, 3, 7], 2, 3, 9).lifted).toEqual([0]);
     });
 });
