@@ -48,7 +48,7 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
                             placeholder="Search notes…"
                             value={noteSearch}
                             onChange={(e) => onChangeNoteSearch(e.target.value)}
-                            className="w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
+                            className="min-h-6 w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
                         />
                     )}
                     {!page && (
