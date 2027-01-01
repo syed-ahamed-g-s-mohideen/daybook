@@ -49,7 +49,7 @@ export function pageCopy(html: string, side: Side, width: number): HTMLDivElemen
  * @param element - What to photograph.
  * @returns The picture.
  */
-async function inStudio(book: Book, element: HTMLElement): Promise<HTMLCanvasElement> {
+export async function inStudio(book: Omit<Book, 'length'>, element: HTMLElement): Promise<HTMLCanvasElement> {
     const studio = document.createElement('div');
     studio.className = 'face-studio';
     studio.inert = true;

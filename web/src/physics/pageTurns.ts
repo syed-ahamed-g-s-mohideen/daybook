@@ -107,7 +107,7 @@ export function runPadTurnAnimation(opts: {
     const runStep = (stepIdx: number) => {
         if (!checkTok()) return;
         const isLast = stepIdx === totalSteps - 1;
-        const duration = totalSteps === 1 ? 380 : isLast ? 300 : 140;
+        const duration = totalSteps === 1 ? 620 : isLast ? 460 : 200;
         const easeMode: 'out' | 'riffle' = isLast ? 'out' : 'riffle';
         const { forward, lifted, topIdx, fromHasRoll, toHasRoll } = sheetOf(path[stepIdx], path[stepIdx + 1]);
 
@@ -130,20 +130,24 @@ export function runPadTurnAnimation(opts: {
         const startPt: [number, number] = forward ? [W * 0.5, H - 4] : [W * 0.5, -H * 0.96];
         const ctrlPt: [number, number] = [W * 0.5, H * 0.08];
         const endPt: [number, number] = forward ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-        animateCornerArc(
-            padRoll.session,
-            startPt,
-            ctrlPt,
-            endPt,
-            duration,
-            checkTok,
-            () => {
-                padRoll.cleanup();
-                if (isLast) onTurned();
-                else runStep(stepIdx + 1);
-            },
-            easeMode,
-        );
+        padRoll.setProgress(forward ? 0 : 1);
+        void padRoll.ready.then(() => {
+            if (!checkTok()) return;
+            animateCornerArc(
+                padRoll.session,
+                startPt,
+                ctrlPt,
+                endPt,
+                duration,
+                checkTok,
+                () => {
+                    padRoll.cleanup();
+                    if (isLast) onTurned();
+                    else runStep(stepIdx + 1);
+                },
+                easeMode,
+            );
+        });
     };
 
     runStep(0);
@@ -194,5 +198,9 @@ export function runSubPageTurnAnimation(opts: {
     const startPt: [number, number] = forward ? [W * 0.5, H - 4] : [W * 0.5, -H * 0.96];
     const ctrlPt: [number, number] = [W * 0.5, H * 0.08];
     const endPt: [number, number] = forward ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-    animateCornerArc(padRoll.session, startPt, ctrlPt, endPt, 340, checkTok, () => padRoll.cleanup(), 'out');
+    padRoll.setProgress(forward ? 0 : 1);
+    void padRoll.ready.then(() => {
+        if (!checkTok()) return;
+        animateCornerArc(padRoll.session, startPt, ctrlPt, endPt, 520, checkTok, () => padRoll.cleanup(), 'out');
+    });
 }

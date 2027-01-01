@@ -43,15 +43,19 @@ export function rollPadPage(opts: {
     const { W, H } = roll;
     const down: [number, number] = [W * 0.5, H - 4];
     const up: [number, number] = [W * 0.5, -H * 1.02];
-    animateCornerArc(
-        roll.session,
-        forward ? down : up,
-        [W * 0.5, H * 0.08],
-        forward ? up : down,
-        420,
-        checkToken,
-        roll.cleanup,
-    );
+    roll.setProgress(forward ? 0 : 1);
+    void roll.ready.then(() => {
+        if (!checkToken()) return;
+        animateCornerArc(
+            roll.session,
+            forward ? down : up,
+            [W * 0.5, H * 0.08],
+            forward ? up : down,
+            560,
+            checkToken,
+            roll.cleanup,
+        );
+    });
 }
 
 /**

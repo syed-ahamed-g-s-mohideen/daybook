@@ -15,7 +15,7 @@
     overflow: visible;
     border-radius: 12px 12px 6px 6px;
     z-index: 38;
-    clip-path: inset(-96px 0px -96px 0px);
+    clip-path: inset(-140px -24px -96px -24px);
 }
 
 @media (min-width: 640px) {
@@ -30,14 +30,4 @@
     z-index: 15;
     will-change: clip-path, transform;
     backface-visibility: hidden;
-}
-
-.curl-pad-front-shadow {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 36px;
-    z-index: 12;
-    pointer-events: none;
-    background: linear-gradient(to bottom, rgb(15 10 5 / 0.28) 0%, rgb(15 10 5 / 0.09) 48%, transparent 100%);
 }
