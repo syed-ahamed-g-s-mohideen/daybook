@@ -4,7 +4,7 @@ import { click, clickWithText, verifyContains, verifyShows, visible, waitGone } 
 import { ModalPage } from '../modalPage/modalPage';
 import selectors from './selectors';
 
-export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money';
+export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money' | 'journal';
 
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
