@@ -151,38 +151,6 @@
     pointer-events: none;
 }
 
-.curl-attached-tab {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: var(--ink);
-    white-space: nowrap;
-    pointer-events: none;
-    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
-    border: 1px solid var(--paper-border);
-    will-change: clip-path;
-}
-
-.curl-attached-tab .curl-tab-inner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-}
-
-.curl-attached-tab .tab-icon {
-    writing-mode: horizontal-tb;
-    font-size: 0.75rem;
-    line-height: 1;
-}
-
 /* Bottom tabs on tablet and phone. */
 .pad-bottom-tabs {
     display: grid;

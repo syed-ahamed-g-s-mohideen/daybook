@@ -98,6 +98,10 @@ export function pcOpenBook(view: BookView) {
                         {renderPcRightHalf(view, true)}
                     </section>
 
+                    {/* How the paper bends into the spine. It lies over the pages, which stay as they are. */}
+                    <div className="page-bend page-bend-left page-bend-live" aria-hidden />
+                    <div className="page-bend page-bend-right page-bend-live" aria-hidden />
+
                     <button
                         type="button"
                         data-peel="prev"

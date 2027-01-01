@@ -203,7 +203,7 @@ export function BookModal({
                             type="button"
                             data-test="modal-close"
                             aria-label="Close dialog"
-                            className="shrink-0 cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-xs font-bold"
+                            className="shrink-0 cursor-pointer pen-button px-2 py-0.5 text-xs font-bold"
                             onClick={askToClose}
                         >
                             ✕
@@ -227,7 +227,7 @@ export function BookModal({
                             <button
                                 type="button"
                                 data-test="modal-cancel"
-                                className="cursor-pointer rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-3.5 py-1.5 text-xs font-semibold"
+                                className="cursor-pointer pen-button px-3.5 py-1.5 text-xs font-semibold"
                                 onClick={askToClose}
                             >
                                 Cancel

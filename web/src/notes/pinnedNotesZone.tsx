@@ -75,7 +75,7 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists) {
                     ))}
                 </div>
             ) : (
-                <p className="rounded-xl border border-dashed border-[var(--paper-border)] p-5 text-center text-xs text-[var(--ink-muted)]">
+                <p className="ink-box p-5 text-center text-xs text-[var(--ink-muted)]">
                     Click the pin icon on any sticker to keep it here.
                 </p>
             )}

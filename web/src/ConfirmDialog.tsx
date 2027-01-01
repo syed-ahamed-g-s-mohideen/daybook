@@ -41,7 +41,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question; onClo
                 <button
                     type="button"
                     data-test="confirm-no"
-                    className="cursor-pointer rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-3.5 py-1.5 text-xs font-semibold"
+                    className="cursor-pointer pen-button px-3.5 py-1.5 text-xs font-semibold"
                     onClick={onClose}
                 >
                     {question.no}

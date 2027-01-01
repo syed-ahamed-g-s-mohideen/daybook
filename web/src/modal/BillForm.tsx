@@ -112,7 +112,7 @@ export function useBillForm(form: FormContext): Form {
                         value={billTitle}
                         onChange={(e) => setBillTitle(e.target.value)}
                         placeholder="e.g. Rent, Broadband, Gym"
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <BookSelectField
@@ -145,7 +145,7 @@ export function useBillForm(form: FormContext): Form {
                         placeholder="0.00"
                         value={billAmount}
                         onChange={(e) => setBillAmount(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 font-mono text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 font-mono text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <BookSelectField
@@ -229,7 +229,7 @@ export function useBillForm(form: FormContext): Form {
                     </div>
                 )}
                 {billCategory === '__custom__' && (
-                    <div className="col-span-2 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-left)] p-2.5">
+                    <div className="col-span-2 ink-box p-2.5">
                         <p className="mb-1.5 text-[12px] font-semibold tracking-wide uppercase text-[var(--ink-muted)]">
                             Custom Category &amp; Icon
                         </p>

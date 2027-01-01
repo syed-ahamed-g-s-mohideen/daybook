@@ -29,7 +29,9 @@ type BookTurn = {
     bringFront?: boolean;
     rolledPage?: boolean;
     dragShut?: boolean;
+    drag?: CornerDrag;
 };
+type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
 type KeyboardStep = { focus?: string; keys?: ('DOWN' | 'UP' | 'HOME' | 'END' | 'ESC' | 'SPACE')[]; type?: string };
 type VisitOptions = { isDarkDevice?: boolean; isWaiting?: boolean };
 type FocusExpectations = { control?: string; tab?: ChapterName; isOnCover?: boolean; text?: string };
@@ -95,7 +97,7 @@ class AppPage {
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
-        for (const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut } of turns) {
+        for (const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag } of turns) {
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
             if (board !== undefined) cy.get(selectors.cover(board)).find(selectors.coverBoard).click(120, 80);
@@ -107,6 +109,7 @@ class AppPage {
             if (bringFront) cy.get(selectors.padBringFront).click();
             if (rolledPage) cy.get(selectors.rolledPage).click();
             if (dragShut) this.dragCoverShut();
+            if (drag !== undefined) this.dragCorner(drag);
         }
     }
 
@@ -121,6 +124,25 @@ class AppPage {
             for (const key of keys) cy.press(Cypress.Keyboard.Keys[key]);
             if (type !== undefined) cy.focused().type(type);
         }
+    }
+
+    /**
+     * Drags a page corner of the open desktop book and lets go.
+     * @param drag - The drag.
+     * @param drag.corner - Which corner.
+     * @param drag.reach - Pixels to pull.
+     * @param drag.restMs - Time to hold still before letting go; a short time lets go mid flick.
+     */
+    private dragCorner({ corner, reach, restMs }: CornerDrag) {
+        const pointer = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
+        const startX = corner === 'next' ? 900 : 100;
+        const endX = startX + (corner === 'next' ? -reach : reach);
+
+        cy.get(selectors.peel(corner)).trigger('pointerdown', { ...pointer, clientX: startX, force: true });
+        cy.window().trigger('pointermove', { ...pointer, clientX: (startX + endX) / 2 });
+        cy.window().trigger('pointermove', { ...pointer, clientX: endX });
+        cy.wait(restMs);
+        cy.window().trigger('pointerup', { ...pointer, clientX: endX });
     }
 
     /**

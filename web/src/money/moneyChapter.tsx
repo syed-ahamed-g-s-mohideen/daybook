@@ -27,7 +27,7 @@ export function moneyChapter(chapter: Chapter): Spread {
         <button
             type="button"
             data-test="money-new-bill"
-            className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold"
+            className="cursor-pointer pen-button px-2.5 py-1 text-xs font-semibold"
             onClick={() => onOpenModal({ type: 'bill' })}
         >
             + Recurring

@@ -53,7 +53,7 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures) {
                             <div
                                 key={t.id}
                                 data-test="ledger-row"
-                                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
+                                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 ink-box px-2.5 py-1.5"
                             >
                                 <div className="min-w-0 flex-1 overflow-hidden">
                                     <div className="flex flex-wrap items-center gap-1.5">

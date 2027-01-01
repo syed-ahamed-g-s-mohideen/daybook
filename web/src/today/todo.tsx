@@ -27,10 +27,7 @@ export function TaskRow({ todo, today, onToggle, onEdit, onDelete }: { todo: Tod
     const isLate = !todo.done && todo.due !== undefined && todo.due < today;
 
     return (
-        <div
-            data-test="task-row"
-            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
-        >
+        <div data-test="task-row" className="flex items-center justify-between gap-2 ink-box px-2.5 py-1.5">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                 <input
                     type="checkbox"

@@ -92,7 +92,7 @@ export function dashboardFilters(chapter: Chapter, figures: Figures) {
             </div>
 
             {dashRange === 'custom' && (
-                <div className="mb-2 grid grid-cols-2 gap-2 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] p-2">
+                <div className="mb-2 grid grid-cols-2 gap-2 ink-box p-2">
                     <BookDateField
                         fieldKey="dashFrom"
                         label="From"

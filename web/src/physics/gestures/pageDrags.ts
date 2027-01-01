@@ -2,8 +2,9 @@
 
 import type { CurlSession } from '../types';
 import type { Gesture } from './context';
-import { animateCornerArc, createPcPaperCurlSession } from '../pcCurl';
-import { animateScalar, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
+import { animateCornerArc } from '../pcCurl';
+import { createPcSheet, takeSpread } from '../pcSheet';
+import { animateScalar, holdSheet, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';
 import { mountUnifiedPadSheetRoll } from '../padRoll';
 import { rememberScroll, takePage } from '../pageCopies';
@@ -55,13 +56,14 @@ export function bindPageDrags(gesture: Gesture): void {
             let session: CurlSession | null = null;
             let closeSess: { update: (p: number) => void; cleanup: () => void } | null = null;
             let closeProgress = 0;
+            let held: ReturnType<typeof holdSheet> | null = null;
+            let sheet: ReturnType<typeof createPcSheet> | null = null;
             const isClosingCover = isPc && coverState === 'open' && (targetIdx < 0 || targetIdx >= chapters.length);
             const closeTarget: 'front' | 'back' = targetIdx < 0 ? 'front' : 'back';
             let targetPt: [number, number] | null = null;
             let renderPt: [number, number] | null = null;
             let rafId = 0;
             let lastTime = performance.now();
-            let vx = 0;
             /**
              * Whether this drag owns the book.
              * @returns False.
@@ -88,7 +90,6 @@ export function bindPageDrags(gesture: Gesture): void {
             const box = paperShellEl.getBoundingClientRect();
             const coverBox = (stageEl.querySelector('.book-cover') ?? paperShellEl).getBoundingClientRect();
             const grabAnchorX = Math.max(0, Math.min(box.width, startX - box.left));
-            const grabAnchorY = Math.max(0, Math.min(box.height, startY - box.top));
             const maxBottomBound = Math.max(coverBox.bottom + 36, startY + 32);
             const minTopBound = Math.min(coverBox.top - 48, startY - 48);
 
@@ -98,8 +99,12 @@ export function bindPageDrags(gesture: Gesture): void {
             const pumpDrag = () => {
                 rafId = 0;
                 if (!session || !targetPt || !renderPt || !checkTok()) return;
-                renderPt[0] += (targetPt[0] - renderPt[0]) * 0.42;
-                renderPt[1] += (targetPt[1] - renderPt[1]) * 0.42;
+                // The same share of the way for the same time, however often the screen draws.
+                const now = performance.now();
+                const share = 1 - Math.pow(0.5, Math.min(50, now - lastTime) / 16);
+                lastTime = now;
+                renderPt[0] += (targetPt[0] - renderPt[0]) * share;
+                renderPt[1] += (targetPt[1] - renderPt[1]) * share;
                 session.update(renderPt[0], renderPt[1], grabAnchorX);
                 if (Math.hypot(targetPt[0] - renderPt[0], targetPt[1] - renderPt[1]) > 0.4) {
                     rafId = requestAnimationFrame(pumpDrag);
@@ -159,30 +164,19 @@ export function bindPageDrags(gesture: Gesture): void {
                         });
                         closeProgress = 0;
                     } else if (isPc) {
-                        const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-                        const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-                        const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
-                        const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+                        const before = takeSpread(paperShellEl);
                         show(targetIdx);
-                        const newOppositeHalfHtml = takePage(
-                            paperShellEl.querySelector<HTMLElement>(forward ? '#pc-left' : '#pc-right'),
-                        );
-                        session = createPcPaperCurlSession({
+                        sheet = createPcSheet({
                             turnLayer: turnLayerEl,
                             shellEl: paperShellEl,
-                            stageEl,
-                            oldHalfHtml,
-                            oldOppositeHalfHtml,
-                            newOppositeHalfHtml,
+                            before,
+                            after: takeSpread(paperShellEl),
                             forward,
                             fromIdx: origIdx,
                             toIdx: targetIdx,
                             chapters,
-                            anchorY: grabAnchorY,
-                            isTabGrab,
                         });
-                        targetPt = [session.cx, session.cy];
-                        renderPt = [session.cx, session.cy];
+                        held = holdSheet(sheet, checkTok);
                     } else {
                         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
                         const outgoingHtml = takePage(padLive);
@@ -228,20 +222,16 @@ export function bindPageDrags(gesture: Gesture): void {
                     closeSess.update(closeProgress);
                     return;
                 }
+                if (moved && held) {
+                    const pulled = forward ? startX - ev.clientX : ev.clientX - startX;
+                    held.move(pulled / (box.width * 0.8));
+                    return;
+                }
                 if (!moved || !session || !targetPt) return;
 
                 let px: number;
                 let py: number;
-                if (isPc) {
-                    if (isTabGrab) {
-                        const pullX = forward ? Math.max(8, startX - ev.clientX) : Math.max(8, ev.clientX - startX);
-                        px = forward ? box.width - pullX : pullX;
-                        py = session.cy + (ev.clientY - startY) * 0.12;
-                    } else {
-                        px = ev.clientX - box.left;
-                        py = Math.max(0, Math.min(box.height, ev.clientY - box.top));
-                    }
-                } else if (forward) {
+                if (forward) {
                     const liftY = Math.max(0, startY - ev.clientY);
                     px = Math.max(0, Math.min(box.width, ev.clientX - box.left));
                     py = box.height - liftY * 2.05;
@@ -251,12 +241,11 @@ export function bindPageDrags(gesture: Gesture): void {
                     px = Math.max(0, Math.min(box.width, ev.clientX - box.left));
                     py = -box.height * 0.95 + frac * (box.height * 1.95);
                 }
-                const now = performance.now();
-                const dt = Math.max(1, now - lastTime);
-                if (targetPt) vx = (px - targetPt[0]) / dt;
-                lastTime = now;
                 targetPt = [px, py];
-                if (!rafId) rafId = requestAnimationFrame(pumpDrag);
+                if (!rafId) {
+                    lastTime = performance.now();
+                    rafId = requestAnimationFrame(pumpDrag);
+                }
             };
 
             /**
@@ -297,11 +286,26 @@ export function bindPageDrags(gesture: Gesture): void {
                     );
                     return;
                 }
+                if (moved && held) {
+                    suppressNextClick();
+                    held.release((turns) =>
+                        // It also runs when something else starts before the page has settled.
+                        registerTurnCleanup(() => {
+                            if (turns) book.current.navigateSync(targetIdx);
+                            else {
+                                show(origIdx);
+                                putScrollBack();
+                            }
+                            sheet!.cleanup();
+                        }),
+                    );
+                    return;
+                }
                 if (!moved || !session || !renderPt) return;
                 suppressNextClick();
 
                 const curPt = renderPt;
-                const { commit, endPt, ctrlPt } = releasePath(session, curPt, isPc, forward, vx);
+                const { commit, endPt, ctrlPt } = releasePath(session, curPt, forward);
                 const activeSess = session;
                 // Also runs if another turn starts first.
                 const settle = registerTurnCleanup(() => {

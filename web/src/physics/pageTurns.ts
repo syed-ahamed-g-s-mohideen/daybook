@@ -1,13 +1,14 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import type { ChapterMeta } from './types';
-import { animateCornerArc, createPcPaperCurlSession } from './pcCurl';
+import { animateCornerArc } from './pcCurl';
+import { createPcSheet, takeSpread } from './pcSheet';
 import { mountUnifiedPadSheetRoll } from './padRoll';
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, springSheet } from './motion';
 import { takePage } from './pageCopies';
 
 /**
- * Turns from one chapter to another.
+ * Turns to another chapter: one bent sheet on the open book, page by page on the pad.
  * @param opts - The turn.
  * @param opts.isPc - Whether the book is the two-page one.
  * @param opts.padSide - Side of the pad that is up.
@@ -42,7 +43,6 @@ export function runChapterTurnAnimation(opts: {
         activeIdx,
         nextIdx,
         chapters,
-        stageEl,
         paperShellEl,
         turnLayerEl,
         navEl,
@@ -56,6 +56,35 @@ export function runChapterTurnAnimation(opts: {
         return;
     }
     const checkTok = nextToken();
+    // On the open book a far tab takes every page in between with it, in one turn.
+    if (isPc) {
+        const before = takeSpread(paperShellEl);
+        navigateSync(nextIdx);
+        const sheet = createPcSheet({
+            turnLayer: turnLayerEl,
+            shellEl: paperShellEl,
+            before,
+            after: takeSpread(paperShellEl),
+            forward: nextIdx > activeIdx,
+            fromIdx: activeIdx,
+            toIdx: nextIdx,
+            chapters,
+        });
+        springSheet(sheet, {
+            from: { position: 0, velocity: 1.4 },
+            to: 1,
+            stiffness: 11,
+            checkToken: checkTok,
+            /**
+             * Shows the new chapter.
+             */
+            onDone: () => {
+                sheet.cleanup();
+                onTurned();
+            },
+        });
+        return;
+    }
     const totalSteps = Math.abs(nextIdx - activeIdx);
     const stepDelta = nextIdx > activeIdx ? 1 : -1;
 
@@ -68,52 +97,9 @@ export function runChapterTurnAnimation(opts: {
         if (!checkTok()) return;
         const toT = fromT + stepDelta;
         const isLast = stepIdx === totalSteps - 1;
-        const duration = totalSteps === 1 ? (isPc ? 420 : 380) : isLast ? 300 : 140;
+        const duration = totalSteps === 1 ? 380 : isLast ? 300 : 140;
         const easeMode: 'out' | 'riffle' = totalSteps === 1 || isLast ? 'out' : 'riffle';
-        const forward = isPc ? toT > fromT : padSide === 'back' ? toT < fromT : toT > fromT;
-
-        if (isPc) {
-            const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-            const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
-            const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
-            navigateSync(toT, stepIdx > 0);
-            const nextLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-            const nextRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-            const newOppositeHalfHtml = takePage(forward ? nextLeft : nextRight);
-
-            const session = createPcPaperCurlSession({
-                turnLayer: turnLayerEl,
-                shellEl: paperShellEl,
-                stageEl,
-                oldHalfHtml,
-                oldOppositeHalfHtml,
-                newOppositeHalfHtml,
-                forward,
-                fromIdx: fromT,
-                toIdx: toT,
-                chapters,
-            });
-            const { W, H } = session;
-            const startPt: [number, number] = forward ? [W - 4, H - 2] : [4, H - 2];
-            const ctrlPt: [number, number] = forward ? [W * 0.45, H * 0.72] : [W * 0.55, H * 0.72];
-            const endPt: [number, number] = forward ? [0, H] : [W, H];
-            animateCornerArc(
-                session,
-                startPt,
-                ctrlPt,
-                endPt,
-                duration,
-                checkTok,
-                () => {
-                    session.cleanup();
-                    if (isLast) onTurned();
-                    else runStep(toT, stepIdx + 1);
-                },
-                easeMode,
-            );
-            return;
-        }
+        const forward = padSide === 'back' ? toT < fromT : toT > fromT;
 
         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
         const outgoingHtml = takePage(padLive);
@@ -178,39 +164,36 @@ export function runSubPageTurnAnimation(opts: {
     nextToken: () => () => boolean;
     applySubPage: () => void;
 }): void {
-    const { isPc, forward, activeIdx, chapters, stageEl, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
+    const { isPc, forward, activeIdx, chapters, paperShellEl, turnLayerEl, nextToken, applySubPage } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         applySubPage();
         return;
     }
     const checkTok = nextToken();
     if (isPc) {
-        const pcLeft = paperShellEl.querySelector<HTMLElement>('#pc-left');
-        const pcRight = paperShellEl.querySelector<HTMLElement>('#pc-right');
-        const oldHalfHtml = takePage(forward ? pcRight : pcLeft);
-        const oldOppositeHalfHtml = takePage(forward ? pcLeft : pcRight);
+        const before = takeSpread(paperShellEl);
         applySubPage();
-        const newOppositeHalfHtml = takePage(
-            paperShellEl.querySelector<HTMLElement>(forward ? '#pc-left' : '#pc-right'),
-        );
-        const session = createPcPaperCurlSession({
+        const sheet = createPcSheet({
             turnLayer: turnLayerEl,
             shellEl: paperShellEl,
-            stageEl,
-            oldHalfHtml,
-            oldOppositeHalfHtml,
-            newOppositeHalfHtml,
+            before,
+            after: takeSpread(paperShellEl),
             forward,
             fromIdx: activeIdx,
             toIdx: activeIdx,
             chapters,
-            includeTab: false,
         });
-        const { W, H } = session;
-        const startPt: [number, number] = forward ? [W - 4, H - 2] : [4, H - 2];
-        const ctrlPt: [number, number] = forward ? [W * 0.45, H * 0.72] : [W * 0.55, H * 0.72];
-        const endPt: [number, number] = forward ? [0, H] : [W, H];
-        animateCornerArc(session, startPt, ctrlPt, endPt, 340, checkTok, () => session.cleanup(), 'out');
+        springSheet(sheet, {
+            from: { position: 0, velocity: 1.4 },
+            to: 1,
+            stiffness: 12,
+            checkToken: checkTok,
+            /**
+             * Removes the sheet.
+             * @returns Nothing.
+             */
+            onDone: () => sheet.cleanup(),
+        });
         return;
     }
 

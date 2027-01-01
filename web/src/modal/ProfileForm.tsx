@@ -74,7 +74,7 @@ export function useProfileForm(form: FormContext): Form {
                         value={profName}
                         onChange={(e) => setProfName(e.target.value)}
                         placeholder="e.g. Business Ledger, Family Budget"
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
             </div>

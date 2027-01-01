@@ -74,7 +74,7 @@ export function agendaCard(chapter: Chapter) {
                             <div
                                 key={`${entry.id}-${entry.on}`}
                                 data-test="agenda-row"
-                                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5 text-[13px]"
+                                className="flex items-center justify-between gap-2 ink-box px-2.5 py-1.5 text-[13px]"
                             >
                                 <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
                                     <div className="flex shrink-0 items-center gap-1.5">

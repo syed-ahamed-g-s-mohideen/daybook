@@ -77,7 +77,7 @@ export function recurringPages({
                                         data-test="stop"
                                         aria-label={`Stop ${rule.name}`}
                                         title="No more payments after today"
-                                        className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                                        className="cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                                         onClick={() =>
                                             void onSave(`stop ${rule.id}`, () =>
                                                 api(`/recurring/${rule.id}`, 'PATCH', { end: today }),

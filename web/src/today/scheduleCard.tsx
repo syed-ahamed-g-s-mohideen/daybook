@@ -18,7 +18,7 @@ export function scheduleCardOf(chapter: Chapter) {
                 <button
                     type="button"
                     data-test="open-ev-modal"
-                    className="cursor-pointer rounded-lg border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                    className="cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                     onClick={() => onOpenModal({ type: 'ev' })}
                 >
                     + Event
@@ -32,7 +32,7 @@ export function scheduleCardOf(chapter: Chapter) {
                         <div
                             key={ev.id}
                             data-test="today-event-row"
-                            className="flex items-center gap-2 rounded-lg border border-[var(--paper-border)] px-2.5 py-1.5"
+                            className="flex items-center gap-2 ink-box px-2.5 py-1.5"
                         >
                             <span className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[12px] font-bold whitespace-nowrap fill-accent-soft">
                                 {formatDisplayTime(ev.time)}

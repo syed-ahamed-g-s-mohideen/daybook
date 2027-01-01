@@ -1,5 +1,8 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
+import type { PcSheet } from './pcSheet';
+import { type Motion, stepSpring, willTurn } from '../utils/sheetTurn';
+
 let activeTurnCleanup: (() => void) | null = null;
 
 /**
@@ -90,46 +93,121 @@ export function animateScalar(
 }
 
 /**
- * Where a released page ends up.
- * @param page - Page size and corner.
+ * Where a released sheet of the pad ends up.
+ * @param page - Page size.
  * @param page.W - Its width.
  * @param page.H - Its height.
- * @param page.cx - Where the corner rests across.
- * @param page.cy - Where the corner rests down.
  * @param curPt - Where the corner is now.
- * @param isPc - Whether the book is the two-page one.
  * @param forward - Whether the turn goes on in the book.
- * @param vx - Pointer speed, px per ms.
  * @returns Outcome and path.
  */
 export function releasePath(
-    page: { W: number; H: number; cx: number; cy: number },
+    page: { W: number; H: number },
     curPt: [number, number],
-    isPc: boolean,
     forward: boolean,
-    vx: number,
 ): { commit: boolean; endPt: [number, number]; ctrlPt: [number, number] } {
-    const { W, H, cx, cy } = page;
-    let commit: boolean;
-    let endPt: [number, number];
-    let ctrlPt: [number, number];
-    if (isPc) {
-        const progress = forward ? (W - curPt[0]) / W : curPt[0] / W;
-        const flick = forward ? -vx : vx;
-        commit = progress > 0.15 || flick > 0.25;
-        const destX = commit ? (forward ? 0 : W) : cx;
-        endPt = [destX, cy];
-        ctrlPt = [(curPt[0] + destX) / 2, (curPt[1] + cy) / 2];
-    } else if (forward) {
-        const progress = Math.max(0, (H - curPt[1]) / (H * 1.95));
-        commit = progress > 0.2;
-        endPt = commit ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
-    } else {
-        const progress = Math.max(0, (curPt[1] + H * 0.95) / (H * 1.95));
-        commit = progress > 0.2;
-        endPt = commit ? [W * 0.5, H] : [W * 0.5, -H * 1.02];
-        ctrlPt = [W * 0.5, (curPt[1] + endPt[1]) / 2];
+    const { W, H } = page;
+    const progress = forward ? (H - curPt[1]) / (H * 1.95) : (curPt[1] + H * 0.95) / (H * 1.95);
+    const commit = progress > 0.2;
+    const [on, back] = forward ? [-H * 1.02, H] : [H, -H * 1.02];
+    const endPt: [number, number] = [W * 0.5, commit ? on : back];
+    return { commit, endPt, ctrlPt: [W * 0.5, (curPt[1] + endPt[1]) / 2] };
+}
+
+/**
+ * Turns a sheet on its spring until it gets where it is going.
+ * @param sheet - The sheet to turn.
+ * @param opts - The move.
+ * @param opts.from - Where it starts.
+ * @param opts.to - Where it goes.
+ * @param opts.stiffness - How stiff the spring is.
+ * @param opts.checkToken - Guard of this turn.
+ * @param opts.onDone - Runs on arrival.
+ */
+export function springSheet(
+    sheet: PcSheet,
+    opts: { from: Motion; to: number; stiffness: number; checkToken: () => boolean; onDone: () => void },
+): void {
+    const { to, stiffness, checkToken, onDone } = opts;
+    if (prefersReducedMotion()) {
+        onDone();
+        return;
     }
-    return { commit, endPt, ctrlPt };
+    let motion = opts.from;
+    let last = performance.now();
+    /**
+     * Draws one frame of the move.
+     * @param now - Frame time.
+     */
+    const tick = (now: number) => {
+        if (!checkToken()) return;
+        motion = stepSpring(motion, to, stiffness, Math.max(0, Math.min(0.05, (now - last) / 1000)));
+        last = now;
+        const arrived = Math.abs(motion.position - to) < 0.004;
+        sheet.turnTo(arrived ? to : motion.position);
+        if (!arrived) requestAnimationFrame(tick);
+        else
+            requestAnimationFrame(() => {
+                if (checkToken()) onDone();
+            });
+    };
+    sheet.turnTo(motion.position);
+    requestAnimationFrame(tick);
+}
+
+/**
+ * Lets a sheet follow a pointer and settle when it is let go.
+ * @param sheet - The sheet that is held.
+ * @param checkToken - Guard of this turn.
+ * @returns What moves the sheet and what lets it go. Letting go reports whether the page turns.
+ */
+export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
+    let motion: Motion = { position: 0, velocity: 0 };
+    let target = 0;
+    let frame = 0;
+    let last = 0;
+
+    /**
+     * Draws one frame behind the pointer.
+     * @param now - Frame time.
+     */
+    const follow = (now: number) => {
+        frame = 0;
+        if (!checkToken()) return;
+        motion = stepSpring(motion, target, 34, Math.max(0, Math.min(0.05, (now - last) / 1000)));
+        last = now;
+        sheet.turnTo(motion.position);
+        if (Math.abs(motion.position - target) > 0.001) frame = requestAnimationFrame(follow);
+    };
+
+    return {
+        /**
+         * Follows the pointer.
+         * @param progress - 0 to 1.
+         */
+        move: (progress: number) => {
+            target = Math.max(0, Math.min(1, progress));
+            if (!frame) {
+                last = performance.now();
+                frame = requestAnimationFrame(follow);
+            }
+        },
+        /**
+         * Lets the sheet go.
+         * @param onSettle - Makes what runs once it rests.
+         */
+        release: (onSettle: (turns: boolean) => () => void) => {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            const turns = willTurn(motion);
+            const settle = onSettle(turns);
+            springSheet(sheet, {
+                from: motion,
+                to: turns ? 1 : 0,
+                stiffness: 13,
+                checkToken,
+                onDone: settle,
+            });
+        },
+    };
 }

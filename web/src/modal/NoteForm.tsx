@@ -57,7 +57,7 @@ export function useNoteForm(form: FormContext): Form {
                         value={noteTitle}
                         onChange={(e) => setNoteTitle(e.target.value)}
                         placeholder="Quick idea..."
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <label className="block text-[12px] font-semibold tracking-wide uppercase ink-muted">
@@ -69,7 +69,7 @@ export function useNoteForm(form: FormContext): Form {
                         value={noteBody}
                         onChange={(e) => setNoteBody(e.target.value)}
                         placeholder="Write your sticky note..."
-                        className="mt-1 w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-card)] px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
+                        className="mt-1 w-full ink-field px-2.5 py-1.5 text-sm normal-case text-[var(--ink)]"
                     />
                 </label>
                 <div>
