@@ -112,19 +112,6 @@
         5px -2px 5px -3px rgb(28 25 23 / 0.14);
 }
 
-.side-bookmark-right.active::before {
-    content: '';
-    position: absolute;
-    left: -10px;
-    top: 0;
-    bottom: 0;
-    width: 14px;
-    background-color: var(--paper-bg);
-    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
-    pointer-events: none;
-}
-
 .side-bookmark-left.is-top-left {
     z-index: 28 !important;
     background-color: var(--paper-left);
@@ -136,19 +123,6 @@
     box-shadow:
         -5px 4px 7px -3px rgb(28 25 23 / 0.24),
         -5px -2px 5px -3px rgb(28 25 23 / 0.14);
-}
-
-.side-bookmark-left.is-top-left::before {
-    content: '';
-    position: absolute;
-    right: -10px;
-    top: 0;
-    bottom: 0;
-    width: 14px;
-    background-color: var(--paper-left);
-    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
-    pointer-events: none;
 }
 
 /* The chapter that is open, where its tab is not on the page beside it. */

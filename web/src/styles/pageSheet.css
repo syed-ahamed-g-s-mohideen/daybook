@@ -256,32 +256,6 @@
     top: 13px;
 }
 
-/* The thread that sews the pages in, showing in the fold. */
-:is(.pc-book-shell, .curl-pc-layer) > .center-spine-line::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 2px;
-    translate: -50%;
-    border-radius: 1px;
-    background: repeating-linear-gradient(
-        var(--page-edge) 0 9px,
-        var(--page-edge-line) 9px 10px,
-        transparent 10px 14px
-    );
-    mask: linear-gradient(
-        transparent 0 17%,
-        #000 17% 25%,
-        transparent 25% 46%,
-        #000 46% 54%,
-        transparent 54% 75%,
-        #000 75% 83%,
-        transparent 83%
-    );
-}
-
 .ruled-field[data-lined] {
     background-image: var(--field-lines);
     background-size: 100% 2rem;
