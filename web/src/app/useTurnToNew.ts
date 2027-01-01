@@ -47,7 +47,7 @@ function spreadShowing(
                 spread.section === section &&
                 ([spread.left, spread.right].some((page) => page?.key === key && holds(page)) ||
                     (holds(spread.first[key]) &&
-                        (!spread.half || (spread.half === 'right') === !!rightLists[section]?.includes(key)))),
+                        (!spread.half || (spread.half === 'right') === rightLists[section]!.includes(key)))), // Halves mean lists.
         );
     }
     return -1;
