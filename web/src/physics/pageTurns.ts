@@ -3,7 +3,7 @@
 import type { ChapterMeta } from './types';
 import type { PadSheet } from '../utils/bookSpreads';
 import { animateCornerArc } from './pcCurl';
-import { createPcSheet, takeBetween, takeSpread } from './pcSheet';
+import { createPcSheet, takeSpread } from './pcSheet';
 import { mountUnifiedPadSheetRoll } from './padRoll';
 import { prefersReducedMotion, springSheet } from './motion';
 import { takePage } from './pageCopies';
@@ -16,7 +16,6 @@ import { takePage } from './pageCopies';
  * @param opts.paperShellEl - The paper of the book.
  * @param opts.turnLayerEl - Layer for moving copies.
  * @param opts.nextToken - Claims the book.
- * @param opts.showSpread - Opens a spread without giving it an address.
  * @param opts.navigateSpread - Opens a spread.
  * @param opts.onTurned - Runs when the sheet has landed.
  */
@@ -26,11 +25,10 @@ export function runSpreadTurnAnimation(opts: {
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     nextToken: () => () => boolean;
-    showSpread: (index: number) => void;
     navigateSpread: (index: number) => void;
     onTurned: () => void;
 }): void {
-    const { from, to, paperShellEl, turnLayerEl, nextToken, showSpread, navigateSpread, onTurned } = opts;
+    const { from, to, paperShellEl, turnLayerEl, nextToken, navigateSpread, onTurned } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         navigateSpread(to);
         onTurned();
@@ -38,13 +36,11 @@ export function runSpreadTurnAnimation(opts: {
     }
     const checkTok = nextToken();
     const before = takeSpread(paperShellEl);
-    const between = takeBetween(paperShellEl, from, to, showSpread);
     navigateSpread(to);
     const sheet = createPcSheet({
         turnLayer: turnLayerEl,
         shellEl: paperShellEl,
         before,
-        between,
         after: takeSpread(paperShellEl),
         from,
         to,

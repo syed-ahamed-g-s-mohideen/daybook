@@ -4,7 +4,7 @@ import type { CurlSession } from '../types';
 import { backSheet, padSheet } from '../../utils/bookSpreads';
 import type { Gesture } from './context';
 import { animateCornerArc } from '../pcCurl';
-import { createPcSheet, takeBetween, takeSpread } from '../pcSheet';
+import { createPcSheet, takeSpread } from '../pcSheet';
 import { animateScalar, holdSheet, prefersReducedMotion, registerTurnCleanup, releasePath } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';
 import { mountUnifiedPadSheetRoll } from '../padRoll';
@@ -171,13 +171,11 @@ export function bindPageDrags(gesture: Gesture): void {
                         closeProgress = 0;
                     } else if (isPc) {
                         const before = takeSpread(paperShellEl);
-                        const between = takeBetween(paperShellEl, origIdx, targetIdx, show);
                         show(targetIdx);
                         sheet = createPcSheet({
                             turnLayer: turnLayerEl,
                             shellEl: paperShellEl,
                             before,
-                            between,
                             after: takeSpread(paperShellEl),
                             from: origIdx,
                             to: targetIdx,

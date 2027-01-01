@@ -105,13 +105,13 @@ export function copyTabs(shell: HTMLElement, side: 'left' | 'right'): string {
 }
 
 /**
- * Builds the sheet that turns from one spread to the next, with everything it covers on the way.
+ * Builds the sheet that turns from one spread to another. A far turn takes a few leaves, which all carry the two
+ * spreads that are seen: opening the spreads between only to copy them would hold up the start of the turn.
  * @param opts - The turn.
  * @param opts.turnLayer - Layer to draw in.
  * @param opts.shellEl - The paper of the book.
  * @param opts.before - Spread before.
  * @param opts.after - Spread after.
- * @param opts.between - Spreads passed over, in the order they are passed.
  * @param opts.from - Position of the spread before.
  * @param opts.to - Position of the spread after.
  * @returns The sheet, lying where it started.
@@ -121,11 +121,10 @@ export function createPcSheet(opts: {
     shellEl: HTMLElement;
     before: Spread;
     after: Spread;
-    between?: Spread[];
     from: number;
     to: number;
 }): PcSheet {
-    const { turnLayer, shellEl, before, after, between = [], from, to } = opts;
+    const { turnLayer, shellEl, before, after, from, to } = opts;
     const forward = to > from;
     flushActiveTurnCleanup();
     const { width, height } = shellEl.getBoundingClientRect();
@@ -134,9 +133,8 @@ export function createPcSheet(opts: {
 
     const half = width / 2;
     const [near, far] = forward ? (['right', 'left'] as const) : (['left', 'right'] as const);
-    // Pulling a tab that is far away takes the pages in between with it, up to as many as are at hand.
-    const leaves = Math.min(bundleSize(from, to), between.length + 1);
-    const passed = [before, ...between.slice(0, leaves - 1), after];
+    // Pulling a tab that is far away takes the pages in between with it.
+    const leaves = bundleSize(from, to);
     /**
      * A tab where a spread shows it on one side.
      * @param spread - The spread.
@@ -211,8 +209,8 @@ export function createPcSheet(opts: {
 
     // Only the face that is seen first is waited for. The others follow one at a time, in the order they show.
     const [top, ...rest] = Array.from({ length: leaves }, (_, leaf) => [
-        { leaf, of: 'front' as const, side: near, page: passed[leaf][near], tabs: tabsOf(before, near, leaf) },
-        { leaf, of: 'back' as const, side: far, page: passed[leaf + 1][far], tabs: tabsOf(after, far, leaf) },
+        { leaf, of: 'front' as const, side: near, page: before[near], tabs: tabsOf(before, near, leaf) },
+        { leaf, of: 'back' as const, side: far, page: after[far], tabs: tabsOf(after, far, leaf) },
     ]).flat();
 
     /**
@@ -268,22 +266,6 @@ export function createPcSheet(opts: {
     });
 
     return { ready, turnTo, cleanup };
-}
-
-/**
- * Copies the spreads that a far turn passes over, opening each for a moment. The screen is not drawn in between.
- * @param shell - What holds the book.
- * @param from - Position of the spread before.
- * @param to - Position of the spread after.
- * @param show - Opens a spread.
- * @returns The spreads passed, in the order they are passed.
- */
-export function takeBetween(shell: HTMLElement, from: number, to: number, show: (index: number) => void): Spread[] {
-    const leaves = bundleSize(from, to);
-    return Array.from({ length: leaves - 1 }, (_, passed) => {
-        show(Math.round(from + ((to - from) * (passed + 1)) / leaves));
-        return takeSpread(shell);
-    });
 }
 
 let warming = 0;
