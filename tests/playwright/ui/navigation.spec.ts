@@ -27,6 +27,7 @@ test('the chapter tabs reach all six chapters', { tag: '@smoke' }, async ({ page
 
     for (const { name, ready } of ROUTES.filter((route) => !route.chapter)) {
         await shell.goTo(name);
+        await shell.reveal(ready(page));
         await expect(ready(page).first()).toBeVisible();
         await shell.checkChapter(name);
     }
@@ -40,6 +41,7 @@ for (const route of ROUTES) {
         await page.goto(route.path);
 
         await shell.checkBook({ cover: { front: false } });
+        await shell.reveal(route.ready(page));
         await expect(route.ready(page).first()).toBeVisible();
         await shell.checkChapter(route.chapter ?? route.name);
         await expect(page).toHaveTitle(`${route.name} · Daybook`);
@@ -80,22 +82,25 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
 
     await shell.turnBook({ peel: 'next' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: 'Today', heading: 'Today, continued' });
+    await shell.checkPad({ openTab: 'Today', heading: 'Today, continued' });
 
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: false });
+    await shell.checkPad({ openTab: 'Today' });
 
     // The page before Dashboard is the last one of Today's checklists.
     await shell.goTo('Dashboard');
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: 'Today' });
+    await shell.checkPad({ openTab: 'Today' });
     await expect(page).toHaveURL(/#\/checklists$/);
 
     await shell.turnBook({ peel: 'next' });
     await shell.checkChapter('Dashboard');
-    await shell.checkPad({ topTab: false });
+    await shell.checkPad({
+        openTab: 'Dashboard',
+        bottomTabs: ['Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'],
+    });
 });
 
 // Test Description: the keyboard skips tabs under the cover.

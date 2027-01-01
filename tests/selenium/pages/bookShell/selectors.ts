@@ -14,7 +14,7 @@ const selectors = {
      * @returns The selector.
      */
     padTab: (chapter: string) => `[data-test="pad-tab-${chapter}"]`,
-    padTopTab: '.pad-top-tabs [data-test^="pad-tab-"]', // tab of a section whose first page is turned
+    padOpenTab: '.pad-bottom-tabs [aria-current="page"]', // tab of the chapter that is open
     padBottomTabs: '.pad-bottom-tabs [data-test^="pad-tab-"]', // tabs at the foot of the notebook
     padPage: '#pad-live',
     /**

@@ -17,8 +17,18 @@ export function dashboardChapter(chapter: Chapter): Spread {
     const { openDate, setOpenDate } = chapter;
     const figures = dashboardFigures(chapter);
     const { isTablet } = figures;
+    // A page of the notebook cannot hold a long list of accounts and the trend, which then follows the last account.
+    const isTrendLater =
+        chapter.mode !== 'pc' && chapter.sheet.totals.accounts > (chapter.sheet.first.accounts?.to ?? 0);
     const later = laterSpread(chapter, 'Dashboard', null, (page) =>
-        page.key === 'accounts' ? accountsCard(chapter, page) : categoriesCard(chapter, figures, page),
+        page.key === 'accounts' ? (
+            <>
+                {accountsCard(chapter, page)}
+                {chapter.mode !== 'pc' && page.to === chapter.sheet.totals.accounts && trendCard(chapter, figures)}
+            </>
+        ) : (
+            categoriesCard(chapter, figures, page)
+        ),
     );
     if (later) return later;
 
@@ -34,7 +44,7 @@ export function dashboardChapter(chapter: Chapter): Spread {
 
                 <div className={isTablet ? 'grid grid-cols-2 items-stretch gap-2.5' : 'space-y-2'}>
                     {accountsCard(chapter)}
-                    {trendCard(chapter, figures)}
+                    {!isTrendLater && trendCard(chapter, figures)}
                 </div>
             </div>
         ),

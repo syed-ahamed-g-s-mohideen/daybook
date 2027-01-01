@@ -46,6 +46,8 @@ export class SignInPage {
      * @param account.confirm - The password again, the same unless given.
      */
     async write({ username, email, password, confirm = password }: NewAccount) {
+        // A phone shows one page at a time, and this one is behind its tab.
+        if (!(await this.selectors.newUsername.isVisible())) await this.selectors.newTab.click();
         await this.selectors.newUsername.fill(username);
         await this.selectors.newEmail.fill(email);
         await this.selectors.newPassword.fill(password);
@@ -64,11 +66,15 @@ export class SignInPage {
     }
 
     /**
-     * Signs out from the menu of the book.
+     * Signs out from the cover of the shut book, or from the menu of the open one.
      */
     async signOut() {
-        await this.selectors.profileTrigger.click();
-        await this.selectors.signOut.click();
+        if (await this.selectors.coverSignOut.isVisible()) {
+            await this.selectors.coverSignOut.click();
+        } else {
+            await this.selectors.profileTrigger.click();
+            await this.selectors.signOut.click();
+        }
         await expect(this.selectors.signIn).toBeVisible();
     }
 }

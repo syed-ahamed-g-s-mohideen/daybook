@@ -383,8 +383,8 @@ export function bindPageDrags(gesture: Gesture): void {
             } else if (coverState === 'front') {
                 attachPageOrTabDrag(tabEl, true, idx, true);
             } else {
-                // Pulling the tab of the open page turns that page. The tab at the top goes back to it.
-                const target = starts[idx] === spread ? spread + 1 : starts[idx];
+                // Pulling the tab of the open chapter turns its open page; pressing it goes to the chapter's start.
+                const target = idx === activeIdx ? spread + 1 : starts[idx];
                 attachPageOrTabDrag(tabEl, target > spread, target, true);
             }
         });

@@ -21,6 +21,14 @@ const selectors = {
     rule: (id: string) => `[data-test="rule-${id}"]`,
     profileTrigger: '[data-test="profile-trigger"]',
     signOut: '[data-test="sign-out-btn"]',
+    coverSignOut: '[data-test="cover-sign-out"]',
+    theme: '[data-test="signin-theme"]',
+    /**
+     * Finds the swatch of one colour.
+     * @param id - Which colour.
+     * @returns The selector.
+     */
+    themeOption: (id: string) => `[data-test="theme-option-${id}"]`,
     profileMenu: '[data-test="profile-menu"]',
 };
 

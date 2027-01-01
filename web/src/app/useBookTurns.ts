@@ -251,6 +251,31 @@ export function useBookTurns(state: TurnState) {
     };
 
     /**
+     * Turns among the pages of the chapter that the back of the pad shows, whose corners go to other chapters.
+     * @param delta - Pages to move.
+     */
+    const turnBackPage = (delta: number) => {
+        const target = spreads[spreads.indexOf(sheet) + delta];
+        runSubPageTurnAnimation({
+            forward: delta > 0,
+            activeIdx: displayedIdx,
+            chapters: CHAPTERS,
+            stageEl: stageRef.current,
+            paperShellEl: paperShellRef.current,
+            turnLayerEl: turnLayerRef.current,
+            nextToken: nextAnimToken,
+            /**
+             * Shows the page turned to.
+             * @returns Nothing.
+             */
+            applySubPage: () =>
+                flushSync(() =>
+                    setBackPlace({ idx: displayedIdx, sub: SECTIONS[target.section].sub, page: target.page }),
+                ),
+        });
+    };
+
+    /**
      * Turns to the next or the previous page of a list, or to another page of a chapter.
      * @param key - Which list of pages.
      * @param delta - Pages to move.
@@ -360,6 +385,7 @@ export function useBookTurns(state: TurnState) {
         turnToSpread,
         flipPadOver,
         bringToFront,
+        turnBackPage,
         handleSubPageTurn,
     };
 }

@@ -16,6 +16,7 @@ export type BookView = ReturnType<typeof useBookTurns> &
     ReturnType<typeof headerParts> & {
         isPhone: boolean;
         padHeight: number;
+        backPages: number; // Pages of the chapter that the back of the pad shows.
         coverState: CoverState;
         padSide: 'front' | 'back';
         frontIdx: number;

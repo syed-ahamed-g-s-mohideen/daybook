@@ -39,6 +39,7 @@ export class NotesPage extends BookShell {
      * @example await notesPage.addNote({ title: 'Door code', color: 2 });
      */
     async addNote(config: NoteForm, { submit = {} }: EntryOptions = {}) {
+        await this.reveal(this.selectors.openNoteModal);
         await this.selectors.openNoteModal.click();
         await this.modal.configureNote(config);
         if (submit) await this.modal.submit(submit);
@@ -49,6 +50,7 @@ export class NotesPage extends BookShell {
      * @param title - Its heading.
      */
     async openNote(title: string) {
+        await this.reveal(this.selectors.edit(title));
         await this.selectors.edit(title).click();
         await this.modal.checkDialog({ heading: 'Edit Sticker Note' });
         await this.modal.checkNoteForm({ title });
@@ -80,12 +82,14 @@ export class NotesPage extends BookShell {
      */
     async configureNotes({ search, pin = [], unpin = [], remove = [], drag }: NoteActions) {
         if (search !== undefined) {
+            await this.reveal(this.selectors.search);
             await this.selectors.search.fill(search);
             await expect(this.selectors.search).toHaveValue(search);
         }
         for (const title of pin) await this.setPinned(title, true);
         for (const title of unpin) await this.setPinned(title, false);
         for (const title of remove) {
+            await this.reveal(this.selectors.remove(title));
             await this.selectors.remove(title).click();
             await expect(this.selectors.remove(title)).toHaveCount(0);
         }
@@ -106,6 +110,7 @@ export class NotesPage extends BookShell {
      * @example await notes.checkZone('pinned', { titles: ['Movies'] });
      */
     async checkZone(zone: NoteZone, { titles, text, pager }: ZoneExpectations) {
+        await this.reveal(this.selectors.zone[zone]);
         const root = this.selectors.zone[zone];
 
         if (titles) {
@@ -124,6 +129,7 @@ export class NotesPage extends BookShell {
      * @example await notes.checkNote('Films', { body: 'First\nSecond', isPinned: true });
      */
     async checkNote(title: string, { body, isPinned }: NoteExpectations) {
+        await this.reveal(this.selectors.note(title));
         const card = this.selectors.note(title);
 
         await expect(card.locator(this.selectors.title)).toHaveText(title);
@@ -139,9 +145,20 @@ export class NotesPage extends BookShell {
      * @param isPinned - Whether the note should be pinned afterwards.
      */
     private async setPinned(title: string, isPinned: boolean) {
+        await this.reveal(this.selectors.pin(title));
         const pin = this.selectors.pin(title);
         await expect(pin).toHaveAttribute('aria-pressed', `${!isPinned}`);
         await pin.click();
+        // The note goes to the other half of the chapter.
+        await expect
+            .poll(() =>
+                pin.evaluateAll(
+                    (pins, wanted) => pins.every((one) => one.getAttribute('aria-pressed') === wanted),
+                    `${isPinned}`,
+                ),
+            )
+            .toBe(true);
+        await this.reveal(pin);
         await expect(pin).toHaveAttribute('aria-pressed', `${isPinned}`);
     }
 }

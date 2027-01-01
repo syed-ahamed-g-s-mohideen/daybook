@@ -39,6 +39,7 @@ export function padFrontPage(view: BookView) {
     return (
         <section
             id="pad-live"
+            data-half={view.sheet.half}
             className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
         >
             {padPageHead(view, '')}
@@ -55,10 +56,11 @@ export function padFrontPage(view: BookView) {
  * @returns What it shows.
  */
 export function padBackPage(view: BookView) {
-    const { isPhone, activeCh, bringToFront, noticeLine, errorBanner } = view;
+    const { isPhone, activeCh, bringToFront, noticeLine, errorBanner, sheet, backPages, turnBackPage } = view;
     return (
         <section
             id="pad-live"
+            data-half={view.sheet.half}
             className={`paper-sheet-single relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-t-xl rounded-b-md sm:rounded-t-2xl ${isPhone ? 'p-3 pt-6' : 'p-4 pt-7'} pb-0`}
         >
             {padPageHead(view, 'Turned · ')}
@@ -67,11 +69,36 @@ export function padBackPage(view: BookView) {
                 className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs text-[var(--accent-ink)]"
             >
                 <span className="truncate font-semibold">
-                    Turned page on back:{' '}
+                    <span className="max-sm:sr-only">Turned page on back: </span>
                     <strong>
                         {activeCh.icon} {activeCh.label}
                     </strong>
                 </span>
+                {backPages > 1 && (
+                    <span data-test="pad-back-pages" className="flex shrink-0 items-center gap-1 font-semibold">
+                        <button
+                            type="button"
+                            data-test="pad-back-prev"
+                            aria-label="Previous page of the chapter"
+                            className="pad-back-step"
+                            disabled={sheet.page === 0}
+                            onClick={() => turnBackPage(-1)}
+                        >
+                            ‹
+                        </button>
+                        {sheet.page + 1} of {backPages}
+                        <button
+                            type="button"
+                            data-test="pad-back-next"
+                            aria-label="Next page of the chapter"
+                            className="pad-back-step"
+                            disabled={sheet.page === backPages - 1}
+                            onClick={() => turnBackPage(1)}
+                        >
+                            ›
+                        </button>
+                    </span>
+                )}
                 <button
                     type="button"
                     data-test="pad-bring-front"

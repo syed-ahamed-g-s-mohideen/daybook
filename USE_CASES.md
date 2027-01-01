@@ -17,6 +17,8 @@ skipped. It does not run them.
 | An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                           |
 | A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                   |
 | A failed sign out keeps the session and says so            | `signin.cy.ts`: Stays signed in when signing out fails                                     |
+| A colour chosen on the sign-in page is kept by the book    | `signin.cy.ts`: Chooses a colour on a page of the sign-in book, which the book keeps       |
+| The shut book signs out from its cover                     | `signin.cy.ts`: Signs out from the cover of the shut book, and says so when that fails     |
 | No account can reach the books of another                  | `unit/accounts.test.ts`: gives a new account an empty book that no other account can reach |
 
 ## Today
@@ -315,6 +317,8 @@ skipped. It does not run them.
 | The tablet turns page by page and the tab moves to the top              | `spreads.cy.ts`: Turns through the pages of a section on a tablet                                       |
 | The back of the notebook turns its own pages                            | `spreads.cy.ts`: Turns the pages on the back of the notebook by themselves                              |
 | A day and the notes can be used on the back                             | `spreads.cy.ts`: Writes a day and pages the notes on the back of the notebook                           |
+| A tab on the back of the notebook does not turn it over                 | `spreads.cy.ts`: Stays on the back of the notebook when a tab there is pressed                          |
+| An account is changed on the page it was picked from                    | `spreads.cy.ts`: Changes an account on the page of the notebook it was picked from                      |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | The writing and rules follow the curve of the page                      | `ui/navigation.spec.ts`: rows follow the curve of the page                                              |

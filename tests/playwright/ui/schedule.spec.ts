@@ -23,6 +23,7 @@ test('an untimed event shows All Day', { tag: '@regression' }, async ({ page, ap
     await schedule.addEvent({ title: 'Workshop', date: TODAY, repeat: 'daily' });
 
     await schedule.checkSeries({ series: [{ title: 'Workshop', time: '', repeat: 'daily' }] });
+    await schedule.reveal(schedule.selectors.agendaRow('Workshop'));
     await expect(schedule.selectors.agendaRow('Workshop').first()).toHaveText(`${TODAY}All DayWorkshop`);
     await schedule.checkAgenda({ pager: /1\/\d+/ });
     expect(await api.list('events')).toMatchObject([{ title: 'Workshop', start: TODAY, repeat: 'daily' }]);

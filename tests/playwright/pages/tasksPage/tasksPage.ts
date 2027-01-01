@@ -31,6 +31,7 @@ export class TasksPage extends BookShell {
      * @example await tasksPage.addTask({ title: 'Pack' });
      */
     async addTask(config: TaskForm, { submit = {} }: EntryOptions = {}) {
+        await this.reveal(this.selectors.openModal);
         await this.selectors.openModal.click();
         await this.modal.configureTask(config);
         if (submit) await this.modal.submit(submit);
@@ -45,6 +46,7 @@ export class TasksPage extends BookShell {
      * @example await tasksPage.editTask('Pack', { priority: 'high' });
      */
     async editTask(title: string, config: TaskForm, { submit = {} }: EntryOptions = {}) {
+        await this.reveal(this.selectors.editButton(title));
         await this.selectors.editButton(title).click();
         await this.modal.checkDialog({ heading: 'Edit Task' });
         await this.modal.checkTaskForm({ title });
@@ -64,6 +66,7 @@ export class TasksPage extends BookShell {
         for (const title of tick) await this.setDone(title, true);
         for (const title of untick) await this.setDone(title, false);
         for (const title of remove) {
+            await this.reveal(this.selectors.deleteButton(title));
             await this.selectors.deleteButton(title).click();
             await expect(this.selectors.deleteButton(title)).toHaveCount(0);
         }
@@ -95,6 +98,7 @@ export class TasksPage extends BookShell {
      * @example await tasks.checkTask('Call dentist', { priority: 'Normal', due: null });
      */
     async checkTask(title: string, { done, priority, due }: RowExpectations) {
+        await this.reveal(this.selectors.row(title));
         const row = this.selectors.row(title);
 
         await expect(row.locator(this.selectors.title)).toHaveText(title);
@@ -117,9 +121,19 @@ export class TasksPage extends BookShell {
      * @param isDone - Whether it should be done afterwards.
      */
     private async setDone(title: string, isDone: boolean) {
+        await this.reveal(this.selectors.row(title));
         const box = this.selectors.row(title).locator(this.selectors.checkbox);
         await expect(box).toBeChecked({ checked: !isDone });
         await box.click();
+        // A ticked task goes to the other half of the chapter.
+        await expect
+            .poll(() =>
+                box.evaluateAll(
+                    (boxes, wanted) => boxes.every((one) => (one as HTMLInputElement).checked === wanted),
+                    isDone,
+                ),
+            )
+            .toBe(true);
         await this.checkTask(title, { done: isDone });
     }
 }

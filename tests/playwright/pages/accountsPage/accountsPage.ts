@@ -55,6 +55,9 @@ export class AccountsPage extends BookShell {
      * @example await accounts.checkAccountForm({ name: 'Wallet', type: 'bank', opening: '100.00' });
      */
     async checkAccountForm({ name, type, opening, isNameFocused }: AccountForm & { isNameFocused?: boolean }) {
+        // A saved change closes the form that was written on, before an empty one is looked for.
+        if (name === '') await expect(this.selectors.cancel).toBeHidden();
+        if (name !== undefined) await this.reveal(this.selectors.name);
         if (name !== undefined) await expect(this.selectors.name).toHaveValue(name);
         if (type !== undefined) await expect(this.selectors.type).toHaveValue(type);
         if (opening !== undefined) await expect(this.selectors.opening).toHaveValue(opening);
@@ -72,6 +75,7 @@ export class AccountsPage extends BookShell {
      * @example await accountsPage.addAccount({ name: 'Purse', type: 'cash' });
      */
     async addAccount(config: AccountForm, { isSaved = true }: { isSaved?: boolean } = {}) {
+        await this.reveal(this.selectors.name);
         await this.configureAccount(config);
         await this.selectors.save.click();
         await this.checkAccountForm(isSaved ? { name: '' } : config);
@@ -92,6 +96,7 @@ export class AccountsPage extends BookShell {
         config: AccountForm,
         { isSaved = true, isCancelled = false, opensWith = {} }: EditOptions = {},
     ) {
+        await this.reveal(this.selectors.action('Edit', name));
         await this.selectors.action('Edit', name).click();
         await this.checkAccountForm({ ...opensWith, name, isNameFocused: true });
         await this.configureAccount(config);
@@ -106,6 +111,7 @@ export class AccountsPage extends BookShell {
      * @param options.isDeleted - False for an account in use.
      */
     async deleteAccount(name: string, { isDeleted = true }: { isDeleted?: boolean } = {}) {
+        await this.reveal(this.selectors.action('Delete', name));
         await this.selectors.action('Delete', name).click();
         await expect(this.selectors.action('Delete', name)).toHaveCount(isDeleted ? 0 : 1);
     }
@@ -120,6 +126,7 @@ export class AccountsPage extends BookShell {
      * @example await accounts.checkAccountList({ count: 1, accounts: [{ name: 'Purse', balance: '₹0.00' }] });
      */
     async checkAccountList({ count, total, accounts, text }: AccountListExpectations) {
+        await this.reveal(this.selectors.card);
         if (count !== undefined) await expect(this.selectors.rows).toHaveCount(count);
         if (total !== undefined) await expect(this.selectors.total).toHaveText(total);
         for (const { name, type, balance } of accounts ?? []) {
@@ -140,6 +147,7 @@ export class AccountsPage extends BookShell {
      * @example await accounts.checkAccounts({ count: 1, accounts: [{ name: 'Bank', balance: '₹750.00' }] });
      */
     async checkAccounts({ count, accounts }: TileExpectations) {
+        await this.reveal(this.selectors.tiles);
         if (count !== undefined) await expect(this.selectors.tiles).toHaveCount(count);
         for (const { name, balance, icon } of accounts ?? []) {
             const tile = this.selectors.tile(name);

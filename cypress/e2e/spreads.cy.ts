@@ -132,11 +132,11 @@ describe('Long lists beside the sample book', () => {
         appPage.turnBook({ section: 'month' });
         cy.location('hash').should('eq', '#/money/month');
 
-        // The tab of the open chapter, now at the top, goes back to its first page.
-        appPage.checkPad({ topTab: 'money' });
-        appPage.turnBook({ topTab: true });
+        // The tab of the open chapter keeps its place at the foot, and goes back to the chapter's first page.
+        appPage.checkPad({ openTab: 'money' });
+        appPage.turnBook({ openTab: true });
         cy.location('hash').should('eq', '#/money');
-        appPage.checkPad({ topTab: false });
+        appPage.checkPad({ openTab: 'money' });
     });
 
     for (const { name, width, height } of [
@@ -144,11 +144,11 @@ describe('Long lists beside the sample book', () => {
         { name: 'a tablet', width: 768, height: 1024 },
     ]) {
         /**
-         * Test Description: The notebook turns page by page through a section, whose tab moves to the top.
+         * Test Description: The notebook turns page by page through a section, whose tab keeps its place until it is over.
          */
         it(`Turns through the pages of a section on ${name}`, TEST_TAG_REGRESSION, () => {
-            const later: ChapterName[] = ['notes', 'money', 'journal'];
-            const turned = { topTab: 'schedule' as const, bottomTabs: later, heading: 'Schedule, continued' };
+            const tabs: ChapterName[] = ['schedule', 'notes', 'money', 'journal'];
+            const open = { openTab: 'schedule' as const, bottomTabs: tabs };
 
             cy.viewport(width, height);
             cy.request('DELETE', '/api/data');
@@ -159,21 +159,21 @@ describe('Long lists beside the sample book', () => {
             });
             appPage.visit('/schedule');
             appPage.checkPage({ part: 'ready' });
-            appPage.checkPad({ topTab: false, bottomTabs: ['schedule', ...later], edges: 3 });
+            appPage.checkPad({ ...open, heading: 'Routines & Highlights', edges: 3 });
 
             appPage.turnBook({ spreads: 1 });
-            appPage.checkPad(turned);
+            appPage.checkPad({ ...open, heading: 'Upcoming 30 Days' });
             appPage.turnBook({ spreads: 1 });
-            appPage.checkPad(turned);
-            appPage.turnBook({ spreads: 1 });
-            appPage.checkChapter('notes', 'Pinned Notes', 'pad');
-            appPage.checkPad({ topTab: false, bottomTabs: later });
+            appPage.checkPad({ ...open, heading: 'Schedule, continued' });
 
-            // Back through the rolled page, and then to the first page by the tab at the top.
-            appPage.turnBook({ rolledPage: true });
-            appPage.checkPad(turned);
-            appPage.turnBook({ topTab: true });
-            appPage.checkPad({ topTab: false, bottomTabs: ['schedule', ...later], heading: 'Routines & Highlights' });
+            appPage.goTo('notes', 'pad');
+            appPage.checkPad({ bottomTabs: ['notes', 'money', 'journal'], heading: 'Pinned Notes' });
+
+            // Back through the rolled page, and then to the first page by the chapter's own tab.
+            appPage.turnBook({ spreads: -1 });
+            appPage.checkPad({ ...open, heading: 'Schedule, continued' });
+            appPage.turnBook({ openTab: true });
+            appPage.checkPad({ ...open, heading: 'Routines & Highlights' });
         });
     }
 
@@ -194,12 +194,12 @@ describe('Long lists beside the sample book', () => {
         appPage.checkPad({ heading: 'Recurring' });
         appPage.turnBook({ flip: 'right' });
         cy.location('hash').should('eq', '#/money/month');
-        appPage.checkPad({ topTab: 'money', heading: 'Due in January' });
+        appPage.checkPad({ openTab: 'money', heading: 'Due in January' });
 
         // "Open on Front" takes the page of the back to the front.
         appPage.turnBook({ flip: 'right' }, month, recurring, { bringFront: true });
         cy.location('hash').should('eq', '#/money/recurring');
-        appPage.checkPad({ topTab: 'money', heading: 'Recurring' });
+        appPage.checkPad({ openTab: 'money', heading: 'Recurring' });
     });
 
     /**
@@ -221,5 +221,36 @@ describe('Long lists beside the sample book', () => {
         appPage.checkPad({ heading: 'Notes, continued' });
         appPage.turnBook({ pager: { list: 'notes', dir: 'prev' } });
         appPage.checkPad({ heading: 'Pinned Notes' });
+    });
+
+    it('Stays on the back of the notebook when a tab there is pressed', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        appPage.visit('/journal');
+        cy.get('[data-test="pad-flip-icon"]').click();
+        appPage.checkBook({ padBack: 'Journal' });
+
+        cy.get('[data-test="pad-tab-journal"]').click();
+
+        appPage.checkBook({ padBack: 'Journal' });
+        // The corners of the back go to other chapters; the arrows of its banner go through this one.
+        cy.get('[data-test="pad-back-pages"]').should('contain.text', '1 of 2');
+        cy.get('[data-test="pad-back-next"]').click();
+        cy.get('[data-test="pad-back-pages"]').should('contain.text', '2 of 2');
+        cy.get('[data-test="pad-back-prev"]').click();
+        cy.get('[data-test="pad-back-pages"]').should('contain.text', '1 of 2');
+        cy.get('[data-test="pad-flip-icon"]').should('contain.text', 'To front').click();
+        cy.get('[data-test="pad-back-banner"]').should('not.exist');
+    });
+
+    it('Changes an account on the page of the notebook it was picked from', TEST_TAG_REGRESSION, () => {
+        seedAccount('Petty cash', 25_000);
+        cy.viewport(390, 844);
+        appPage.visit('/money/accounts');
+        appPage.turnBook({ spreads: 1 });
+
+        cy.get('#pad-live [aria-label="Edit Petty cash"]').click();
+
+        cy.get('#pad-live [data-test="account-form"] [data-test="cancel"]').click();
+        cy.get('#pad-live [data-test="account-row"]').should('contain.text', 'Petty cash');
     });
 });

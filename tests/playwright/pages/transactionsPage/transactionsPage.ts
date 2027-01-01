@@ -56,6 +56,7 @@ export class TransactionsPage extends BookShell {
      * @example await transactionsPage.addTransaction({ amount: '125', category: 'food' });
      */
     async addTransaction(config: TransactionForm, { from = 'money', submit = {} }: EntryOrigin = {}) {
+        await this.reveal(from === 'today' ? this.selectors.newTxFromToday : this.selectors.newTxBtn);
         await (from === 'today' ? this.selectors.newTxFromToday : this.selectors.newTxBtn).click();
         await this.modal.configureTransaction(config);
         if (submit) await this.modal.submit(submit);
@@ -66,6 +67,7 @@ export class TransactionsPage extends BookShell {
      * @param title - Its note, or the name of its category when it has none.
      */
     async openEntry(title: string) {
+        await this.reveal(this.selectors.editButton(title));
         await this.selectors.editButton(title).click();
         await this.modal.checkDialog({ heading: 'Edit Transaction' });
     }
@@ -89,6 +91,7 @@ export class TransactionsPage extends BookShell {
      * @param title - Its note, or the name of its category when it has none.
      */
     async deleteTransaction(title: string) {
+        await this.reveal(this.selectors.deleteButton(title));
         await this.selectors.deleteButton(title).click();
         await expect(this.selectors.deleteButton(title)).toHaveCount(0);
     }
@@ -104,6 +107,10 @@ export class TransactionsPage extends BookShell {
      * @example await transactionsPage.configureLedger({ type: 'expense' });
      */
     async configureLedger({ reset, month, type, category, page }: LedgerControls) {
+        if (reset) await this.reveal(this.selectors.filterReset);
+        if (month !== undefined) await this.reveal(this.selectors.monthArrow[month]);
+        if (type !== undefined) await this.reveal(this.selectors.filterTypeBtn);
+        if (category !== undefined) await this.reveal(this.selectors.filterCategoryBtn);
         if (reset) {
             await this.selectors.filterReset.click();
             await expect(this.selectors.filterReset).toBeHidden();
@@ -147,7 +154,11 @@ export class TransactionsPage extends BookShell {
         typeMenuOpen,
         categoryMenuOpen,
     }: LedgerExpectations) {
-        if (month !== undefined) await expect(this.selectors.monthLabel).toHaveText(month);
+        if (month !== undefined) {
+            await this.reveal(this.selectors.monthLabel);
+            await expect(this.selectors.monthLabel).toHaveText(month);
+        }
+        if ([count, total, text].some((wanted) => wanted !== undefined)) await this.reveal(this.selectors.ledgerCard);
         if (count !== undefined) await expect(this.selectors.rows).toHaveCount(count);
         if (total !== undefined) {
             await expect(async () => {
@@ -155,9 +166,11 @@ export class TransactionsPage extends BookShell {
             }).toPass({ timeout: 10_000 });
         }
         for (const item of [text ?? []].flat()) await expect(this.selectors.ledgerCard).toContainText(item);
+        if (summary !== undefined) await this.reveal(this.selectors.summaryPane);
         for (const item of [summary ?? []].flat()) await expect(this.selectors.summaryPane).toContainText(item);
         if (pager !== undefined) await expect(this.selectors.pager).toHaveAttribute('data-page', pager);
         if (resetVisible !== undefined) {
+            if (resetVisible) await this.reveal(this.selectors.filterReset);
             await expect(this.selectors.filterReset).toBeVisible({ visible: resetVisible });
         }
         if (typeMenuOpen !== undefined) {
@@ -181,6 +194,7 @@ export class TransactionsPage extends BookShell {
      * @example await transactions.checkTransaction('ATM', { date: TODAY, account: 'Bank', toAccount: 'Cash' });
      */
     async checkTransaction(title: string, { amount, date, account, toAccount, category }: EntryExpectations) {
+        await this.reveal(this.selectors.row(title));
         if ((date === undefined) !== (account === undefined)) throw new Error('Give date and account together');
 
         const row = this.selectors.row(title);

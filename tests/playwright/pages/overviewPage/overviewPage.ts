@@ -70,6 +70,7 @@ export class OverviewPage extends BookShell {
      * @param button - The button.
      */
     private async press(button: Locator) {
+        await this.reveal(button);
         await button.click();
         await expect(button).toHaveAttribute('aria-pressed', 'true');
     }
@@ -81,6 +82,9 @@ export class OverviewPage extends BookShell {
      * @param amount - Amount on the same line.
      */
     private async checkLine(card: Locator, name: string, amount: string) {
-        await expect(card.locator(this.selectors.line).filter({ hasText: name })).toContainText(amount);
+        const line = card.locator(this.selectors.line).filter({ hasText: name });
+
+        await this.reveal(line);
+        await expect(line).toContainText(amount);
     }
 }

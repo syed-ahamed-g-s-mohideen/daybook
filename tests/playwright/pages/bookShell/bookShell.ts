@@ -36,7 +36,7 @@ export type BookExpected = {
 /**
  * What the notebook shows around its page.
  */
-export type PadExpected = { topTab?: string | false; bottomTabs?: string[]; heading?: string; edges?: number };
+export type PadExpected = { openTab?: string; bottomTabs?: string[]; heading?: string; edges?: number };
 
 /**
  * What the header of the book offers.
@@ -98,6 +98,75 @@ export class BookShell {
     async visit(path = '/', { isWaiting = true }: { isWaiting?: boolean } = {}) {
         await this.page.goto(`./#${path}`);
         if (isWaiting) await this.checkChapter(chapterOf(path));
+    }
+
+    /**
+     * A page of the notebook holds one half of what a spread of a computer shows, and what runs over from it. Where
+     * what is wanted is not on the open page, looks back to where the chapter starts and then on through it.
+     * @param target - What is wanted.
+     */
+    async reveal(target: Locator) {
+        // A computer shows both halves.
+        if ((this.page.viewportSize()?.width ?? 1280) >= 1024) return;
+        const live = this.page.locator('#pad-live');
+        await expect(this.page.locator('#pad-live, [data-test^="closed-cover-"]').first()).toBeVisible();
+        if (!(await live.count())) return;
+        await expect(live.getByTestId('part-loading')).toHaveCount(0);
+
+        /**
+         * Waits a moment for what is wanted.
+         * @returns True once it is in sight.
+         */
+        const isSeen = () =>
+            target
+                .first()
+                .waitFor({ state: 'visible', timeout: 700 })
+                .then(
+                    () => true,
+                    () => false,
+                );
+        if (await isSeen()) return;
+
+        // The front of the pad turns by its corners, its back by the arrows of its banner.
+        const isBack = await this.selectors.padBackBanner.isVisible();
+        const corners = isBack ? ['pad-back-prev', 'pad-back-next'] : ['peel-prev', 'peel-next'];
+        /**
+         * Turns one page.
+         * @param corner - What turns it.
+         */
+        const turn = async (corner: string) => {
+            const number = await live.innerText();
+
+            await this.page.locator(`[data-test="${corner}"]`).click();
+            await expect(live).not.toHaveText(number, { useInnerText: true });
+        };
+        /**
+         * Whether the chapter begins with the open page.
+         * @returns True on its first page.
+         */
+        const isStart = async () =>
+            isBack
+                ? await this.page.getByTestId('pad-back-prev').isDisabled()
+                : (await live.getAttribute('data-half')) === 'left';
+
+        for (let turns = 0; turns < 6 && !(await isStart()); turns += 1) {
+            await turn(corners[0]);
+            if (await isSeen()) return;
+        }
+        /**
+         * Whether the book ends with the open page, past which there is only its cover.
+         * @returns True on its last page.
+         */
+        const isEnd = async () => {
+            if (isBack) return this.page.getByTestId('pad-back-next').isDisabled();
+            const [, open, pages] = /(\d+) of (\d+)/.exec(await live.getByTestId('page-number').innerText())!;
+            return open === pages;
+        };
+
+        for (let turns = 0; turns < 8 && !(await isEnd()); turns += 1) {
+            await turn(corners[1]);
+            if (await isSeen()) return;
+        }
     }
 
     /**
@@ -172,25 +241,16 @@ export class BookShell {
     /**
      * Checks the tabs, the heading and the page edges of the notebook.
      * @param expected - Only what is given is checked.
-     * @param expected.topTab - Chapter whose tab stands at the top, or false for none in sight.
+     * @param expected.openTab - Chapter whose tab at the foot is marked as the open one.
      * @param expected.bottomTabs - Chapters with a tab in sight at the foot.
      * @param expected.heading - Heading on the open page.
      * @param expected.edges - Page edges that show below the page.
-     * @example await shell.checkPad({ topTab: 'Schedule', bottomTabs: ['Notes', 'Money', 'Journal'] });
+     * @example await shell.checkPad({ openTab: 'Schedule', bottomTabs: ['Schedule', 'Notes', 'Money', 'Journal'] });
      */
-    async checkPad({ topTab, bottomTabs, heading, edges }: PadExpected) {
-        const { padTopTab, padBottomTabs, padShell } = this.selectors;
+    async checkPad({ openTab, bottomTabs, heading, edges }: PadExpected) {
+        const { padOpenTab, padBottomTabs, padShell } = this.selectors;
 
-        switch (topTab) {
-            case undefined:
-                break;
-            case false:
-                await expect(padTopTab).toBeHidden();
-                break;
-            default:
-                await expect(padTopTab).toBeVisible();
-                await expect(padTopTab).toHaveText(new RegExp(topTab));
-        }
+        if (openTab !== undefined) await expect(padOpenTab).toHaveText(new RegExp(openTab));
         if (bottomTabs !== undefined) {
             await expect(padBottomTabs.filter({ visible: true })).toHaveText(asTexts(bottomTabs));
         }

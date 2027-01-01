@@ -57,8 +57,7 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
                             <span>{flipWords}</span>
                         </button>
                     )}
-                    {/* A phone has no room for both; the themes are in the journal menu too. */}
-                    {!isPhone && themeButton}
+                    {themeButton}
                     {resetButton}
                     {profileDropdown}
                 </div>

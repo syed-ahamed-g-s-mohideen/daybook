@@ -109,4 +109,29 @@ describe('Sign in and sign up', () => {
 
         cy.get(signInSelectors.profileMenu).should('contain.text', 'Could not sign out. Try again.');
     });
+
+    it('Chooses a colour on a page of the sign-in book, which the book keeps', TEST_TAG_REGRESSION, () => {
+        signInPage.open();
+
+        cy.get(signInSelectors.theme).filter(':visible').click();
+        cy.get(signInSelectors.themeOption('indigo')).click();
+
+        cy.get('html').should('have.attr', 'data-theme', 'indigo');
+        cy.get(signInSelectors.theme).filter(':visible').should('contain.text', 'Indigo');
+        cy.get(signInSelectors.themeOption('indigo')).type('{esc}');
+        cy.get(signInSelectors.themeOption('indigo')).should('not.exist');
+        cy.reload();
+        cy.get('html').should('have.attr', 'data-theme', 'indigo');
+    });
+
+    it('Signs out from the cover of the shut book, and says so when that fails', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        cy.intercept({ method: 'POST', url: '/api/auth/logout', times: 1 }, { forceNetworkError: true });
+
+        cy.get(signInSelectors.coverSignOut).click();
+        cy.get(signInSelectors.coverSignOut).should('have.text', 'Sign out failed, try again');
+        cy.get(signInSelectors.coverSignOut).click();
+
+        cy.get(signInSelectors.signInForm).should('exist');
+    });
 });

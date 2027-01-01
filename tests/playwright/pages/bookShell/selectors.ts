@@ -78,12 +78,14 @@ const selectors = (page: Page) => ({
      * @returns The locator.
      */
     padTab: (name: string) => page.locator(`[data-test="pad-tab-${name.toLowerCase()}"]`),
-    padTopTab: page.locator('.pad-top-tabs [aria-current="page"]'), // turned tab of the open chapter, at the top
+    padOpenTab: page.locator('.pad-bottom-tabs [aria-current="page"]'), // tab of the chapter that is open
     padBottomTabs: page.locator('.pad-bottom-tabs [data-test^="pad-tab-"]'), // tabs at the foot of the notebook
     padPage: page.locator('#pad-live'), // page of the notebook that is open
     loadingList: page.locator('[data-test="part-loading"]'), // list that has not arrived yet
     padShell: page.locator('.pad-shell'), // paper of the notebook, with the edges of the pages under it
     padFlip: page.locator('[data-test="pad-flip-right"]'), // turns the spiral pad over
+    padBackBanner: page.locator('[data-test="pad-back-banner"]'), // names the chapter on the back
+    padBackNext: page.locator('[data-test="pad-back-next"]'), // next page of that chapter
     padBringFront: page.locator('[data-test="pad-bring-front"]'), // brings a page on the back to the front
 
     // Tabs of the parts of Today and of Money

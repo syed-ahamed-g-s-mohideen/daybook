@@ -74,7 +74,14 @@ export class BookMotion extends BookShell {
     async open(path: string, ready: Locator) {
         await this.page.clock.install({ time: NOW });
         await this.page.goto(path);
-        await ready.first().waitFor();
+        if ((this.page.viewportSize()?.width ?? 1280) < 1024) {
+            // A page of the notebook holds one half, so what tells that the book is loaded may be overleaf. The
+            // notebook may also be shut.
+            await expect(this.page.locator('#pad-live, [data-test^="closed-cover-"]').first()).toBeVisible();
+            await expect(this.page.locator('[data-test="part-loading"]')).toHaveCount(0);
+        } else {
+            await ready.first().waitFor();
+        }
         await this.page.clock.pauseAt(LATER);
     }
 

@@ -153,7 +153,7 @@ export function bookLists(
             { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
         ],
         [
-            counted(even('accounts', data.accounts.length, 52, 104), [1, 7], [4, 8]),
+            counted(even('accounts', data.accounts.length, 52, 104), [3, 7], [4, 8]),
             counted(even('categories', dashboardFigures(chapter).cats.length, 36, 180), [5, 8], [5, 9]),
         ],
         [

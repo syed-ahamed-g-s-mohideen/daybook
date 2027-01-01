@@ -38,6 +38,14 @@ import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
 
 /**
+ * Whether what a form adds is listed on the right half of its section: a new note, event or money entry.
+ * @param request - What the form was opened for.
+ * @returns True when it is.
+ */
+const isListedOverleaf = (request: ModalRequest) =>
+    !('editing' in request && request.editing) && ['note', 'ev', 'tx'].includes(request.type);
+
+/**
  * The open book and the spiral pad.
  * @param props - The profiles and their actions.
  * @param props.workspace - Id of the open profile.
@@ -139,7 +147,11 @@ export function BookShell({
     const key = ADDRESSED[displayedIdx]?.key;
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
-    const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
+    // A pager of the pad moves among the pages of its own half: from where that half begins to where the next does.
+    const section = spreads.filter((spread) => spread.section === sheet.section);
+    const halfStart = section.slice(0, sheet.page + 1).findLast(({ half }) => half)?.page ?? 0;
+    const nextHalf = section.find(({ half, page }) => half && page > sheet.page)?.page ?? section.length;
+    const sheetCount = nextHalf - halfStart;
     const nextThemeObj = THEMES[(THEMES.indexOf(curThemeObj) + 1) % THEMES.length];
 
     useEffect(() => {
@@ -272,7 +284,7 @@ export function BookShell({
     const spread = useBookSpread({
         ...actions,
         ...filters,
-        sheet,
+        sheet: { ...sheet, page: sheet.page - halfStart },
         sheetCount,
         tabIndex: displayedIdx,
         mode,
@@ -290,6 +302,8 @@ export function BookShell({
         setError,
         setModalReq,
     });
+
+    const rightHalf = spreads.findIndex(({ section, half }) => section === sheet.section && half === 'right');
 
     const view: BookView = {
         ...turns,
@@ -312,6 +326,7 @@ export function BookShell({
         }),
         isPhone,
         padHeight,
+        backPages: section.length,
         coverState,
         padSide,
         frontIdx,
@@ -373,6 +388,8 @@ export function BookShell({
                     onSaved={async (createdDate) => {
                         if (createdDate) filters.setMoneyMonth(createdDate.slice(0, 7));
                         await refresh();
+                        // A page of the pad lists these overleaf from where they are added, so it turns to them.
+                        if (sheet.half === 'left' && isListedOverleaf(modalReq)) turns.turnToSpread(rightHalf);
                     }}
                     onClose={() => setModalReq(null)}
                 />

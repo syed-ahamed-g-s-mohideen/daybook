@@ -37,14 +37,14 @@ type BookTurn = {
     flip?: 'left' | 'right';
     bringFront?: boolean;
     rolledPage?: boolean;
-    topTab?: boolean;
+    openTab?: boolean;
     dragShut?: boolean;
     drag?: CornerDrag;
     spreads?: number;
     pager?: { list: string; dir: 'prev' | 'next' };
     section?: string;
 };
-type PadExpectations = { topTab?: ChapterName | false; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
+type PadExpectations = { openTab?: ChapterName; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
 type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
 type KeyboardStep = { focus?: string; keys?: ('DOWN' | 'UP' | 'HOME' | 'END' | 'ESC' | 'SPACE')[]; type?: string };
 type VisitOptions = { isDarkDevice?: boolean; isWaiting?: boolean };
@@ -122,13 +122,13 @@ class AppPage {
      * Turns, opens or closes the book, one turn after the other.
      * @param turns - Each names one thing to do. `spreads` turns that many spreads of a computer, or pages of the
      * notebook, by the corners, back when negative, and waits for each. `pager` presses the arrow of a list that
-     * has one, `section` the tab of a part of the chapter, `topTab` the tab at the top of the notebook.
+     * has one, `section` the tab of a part of the chapter, `openTab` the tab of the open chapter at the foot of the notebook.
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
         for (const turn of turns) {
             const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag, spreads } = turn;
-            const { pager, topTab, section } = turn;
+            const { pager, openTab, section } = turn;
 
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
@@ -140,7 +140,7 @@ class AppPage {
             if (flip !== undefined) cy.get(selectors.padFlip(flip)).click();
             if (bringFront) cy.get(selectors.padBringFront).click();
             if (rolledPage) cy.get(selectors.rolledPage).click();
-            if (topTab) cy.get(selectors.padTopTab).click();
+            if (openTab) cy.get(selectors.currentPadTab).click();
             if (dragShut) this.dragCoverShut();
             if (drag !== undefined) this.dragCorner(drag);
             if (spreads !== undefined) this.turnSpreads(spreads);
@@ -224,21 +224,15 @@ class AppPage {
     /**
      * Checks the tabs, the heading and the page edges of the notebook.
      * @param expected - Only what is given is checked.
-     * @param expected.topTab - Chapter whose tab stands at the top, or false for none.
+     * @param expected.openTab - Chapter whose tab at the foot is marked as the open one.
      * @param expected.bottomTabs - Chapters with a tab at the foot.
      * @param expected.heading - Heading on the open page.
      * @param expected.edges - Page edges that show below the page.
-     * @example appPage.checkPad({ topTab: 'schedule', bottomTabs: ['notes', 'money', 'journal'] });
+     * @example appPage.checkPad({ openTab: 'schedule', bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
      */
-    checkPad({ topTab, bottomTabs, heading, edges }: PadExpectations) {
-        switch (topTab) {
-            case undefined:
-                break;
-            case false:
-                cy.get(selectors.padTopTab).should('not.exist');
-                break;
-            default:
-                cy.get(selectors.padTopTab).should('have.attr', 'data-test', `pad-tab-${topTab}`);
+    checkPad({ openTab, bottomTabs, heading, edges }: PadExpectations) {
+        if (openTab !== undefined) {
+            cy.get(selectors.currentPadTab).should('have.attr', 'data-test', `pad-tab-${openTab}`);
         }
         if (bottomTabs !== undefined) {
             cy.get(selectors.padBottomTabs).should(($tabs) => {

@@ -471,7 +471,30 @@
     cursor: pointer;
 }
 
-/* The chapter tabs reach a little onto their page, as index tabs that are stuck to it do. */
-.pad-bottom-tabs {
-    margin-top: -7px;
+/* Steps through the pages of the chapter on the back of the pad. */
+.pad-back-step {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    background: var(--paper-card);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pad-back-step:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+/* The narrowest phones have no room for the name beside the buttons; the sign stands for it. */
+@media (max-width: 379px) {
+    #pad-live h1 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }

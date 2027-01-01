@@ -24,6 +24,8 @@ const selectors = (page: Page) => ({
      */
     rule: (id: string) => page.locator(`[data-test="rule-${id}"]`),
     profileTrigger: page.locator('[data-test="profile-trigger"]'),
+    coverSignOut: page.locator('[data-test="cover-sign-out"]'), // sign out on the shut book
+    newTab: page.locator('[data-test="signin-tab-up"]'), // tab to the sign-up page on a narrow screen
     signOut: page.locator('[data-test="sign-out-btn"]'),
     frontCover: page.locator('[data-test="closed-cover-front"]'),
 });
