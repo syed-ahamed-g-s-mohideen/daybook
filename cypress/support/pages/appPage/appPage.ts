@@ -1,6 +1,6 @@
 import selectors from './selectors';
 
-export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money';
+export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money' | 'journal';
 
 type SpreadExpectations = {
     pages?: string;
@@ -59,6 +59,7 @@ const chapterOf = (path: string): ChapterName => {
         schedule: 'schedule',
         notes: 'notes',
         money: 'money',
+        journal: 'journal',
     };
     return chapters[first] ?? 'today';
 };
