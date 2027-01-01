@@ -120,12 +120,20 @@ export function bindPageDrags(gesture: Gesture): void {
                 }
             };
 
+            let isShutting = false; // The pad shuts once pulled this far; letting go sooner leaves it open.
             /**
              * Starts the turn once the pointer has moved, and follows it.
              * @param ev - Where the pointer is now.
              */
             const onMove = (ev: PointerEvent) => {
                 if (released) return;
+                if (isShutting) {
+                    if (ev.clientY - startY > 56) {
+                        book.current.onCloseCover('front');
+                        onUp();
+                    }
+                    return;
+                }
                 if (
                     moved &&
                     (ev.clientX < coverBox.left - 24 ||
@@ -153,8 +161,7 @@ export function bindPageDrags(gesture: Gesture): void {
                     }
                     if (!isPc && targetIdx < 0) {
                         suppressNextClick();
-                        book.current.onCloseCover('front');
-                        onUp();
+                        isShutting = true;
                         return;
                     }
                     checkTok = book.current.nextToken();

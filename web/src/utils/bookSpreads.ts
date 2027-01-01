@@ -200,7 +200,8 @@ export type RibbonPlace = 'laid' | 'before' | 'after' | 'loose';
 /**
  * Where across the book the ribbon hangs, in percent of its width.
  */
-export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 42, after: 58, loose: 50 };
+// Either side of the spine, short of where the tabs at the foot begin.
+export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 48, after: 52, loose: 50 };
 
 /**
  * Places the ribbon.

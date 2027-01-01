@@ -10,6 +10,7 @@ import {
     isContinued,
     markAt,
     padSheet,
+    pagingOf,
     pageLabel,
     pagesPassed,
     ribbonPlace,
@@ -321,5 +322,41 @@ describe('a section that a page of the pad cannot hold whole', () => {
 
     it('stays one page where nothing is named for a right half', () => {
         expect(sectionSpreads(2, [list('leftLists', 1)], 1, null)).toHaveLength(1);
+    });
+});
+
+describe('pagingOf', () => {
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+    const notes = SECTIONS.findIndex((place) => place.chapter === 3);
+    const book = buildBook(
+        SECTIONS.map((_, section) => (section === notes ? [list('pinned', 6), list('notes', 3)] : [])),
+        1,
+        SECTIONS.map((_, section) => (section === notes ? ['notes'] : null)),
+    );
+    const pages = book.filter((spread) => spread.section === notes);
+
+    it('lets a pager move within its half, and the arrows of the back through the chapter', () => {
+        expect(pages.map((sheet) => pagingOf(book, sheet))).toEqual([
+            { page: 0, pages: 3, chapterPage: 0, chapterPages: 5 },
+            { page: 1, pages: 3, chapterPage: 1, chapterPages: 5 },
+            { page: 2, pages: 3, chapterPage: 2, chapterPages: 5 },
+            { page: 0, pages: 2, chapterPage: 3, chapterPages: 5 },
+            { page: 1, pages: 2, chapterPage: 4, chapterPages: 5 },
+        ]);
+    });
+
+    it('counts a section without halves from its first page', () => {
+        const open = buildBook(
+            SECTIONS.map(() => []),
+            2,
+        );
+
+        expect(pagingOf(open, open[0])).toMatchObject({ page: 0, pages: 1 });
     });
 });
