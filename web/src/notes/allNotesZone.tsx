@@ -88,7 +88,11 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
                 </div>
             ) : (
                 <p className="ink-box p-5 text-center text-xs text-[var(--ink-muted)]">
-                    {q ? 'No matching notes found.' : 'All your notes are pinned — click + Stick Note to add more.'}
+                    {q
+                        ? 'No matching notes found.'
+                        : lists.pinnedNotes.length
+                          ? 'All your notes are pinned — click + Stick Note to add more.'
+                          : 'No notes yet — click + Stick Note to write one.'}
                 </p>
             )}
         </div>

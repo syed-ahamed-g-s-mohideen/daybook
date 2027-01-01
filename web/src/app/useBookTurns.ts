@@ -75,10 +75,16 @@ export function useBookTurns(state: TurnState) {
      */
     const keepFocus = () => {
         if (!isKeyboardUsedRef.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
-        // The cover button comes first on a closed book.
-        const next = ['[data-cover-action]:not(.curl-layer *)', '[data-tab][aria-current="page"]'];
+        // The cover button comes first on a closed book. The open chapter has a tab only on its first page, so the
+        // turn-over button and the corners stand in for it.
+        const next = [
+            '[data-cover-action]:not(.curl-layer *)',
+            '[data-tab][aria-current="page"]',
+            '[data-test="pad-flip-icon"]',
+            '.corner-peel',
+        ];
         const found = next.map((selector) => stageRef.current!.querySelector<HTMLElement>(selector));
-        found.find(Boolean)!.focus({ preventScroll: true });
+        found.find(Boolean)?.focus({ preventScroll: true });
     };
 
     const { starts, showSpread, layOpenAt, navigateSpread, turnToSpread } = useSpreadTurns(state, {
@@ -172,7 +178,8 @@ export function useBookTurns(state: TurnState) {
      */
     const selectChapter = (nextIdx: number) => {
         setOpenProfileDd(false);
-        if (coverState !== 'open') {
+        // The back of a shut book is still the back: its tabs turn its pages.
+        if (coverState !== 'open' && !isBack) {
             openFromCover(nextIdx);
             return;
         }
@@ -251,13 +258,14 @@ export function useBookTurns(state: TurnState) {
     };
 
     /**
-     * Turns among the pages of the chapter that the back of the pad shows, whose corners go to other chapters.
-     * @param delta - Pages to move.
+     * Turns the back of the pad to another page of its chapter.
+     * @param target - Position of the page in the book.
+     * @param forward - Whether it comes after the open one.
      */
-    const turnBackPage = (delta: number) => {
-        const target = spreads[spreads.indexOf(sheet) + delta];
+    const turnBackTo = (target: number, forward: boolean) => {
+        const { section, page } = spreads[target];
         runSubPageTurnAnimation({
-            forward: delta > 0,
+            forward,
             activeIdx: displayedIdx,
             chapters: CHAPTERS,
             stageEl: stageRef.current,
@@ -268,12 +276,16 @@ export function useBookTurns(state: TurnState) {
              * Shows the page turned to.
              * @returns Nothing.
              */
-            applySubPage: () =>
-                flushSync(() =>
-                    setBackPlace({ idx: displayedIdx, sub: SECTIONS[target.section].sub, page: target.page }),
-                ),
+            applySubPage: () => flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[section].sub, page })),
         });
     };
+
+    /**
+     * Steps through the chapter on the back, whose corners go to other chapters.
+     * @param delta - Pages to move.
+     * @returns Nothing.
+     */
+    const turnBackPage = (delta: number) => turnBackTo(spreads.indexOf(sheet) + delta, delta > 0);
 
     /**
      * Turns to the next or the previous page of a list, or to another page of a chapter.
@@ -288,26 +300,15 @@ export function useBookTurns(state: TurnState) {
             turnToSpread(section ? spreadIndex(spreads, frontIdx, subPages[section] + delta, 0) : spreadNow + delta);
             return;
         }
-        if (!delta) return;
+        // The tab of the part that is open goes back to the part's first page, as on the front.
+        if (!delta) {
+            if (section) setBackPlace({ idx: displayedIdx, sub: SECTIONS[sheet.section].sub, page: 0 });
+            return;
+        }
         const target = section
             ? spreadIndex(spreads, displayedIdx, SECTIONS[sheet.section].sub + delta, 0)
             : spreads.indexOf(sheet) + delta;
-        runSubPageTurnAnimation({
-            forward: delta > 0,
-            activeIdx: displayedIdx,
-            chapters: CHAPTERS,
-            stageEl: stageRef.current,
-            paperShellEl: paperShellRef.current,
-            turnLayerEl: turnLayerRef.current,
-            nextToken: nextAnimToken,
-            /**
-             * Shows the page turned to.
-             */
-            applySubPage: () => {
-                const { section: to, page } = spreads[target];
-                flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[to].sub, page }));
-            },
-        });
+        turnBackTo(target, delta > 0);
     };
 
     useBookGestures(

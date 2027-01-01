@@ -21,7 +21,7 @@ import { detectViewportMode, padPageHeight, needsAccounts } from './viewport';
 import type { BackPlace } from './bookView';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
-import { buildBook, chapterStarts, markAt, spreadIndex, SECTIONS } from '../utils/bookSpreads';
+import { buildBook, chapterStarts, markAt, pagingOf, spreadIndex, SECTIONS } from '../utils/bookSpreads';
 import { bookLists, rightLists } from '../book/bookLists';
 import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
@@ -147,11 +147,7 @@ export function BookShell({
     const key = ADDRESSED[displayedIdx]?.key;
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
-    // A pager of the pad moves among the pages of its own half: from where that half begins to where the next does.
-    const section = spreads.filter((spread) => spread.section === sheet.section);
-    const halfStart = section.slice(0, sheet.page + 1).findLast(({ half }) => half)?.page ?? 0;
-    const nextHalf = section.find(({ half, page }) => half && page > sheet.page)?.page ?? section.length;
-    const sheetCount = nextHalf - halfStart;
+    const paging = pagingOf(spreads, sheet);
     const nextThemeObj = THEMES[(THEMES.indexOf(curThemeObj) + 1) % THEMES.length];
 
     useEffect(() => {
@@ -284,8 +280,8 @@ export function BookShell({
     const spread = useBookSpread({
         ...actions,
         ...filters,
-        sheet: { ...sheet, page: sheet.page - halfStart },
-        sheetCount,
+        sheet: { ...sheet, page: paging.page },
+        sheetCount: paging.pages,
         tabIndex: displayedIdx,
         mode,
         data,
@@ -326,7 +322,8 @@ export function BookShell({
         }),
         isPhone,
         padHeight,
-        backPages: section.length,
+        backPages: paging.chapterPages,
+        backPage: paging.chapterPage,
         coverState,
         padSide,
         frontIdx,

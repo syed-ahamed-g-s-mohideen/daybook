@@ -57,7 +57,7 @@ export function padFrontPage(view: BookView) {
  * @returns What it shows.
  */
 export function padBackPage(view: BookView) {
-    const { isPhone, activeCh, bringToFront, noticeLine, errorBanner, sheet, backPages, turnBackPage } = view;
+    const { isPhone, activeCh, bringToFront, noticeLine, errorBanner, backPages, backPage, turnBackPage } = view;
     return (
         <section
             id="pad-live"
@@ -83,18 +83,18 @@ export function padBackPage(view: BookView) {
                             data-test="pad-back-prev"
                             aria-label="Previous page of the chapter"
                             className="pad-back-step"
-                            disabled={sheet.page === 0}
+                            disabled={backPage === 0}
                             onClick={() => turnBackPage(-1)}
                         >
                             ‹
                         </button>
-                        {sheet.page + 1} of {backPages}
+                        {backPage + 1} of {backPages}
                         <button
                             type="button"
                             data-test="pad-back-next"
                             aria-label="Next page of the chapter"
                             className="pad-back-step"
-                            disabled={sheet.page === backPages - 1}
+                            disabled={backPage === backPages - 1}
                             onClick={() => turnBackPage(1)}
                         >
                             ›

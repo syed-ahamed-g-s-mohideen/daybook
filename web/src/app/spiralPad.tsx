@@ -34,8 +34,13 @@ export function renderSpiralPad(view: BookView) {
     const isFrontOpen = padSide === 'front' && coverState === 'open';
     const isMidBook = coverState === 'open' && padTurnedCount > 0;
     const hasRolledTop = isMidBook || (padSide === 'front' && coverState === 'back');
-    const padCanPullDown = padSide === 'front' ? coverState === 'open' || coverState === 'back' : isMidBook;
-    const padCanPullUp = padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0;
+    // On the back a corner shows only where there is a chapter that it turns to.
+    const padCanPullDown =
+        padSide === 'front'
+            ? coverState === 'open' || coverState === 'back'
+            : isMidBook && safeBackIdx + 1 < padTurnedCount;
+    const padCanPullUp =
+        padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0 && safeBackIdx > 0;
     const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
     const underClosedFront = padSide === 'front' && coverState === 'front';
 
@@ -61,7 +66,7 @@ export function renderSpiralPad(view: BookView) {
                         type="button"
                         data-peel={hasRolledTop ? 'prev' : undefined}
                         data-test="rolled-page"
-                        disabled={!hasRolledTop}
+                        disabled={!padCanPullDown}
                         aria-label="Pull rolled page down"
                         aria-hidden={!hasRolledTop}
                         className={`turned-back-wrap block w-auto ${hasRolledTop ? '' : 'pointer-events-none'}`}

@@ -357,3 +357,24 @@ export function backSheet(from: number, to: number, chapters: number): PadSheet 
 export function footEdges(page: number, pages: number): number {
     return Math.max(0, Math.min(3, pages - 1 - page));
 }
+
+/**
+ * Where a page stands for those that turn by it: a pager of the pad moves within its own half, from where that half
+ * begins to where the next does, and the arrows of the back go through the whole chapter.
+ * @param spreads - The book.
+ * @param sheet - The open spread.
+ * @returns The page and the count of each.
+ */
+export function pagingOf(spreads: BookSpread[], sheet: BookSpread) {
+    const section = spreads.filter((spread) => spread.section === sheet.section);
+    const halfStart = section.slice(0, sheet.page + 1).findLast(({ half }) => half)?.page ?? 0;
+    const nextHalf = section.find(({ half, page }) => half && page > sheet.page)?.page ?? section.length;
+    const chapter = spreads.filter((spread) => SECTIONS[spread.section].chapter === SECTIONS[sheet.section].chapter);
+
+    return {
+        page: sheet.page - halfStart,
+        pages: nextHalf - halfStart,
+        chapterPage: chapter.indexOf(sheet),
+        chapterPages: chapter.length,
+    };
+}
