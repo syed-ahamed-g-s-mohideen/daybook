@@ -293,7 +293,7 @@ export function BookShell({
     const isLoaded = Object.values(parts).every((part) => part === 'ready');
     const { turnToSpread, turnBackPage } = turns;
     const place = { spreads, sheet, lists, rightLists: rights, isBack, turnToSpread, turnBackPage };
-    useTurnToNew(data, isLoaded, workspace, place);
+    useTurnToNew(data, isLoaded, place);
 
     const view: BookView = {
         ...turns,

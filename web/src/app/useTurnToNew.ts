@@ -1,4 +1,5 @@
 import type { BookData } from '../book/types';
+import { takeMade } from '../api';
 import type { BookSpread, PageList, Slice } from '../utils/bookSpreads';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -53,40 +54,33 @@ function spreadShowing(
 }
 
 /**
- * Turns the book to what has just been written into it, where the open chapter page lists it on another leaf.
+ * Turns the book to what has just been made in this window, where the open chapter page lists it on another leaf.
+ * What another window made turns nothing.
  * @param data - The book.
  * @param isReady - Whether all of it is loaded.
- * @param journal - The journal that is open, whose entries are no news.
  * @param place - Where the book is open.
  */
-export function useTurnToNew(data: BookData, isReady: boolean, journal: string, place: OpenPlace) {
+export function useTurnToNew(data: BookData, isReady: boolean, place: OpenPlace) {
     const latest = useRef(place);
     useLayoutEffect(() => {
         latest.current = place;
     });
 
-    const known = useRef<{ journal: string; ids: Set<string> } | null>(null);
-    // The new thing whose page is still looked for: some lists are loaded after the record they are made from.
-    const sought = useRef<{ id: string; looks: number } | null>(null);
+    // The new thing whose page is still looked for: it is listed only once the book has loaded it again, and some
+    // lists are loaded after the record they are made from. The search ends after a short while.
+    const sought = useRef<{ id: string; until: number } | null>(null);
     useEffect(() => {
         if (!isReady) return;
-        const lists = [data.todos, data.events, data.notes, data.transactions, data.recurring, data.accounts];
-        const ids = [...lists, data.checklists].flatMap((list) => list.map(({ id }) => id));
-        const before = known.current;
-        known.current = { journal, ids: new Set(ids) };
-        if (before?.journal !== journal) return;
-        // Only one new thing was written here; many at once were loaded.
-        const added = ids.filter((id) => !before.ids.has(id));
-        if (added.length === 1) sought.current = { id: added[0], looks: 3 };
-        if (!sought.current || sought.current.looks === 0) return;
-        sought.current.looks -= 1;
+        const id = takeMade();
+        if (id) sought.current = { id, until: Date.now() + 5000 };
+        if (!sought.current || Date.now() > sought.current.until) return;
 
-        const { spreads, sheet, lists: listed, rightLists, isBack, turnToSpread, turnBackPage } = latest.current;
-        const target = spreadShowing(spreads, listed, sheet.section, sought.current.id, rightLists);
+        const { spreads, sheet, lists, rightLists, isBack, turnToSpread, turnBackPage } = latest.current;
+        const target = spreadShowing(spreads, lists, sheet.section, sought.current.id, rightLists);
         if (target < 0) return;
         sought.current = null;
         if (target === spreads.indexOf(sheet)) return;
         if (isBack) turnBackPage(target - spreads.indexOf(sheet));
         else turnToSpread(target);
-    }, [data, isReady, journal]);
+    }, [data, isReady]);
 }

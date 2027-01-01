@@ -53,7 +53,7 @@ test('the bookmark stays out of the middle of a turning page', { tag: '@regressi
     ];
     await expect(laid).toHaveCSS('opacity', '0');
     await expect(tail).toHaveCSS('opacity', '1');
-    await expect(tail).toHaveAttribute('style', /left: 42%/);
+    await expect(tail).toHaveAttribute('style', /left: 48%/);
     await book.move({ release: true });
     await book.checkBook({ hangs: 'before' });
 });
@@ -89,7 +89,7 @@ test('the bookmark goes to the other side when a page is turned back', { tag: '@
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.5 * width, down: 0 } });
 
     const tail = book.parts.turningRibbons.and(page.locator('[data-place="after"]'));
-    await expect(tail).toHaveAttribute('style', /left: 58%/);
+    await expect(tail).toHaveAttribute('style', /left: 52%/);
     await expect(tail).toHaveCSS('opacity', '1');
     await book.move({ release: true });
     await book.checkBook({ hangs: 'after' });

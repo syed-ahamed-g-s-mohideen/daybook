@@ -16,7 +16,7 @@ const PAGE = 420;
 // The same for the lists of the pad whose items differ in height.
 const PAD_PAGE = 385;
 // Room for checklists, whose cards are counted a little higher than they are.
-const PAD_CARDS = 420;
+const PAD_CARDS = 455;
 const ITEMS_PER_CARD = 9;
 
 /**
@@ -150,6 +150,9 @@ export function bookLists(
      */
     const cards = (parts: ChecklistPart[]) => parts.map(({ from, to }) => 160 + 30 * (to - from));
 
+    // A taller phone takes more cards, but two long ones never fit one of its pages.
+    const cardRoom = mode === 'phone' ? Math.min(fitted(PAD_CARDS), 540) : fitted(PAD_CARDS);
+
     return [
         [
             counted(even('bills', billList(data, data.today).length, 56, 340), [3.3, 4.6], [4, 8]),
@@ -164,7 +167,7 @@ export function bookLists(
             named(
                 mode === 'pc'
                     ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }
-                    : { key: 'leftLists', sizes: cards(leftParts), first: fitted(PAD_CARDS), rest: fitted(PAD_CARDS) },
+                    : { key: 'leftLists', sizes: cards(leftParts), first: cardRoom, rest: cardRoom },
                 leftParts.map(({ list }) => list),
             ),
             named(

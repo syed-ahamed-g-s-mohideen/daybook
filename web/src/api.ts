@@ -21,6 +21,19 @@ export class ApiError extends Error {
 // Told to the app when the session is over, so that it asks for a sign in.
 export const SIGNED_OUT = 'daybook:signed-out';
 
+// What was last made here, which the book turns to once it lists it.
+let made: string | null = null;
+
+/**
+ * Names what was last made in this window, once.
+ * @returns Its name, or null.
+ */
+export function takeMade(): string | null {
+    const id = made;
+    made = null;
+    return id;
+}
+
 /**
  * Calls the API and returns what it answered.
  * @param path - Path after "/api".
@@ -54,5 +67,7 @@ export async function api<T>(
     if (!response.ok || !answer) {
         throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);
     }
+    // A new record of the book, not a part added to one that was there.
+    if (method === 'POST' && /^\/[a-z]+$/.test(path)) made = (answer as { id?: string }).id ?? null;
     return answer;
 }
