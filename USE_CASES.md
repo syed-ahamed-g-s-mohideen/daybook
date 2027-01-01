@@ -1,6 +1,6 @@
 # Use cases
 
-What a person does across the 5-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`),
+What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboard`, `Schedule`, `Notes`, `Money`, `Journal`),
 and the test that checks it. Test files are in `cypress/e2e`, `tests/playwright` and `tests/unit`. `<page>` stands for
 each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not skipped. It does not
 run them.
@@ -170,6 +170,31 @@ run them.
 | An account in use is kept (Playwright)                         | `ui/money.spec.ts`: an account in use is kept                                                       |
 | The reason of a refusal is brought into view                   | `accounts.cy.ts`: Brings the reason of a refusal into view                                          |
 
+## Journal
+
+| Case                                                                      | Test                                                                                    |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A day is saved as it is written and is there after a reload               | `journal.cy.ts`: Saves the words and the mood as they are written                       |
+| A day is saved as it is written (Playwright)                              | `ui/journal.spec.ts`: an entry is saved as it is written                                |
+| The arrows walk through the days and Today comes back                     | `journal.cy.ts`: Walks through the days with the arrows and comes back to today         |
+| A quick change of day or chapter loses no words                           | `journal.cy.ts`: Loses no words when the day or the chapter changes at once             |
+| Turning to another chapter keeps what was typed                           | `ui/journal.spec.ts`: turning to another chapter loses no words                         |
+| Words go to the journal they were written in                              | `journal.cy.ts`: Keeps each journal to its own words                                    |
+| A failed save is shown and can be tried again                             | `journal.cy.ts`: Says when an entry is not saved and saves it on another try            |
+| Words typed during a save are sent after it                               | `journal.cy.ts`: Sends what was typed while a save was on its way                       |
+| A slow load does not bring old words back                                 | `journal.cy.ts`: Does not let a slow load undo a save                                   |
+| A day without words or mood is removed                                    | `journal.cy.ts`: Removes a day that is emptied of words and mood                        |
+| An earlier day opens from the list of a later page                        | `journal.cy.ts`: Opens an earlier day from the list of a later page                     |
+| An earlier day opens on a tablet                                          | `journal.cy.ts`: Opens an earlier day on a tablet                                       |
+| Deleted data does not come back from an unsent day                        | `journal.cy.ts`: Does not bring words back after everything is deleted                  |
+| Words written during a delete are kept and shown if the server takes them | `journal.cy.ts`: Shows what the server takes while everything is being deleted          |
+| A day written past midnight stays the same day                            | `journal.cy.ts`: Stays on its day while it is written past midnight                     |
+| Closing asks first on unsaved words and hiding sends them                 | `journal.cy.ts`: Asks before closing on unsaved words and sends them when hidden        |
+| A journal that did not load cannot be written over                        | `journal.cy.ts`: Takes no words before the journal has loaded                           |
+| The API keeps one entry for each day                                      | `api/journal.spec.ts`: the entry of a day is saved, replaced and removed                |
+| Only words that are still waiting are dropped by a delete                 | `web/entrySaver.test.ts`: drops what is still waiting and reports what the server takes |
+| Data saved before the journal still loads                                 | `stores.test.ts`: loads with an empty journal beside what was saved                     |
+
 ## Profiles, currency, theme and workspace data
 
 | Case                                                               | Test                                                                                         |
@@ -246,12 +271,12 @@ run them.
 
 | Case                                                                    | Test                                                                                                    |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Side bookmark tabs reach all 5 chapters                                 | `navigation.cy.ts`: Navigates across all 5 chapters via side bookmark tabs                              |
+| Side bookmark tabs reach all 6 chapters                                 | `navigation.cy.ts`: Navigates across all 6 chapters via side bookmark tabs                              |
 | Closed cover opens the journal on Today                                 | `ui/navigation.spec.ts`: closed cover opens the journal on Today                                        |
 | Tabs under the closed cover cannot take the focus                       | `ui/navigation.spec.ts`: tabs under the closed cover cannot take the focus                              |
 | The closed book fits the window without a scrollbar                     | `ui/navigation.spec.ts`: the closed book needs no scrollbar                                             |
 | Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
-| Chapter tabs reach all five chapters (Playwright)                       | `ui/navigation.spec.ts`: the chapter tabs reach all five chapters                                       |
+| Chapter tabs reach all six chapters (Playwright)                        | `ui/navigation.spec.ts`: the chapter tabs reach all six chapters                                        |
 | Preserves chapter across reload, history navigation, and unknown routes | `navigation.cy.ts`: Preserves chapter across reload, history navigation, and unknown routes             |
 | Unknown routes redirect to Today                                        | `ui/navigation.spec.ts`: unknown routes redirect to Today                                               |
 | Direct hash opens each chapter                                          | `ui/navigation.spec.ts`: direct hash opens <page>                                                       |
@@ -348,6 +373,7 @@ run them.
 | A first visit shows sample data                                     | `demo/demo.spec.ts`: a first visit shows the sample data                                     |
 | What a visitor already has is not replaced                          | `demo/demo.spec.ts`: leaves saved data alone                                                 |
 | Clear workspace stays deleted over reloads                          | `demo/demo.spec.ts`: clear workspace stays deleted                                           |
+| A journal entry is kept in the browser over a reload                | `demo/demo.spec.ts`: keeps a journal entry after a reload                                    |
 | Data is kept in the browser over a reload                           | `demo/demo.spec.ts`: keeps a task after a reload                                             |
 | Two windows saving at once lose nothing                             | `demo/demo.spec.ts`: keeps what two windows add at once                                      |
 | Separate journal profiles stay isolated in the demo                 | `demo/demo.spec.ts`: keeps separate journal profiles isolated in the demo                    |
@@ -360,6 +386,7 @@ run them.
 
 | Case                                             | Test                                                                                                 |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| A day is written, opened again and emptied       | `selenium/specs/journal.test.ts`: saves each day as it is written and opens an earlier one           |
 | A checklist is used, reset and deleted           | `selenium/specs/checklists.test.ts`: tracks progress, resets and deletes a checklist                 |
 | Balances and totals stay right as money moves    | `selenium/specs/money.test.ts`: keeps balances, filters and dashboard totals right as money moves    |
 | A bill is added, paid and deleted                | `selenium/specs/money.test.ts`: adds a recurring bill, marks it paid on Today and deletes it         |

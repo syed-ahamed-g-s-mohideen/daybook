@@ -25,20 +25,21 @@ toy examples.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
-  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
-  it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it.
+  GitHub Pages demo (`--project=demo`). The 6-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
+  it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it, and `Journal`.
 - **One vocabulary for forms.** In all three tools a form or panel has one `configure*` method that takes one options
   object, where a field that is left out stays as it is, and a `check*` method that says what should be shown. The types
   of the options are shared in `tests/forms.ts`.
 - **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
   objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
-  `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
+  `notesPage`, `accountsPage`, `transactionsPage`, `journalPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
   (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
   while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a browser, in
   `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
-- **Selenium is intentionally lean.** Five critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`)
+- **Selenium is intentionally lean.** Six critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`, `journal`)
   backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
-  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`) verify real
+  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`,
+  `journalPage`) verify real
   installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
@@ -60,7 +61,7 @@ Most of the faults that are left change nothing a person could see, such as wher
 
 ## Comparing Playwright, Cypress and Selenium on the same two journeys
 
-Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 5-chapter
+Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 6-chapter
 book UI:
 
 1. **To-do lifecycle (in Today chapter):** add tasks, tick one done, reload to confirm persistence, edit, reopen, and
