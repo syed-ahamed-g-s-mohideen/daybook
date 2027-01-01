@@ -5,6 +5,7 @@ import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
 import { loadSample, seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
+import { refuseWebGl } from '@support/utils/graphics';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 const SPREADS = 30; // open pairs of pages in the sample book on its test date
@@ -34,6 +35,18 @@ describe('The book by spreads', () => {
 
         appPage.turnBook({ peel: 'next' });
         appPage.checkBook({ cover: { back: true } });
+    });
+
+    /**
+     * Test Description: Turns the pages in a browser that cannot draw the sheet, without showing it.
+     */
+    it('Turns pages where WebGL is not to be had', TEST_TAG_REGRESSION, () => {
+        refuseWebGl();
+
+        appPage.turnBook({ spreads: 1 });
+        appPage.checkBook({ pages: numbers(2) });
+        appPage.turnBook({ spreads: -1 });
+        appPage.checkBook({ pages: numbers(1) });
     });
 
     /**

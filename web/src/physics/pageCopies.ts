@@ -1,12 +1,12 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 /**
- * Removes test names and ids from a copy.
+ * Removes from a copy the names by which tests and readers find the real thing.
  * @param html - Raw snapshot HTML string.
  * @returns The cleaned markup.
  */
 export function stripSnapshotIds(html: string): string {
-    return html.replace(/\s(?:data-test|id)="[^"]*"/g, '');
+    return html.replace(/\s(?:data-test|id|aria-label)="[^"]*"/g, '');
 }
 
 /**

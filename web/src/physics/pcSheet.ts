@@ -1,7 +1,7 @@
 /* istanbul ignore file -- hands the live pages to the 3D leaves; the shape of the paper is tested in utils/sheetTurn */
 
 import { bundleLeaf, bundleSize, leafProgress } from '../utils/sheetTurn';
-import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
+import { flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
 import { drapeWritten } from './drape';
 import { scrollCopies, takePage, takeRibbon } from './pageCopies';
 import { type Book, blankFace, pageCopy, printFace, printPage, printTab } from './faceShot';
@@ -274,7 +274,8 @@ let warming = 0;
 export function printAhead(shell: HTMLElement): void {
     window.clearTimeout(warming);
     warming = window.setTimeout(() => {
-        if (!shell.isConnected || shell.classList.contains('is-turning')) return;
+        // A turn that is not animated draws no sheet, and needs no print.
+        if (prefersReducedMotion() || !shell.isConnected || shell.classList.contains('is-turning')) return;
         const { width, height } = shell.getBoundingClientRect();
         const book: Book = { shell, half: width / 2, height, length: width / 2 + TAB_WIDTH };
         const spread = takeSpread(shell);

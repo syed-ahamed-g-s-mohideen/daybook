@@ -21,7 +21,11 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
     const swingSide = isFront ? 'left' : 'right';
 
     return (
-        <main className={`closed-book-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`}>
+        // Its own elements each time: what an animation wrote on the open book's or the other cover's stays behind.
+        <main
+            key={which}
+            className={`closed-book-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`}
+        >
             <div className="closed-book-wrap">
                 <div
                     className="relative flex min-w-0 flex-1"

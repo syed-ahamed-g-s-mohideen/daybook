@@ -210,7 +210,9 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
 
     // At this distance a sheet that lies flat is drawn pixel for pixel where its page is.
     const distance = tall / 2 / Math.tan((VIEW * Math.PI) / 360);
-    const camera = new THREE.PerspectiveCamera(VIEW, width / tall, 1, distance * 3);
+    // Leaves lie a fraction of a pixel apart, so the depth range is kept close around the book: a wide one
+    // cannot tell them apart, and the pages of a bundle show through each other.
+    const camera = new THREE.PerspectiveCamera(VIEW, width / tall, distance * 0.6, distance * 1.4);
     camera.position.set(0, 0, distance);
     const scene = new THREE.Scene();
     const shadow = makeShadow();

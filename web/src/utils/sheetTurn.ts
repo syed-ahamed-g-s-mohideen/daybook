@@ -63,7 +63,7 @@ export function bundleLeaf(start: number, from: number, to: number): number {
 export function leafProgress(progress: number, leaf: number, leaves: number): number {
     const turned = Math.max(0, Math.min(1, progress));
     const lead = (leaves - 1) / 2 - leaf;
-    return Math.max(0, Math.min(1, turned + 0.055 * lead * Math.sin(Math.PI * turned)));
+    return Math.max(0, Math.min(1, turned + 0.022 * lead * Math.sin(Math.PI * turned)));
 }
 
 /**

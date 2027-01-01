@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 
-export type BookTheme = 'forest' | 'espresso' | 'midnight';
+export type BookTheme = 'forest' | 'espresso' | 'midnight' | 'oxblood';
 
 /**
  * Theme, currency and journal controls that the header holds.

@@ -98,7 +98,7 @@ function kept(key: string, make: () => Promise<HTMLCanvasElement>): Promise<HTML
  * @returns The picture.
  */
 export function printPage(book: Book, side: Side, html: string): Promise<HTMLCanvasElement> {
-    const theme = document.documentElement.dataset.theme ?? '';
+    const { theme } = document.documentElement.dataset;
     const key = [theme, book.half, book.height, side, html].join('|');
     return kept(key, () => inStudio(book, pageCopy(html, side, book.half)));
 }
@@ -111,7 +111,7 @@ export function printPage(book: Book, side: Side, html: string): Promise<HTMLCan
  * @returns The picture.
  */
 export function printTab(book: Book, side: Side, tab: HTMLElement): Promise<HTMLCanvasElement> {
-    const theme = document.documentElement.dataset.theme ?? '';
+    const { theme } = document.documentElement.dataset;
     const [, , wide, tall] = tab.dataset.at!.split(',').map(Number);
     const key = [theme, side, wide, tall, tab.className, tab.textContent].join('|');
     return kept(key, () => {
