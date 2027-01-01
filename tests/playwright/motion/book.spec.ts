@@ -11,7 +11,7 @@ const readyOn = (name: string) => ROUTES.find((route) => route.name === name)!;
 
 test.beforeEach(({ api }) => api.loadSample());
 
-// Test Description: a pull turns the page only past the limit.
+// Test Description: a pull turns one spread, and only past the limit.
 test('a page turns only when it is pulled far enough', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
     const { path, ready } = readyOn('Schedule');
@@ -20,15 +20,48 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
+    await book.checkBook({ pages: 'p. 23-24 of 54' });
     await expect(page).toHaveURL(/#\/schedule$/);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
-    await book.checkChapter('Notes');
-    await expect(page).toHaveURL(/#\/notes$/);
+    await book.checkChapter('Schedule');
+    await book.checkBook({ pages: 'p. 25-26 of 54' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
-    await book.checkChapter('Schedule');
-    await expect(page).toHaveURL(/#\/schedule$/);
+    await book.checkBook({ pages: 'p. 23-24 of 54' });
+
+    await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
+    await book.checkChapter('Dashboard');
+    await book.checkBook({ pages: 'p. 21-22 of 54' });
+    await expect(page).toHaveURL(/#\/dashboard$/);
+});
+
+// Test Description: a far tab turns five leaves at most, with the tabs of the chapters that are passed.
+test('a far turn takes a few leaves and their tabs', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Today');
+    await book.open(path, ready(page));
+
+    await book.chapterTab('Money').click();
+    await book.move({ wait: 100 });
+
+    await book.checkTurn({ leaves: 5, tabs: ['Today', 'Dashboard', 'Schedule', 'Notes'] });
+});
+
+// Test Description: only the leaf of a chapter's first page has a tab; the leaves within a long list have none.
+test('a leaf within a long list has no tab', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+
+    await book.turnBook({ peel: 'next' });
+    await book.move({ wait: 100 });
+    await book.checkTurn({ leaves: 1, tabs: ['Schedule'] });
+    await book.move();
+
+    await book.turnBook({ peel: 'next' });
+    await book.move({ wait: 100 });
+    await book.checkTurn({ leaves: 1, tabs: [] });
 });
 
 // Test Description: a far tab turns every page; Back returns.

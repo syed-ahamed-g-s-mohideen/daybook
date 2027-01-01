@@ -24,15 +24,35 @@ test('the sample month adds up', { tag: '@smoke' }, async ({ api }) => {
 
     expect(await api.verifyCall('GET', '/api/summary/month?month=2026-06', 200)).toMatchObject({
         income: 6_000_000,
-        expense: 275_000,
-        net: 5_725_000,
-        stillToPay: 1_619_900,
-        stillToReceive: 0,
+        expense: 1_546_000,
+        net: 4_454_000,
+        stillToPay: 2_147_500,
+        stillToReceive: 1_360_000,
         byCategory: [
-            { category: 'groceries', amount: 230_000 },
-            { category: 'food', amount: 45_000 },
+            { category: 'groceries', amount: 315_000 },
+            { category: 'shopping', amount: 306_000 },
+            { category: 'food', amount: 193_000 },
+            { category: 'utilities', amount: 170_000 },
+            { category: 'entertainment', amount: 145_000 },
+            { category: 'education', amount: 138_000 },
+            { category: 'transport', amount: 112_000 },
+            { category: 'health', amount: 89_000 },
+            { category: 'travel', amount: 78_000 },
         ],
-        due: [{ name: SAMPLE.bill.rent }, { name: SAMPLE.bill.music }],
+        due: [
+            { name: SAMPLE.bill.rent },
+            { name: 'Internet' },
+            { name: 'Cloud storage' },
+            { name: 'Flat share' },
+            { name: 'Electricity' },
+            { name: 'Phone' },
+            { name: SAMPLE.bill.music },
+            { name: 'Gym membership' },
+            { name: 'Weekend tutoring' },
+            { name: 'Water bill' },
+            { name: 'Streaming' },
+            { name: 'Deposit interest' },
+        ],
     });
 });
 

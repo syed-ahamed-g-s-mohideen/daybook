@@ -1,16 +1,24 @@
 import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
+import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
+import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
+import { seed, seedAccount } from '@support/utils/api';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 const SPREADS = 27; // open pairs of pages in the sample book on its test date
 const CHAPTERS: ChapterName[] = ['today', 'dashboard', 'schedule', 'notes', 'money'];
+/**
+ * Writes the page numbers of one spread.
+ * @param spread - Which spread, from 1.
+ * @returns The numbers, as the foot of the book shows them.
+ */
 const numbers = (spread: number) => `p. ${spread * 2 - 1}-${spread * 2} of ${SPREADS * 2}`;
 
 describe('The book by spreads', () => {
     beforeEach(() => {
-        todayPage.open();
-        todayPage.loadSample();
-        appPage.verifyBook({ pages: numbers(1) });
+        appPage.visit('/');
+        todayPage.configureToday({ sample: true });
+        appPage.checkBook({ pages: numbers(1) });
     });
 
     /**
@@ -18,12 +26,12 @@ describe('The book by spreads', () => {
      */
     it('Numbers every spread up to the back cover', TEST_TAG_SMOKE, () => {
         Cypress._.times(SPREADS - 1, (turned) => {
-            appPage.turnSpreads(1);
-            appPage.verifyBook({ pages: numbers(turned + 2) });
+            appPage.turnBook({ spreads: 1 });
+            appPage.checkBook({ pages: numbers(turned + 2) });
         });
 
-        appPage.turnByPeel('next');
-        appPage.verifyCover('back', true);
+        appPage.turnBook({ peel: 'next' });
+        appPage.checkBook({ cover: { back: true } });
     });
 
     /**
@@ -31,29 +39,81 @@ describe('The book by spreads', () => {
      */
     it('Rules off a list until its last page and leaves the odd page blank', TEST_TAG_REGRESSION, () => {
         appPage.visit('/schedule');
-        appPage.verifyBook({ pages: numbers(12), goesOn: true });
-        appPage.turnSpreads(3);
-        appPage.verifyBook({ pages: numbers(15), chapter: 'schedule', goesOn: false });
+        appPage.checkBook({ pages: numbers(12), goesOn: true });
+        appPage.turnBook({ spreads: 3 });
+        appPage.checkChapter('schedule', 'Schedule');
+        appPage.checkBook({ pages: numbers(15), goesOn: false });
 
         appPage.visit('/tasks');
-        appPage.verifyBook({ pages: numbers(3) });
-        appPage.turnSpreads(2);
-        appPage.verifyBook({ pages: numbers(5), blankPage: true });
-        appPage.turnSpreads(-1);
-        appPage.verifyBook({ pages: numbers(4), blankPage: false });
+        appPage.checkBook({ pages: numbers(3) });
+        appPage.turnBook({ spreads: 2 });
+        appPage.checkBook({ pages: numbers(5), blankPage: true });
+        appPage.turnBook({ spreads: -1 });
+        appPage.checkBook({ pages: numbers(4), blankPage: false });
     });
 
     /**
      * Test Description: Keeps each tab with the first page of its chapter, and opens that page from the tab.
      */
     it('Keeps each tab with the first page of its chapter', TEST_TAG_REGRESSION, () => {
-        appPage.verifyBook({ leftTabs: [], rightTabs: CHAPTERS, joinedTabs: ['today'] });
-        appPage.turnSpreads(1);
-        appPage.verifyBook({ leftTabs: ['today'], rightTabs: CHAPTERS.slice(1), joinedTabs: ['today'] });
-        appPage.turnSpreads(1);
-        appPage.verifyBook({ chapter: 'today', joinedTabs: [] });
+        appPage.checkBook({ leftTabs: [], rightTabs: CHAPTERS, joinedTabs: ['today'] });
+        appPage.turnBook({ spreads: 1 });
+        appPage.checkBook({ leftTabs: ['today'], rightTabs: CHAPTERS.slice(1), joinedTabs: ['today'] });
+        appPage.turnBook({ spreads: 1 });
+        appPage.checkChapter('today', 'Today');
+        appPage.checkBook({ joinedTabs: [] });
 
         appPage.goTo('notes');
-        appPage.verifyBook({ pages: numbers(16), chapter: 'notes', joinedTabs: ['notes'] });
+        appPage.checkChapter('notes', 'Notes');
+        appPage.checkBook({ pages: numbers(16), joinedTabs: ['notes'] });
+    });
+});
+
+describe('Long lists beside the sample book', () => {
+    /**
+     * Test Description: Runs a long list of income over the leaf, on the pages after the first.
+     */
+    it('Writes a long list of income on the next spread', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank').then(({ id: accountId }) => {
+            const monthly = { kind: 'income', category: 'salary', amount: 50_000, every: 'monthly', accountId };
+            Cypress._.times(10, (index) =>
+                seed('recurring', { ...monthly, name: `Stipend ${index + 1}`, start: '2026-01-20' }),
+            );
+        });
+
+        const stipend = { schedule: 'Monthly from 2026-01-20', amount: '₹500.00', canStop: false };
+
+        appPage.visit('/money/recurring');
+        recurringPage.checkListed('income', 'Stipend 1', stipend); // the book grows as it loads
+        appPage.turnBook({ spreads: 1 });
+
+        recurringPage.checkListed('income', 'Stipend 10', stipend);
+    });
+
+    /**
+     * Test Description: The notebook keeps every checklist on one page, in two columns.
+     */
+    it('Keeps whole checklists on the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        ['Alpha', 'Beta', 'Gamma'].forEach((name) => seed('checklists', { name, items: [] }));
+
+        appPage.visit('/checklists');
+
+        checklistsPage.checkLists({ names: ['Alpha', 'Gamma', 'Beta'] });
+    });
+
+    /**
+     * Test Description: A page of Money turned to on the notebook has its own address.
+     */
+    it('Gives the pages of Money their addresses on the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(768, 1024);
+        appPage.visit('/money');
+
+        appPage.turnBook({ pager: { list: 'moneyPage', dir: 'next' } });
+        cy.location('hash').should('eq', '#/money/month');
+
+        // The tab of the open chapter leaves its page as it is.
+        appPage.goTo('money', 'pad');
+        cy.location('hash').should('eq', '#/money/month');
     });
 });

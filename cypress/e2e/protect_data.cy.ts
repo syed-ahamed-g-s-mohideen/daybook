@@ -25,7 +25,7 @@ describe('Nothing is lost without a question', () => {
         notesPage.checkZone('all', { titles: [NOTE.title] });
 
         appPage.resetData({ answer: 'yes' });
-        notesPage.checkZone('all', { titles: ['Book list'] });
+        notesPage.checkZone('all', { titles: ['Book list', 'Films to watch', 'Podcast list', 'Wifi at home'] });
     });
 
     /**

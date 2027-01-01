@@ -4,7 +4,7 @@ import selectors from './selectors';
 
 type NoteZone = 'pinned' | 'all';
 
-type ZoneExpectations = { titles?: string[]; text?: string; pager?: string };
+type ZoneExpectations = { titles?: string[]; text?: string; pager?: string | false };
 
 type NoteExpectations = { body?: string; isPinned?: boolean; keepsColorThrough?: () => void };
 type NoteActions = {
@@ -158,7 +158,7 @@ class NotesPage {
      * @param expected - Only what is given is checked.
      * @param expected.titles - Headings from the first note on.
      * @param expected.text - Text to find in the area.
-     * @param expected.pager - Text of its pager.
+     * @param expected.pager - Text of its pager, or false for no pager.
      * @example notesPage.checkZone('pinned', { titles: ['Pinned Idea'], pager: '1/2' });
      */
     checkZone(zone: NoteZone, { titles, text, pager }: ZoneExpectations) {
@@ -171,7 +171,15 @@ class NotesPage {
             });
         }
         if (text !== undefined) cy.get(root).should('contain.text', text);
-        if (pager !== undefined) cy.get(selectors.pager[zone]).should('contain.text', pager);
+        switch (pager) {
+            case undefined:
+                break;
+            case false:
+                cy.get(selectors.pager[zone]).should('not.exist');
+                break;
+            default:
+                cy.get(selectors.pager[zone]).should('contain.text', pager);
+        }
     }
 
     /**

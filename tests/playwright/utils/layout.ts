@@ -193,7 +193,10 @@ export const verifyColumnsApart = async (page: Page) => {
     expect(touching, 'columns touching the one before').toEqual([]);
 };
 
-// Each page of the open book shows all it holds: nothing on it scrolls or is cut off.
+/**
+ * Checks that each page of the open book shows all it holds: nothing on it scrolls or is cut off.
+ * @param page - Page that shows the open book.
+ */
 export const verifyPagesFit = async (page: Page) => {
     const { hidden, checked } = await page.evaluate(() => {
         const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];

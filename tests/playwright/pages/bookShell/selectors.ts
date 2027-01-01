@@ -58,6 +58,11 @@ const selectors = (page: Page) => ({
     rightPage: page.locator('#pc-right'),
     blankPage: page.locator('#pc-right [data-test="blank-page"]'),
     ruledList: page.locator('#pc-shell .page-list.is-continued'), // list that goes on over the leaf
+    /**
+     * Finds the tabs of one side of the open book.
+     * @param side - Which side.
+     * @returns The locator.
+     */
     sideTabs: (side: 'left' | 'right') => page.locator(`#pc-shell [data-tab-side="${side}"][data-test^="pc-tab-"]`),
     joinedTabs: page.locator('#pc-shell .side-bookmark.active, #pc-shell .side-bookmark.is-top-left'),
     // Chapter tabs (PC side tabs vs tablet/phone pad bottom tabs)

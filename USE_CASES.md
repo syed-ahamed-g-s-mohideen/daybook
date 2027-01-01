@@ -269,6 +269,9 @@ run them.
 | Every spread is numbered up to the back cover                           | `spreads.cy.ts`: Numbers every spread up to the back cover                                              |
 | Rules between pages and blank pages (Cypress)                           | `spreads.cy.ts`: Rules off a list until its last page and leaves the odd page blank                     |
 | Tabs stay with first pages (Cypress)                                    | `spreads.cy.ts`: Keeps each tab with the first page of its chapter                                      |
+| A long list of income goes on over the leaf                             | `spreads.cy.ts`: Writes a long list of income on the next spread                                        |
+| The notebook keeps whole checklists                                     | `spreads.cy.ts`: Keeps whole checklists on the notebook                                                 |
+| Money pages of the notebook have addresses                              | `spreads.cy.ts`: Gives the pages of Money their addresses on the notebook                               |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |

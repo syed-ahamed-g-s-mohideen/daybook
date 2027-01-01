@@ -6,7 +6,7 @@ import type { WorkspaceMeta } from '../profiles';
 import { billList, monthSummary } from '../../../shared/budget';
 import { dashboardFigures } from '../dashboard/figures';
 import { ledgerFigures } from '../money/ledgerFigures';
-import { notesLists } from '../notes/notesLists';
+import { sortNotes } from '../notes/notesLists';
 import { tasksInOrder } from '../utils/tasks';
 
 // Heights in pixels of what is listed, gap included, and the room that the shortest book leaves for it.
@@ -60,11 +60,6 @@ function tasks(key: string, todos: Todo[], first: number): PageList {
 }
 
 /**
- * Stands where counting the lists needs no action.
- */
-function unused(): void {}
-
-/**
  * The lists of every section of the book of a computer.
  * @param source - The book and its filters.
  * @returns One group of lists for each section, in book order.
@@ -83,7 +78,7 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
     const inOrder = tasksInOrder(data.todos);
     const open = filters.todoFilter === 'Done' ? [] : inOrder.filter((todo) => !todo.done);
     const done = filters.todoFilter === 'Open' ? [] : inOrder.filter((todo) => todo.done);
-    const notes = notesLists({ ...chapter, onReorderNote: unused });
+    const notes = sortNotes(chapter);
     const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
     /**
      * Number of recurring rules of one kind.

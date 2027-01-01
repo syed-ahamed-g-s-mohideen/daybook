@@ -46,8 +46,10 @@ test('a coming payment can be marked paid', { tag: '@regression' }, async ({ pag
 
     await bills.configureBills({ pay: [SAMPLE.bill.music] });
 
-    await bills.checkBill(SAMPLE.bill.music, { due: SAMPLE.musicNextDue, isPaid: true });
     await today.checkToday(sampleTotals({ paid: 'music' }));
+    // A paid bill goes to the end of the list, which is written on the next spread.
+    await today.turnBook({ spreads: 1 });
+    await bills.checkBill(SAMPLE.bill.music, { due: SAMPLE.musicNextDue, isPaid: true });
     expect((await api.list('transactions')).at(-1)).toMatchObject({
         note: SAMPLE.bill.music,
         amount: SAMPLE.musicPaise,

@@ -128,15 +128,13 @@ describe('Chapter 04: Notes', () => {
         }
 
         appPage.visit('/notes');
-        notesPage.checkZone('pinned', { pager: '1/2' });
-        notesPage.checkZone('all', { pager: '1/2' });
-        notesPage.configureNotes({ turn: { zone: 'pinned', dir: 'next' } });
-        notesPage.checkZone('pinned', { pager: '2/2' });
-        notesPage.configureNotes({ turn: { zone: 'pinned', dir: 'prev' } });
-        notesPage.checkZone('pinned', { pager: '1/2' });
+        // A computer has one run of spreads for both areas, with one pager.
+        notesPage.checkZone('pinned', { titles: ['Pinned 1', 'Pinned 2', 'Pinned 3', 'Pinned 4'], pager: false });
+        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2', 'Note 3', 'Note 4'], pager: '1/2' });
 
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('all', { pager: '2/2' });
+        notesPage.checkZone('pinned', { titles: ['Pinned 5'] });
+        notesPage.checkZone('all', { titles: ['Note 5'], pager: '2/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
         notesPage.checkZone('all', { pager: '1/2' });
 

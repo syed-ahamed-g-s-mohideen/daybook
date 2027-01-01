@@ -125,14 +125,18 @@ test('keeps money records', { tag: '@regression' }, async ({ page }) => {
         category: 'other',
         note: 'Opening wallet',
     });
+    // The first page of accounts is full, so the new one is written after the pages of the ledger.
+    await accounts.turnBook({ spreads: 2 });
     await accounts.checkAccounts({ accounts: [{ name: 'Wallet', balance: '₹500.00' }] });
+    await accounts.turnBook({ spreads: -2 });
     await money.addTransaction({ amount: '120', account: 'Wallet', category: 'transport', note: 'Bus pass' });
     await money.checkTransaction('Bus pass', { amount: '-₹120.00' });
 
     await page.reload();
 
-    await accounts.checkAccounts({ accounts: [{ name: 'Wallet', balance: '₹380.00' }] });
     await money.checkTransaction('Bus pass', { amount: '-₹120.00' });
+    await accounts.turnBook({ spreads: 2 });
+    await accounts.checkAccounts({ accounts: [{ name: 'Wallet', balance: '₹380.00' }] });
 });
 
 // Test Description: cleared data stays cleared.

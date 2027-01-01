@@ -2,7 +2,7 @@ import appPage from '@support/pages/appPage/appPage';
 import modalPage from '@support/pages/modalPage/modalPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
-import { seed, seedAccount } from '@support/utils/api';
+import { keepBills, seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { failRequest } from '@support/utils/network';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
@@ -20,9 +20,14 @@ describe('Recurring Bills', () => {
         recurringPage.configureBills({ pay: [SAMPLE.bill.music] });
         recurringPage.checkBills({ text: SAMPLE.overdue });
         recurringPage.configureBills({ pay: [SAMPLE.bill.rent] });
-        recurringPage.checkBills({ paidCount: 2 });
-        recurringPage.checkBills({ text: 'All Paid' });
         todayPage.checkToday(sampleTotals({ paid: 'both' }));
+        recurringPage.checkBills({ text: 'Upcoming' });
+
+        // Paid bills close the list, so they come back into sight once no other bill is left.
+        keepBills([SAMPLE.bill.rent, SAMPLE.bill.music]);
+        cy.reload();
+        recurringPage.checkBills({ count: 2, paidCount: 2 });
+        recurringPage.checkBills({ text: 'All Paid' });
     });
 
     /**

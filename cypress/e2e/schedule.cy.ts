@@ -60,11 +60,11 @@ describe('Chapter 03: Schedule', () => {
         seed('events', { title: 'Daily Sync', start: TODAY, time: '09:30', repeat: 'daily' });
 
         appPage.visit('/schedule');
-        schedulePage.checkAgenda({ count: 8, pager: '1/4' });
+        schedulePage.checkAgenda({ count: 9, pager: '1/3' });
         schedulePage.configureSchedule({ turn: 'next' });
-        schedulePage.checkAgenda({ pager: '2/4' });
+        schedulePage.checkAgenda({ count: 18, pager: '2/3' });
         schedulePage.configureSchedule({ turn: 'prev' });
-        schedulePage.checkAgenda({ pager: '1/4' });
+        schedulePage.checkAgenda({ count: 9, pager: '1/3' });
 
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
@@ -140,7 +140,7 @@ describe('Chapter 03: Schedule', () => {
         schedulePage.checkSeries({ series: [{ title: 'Course', time: '', repeat: 'daily', until: '2026-01-17' }] });
 
         schedulePage.editEvent('Course', 'series', { until: '' });
-        schedulePage.checkAgenda({ count: 8 });
+        schedulePage.checkAgenda({ count: 9 });
         schedulePage.checkSeries({ series: [{ title: 'Course', time: '', repeat: 'daily' }] });
 
         schedulePage.editEvent('Course', 'series', { repeat: 'none' });
@@ -158,6 +158,8 @@ describe('Chapter 03: Schedule', () => {
 
         appPage.visit('/schedule');
 
-        schedulePage.checkSeries({ count: 9, text: 'Class 9' });
+        schedulePage.checkSeries({ count: 8, text: 'Class 8' });
+        schedulePage.configureSchedule({ turn: 'next' });
+        schedulePage.checkSeries({ count: 1, text: 'Class 9' });
     });
 });

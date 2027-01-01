@@ -55,9 +55,14 @@ describe('Tasks', () => {
 
         appPage.visit('/tasks');
         appPage.checkChapter('today', 'Today');
-        tasksPage.checkTasks({ count: 12, text: ['Late, due 2026-01-10', 'Due 2026-01-15', 'Due 2026-01-21'] });
+        tasksPage.checkTasks({ count: 7, text: ['Late, due 2026-01-10', 'Due 2026-01-15'] });
+        appPage.turnBook({ spreads: 1 });
+        tasksPage.checkTasks({ count: 5, text: 'Due 2026-01-21' });
 
-        tasksPage.configureTasks({ tick: ['The twelfth'] });
+        // The ticked task leaves this spread for the list of done ones.
+        tasksPage.configureTasks({ tick: ['The twelfth'], isSaved: false });
+        tasksPage.checkTasks({ count: 4 });
+        appPage.turnBook({ spreads: -1 });
         tasksPage.configureTasks({ filter: 'done' });
         tasksPage.checkTasks({ order: ['The twelfth'], dues: ['Due 2026-01-21'] });
 

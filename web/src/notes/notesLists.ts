@@ -3,14 +3,12 @@ import type { Note } from '../../../shared/schemas';
 import { STICKY_COLORS } from '../utils/labels';
 
 /**
- * Sorts, searches and pages the notes, and says how to move one.
- * @param chapter - The book and what the pages need of it.
- * @returns What it shows.
+ * Finds the notes that the search matches, in the order they were put in.
+ * @param chapter - The notes, their order and the search.
+ * @returns The search, the pinned notes and the other ones.
  */
-export function notesLists(
-    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'noteSearch' | 'onReorderNote'>,
-) {
-    const { data, meta, mode, subPages, noteSearch, onReorderNote } = chapter;
+export function sortNotes(chapter: Pick<Chapter, 'data' | 'meta' | 'noteSearch'>) {
+    const { data, meta, noteSearch } = chapter;
     const orderIndex = new Map(meta.noteOrder.map((id, i) => [id, i]));
     const orderedNotes = [...data.notes].sort(
         (a, b) => (orderIndex.get(a.id) ?? 9999) - (orderIndex.get(b.id) ?? 9999),
@@ -19,8 +17,24 @@ export function notesLists(
     const matchingNotes = q
         ? orderedNotes.filter((n) => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
         : orderedNotes;
-    const pinnedNotes = matchingNotes.filter((n) => n.pinned);
-    const otherNotes = matchingNotes.filter((n) => !n.pinned);
+
+    return {
+        q,
+        pinnedNotes: matchingNotes.filter((n) => n.pinned),
+        otherNotes: matchingNotes.filter((n) => !n.pinned),
+    };
+}
+
+/**
+ * Sorts, searches and pages the notes, and says how to move one.
+ * @param chapter - The book and what the pages need of it.
+ * @returns What it shows.
+ */
+export function notesLists(
+    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'noteSearch' | 'onReorderNote'>,
+) {
+    const { meta, mode, subPages, onReorderNote } = chapter;
+    const { q, pinnedNotes, otherNotes } = sortNotes(chapter);
 
     const pinnedPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 2 : 1;
     const otherPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 4 : 2;
