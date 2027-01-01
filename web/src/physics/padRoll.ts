@@ -83,7 +83,19 @@ export function mountUnifiedPadSheetRoll(opts: {
     const gapPx = isPhone ? 4 : 6;
     const padLeftPx = isPhone ? 2 : 6;
     const nCols = chapters.length;
-    const colW = (W - padLeftPx * 2 - gapPx * (nCols - 1)) / nCols;
+    const evenW = (W - padLeftPx * 2 - gapPx * (nCols - 1)) / nCols;
+    const liveTabs = navEl?.querySelectorAll<HTMLElement>('.bottom-bookmark');
+    /**
+     * Where a tab stands: as the live one does, whose column may be wider than its share.
+     * @param idx - Position of the chapter.
+     * @returns Left edge and width.
+     */
+    const columnOf = (idx: number) => {
+        const tab = liveTabs?.[idx];
+        return tab
+            ? { leftX: tab.offsetLeft, colW: tab.offsetWidth }
+            : { leftX: padLeftPx + idx * (evenW + gapPx), colW: evenW };
+    };
 
     const hiddenBtns: HTMLElement[] = [];
     if (navEl) {
@@ -99,7 +111,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     const frontTabs = liftedIndices.map((tIdx) => {
         const tCh = chapters[tIdx] ?? chapters[0];
         const isTopSheetTab = tIdx === topCurlingIdx;
-        const leftX = padLeftPx + tIdx * (colW + gapPx);
+        const { leftX, colW } = columnOf(tIdx);
         const el = document.createElement('div');
         el.className = `bottom-bookmark ${isTopSheetTab ? 'active' : ''} pointer-events-none`;
         el.style.position = 'absolute';
@@ -112,7 +124,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         el.style.transition = 'none';
         el.style.setProperty('--tab-ink', tCh.tabVar);
         el.innerHTML = `<span class="tab-icon">${tCh.icon}</span><span class="truncate">${tCh.label}</span>`;
-        return { el, leftX };
+        return { el, leftX, colW };
     });
 
     const flapOuter = document.createElement('div');
@@ -130,7 +142,7 @@ export function mountUnifiedPadSheetRoll(opts: {
 
     const flapTabsBack = liftedIndices.map((tIdx) => {
         const tCh = chapters[tIdx] ?? chapters[0];
-        const leftX = padLeftPx + tIdx * (colW + gapPx);
+        const { leftX, colW } = columnOf(tIdx);
         const el = document.createElement('div');
         el.style.position = 'absolute';
         el.style.left = `${leftX}px`;
@@ -143,7 +155,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         el.style.borderRight = '1px solid var(--paper-border)';
         el.style.borderBottom = `${isPhone ? 3 : 3.5}px solid ${tCh.tabVar}`;
         flapOuter.appendChild(el);
-        return { el, leftX };
+        return { el, leftX, colW };
     });
 
     const flapPageBack = document.createElement('div');
@@ -238,7 +250,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         }
 
         const fTabFullH = tabH + 2;
-        frontTabs.forEach(({ el, leftX }) => {
+        frontTabs.forEach(({ el, leftX, colW }) => {
             const yL = yAtX(leftX) - (H - 2);
             const yR = yAtX(leftX + colW) - (H - 2);
             if (yL <= 0 && yR <= 0) {
@@ -281,7 +293,7 @@ export function mountUnifiedPadSheetRoll(opts: {
         const tabVisibleSpan = Math.min(L, wrapTabMax);
         const bTabFullH = tabH + 3;
         const tabOriginY = H - 3;
-        flapTabsBack.forEach(({ el, leftX }) => {
+        flapTabsBack.forEach(({ el, leftX, colW }) => {
             const cL = yAtX(leftX) - tabOriginY;
             const cR = yAtX(leftX + colW) - tabOriginY;
             const tTopL = Math.max(0, Math.min(bTabFullH, cL));

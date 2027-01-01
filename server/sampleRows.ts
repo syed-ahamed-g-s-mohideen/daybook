@@ -153,7 +153,7 @@ const JOURNAL = [
     [16, 'bad', 'Missed the bus twice and lost the morning. Tomorrow is another one.'],
     [17, 'okay', 'Filed the warranty papers. Nobody will ever thank me.'],
     [19, 'good', 'New lamp on the desk. The corner feels like a room now.'],
-    [21, '', 'Quiet Sunday. Laundry, soup and an old comedy.'],
+    [21, '', 'Quiet day. Laundry, soup and an old comedy.'],
     [23, 'great', 'The trip is booked. Trains both ways.'],
     [25, 'good', 'Finished the library book the night before it was due.'],
     [27, 'okay', 'Gym was busy. Kept it short and walked the rest.'],
