@@ -1,5 +1,5 @@
 import { BookShell } from '@pw/pages/bookShell/bookShell';
-import { verifyPagesFit } from '@pw/utils/layout';
+import { verifyNoClosingRule, verifyPagesFit } from '@pw/utils/layout';
 import { expect, test } from '@pw/fixtures/test';
 
 const SPREADS = 27; // open pairs of pages in the sample book on its test date
@@ -27,6 +27,7 @@ test('every spread of the book is a new pair of pages that fits', { tag: '@regre
     for (let spread = 1; spread <= SPREADS; spread += 1) {
         await book.checkBook({ pages: numbers(spread) });
         await verifyPagesFit(page);
+        await verifyNoClosingRule(page);
         lefts.push(await book.selectors.leftPage.innerText());
         // Without its number, which differs anyway
         rights.push((await book.selectors.rightPage.innerText()).replace(numbers(spread), ''));
@@ -52,6 +53,15 @@ test('a list is ruled off until its last page', { tag: '@regression' }, async ({
     await book.turnBook({ spreads: 1 });
     await book.checkChapter('Notes');
     await book.checkBook({ pages: numbers(16) });
+
+    await page.goto('./#/checklists');
+    await book.checkBook({ pages: numbers(6), goesOn: true });
+    await book.turnBook({ spreads: 3 });
+    await book.checkBook({ pages: numbers(9), goesOn: false });
+
+    await page.goto('./#/money');
+    await book.turnBook({ spreads: 2 });
+    await expect(book.selectors.leftPage).toContainText('Money, continued');
 });
 
 // Test Description: a list that ends on a left page leaves the right one blank.

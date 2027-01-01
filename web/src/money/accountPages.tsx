@@ -3,7 +3,7 @@ import { ACCOUNT_TYPES, type Account } from '../../../shared/schemas';
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
 import type { AccountWithBalance, BookData, SpreadProps } from '../book/types';
 import type { ListPage } from '../utils/bookSpreads';
-import { onFirst, ruled } from '../book/chapter';
+import { onFirst, pageEnd, ruled } from '../book/chapter';
 import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
 import type { FormEvent, ReactNode } from 'react';
 import type { WorkspaceMeta } from '../profiles';
@@ -15,11 +15,22 @@ import { formatMoney, parseAmount } from '../../../shared/money';
  * Adds an account, or changes one.
  * @param props - Account and actions.
  * @param props.editing - Account being changed.
+ * @param props.className - Marks the card of the book.
  * @param props.onSave - Sends a change.
  * @param props.onClose - Closes the form.
  * @returns The form.
  */
-function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: SaveChange; onClose: () => void }) {
+function AccountForm({
+    editing,
+    className,
+    onSave,
+    onClose,
+}: {
+    editing?: Account;
+    className: string;
+    onSave: SaveChange;
+    onClose: () => void;
+}) {
     const { isLocked, save } = useLock('account', onSave);
 
     /**
@@ -43,7 +54,7 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
     };
 
     return (
-        <form data-test="account-form" className={CARD} onSubmit={(event) => void submit(event)}>
+        <form data-test="account-form" className={`${CARD} ${className}`} onSubmit={(event) => void submit(event)}>
             <h3 className={HEADING}>{editing ? 'Edit account' : 'New account'}</h3>
             <fieldset disabled={isLocked} className="grid min-w-0 grid-cols-2 gap-2 text-[12px] font-semibold">
                 <label className="col-span-2 flex flex-col gap-1">
@@ -180,6 +191,7 @@ export function accountPages({
             <AccountForm
                 key={editing?.id ?? 'new'}
                 editing={editing}
+                className={pageEnd({ sheet })}
                 onSave={onSave}
                 onClose={() => onEdit(undefined)}
             />

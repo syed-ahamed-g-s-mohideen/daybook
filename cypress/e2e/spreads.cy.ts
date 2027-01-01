@@ -44,6 +44,11 @@ describe('The book by spreads', () => {
         appPage.checkChapter('schedule', 'Schedule');
         appPage.checkBook({ pages: numbers(15), goesOn: false });
 
+        appPage.visit('/checklists');
+        appPage.checkBook({ pages: numbers(6), goesOn: true });
+        appPage.turnBook({ spreads: 3 });
+        appPage.checkBook({ pages: numbers(9), goesOn: false });
+
         appPage.visit('/tasks');
         appPage.checkBook({ pages: numbers(3) });
         appPage.turnBook({ spreads: 2 });

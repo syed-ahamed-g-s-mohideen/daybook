@@ -116,7 +116,7 @@ export function moneyChapter(chapter: Chapter): Spread {
 
     const later = laterSpread(
         chapter,
-        'Ledger',
+        sheet?.left?.key === 'tiles' ? 'Money' : 'Ledger',
         <InlinePager
             pageKey="money"
             safePage={sheet?.page ?? 0}

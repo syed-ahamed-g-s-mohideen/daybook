@@ -88,10 +88,13 @@ export function todayChapter(chapter: Chapter): Spread {
      * @param page - Its part.
      * @returns The cards.
      */
-    const checklistColumn = (page: ListPage) =>
-        checklistParts(data.checklists, page.key === 'leftLists' ? 0 : 1)
-            .slice(page.from, page.to)
-            .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }));
+    const checklistColumn = (page: ListPage) => (
+        <div className={`space-y-2.5 ${ruled(chapter, page.key)}`}>
+            {checklistParts(data.checklists, page.key === 'leftLists' ? 0 : 1)
+                .slice(page.from, page.to)
+                .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }))}
+        </div>
+    );
     const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, todayPager, (page) => (
         <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
             {(sections[page.key as keyof typeof sections] ?? checklistColumn)(page)}
@@ -130,6 +133,7 @@ export function todayChapter(chapter: Chapter): Spread {
                     onFirst(chapter, 'leftLists', leftParts),
                     onFirst(chapter, 'rightLists', rightParts),
                 ],
+                ruled: [ruled(chapter, 'leftLists'), ruled(chapter, 'rightLists')],
                 renaming: renamingList,
                 waiting: waitFor('checklists'),
                 onRename: setRenamingList,

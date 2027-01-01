@@ -20,6 +20,8 @@
     font-family: var(--font-serif);
     font-size: 1.45rem;
     line-height: 1.1;
+    /* The last letter leans past its width, which a heading cut with dots would slice. */
+    padding-inline-end: 0.15em;
 }
 
 /* The ruled margin down the left of a page. */
@@ -44,7 +46,10 @@
 }
 
 /* A list is ruled off where it goes on to the next page, and left open where it ends. */
-.page-list:not(.is-continued) {
+.page-list:not(.is-continued),
+.page-list:not(.is-continued) > .journal-card:last-child,
+.grid.page-list:not(.is-continued) > :nth-child(odd):nth-last-child(2),
+.journal-card.page-end {
     border-bottom-width: 0;
 }
 

@@ -115,4 +115,18 @@ describe('pcHalfPageStackShadow', () => {
         expect([sheets('left', 0), sheets('left', 1), sheets('left', 10), sheets('left', 20)]).toEqual([0, 1, 2, 4]);
         expect([sheets('right', 0), sheets('right', 20)]).toEqual([4, 0]);
     });
+
+    // Test Description: sharing starts only once a side could hold more edges than are drawn.
+    it('shares edges out once the book has six spreads', () => {
+        /**
+         * Counts the edges drawn on the left.
+         * @param idx - Spread that is open.
+         * @param total - Number of spreads.
+         * @returns How many.
+         */
+        const sheets = (idx: number, total: number) =>
+            pcHalfPageStackShadow('left', idx, total).split('var(--page-edge)').length - 1;
+
+        expect([sheets(1, 3), sheets(2, 4), sheets(4, 6), sheets(5, 6)]).toEqual([1, 2, 3, 4]);
+    });
 });

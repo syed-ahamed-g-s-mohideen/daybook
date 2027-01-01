@@ -111,6 +111,15 @@ export function ruled(chapter: Pick<SpreadProps, 'sheet'>, key: string): string 
 }
 
 /**
+ * Marks the card that closes a page of a computer, which needs no rule under it.
+ * @param chapter - The book.
+ * @returns The class, none on a pad.
+ */
+export function pageEnd(chapter: Pick<SpreadProps, 'sheet'>): string {
+    return chapter.sheet ? 'page-end' : '';
+}
+
+/**
  * The two pages after the first spread of a section. A page with nothing left stays blank.
  * @param chapter - The book.
  * @param title - Name of the section, heading the left page.

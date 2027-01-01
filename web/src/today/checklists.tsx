@@ -221,11 +221,13 @@ export function checklistCard(
  * @param props.onRename - Starts or ends renaming.
  * @param props.onSave - Sends a change.
  * @param props.parts - What each column of the book shows; a pad shows every list.
+ * @param props.ruled - Classes of each column in the book.
  * @returns The left and the right page.
  */
 export function checklistPages({
     lists,
     parts,
+    ruled,
     renaming,
     waiting,
     onRename,
@@ -233,6 +235,7 @@ export function checklistPages({
 }: {
     lists: Checklist[];
     parts?: ChecklistPart[][] | null;
+    ruled: string[];
     renaming?: Checklist;
     waiting: ReactNode;
     onRename: (list?: Checklist) => void;
@@ -244,7 +247,7 @@ export function checklistPages({
      * @returns The column.
      */
     const column = (side: number) => (
-        <div className="space-y-2.5 pr-0.5">
+        <div className={`space-y-2.5 pr-0.5 ${ruled[side]}`}>
             {parts
                 ? parts[side].map((part) => checklistCard(part, { onSave, onRename }))
                 : lists

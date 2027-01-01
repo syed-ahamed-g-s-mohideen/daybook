@@ -1,7 +1,7 @@
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, nothing } from './rows';
 import type { BookData, SpreadProps } from '../book/types';
 import type { ListPage } from '../utils/bookSpreads';
-import { onFirst, ruled } from '../book/chapter';
+import { onFirst, pageEnd, ruled } from '../book/chapter';
 import { type Due, monthSummary, yearSummary } from '../../../shared/budget';
 import { MONTHS_LONG, MONTHS_SHORT } from '../utils/dates';
 import { MonthPicker } from './MonthPicker';
@@ -120,7 +120,7 @@ export function monthPages({
             </>
         ),
         right: !waiting && (
-            <section data-test="year-card" className={CARD}>
+            <section data-test="year-card" className={`${CARD} ${pageEnd({ sheet })}`}>
                 <h3 className={HEADING}>Year {year.year}</h3>
                 {/* Large amounts scroll rather than wrap. */}
                 <div tabIndex={0} role="region" aria-label={`Months of ${year.year}`} className="overflow-x-auto">
