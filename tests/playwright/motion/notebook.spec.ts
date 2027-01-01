@@ -21,9 +21,12 @@ test('the last page rolls over to the back cover', { tag: '@regression' }, async
     await book.open(path, ready(page));
     const { height } = (await book.parts.padPage.boundingBox())!;
 
+    await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
+    await book.checkChapter('Journal');
+
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.15 * height }, release: true });
     await expect(book.selectors.closedCoverBack).toBeHidden();
-    await book.checkChapter('Money');
+    await book.checkChapter('Journal');
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
     await expect(book.selectors.closedCoverBack).toBeVisible();

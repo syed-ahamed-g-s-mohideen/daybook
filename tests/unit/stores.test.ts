@@ -119,6 +119,16 @@ describe('file store', () => {
     });
 });
 
+describe('data saved before the journal', () => {
+    it('loads with an empty journal beside what was saved', () => {
+        const old: Partial<Data> = { ...emptyData(), notes: [note] };
+        delete old.journal;
+        writeFileSync(join(folder.path, 'old.json'), JSON.stringify(old));
+
+        expect(fileStore(folder.path).read('old')).toEqual({ ...emptyData(), notes: [note], journal: [] });
+    });
+});
+
 describe('browser store', () => {
     it('names its entries after the app and the workspace', () => {
         const storage = fakeStorage();

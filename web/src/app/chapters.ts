@@ -7,6 +7,7 @@ export const CHAPTERS: ChapterMeta[] = [
     { to: '/schedule', label: 'Schedule', num: '03', icon: '📅', tabVar: 'var(--tab-2)' },
     { to: '/notes', label: 'Notes', num: '04', icon: '📌', tabVar: 'var(--tab-3)' },
     { to: '/money', label: 'Money', num: '05', icon: '💳', tabVar: 'var(--tab-4)' },
+    { to: '/journal', label: 'Journal', num: '06', icon: '📔', tabVar: 'var(--tab-5)' },
 ];
 
 /**

@@ -25,30 +25,31 @@ toy examples.
 - **API contracts and cross-engine behavior belong in Playwright.** Every API response is validated against
   `openapi.json` with Ajv, accessibility runs with `@axe-core/playwright` across light and dark themes, browser-engine
   differences run in Chromium, Firefox, WebKit and 375px phone viewports, and post-deploy checks verify the offline
-  GitHub Pages demo (`--project=demo`). The 5-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
-  it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it.
+  GitHub Pages demo (`--project=demo`). The 6-chapter Open-Book UI covers `Today` with `To-do` and `Checklists` behind
+  it, `Dashboard`, `Schedule`, `Notes`, and `Money` with `Month`, `Recurring` and `Accounts` behind it, and `Journal`.
 - **One vocabulary for forms.** In all three tools a form or panel has one `configure*` method that takes one options
   object, where a field that is left out stays as it is, and a `check*` method that says what should be shown. The types
   of the options are shared in `tests/forms.ts`.
-- **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page
-  objects (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
-  `notesPage`, `accountsPage`, `transactionsPage`, `settingsPage`) exercise deterministic `cy.intercept` holds
-  (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and `refused_input.cy.ts`
-  while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a browser, in
-  `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
-- **Selenium is intentionally lean.** Five critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`)
-  backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
-  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`) verify real
-  installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright and Cypress.
+- **Network-fault UX and frontend coverage belong in Cypress.** Focused spec files backed by per-feature page objects
+  (`appPage`, `checklistsPage`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`, `overviewPage`, `schedulePage`,
+  `notesPage`, `accountsPage`, `transactionsPage`, `journalPage`, `settingsPage`) exercise deterministic `cy.intercept`
+  holds (`holdRequest`, `holdFirst`, `failRequest`) across `loading.cy.ts`, `money_overview.cy.ts`, and
+  `refused_input.cy.ts` while collecting Istanbul coverage on `web/src`. The order of answers itself is tested without a
+  browser, in `tests/unit/useBook.test.ts`: there each request waits until the test answers it.
+- **Selenium is intentionally lean.** Six critical-path specs (`money`, `tasks`, `notes`, `schedule`, `checklists`,
+  `journal`) backed by per-feature page objects (`bookShell`, `modalPage`, `todayPage`, `tasksPage`, `recurringPage`,
+  `accountsPage`, `overviewPage`, `transactionsPage`, `schedulePage`, `notesPage`, `checklistsPage`, `journalPage`)
+  verify real installed Chrome and Firefox without duplicating negative branches already checked by Vitest, Playwright
+  and Cypress.
 - **k6 checks API behavior under concurrency.** Virtual users with isolated workspace cookies exercise writes and reads
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 
 ## Do the unit tests notice a fault?
 
 100% coverage says that a test ran each line, not that it would notice a mistake there. `npm run test:mutation` plants
-964 faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against each. On 31
-December 2026 they caught 94.9% of them. The faults that got through led to new tests, and now it is 97.6%. CI fails
-below 95%. Two of the gaps, both in lines with full coverage:
+about a thousand faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against
+each. On 31 December 2026 they caught 94.9% of them. The faults that got through led to new tests, and now it is 97.6%.
+CI fails below 95%. Two of the gaps, both in lines with full coverage:
 
 - **Two bills on the same day.** The rule that a due date is paid only once compares the bill and the date. With the
   bill left out of the comparison, nobody could pay the rent and the power bill that are both due on the 1st. Every test
@@ -60,7 +61,7 @@ Most of the faults that are left change nothing a person could see, such as wher
 
 ## Comparing Playwright, Cypress and Selenium on the same two journeys
 
-Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 5-chapter
+Two user journeys exist in all three browser suites so the tools can be compared apples-to-apples across the 6-chapter
 book UI:
 
 1. **To-do lifecycle (in Today chapter):** add tasks, tick one done, reload to confirm persistence, edit, reopen, and

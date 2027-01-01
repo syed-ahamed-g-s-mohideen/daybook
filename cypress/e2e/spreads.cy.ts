@@ -5,8 +5,8 @@ import todayPage from '@support/pages/todayPage/todayPage';
 import { seed, seedAccount } from '@support/utils/api';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
-const SPREADS = 27; // open pairs of pages in the sample book on its test date
-const CHAPTERS: ChapterName[] = ['today', 'dashboard', 'schedule', 'notes', 'money'];
+const SPREADS = 30; // open pairs of pages in the sample book on its test date
+const CHAPTERS: ChapterName[] = ['today', 'dashboard', 'schedule', 'notes', 'money', 'journal'];
 /**
  * Writes the page numbers of one spread.
  * @param spread - Which spread, from 1.

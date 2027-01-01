@@ -19,7 +19,7 @@ test('closed cover opens the journal on Today', { tag: '@smoke' }, async ({ page
 });
 
 // Test Description: every chapter tab marks the current page.
-test('the chapter tabs reach all five chapters', { tag: '@smoke' }, async ({ page, api }) => {
+test('the chapter tabs reach all six chapters', { tag: '@smoke' }, async ({ page, api }) => {
     await api.loadSample();
     const shell = new BookShell(page);
     await page.goto('./#/');

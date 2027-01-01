@@ -23,12 +23,21 @@ export class ApiError extends Error {
  * @param path - Path after "/api".
  * @param method - HTTP method.
  * @param body - What to send.
+ * @param options - How to send it.
+ * @param options.workspace - Profile to send it to, the open one by default.
+ * @param options.keepalive - Lets the request finish when the page closes.
  * @returns The answer.
  */
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(
+    path: string,
+    method = 'GET',
+    body?: unknown,
+    { workspace = readWorkspace(), keepalive }: { workspace?: string; keepalive?: boolean } = {},
+): Promise<T> {
     const response = await send(`/api${path}`, {
         method,
-        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(readWorkspace()) },
+        keepalive,
+        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(workspace) },
         body: JSON.stringify(body),
     }).catch(() => {
         throw new Error('Cannot reach the server. Check your connection and try again.');

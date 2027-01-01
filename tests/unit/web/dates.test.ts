@@ -11,6 +11,7 @@ import {
     MONTHS_SHORT,
     shiftMonthKey,
     twoDigits,
+    weekdayName,
 } from '../../../web/src/utils/dates';
 
 describe('month names', () => {
@@ -23,6 +24,14 @@ describe('month names', () => {
 describe('twoDigits', () => {
     it('puts a zero before one digit only', () => {
         expect([0, 9, 10, 2026].map(twoDigits)).toEqual(['00', '09', '10', '2026']);
+    });
+});
+
+describe('weekdayName', () => {
+    it('names each day of a week', () => {
+        const week = [7, 8, 9, 10, 11, 12, 13].map((day) => weekdayName(`2026-06-${twoDigits(day)}`));
+
+        expect(week).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
     });
 });
 

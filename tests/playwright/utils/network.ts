@@ -38,3 +38,42 @@ export async function holdRequest(page: Page, method: string, url: string) {
         },
     };
 }
+
+/**
+ * Lets the server answer the first matching request at once, and holds the answer back from the page.
+ * @param page - Page to intercept requests on.
+ * @param url - URL glob pattern passed to page.route.
+ * @returns Release function, and whether the answer is being held.
+ */
+export async function holdAnswer(page: Page, url: string) {
+    /**
+     * Lets the held answer go on; replaced as soon as there is something to let go.
+     */
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    const state = { isHeld: false };
+
+    await page.route(
+        url,
+        async (route) => {
+            const response = await route.fetch();
+            state.isHeld = true;
+            await released;
+            await route.fulfill({ response });
+        },
+        { times: 1 },
+    );
+
+    return {
+        release,
+        /**
+         * Tells whether the server has answered and the page is still waiting.
+         * @returns True once it is.
+         */
+        get isHeld() {
+            return state.isHeld;
+        },
+    };
+}

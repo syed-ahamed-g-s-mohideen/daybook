@@ -99,6 +99,28 @@
     border-bottom-color: var(--accent);
 }
 
+/* Words written on the ruled lines of a page, with no box around them. */
+.ruled-field {
+    resize: none;
+    border: 0;
+    font-size: 1rem;
+    line-height: 2rem;
+    background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--ink-line) calc(2rem - 1px) 2rem);
+    background-attachment: local;
+}
+
+/* A mood is a word, ringed by pen once it is picked. */
+.mood-word {
+    border: 1.5px solid transparent;
+    border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+
+.mood-word[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+}
+
 /* The lists that open from a dialog are written on the same lines. */
 :is(.modal-panel, .paper-sheet-left, .paper-sheet-right, .paper-sheet-single) .book-dd-trigger {
     background: transparent;

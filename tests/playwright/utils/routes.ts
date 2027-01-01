@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import accounts from '@pw/pages/accountsPage/selectors';
 import checklists from '@pw/pages/checklistsPage/selectors';
+import journal from '@pw/pages/journalPage/selectors';
 import month from '@pw/pages/monthPage/selectors';
 import notes from '@pw/pages/notesPage/selectors';
 import overview from '@pw/pages/overviewPage/selectors';
@@ -10,7 +11,7 @@ import tasks from '@pw/pages/tasksPage/selectors';
 import transactions from '@pw/pages/transactionsPage/selectors';
 import { SAMPLE } from '../../sample';
 
-export type ChapterName = 'Today' | 'Dashboard' | 'Schedule' | 'Notes' | 'Money';
+export type ChapterName = 'Today' | 'Dashboard' | 'Schedule' | 'Notes' | 'Money' | 'Journal';
 
 export type RouteInfo = {
     name: ChapterName | 'To-do' | 'Checklists' | 'Month' | 'Recurring' | 'Accounts';
@@ -125,5 +126,15 @@ export const ROUTES: RouteInfo[] = [
          * @returns What shows that the page is ready.
          */
         ready: (page: Page) => accounts(page).row(SAMPLE.bank),
+    },
+    {
+        name: 'Journal',
+        path: './#/journal',
+        /**
+         * Finds an earlier day of the sample data.
+         * @param page - The page.
+         * @returns What shows that the page is ready.
+         */
+        ready: (page: Page) => journal(page).entries.first(),
     },
 ];

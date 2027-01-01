@@ -16,6 +16,7 @@ export const SECTIONS = [
     { chapter: 4, sub: 1 }, // Month
     { chapter: 4, sub: 2 }, // Recurring
     { chapter: 4, sub: 3 }, // Accounts
+    { chapter: 5, sub: 0 }, // Journal
 ] as const;
 
 /**

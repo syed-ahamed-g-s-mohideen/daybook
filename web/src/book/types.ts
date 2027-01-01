@@ -1,4 +1,14 @@
-import type { Account, Checklist, Event, Note, Recurring, Settings, Todo, Transaction } from '../../../shared/schemas';
+import type {
+    Account,
+    Checklist,
+    Event,
+    JournalEntry,
+    Note,
+    Recurring,
+    Settings,
+    Todo,
+    Transaction,
+} from '../../../shared/schemas';
 import type { Due, YearSummary } from '../../../shared/budget';
 import type { ModalRequest } from '../modal/types';
 import type { BookSpread } from '../utils/bookSpreads';
@@ -6,6 +16,7 @@ import type { TodoFilter } from '../today/todo';
 import type { Dispatch, SetStateAction } from 'react';
 import type { SaveChange } from '../forms';
 import type { WorkspaceMeta } from '../profiles';
+import type { DayPage } from '../journal/useDayPage';
 
 export type TodayData = {
     date: string;
@@ -33,6 +44,7 @@ export type BookData = {
     events: Event[];
     agenda: AgendaEntry[];
     notes: Note[];
+    journal: JournalEntry[];
     yearSummary: YearSummary;
 };
 
@@ -42,7 +54,7 @@ export type BookData = {
 export type BookPart = Exclude<keyof BookData, 'today'>;
 export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
 
-export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage';
+export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage' | 'journal';
 /**
  * The pages of Today, each with its own address.
  */
@@ -69,6 +81,7 @@ export type SpreadProps = {
     mode: ViewportMode;
     data: BookData;
     parts: BookParts;
+    journal: DayPage; // The day that Journal shows.
     onRetry: () => void;
     meta: WorkspaceMeta;
     profileName: string;

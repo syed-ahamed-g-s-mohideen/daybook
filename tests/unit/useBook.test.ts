@@ -41,7 +41,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const PARTS = 11; // Requests of one load.
+const PARTS = 12; // Requests of one load.
 /**
  * The request of one load for a path.
  * @param load - Which load, from 1.
@@ -131,6 +131,40 @@ describe('useBook', () => {
         for (const request of requests.slice(PARTS)) await request.answer([]);
 
         expect(book.current.error).toBe('due: is already paid');
+    });
+
+    it('shows a saved entry at once, over one of the same day', async () => {
+        const book = open();
+        await find(1, '/journal').answer([{ date: '2026-06-15', text: 'Old' }]);
+
+        act(() => book.current.applyEntry({ date: '2026-06-15', text: 'New' }));
+        expect(book.current.data.journal).toEqual([{ date: '2026-06-15', text: 'New' }]);
+
+        act(() => book.current.applyEntry({ date: '2026-06-15', text: '' }));
+        expect(book.current.data.journal).toEqual([]);
+    });
+
+    it('does not let an answer asked for before a save undo it', async () => {
+        const book = open();
+
+        act(() => book.current.applyEntry({ date: '2026-06-15', text: 'Saved meanwhile' }));
+        await find(1, '/journal').answer([{ date: '2026-06-14', text: 'Before' }]);
+
+        expect(book.current.data.journal).toEqual([
+            { date: '2026-06-14', text: 'Before' },
+            { date: '2026-06-15', text: 'Saved meanwhile' },
+        ]);
+        expect(book.current.parts.journal).toBe('ready');
+    });
+
+    it('takes the journal of a later load over what was saved before it', async () => {
+        const book = open();
+        act(() => book.current.applyEntry({ date: '2026-06-15', text: 'Mine' }));
+
+        act(() => void book.current.refresh());
+        await find(2, '/journal').answer([{ date: '2026-06-15', text: 'Changed in another window' }]);
+
+        expect(book.current.data.journal).toEqual([{ date: '2026-06-15', text: 'Changed in another window' }]);
     });
 
     it('loads again when midnight has passed, for the new day', () => {

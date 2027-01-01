@@ -13,7 +13,7 @@ import { useChapterSpread } from '../book/useChapterSpread';
  */
 export type SpreadContext = Pick<
     SpreadProps,
-    'tabIndex' | 'mode' | 'data' | 'parts' | 'meta' | 'subPages' | 'onSubPageTurn' | 'sheet' | 'sheetCount'
+    'tabIndex' | 'mode' | 'data' | 'parts' | 'journal' | 'meta' | 'subPages' | 'onSubPageTurn' | 'sheet' | 'sheetCount'
 > &
     BookFilters &
     ReturnType<typeof useBookActions> & {
@@ -53,6 +53,7 @@ export function useBookSpread(context: SpreadContext) {
         mode,
         data,
         parts,
+        journal: context.journal,
         /**
          * Loads again what failed.
          * @returns Nothing.

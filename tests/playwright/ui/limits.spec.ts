@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { addDays } from '../../../shared/dates';
 import type { Api } from '@pw/utils/api';
 import {
     verifyAmountsUnbroken,
@@ -39,6 +40,9 @@ const seedLongest = async (api: Api) => {
         start: TODAY,
         end: '2030-12-31',
     });
+    for (const date of [TODAY, addDays(TODAY, -1)]) {
+        await api.verifyCall('PUT', `/api/journal/${date}`, 200, { text: LONG, mood: 'great' });
+    }
 };
 
 const AMOUNT_ROUTES = new Set(['Today', 'Dashboard', 'Money', 'Month', 'Recurring', 'Accounts']);
@@ -64,6 +68,7 @@ const readyFor = (page: Page) =>
                 'due-row',
                 'payment-row',
                 'account-row',
+                'entry-row',
             ]
                 .map((name) => `main [data-test="${name}"]`)
                 .join(', '),

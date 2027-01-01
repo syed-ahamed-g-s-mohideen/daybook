@@ -137,6 +137,34 @@ const RULES = [
     ['Deposit interest', 'income', 'other', 210_000, 'yearly', 18],
 ] as const;
 
+// Past days of the journal: days before today, mood and text.
+const JOURNAL = [
+    [1, 'good', 'Slept well. Cleared the inbox before lunch and walked home by the river.'],
+    [2, 'okay', 'A long day of small things. The kitchen tap still drips.'],
+    [3, 'great', 'Cooked the bean stew from the list. It is staying.'],
+    [4, '', 'Rain all afternoon. Read two chapters by the window.'],
+    [6, 'good', 'Called home. Promised to send the photos at the weekend.'],
+    [7, 'low', 'Headache by evening. Went to bed early and left the dishes.'],
+    [8, 'good', 'Ran four kilometres without stopping. One more to go.'],
+    [10, 'okay', 'Sorted the hall drawer and found both spare keys.'],
+    [11, 'great', 'Picnic on the hill. The old market had fresh figs.'],
+    [13, '', 'Planted basil on the sill. Tomatoes can wait a week.'],
+    [14, 'good', 'Piano went better than last time, mostly the left hand.'],
+    [16, 'bad', 'Missed the bus twice and lost the morning. Tomorrow is another one.'],
+    [17, 'okay', 'Filed the warranty papers. Nobody will ever thank me.'],
+    [19, 'good', 'New lamp on the desk. The corner feels like a room now.'],
+    [21, '', 'Quiet day. Laundry, soup and an old comedy.'],
+    [23, 'great', 'The trip is booked. Trains both ways.'],
+    [25, 'good', 'Finished the library book the night before it was due.'],
+    [27, 'okay', 'Gym was busy. Kept it short and walked the rest.'],
+    [29, 'low', 'Too much screen. Put the phone in the kitchen overnight.'],
+    [32, 'good', 'Dinner with friends, one cake and no speeches.'],
+    [35, '', 'Cleaned the bike and oiled the chain.'],
+    [38, 'great', 'First swim of the year. Cold and worth it.'],
+    [41, 'okay', 'Budget review. Food is up, taxis are down.'],
+    [45, 'good', 'Started this journal. One honest line a day will do.'],
+] as const;
+
 /**
  * The extra rows of the made-up data.
  * @param today - Date to build around.
@@ -213,6 +241,11 @@ export function sampleRows(today: string) {
             category,
             every,
             start: day(start),
+        })),
+        journal: JOURNAL.map(([daysAgo, mood, text]) => ({
+            date: day(-daysAgo),
+            text,
+            ...(mood && { mood }),
         })),
     } satisfies Partial<Data>;
 }

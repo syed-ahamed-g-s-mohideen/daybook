@@ -187,6 +187,23 @@ export function openApi() {
         },
     };
 
+    const journal = {
+        '/api/journal': {
+            get: { responses: { ...answer(200, 'Every entry', z.array(schemas.journalEntry)), ...bad } },
+        },
+        '/api/journal/{date}': {
+            parameters: [{ name: 'date', in: 'path', required: true, schema: z.toJSONSchema(schemas.date) }],
+            put: {
+                requestBody: json(schemas.journalInput),
+                responses: {
+                    ...answer(200, 'Saved', schemas.journalEntry),
+                    ...answer(204, 'The entry was empty and is gone'),
+                    ...bad,
+                },
+            },
+        },
+    };
+
     /**
      * Describes an address that is only read.
      * @param parameters - Parts of the query.
@@ -200,6 +217,7 @@ export function openApi() {
     const paths = {
         ...(Object.fromEntries(collections) as Record<string, Path>),
         ...items,
+        ...journal,
         '/api/settings': {
             get: { responses: { ...answer(200, 'Settings', schemas.settingsInput), ...bad } },
             put: {

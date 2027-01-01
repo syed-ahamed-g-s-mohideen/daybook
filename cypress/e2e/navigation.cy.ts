@@ -10,13 +10,14 @@ describe('Navigation & Book Shell', () => {
         { name: 'schedule', label: 'Schedule' },
         { name: 'notes', label: 'Notes' },
         { name: 'money', label: 'Money' },
+        { name: 'journal', label: 'Journal' },
         { name: 'today', label: 'Today' },
     ];
 
     /**
      * Test Description: Side tabs mark the current chapter and label the page.
      */
-    it('Navigates across all 5 chapters via side bookmark tabs', TEST_TAG_SMOKE, () => {
+    it('Navigates across all 6 chapters via side bookmark tabs', TEST_TAG_SMOKE, () => {
         appPage.visit('/');
         appPage.checkBook({ mode: 'pc' });
         appPage.checkChapter('today', 'Today');
@@ -90,32 +91,32 @@ describe('Navigation & Book Shell', () => {
 
         // A corner turns one spread, and To-do and Checklists lie between Today and the Dashboard.
         appPage.turnBook({ ribbon: 'spine' }, { spreads: 1 });
-        appPage.checkBook({ pages: 'p. 3-4 of 20' });
+        appPage.checkBook({ pages: 'p. 3-4 of 22' });
         appPage.turnBook({ spreads: 2 });
         appPage.checkChapter('dashboard', 'Dashboard');
         appPage.goTo('money');
         appPage.checkChapter('money', 'Money');
-        // Month, Recurring and Accounts follow Money before the back cover.
-        appPage.turnBook({ spreads: 3 }, { peel: 'next' });
+        // Month, Recurring, Accounts and Journal follow Money before the back cover.
+        appPage.turnBook({ spreads: 4 }, { peel: 'next' });
         appPage.checkBook({ cover: { back: true } });
 
         settingsPage.configureSettings({ theme: 'next' });
         settingsPage.checkTheme('midnight', 'Midnight');
         appPage.turnBook({ open: 'back' });
-        appPage.checkChapter('money', 'Money');
+        appPage.checkChapter('journal', 'Journal');
 
         appPage.turnBook({ close: 'back' });
         appPage.checkBook({ cover: { back: true } });
         appPage.turnBook({ board: 'back' });
-        appPage.checkChapter('money', 'Money');
+        appPage.checkChapter('journal', 'Journal');
 
         appPage.turnBook({ ribbon: 'spine' }, { close: 'back' });
         appPage.checkBook({ cover: { back: true }, ribbon: { closed: true } });
         appPage.turnBook({ ribbon: 'closed' });
-        appPage.checkChapter('money', 'Money');
+        appPage.checkChapter('journal', 'Journal');
 
         appPage.turnBook({ peel: 'prev' });
-        appPage.checkChapter('notes', 'Notes');
+        appPage.checkChapter('money', 'Money');
 
         appPage.turnBook({ close: 'front' });
         appPage.checkBook({ cover: { front: true } });
@@ -204,13 +205,13 @@ describe('Navigation & Book Shell', () => {
         appPage.checkChapter('today', 'Today');
 
         appPage.turnBook({ drag: { corner: 'next', reach: 40, restMs: 900 } });
-        appPage.checkBook({ pages: 'p. 1-2 of 20' });
+        appPage.checkBook({ pages: 'p. 1-2 of 22' });
 
         appPage.turnBook({ drag: { corner: 'next', reach: 600, restMs: 900 } });
-        appPage.checkBook({ pages: 'p. 3-4 of 20' });
+        appPage.checkBook({ pages: 'p. 3-4 of 22' });
 
         appPage.turnBook({ drag: { corner: 'prev', reach: 600, restMs: 60 } });
-        appPage.checkBook({ pages: 'p. 1-2 of 20' });
+        appPage.checkBook({ pages: 'p. 1-2 of 22' });
         appPage.checkChapter('today', 'Today');
     });
 
@@ -291,14 +292,16 @@ describe('Navigation & Book Shell', () => {
             appPage.goTo('money', 'pad');
             appPage.checkChapter('money', 'Accounts & Month', 'pad');
             appPage.turnBook({ peel: 'next' });
+            appPage.checkChapter('journal', 'Earlier days', 'pad');
+            appPage.turnBook({ peel: 'next' });
             appPage.checkBook({ cover: { back: true } });
             appPage.turnBook({ peel: 'prev' });
-            appPage.checkChapter('money', 'Accounts & Month', 'pad');
+            appPage.checkChapter('journal', 'Earlier days', 'pad');
 
             appPage.turnBook({ peel: 'next' });
             appPage.checkBook({ cover: { back: true } });
             appPage.turnBook({ open: 'pad' });
-            appPage.checkChapter('money', 'Accounts & Month', 'pad');
+            appPage.checkChapter('journal', 'Earlier days', 'pad');
 
             appPage.turnBook({ flip: 'left' });
             appPage.checkBook({ padBack: true });

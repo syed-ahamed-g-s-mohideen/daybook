@@ -1,4 +1,5 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
+import { JournalPage } from '@pw/pages/journalPage/journalPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { TasksPage } from '@pw/pages/tasksPage/tasksPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
@@ -58,6 +59,18 @@ test('keeps a task after a reload', { tag: '@smoke' }, async ({ page }) => {
     await page.reload();
 
     await tasks.checkTask('Try the demo', { done: false, priority: 'Normal', due: `Due ${TODAY}` });
+});
+
+// Test Description: words written in the demo are saved in the browser and are there after a reload.
+test('keeps a journal entry after a reload', { tag: '@regression' }, async ({ page }) => {
+    const journal = new JournalPage(page);
+    await journal.visit('/journal');
+
+    await journal.configureJournal({ mood: 'great', text: 'Kept without a server.' });
+    await journal.checkJournal({ status: 'Saved' });
+    await page.reload();
+
+    await journal.checkJournal({ text: 'Kept without a server.', mood: 'great' });
 });
 
 // Test Description: two windows saving notes at the same moment do not undo each other.

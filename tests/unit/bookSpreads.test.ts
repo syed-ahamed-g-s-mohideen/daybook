@@ -86,8 +86,8 @@ describe('the book', () => {
 
     // Test Description: each section starts on a spread of its own, in book order.
     it('has a spread for every section and more for long lists', () => {
-        expect(book.map((spread) => spread.section)).toEqual([0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 6, 7, 8, 9]);
-        expect(chapterStarts(book)).toEqual([0, 3, 4, 8, 9]);
+        expect(book.map((spread) => spread.section)).toEqual([0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 6, 7, 8, 9, 10]);
+        expect(chapterStarts(book)).toEqual([0, 3, 4, 8, 9, 14]);
     });
 
     // Test Description: a place is found by section, so it holds when an earlier section grows.
