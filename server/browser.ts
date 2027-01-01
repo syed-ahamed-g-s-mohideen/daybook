@@ -1,33 +1,37 @@
 import { localDate } from '../shared/dates';
 import { emptyData } from '../shared/schemas';
+import { ACCOUNTS_KEY, storageAccounts } from './accounts';
 import { createApp } from './app';
+import { digest, headerSessions, storageName } from './auth';
 import { sampleData } from './sample';
 import { browserStore } from './store';
 
-// The database is async, so it is read before the request and written after.
-let saved: string | null = null;
+// The database is async, so what a request needs is read before it and written after.
+const saved = new Map<string, string>();
 
-// Only the default demo workspace starts with sample data.
 const memory = {
     /**
-     * Gives the text of the request that is being answered.
-     * @returns The saved data, or null when nothing was saved.
+     * Gives a text that was read for the request being answered.
+     * @param key - Its entry.
+     * @returns The text, or null when nothing was saved.
      */
-    getItem: () => saved,
+    getItem: (key: string) => saved.get(key) ?? null,
     /**
-     * Keeps the text to be written to the device.
-     * @param _key - Entry that the store names; one request holds one workspace only.
-     * @param value - The data as text.
+     * Keeps a text to be written to the device.
+     * @param key - Its entry.
+     * @param value - The text.
      */
-    setItem: (_key: string, value: string) => {
-        saved = value;
+    setItem: (key: string, value: string) => {
+        saved.set(key, value);
     },
 };
+// Only the default workspace of the Admin book starts with sample data.
 const store = browserStore(memory, (workspace) =>
     workspace === 'default' ? sampleData(localDate(new Date())) : emptyData(),
 );
+const accounts = storageAccounts(memory);
 
-const app = createApp(store);
+const app = createApp(store, accounts, headerSessions);
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -129,23 +133,59 @@ async function inDatabase<T>(mode: IDBTransactionMode, ask: (data: IDBObjectStor
 }
 
 /**
+ * Brings one entry of the device into memory.
+ * @param key - The entry.
+ * @returns What the device holds, before what an earlier visit left in localStorage moved over.
+ */
+async function load(key: string) {
+    const stored = await inDatabase<string | undefined>('readonly', (data) => data.get(key));
+    const text = stored ?? localStorage.getItem(key);
+
+    if (text === null) saved.delete(key);
+    else saved.set(key, text);
+    return stored;
+}
+
+/**
+ * Writes an entry back if the request changed it, and leaves no copy in localStorage.
+ * @param key - The entry.
+ * @param stored - What the device held before.
+ */
+async function keep(key: string, stored: string | undefined) {
+    const text = saved.get(key);
+
+    if (text !== undefined && text !== stored) {
+        await inDatabase('readwrite', (data) => data.put(text, key));
+        localStorage.removeItem(key);
+    }
+}
+
+// The page keeps its session here, as it has no cookie that the API inside it could read.
+const SESSION_KEY = 'daybook:session';
+
+/**
  * Lets the API answer one request, on the data that the device keeps.
  * @param path - Address within the page.
  * @param init - Method, headers and body.
  * @returns The API's answer, with any change it made already saved.
  */
 async function answer(path: string, init?: RequestInit) {
-    const key = `daybook:${new Headers(init?.headers).get('X-Workspace') ?? 'default'}`;
-    const stored = await inDatabase<string | undefined>('readonly', (data) => data.get(key));
+    const headers = new Headers(init?.headers);
+    const token = localStorage.getItem(SESSION_KEY);
+    if (token) headers.set('authorization', `Bearer ${token}`);
+    const accountsBefore = await load(ACCOUNTS_KEY);
+    // The sender's session says which account's book to read.
+    const account = token ? accounts.owner(await digest(token), Date.now()) : undefined;
+    const key = account && `daybook:${storageName(account, headers.get('X-Workspace') ?? 'default')}`;
+    const before = key ? await load(key) : undefined;
 
-    // What an earlier visit left in localStorage moves over, and no copy stays behind.
-    saved = stored ?? localStorage.getItem(key);
-    const response = await app.request(path, init);
+    const response = await app.request(path, { ...init, headers });
+    const opened = response.headers.get('x-session-token');
+    if (opened) localStorage.setItem(SESSION_KEY, opened);
+    else if (opened === '') localStorage.removeItem(SESSION_KEY);
 
-    if (saved !== null && saved !== stored) {
-        await inDatabase('readwrite', (data) => data.put(saved, key));
-        localStorage.removeItem(key);
-    }
+    await keep(ACCOUNTS_KEY, accountsBefore);
+    if (key) await keep(key, before);
     return response;
 }
 

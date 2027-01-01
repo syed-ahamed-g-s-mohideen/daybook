@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { memoryStore } from '../../server/store';
 import { createApp } from '../../server/app';
+import { memoryAccounts } from '../../server/accounts';
+import { digest } from '../../server/auth';
 
 /**
  * Makes a new temporary folder and the way to remove it.
@@ -22,13 +24,54 @@ export const tempFolder = () => {
     };
 };
 
+export const SESSION = 'test-session';
+
+/**
+ * Makes accounts where the Admin already holds a session, so that a test need not sign in.
+ * @param username - Name of the account that holds it.
+ * @returns The accounts, and a promise that settles once the session is open.
+ */
+export const signedInAccounts = (username = 'Admin') => {
+    const accounts = memoryAccounts();
+    const { id } = accounts.add({ username, email: `${username}@example.com`, salt: '', hash: '' });
+    const ready = digest(SESSION).then((session) => accounts.open(session, id, Number.MAX_SAFE_INTEGER));
+
+    return { accounts, ready };
+};
+
+/**
+ * Makes the app with that session sent on every request.
+ * @param store - Where data is kept.
+ * @param username - Who is signed in.
+ * @returns What takes requests, as the app does.
+ */
+export const signedInApp = (store = memoryStore(), username?: string) => {
+    const { accounts, ready } = signedInAccounts(username);
+    const app = createApp(store, accounts);
+
+    return {
+        /**
+         * Sends a request with the session.
+         * @param path - Address.
+         * @param init - Method, headers and body.
+         * @returns The answer.
+         */
+        request: async (path: string, init: RequestInit = {}) => {
+            await ready;
+            const headers = new Headers(init.headers);
+            headers.set('cookie', [headers.get('cookie'), `session=${SESSION}`].filter(Boolean).join('; '));
+            return app.request(path, { ...init, headers });
+        },
+    };
+};
+
 /**
  * Calls the API with one workspace cookie, or none.
  * @param app - The app to call.
  * @param workspace - Value of the cookie, if one is sent.
  * @returns The sender and the adder.
  */
-export const client = (app = createApp(memoryStore()), workspace?: string) => {
+export const client = (app = signedInApp(), workspace?: string) => {
     /**
      * Sends one request.
      * @param method - HTTP method.

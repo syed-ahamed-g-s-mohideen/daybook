@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../../server/node';
 import { memoryStore } from '../../server/store';
-import { tempFolder } from './helpers';
+import { SESSION, signedInAccounts, tempFolder } from './helpers';
 
 const folder = tempFolder();
 
@@ -15,7 +15,7 @@ const folder = tempFolder();
  * @returns The address and the stopper.
  */
 const start = async (webRoot: string) => {
-    const server = startServer(memoryStore(), webRoot, 0);
+    const server = startServer(memoryStore(), signedInAccounts().accounts, webRoot, 0);
     await once(server, 'listening');
 
     return {
@@ -43,13 +43,13 @@ describe.each([
     afterAll(() => server.stop());
 
     it('serves the API', async () => {
-        const response = await fetch(`${server.url}/api/settings`);
+        const response = await fetch(`${server.url}/api/settings`, { headers: { cookie: `session=${SESSION}` } });
 
         expect(await response.json()).toEqual({ currency: 'INR' });
     });
 
     it('says in JSON that an API address does not exist', async () => {
-        const response = await fetch(`${server.url}/api/nothing`);
+        const response = await fetch(`${server.url}/api/nothing`, { headers: { cookie: `session=${SESSION}` } });
 
         expect(response.status).toBe(404);
         expect(await response.text()).toBe('{"error":"No such address"}');
@@ -62,13 +62,19 @@ describe.each([
 
 describe('bind address', () => {
     it('binds to localhost by default and accepts an explicit hostname', async () => {
-        const defaultServer = startServer(memoryStore(), join(folder.path, 'missing'), 0);
+        const defaultServer = startServer(memoryStore(), signedInAccounts().accounts, join(folder.path, 'missing'), 0);
         await once(defaultServer, 'listening');
         const defaultAddr = (defaultServer.address() as AddressInfo).address;
         await new Promise((resolve) => defaultServer.close(resolve));
         expect(['127.0.0.1', '::1']).toContain(defaultAddr);
 
-        const customServer = startServer(memoryStore(), join(folder.path, 'missing'), 0, '127.0.0.1');
+        const customServer = startServer(
+            memoryStore(),
+            signedInAccounts().accounts,
+            join(folder.path, 'missing'),
+            0,
+            '127.0.0.1',
+        );
         await once(customServer, 'listening');
         const customAddr = (customServer.address() as AddressInfo).address;
         await new Promise((resolve) => customServer.close(resolve));
