@@ -289,12 +289,10 @@ export function watchPages(stage: HTMLElement): () => void {
     for (const side of ['left', 'right'] as const) {
         document.documentElement.style.setProperty(`--outline-${side}`, pageOutline(side));
     }
-    let isStopped = false;
     /**
-     * Lays the pages again.
+     * Lays the pages again. A call after the watching has stopped finds nothing new and does no harm.
      */
     const drape = () => {
-        if (isStopped) return;
         drapePages(stage);
         drawBlock(stage);
     };
@@ -315,7 +313,6 @@ export function watchPages(stage: HTMLElement): () => void {
         if (written.takeRecords().length) drape();
     };
     return () => {
-        isStopped = true;
         written.disconnect();
         themed.disconnect();
         sized.disconnect();
