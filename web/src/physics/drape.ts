@@ -1,9 +1,8 @@
-/* istanbul ignore file -- measures and moves live DOM on the curve; the curve is tested in utils/pageCurve */
-
 import {
     BLOCK_MARGIN,
     blockImage,
-    dotImage,
+    DOT_GAP,
+    dotPlaces,
     fieldImage,
     pageOutline,
     ruleImage,
@@ -107,6 +106,40 @@ function placeOn(element: Element, page: HTMLElement) {
 }
 
 /**
+ * Dot rows already drawn, by side, width and colour.
+ */
+const dotRows = new Map<string, string>();
+
+/**
+ * Draws a row of dots to a bitmap, once: a vector tile is drawn again at every paint, which is slow.
+ * @param side - Side of the book.
+ * @param width - Width of the page.
+ * @param colour - Colour of the dots.
+ * @returns The value for a background image.
+ */
+function dotRow(side: Side, width: number, colour: string): string {
+    const key = `${side}|${width}|${colour}`;
+    let row = dotRows.get(key);
+    if (!row) {
+        const scale = window.devicePixelRatio;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(DOT_GAP * scale);
+        const ink = canvas.getContext('2d')!;
+        ink.scale(canvas.width / width, canvas.height / DOT_GAP);
+        ink.fillStyle = colour;
+        for (const { x, y } of dotPlaces(side, width)) {
+            ink.beginPath();
+            ink.arc(x, y, 1, 0, 2 * Math.PI);
+            ink.fill();
+        }
+        row = `url("${canvas.toDataURL()}")`;
+        dotRows.set(key, row);
+    }
+    return row;
+}
+
+/**
  * Takes off what an earlier pass set.
  * @param page - The page.
  */
@@ -143,7 +176,6 @@ function measure(page: HTMLElement, side: Side) {
             const element = child as HTMLElement;
             if (element.matches(OVERLAYS)) continue;
             const style = getComputedStyle(element);
-            if (style.display === 'none') continue;
             if (element.matches(FIELDS)) {
                 const place = placeOn(element, page);
                 const gap = parseFloat(style.lineHeight);
@@ -186,7 +218,6 @@ function measure(page: HTMLElement, side: Side) {
  */
 export function drapePages(root: HTMLElement) {
     const pages = [...root.querySelectorAll<HTMLElement>(PAGES)];
-    if (!pages.length) return;
     const theme = getComputedStyle(root);
     const colour = theme.getPropertyValue('--paper-dot').trim();
     const ink = theme.getPropertyValue('--ink').trim();
@@ -196,10 +227,9 @@ export function drapePages(root: HTMLElement) {
         return { page, side, width: page.offsetWidth, ...measure(page, side) };
     });
     for (const { side, width } of measured) {
-        if (!width) continue;
         // Set on the document, so that the copies on a turning sheet read the same.
         const { style } = document.documentElement;
-        style.setProperty(`--dots-${side}`, dotImage(side, width, colour));
+        style.setProperty(`--dots-${side}`, dotRow(side, width, colour));
     }
     for (const { moves, rules, fields, side, width } of measured) {
         for (const { element, left, span, gap } of fields) {
@@ -239,6 +269,18 @@ function drawBlock(root: HTMLElement) {
 }
 
 /**
+ * Lays the pages again if they were written to since the last time; set while the pages are watched.
+ */
+let layWritten: () => void;
+
+/**
+ * Brings the curve up to date before the pages are copied. What is already laid is not laid again.
+ */
+export function drapeWritten(): void {
+    layWritten();
+}
+
+/**
  * Cuts the pages to their outline, and keeps what they hold on the curve while the book is shown.
  * @param stage - What holds the book.
  * @returns Stops watching.
@@ -266,6 +308,12 @@ export function watchPages(stage: HTMLElement): () => void {
     sized.observe(stage);
     void document.fonts.ready.then(drape);
     drape();
+    /**
+     * Lays the pages if the watcher has writing it has not been told of yet.
+     */
+    layWritten = () => {
+        if (written.takeRecords().length) drape();
+    };
     return () => {
         isStopped = true;
         written.disconnect();

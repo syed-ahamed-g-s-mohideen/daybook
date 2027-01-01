@@ -36,6 +36,28 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
     await expect(page).toHaveURL(/#\/dashboard$/);
 });
 
+// Test Description: while a page is up, the bookmark of the marked page leaves the spine and hangs at a side.
+test('the bookmark stays out of the middle of a turning page', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+    const { width } = (await book.parts.spread.boundingBox())!;
+    await book.selectors.spineRibbon.click();
+    await book.move();
+
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -0.5 * width, down: 0 } });
+
+    const [laid, tail] = [
+        book.parts.turningRibbons.and(page.locator('[data-place="laid"]')),
+        book.parts.turningRibbons.and(page.locator('[data-place="before"]')),
+    ];
+    await expect(laid).toHaveCSS('opacity', '0');
+    await expect(tail).toHaveCSS('opacity', '1');
+    await expect(tail).toHaveAttribute('style', /left: 32%/);
+    await book.move({ release: true });
+    await book.checkBook({ hangs: 'before' });
+});
+
 // Test Description: a far tab turns five leaves at most, with the tabs of the chapters that are passed.
 test('a far turn takes a few leaves and their tabs', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);

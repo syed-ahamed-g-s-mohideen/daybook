@@ -13,7 +13,7 @@ const A_WHOLE_TURN = 1500;
 /**
  * A drag from the middle of a handle, by the mouse or by a finger.
  */
-type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean };
+type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; isFromFoot?: boolean };
 
 /**
  * One thing done to the moving book.
@@ -42,7 +42,8 @@ export class BookMotion extends BookShell {
     /**
      * Drags, releases or advances the clock.
      * @param motion - Steps in order; none runs all turns to the end.
-     * @param motion.pull - Drags `handle` by `right` and `down` pixels, with a finger when `isTouch`.
+     * @param motion.pull - Drags `handle` by `right` and `down` pixels, with a finger when `isTouch`, from
+     * just above its lower edge when `isFromFoot` and from its middle otherwise.
      * @param motion.release - Lets go and lets the clock run until the turn has ended.
      * @param motion.wait - Milliseconds that the clock runs on.
      * @example await book.move({ pull: { handle: book.selectors.peelNext, right: -200, down: 0 }, release: true });
@@ -50,7 +51,7 @@ export class BookMotion extends BookShell {
     async move({ pull, release, wait }: Motion = {}) {
         if (pull) {
             const box = (await pull.handle.boundingBox())!;
-            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+            const [x, y] = [box.x + box.width / 2, box.y + (pull.isFromFoot ? box.height - 6 : box.height / 2)];
 
             if (pull.isTouch) this.finger = await this.page.context().newCDPSession(this.page);
             await this.press('start', x, y);

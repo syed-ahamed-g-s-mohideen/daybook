@@ -54,7 +54,8 @@ export function rememberScroll(shell: HTMLElement): () => void {
 }
 
 /**
- * Puts the ribbon on the turn layer: its free end slides along the foot, and the length down the spine fades.
+ * Puts the ribbon on the turn layer. While a page is up it hangs at the foot, on one side or the other:
+ * it never travels across the middle, and the length down the spine is seen only where the page lies flat.
  * @param turnLayer - Layer to draw in.
  * @param before - Ribbon of the spread before.
  * @param after - Ribbon of the spread after.
@@ -65,18 +66,20 @@ export function takeRibbon(turnLayer: HTMLElement, before: HTMLElement | null, a
     const ribbons = [before, after];
     const laid = ribbons.find((ribbon) => ribbon.dataset.place === 'laid');
     const tail = ribbons.find((ribbon) => ribbon !== laid)!;
-    const from = parseFloat(before.style.left);
-    const to = parseFloat(after.style.left);
+    const from = before.style.left;
+    const to = after.style.left;
     const shown = laid ? [laid, tail] : [tail];
     shown.forEach((ribbon) => (ribbon.style.transition = 'none'));
     turnLayer.append(...shown);
     return (turned: number) => {
-        tail.style.left = `${from + (to - from) * turned}%`;
-        if (!laid) return;
-        // One ribbon is seen at a time: they change over near the end where it lies down the spine.
-        const fromSpine = laid === before ? turned : 1 - turned;
-        const isDown = fromSpine < 0.2;
-        laid.style.opacity = isDown ? String(1 - fromSpine * 5) : '0';
-        tail.style.opacity = isDown ? '0' : String(Math.min(1, fromSpine * 5 - 1));
+        if (laid) {
+            const fromSpine = laid === before ? turned : 1 - turned;
+            laid.style.opacity = String(Math.max(0, 1 - fromSpine * 12));
+            tail.style.opacity = String(Math.min(1, fromSpine * 4));
+            return;
+        }
+        // It changes sides by fading out at one and in at the other.
+        tail.style.left = turned < 0.5 ? from : to;
+        tail.style.opacity = from === to ? '1' : String(Math.abs(1 - 2 * turned));
     };
 }

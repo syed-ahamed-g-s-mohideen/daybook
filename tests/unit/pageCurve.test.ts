@@ -4,7 +4,7 @@ import {
     blockImage,
     DEEPEST,
     DOT_GAP,
-    dotImage,
+    dotPlaces,
     fieldImage,
     pageDepth,
     pageOutline,
@@ -73,14 +73,17 @@ describe('the drawings', () => {
     });
 
     it('keeps every dot inside its row', () => {
-        const markup = drawn(dotImage('right', 90, 'red'));
-        expect(markup).toContain(`height="${DOT_GAP}"`);
-        expect(markup.match(/<circle/g)).toHaveLength(15);
+        const dots = dotPlaces('right', 90);
+        expect(dots).toHaveLength(15);
+        // Of the three copies of a dot, the middle one lies in the row.
+        const middle = dots.filter((_, index) => index % 3 === 1);
+        expect(middle.every(({ y }) => y >= 0 && y < DOT_GAP)).toBe(true);
     });
 
     it('draws as many page edges as asked, wider than the page', () => {
         const markup = drawn(blockImage('left', 200, 300, 3, '#eee', '#ccc'));
-        expect(markup.match(/<polygon/g)).toHaveLength(3);
+        expect(markup.match(/<polygon[^>]*stroke=/g)).toHaveLength(3);
+        expect(markup.match(/<polygon[^>]*opacity=/g)).toHaveLength(3); // the soft shadow below them
         expect(markup).toContain(`width="${200 + BLOCK_MARGIN}" height="${300 + BLOCK_MARGIN}"`);
         expect(drawn(blockImage('right', 200, 300, 1, '#eee', '#ccc'))).toContain('<polygon');
         expect(drawn(blockImage('right', 200, 300, 0, '#eee', '#ccc'))).not.toContain('<polygon');

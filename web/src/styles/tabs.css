@@ -298,12 +298,36 @@
 /* The tab of a section whose first page has been turned stands at the top of the pad, on the right. */
 .pad-top-tabs {
     position: absolute;
-    right: 18px;
-    bottom: calc(100% + 12px);
-    z-index: 45;
+    left: 10px;
+    right: 10px;
+    bottom: 100%;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 10px 13px;
+    /* Behind the rings, which hold the turned page that carries the tab. */
+    z-index: 43;
+    pointer-events: none;
+}
+
+/* The top of the turned page, showing over the back of the pad with the tab on it. */
+.pad-top-tabs:has(.top-bookmark)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 16px;
+    border: 1px solid var(--paper-border);
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+    background: var(--paper-bg);
+    box-shadow: 0 -2px 5px -2px rgb(28 25 23 / 0.28);
 }
 
 .top-bookmark {
+    position: relative;
+    pointer-events: auto;
+    margin-bottom: -1px;
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -313,6 +337,7 @@
     background-color: var(--paper-bg);
     border: 1px solid var(--paper-border);
     border-top: 3px solid var(--tab-ink);
+    border-bottom: 0;
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.1;

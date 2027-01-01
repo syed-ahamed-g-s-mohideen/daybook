@@ -139,28 +139,34 @@ export function ruleImage(side: Side, left: number, span: number, width: number,
 export const DOT_GAP = 18;
 
 /**
- * Draws one row of the paper's dots, each lowered by the curve. The row repeats down the page.
+ * Places one row of the paper's dots, each lowered by the curve. The row repeats down the page.
  * @param side - Side of the book.
  * @param width - Width of the page.
- * @param colour - Colour of the dots.
- * @returns An image as tall as the gap between rows.
+ * @returns Centres in a row as tall as the gap between rows; a dot near an edge of the row comes twice or
+ * three times, so that what leaves at the foot comes in again at the head.
  */
-export function dotImage(side: Side, width: number, colour: string): string {
-    const dots = Array.from({ length: Math.ceil(width / DOT_GAP) }, (_, index) => {
+export function dotPlaces(side: Side, width: number): { x: number; y: number }[] {
+    return Array.from({ length: Math.ceil(width / DOT_GAP) }, (_, index) => {
         const x = index * DOT_GAP + DOT_GAP / 2;
         const y = (DOT_GAP / 2 + pageDepth(fromSpine(side, x, width))) % DOT_GAP;
-        // A dot that leaves the row at the foot comes in again at its head.
-        return [y - DOT_GAP, y, y + DOT_GAP]
-            .map((at) => `<circle cx="${x}" cy="${at.toFixed(2)}" r="1" fill="${colour}"/>`)
-            .join('');
-    }).join('');
-    return drawing(width, DOT_GAP, dots);
+        return [y - DOT_GAP, y, y + DOT_GAP].map((at) => ({ x, y: at }));
+    }).flat();
 }
 
 /**
  * How far the page edges stand out past the page at most, in pixels.
  */
 export const BLOCK_MARGIN = 12;
+
+/**
+ * Draws a soft shadow below a shape, as fainter copies of it set further down.
+ * @param points - Outline of the shape.
+ * @returns The copies.
+ */
+const shadowOf = (points: string): string =>
+    [6, 4, 2]
+        .map((drop) => `<polygon points="${points}" transform="translate(0 ${drop})" fill="#0c0904" opacity=".12"/>`)
+        .join('');
 
 /**
  * Draws the edges of the pages under one side. They come out of the fold together and spread towards the outer edge.
@@ -195,7 +201,9 @@ export function blockImage(
             ...places.map(({ x, head }) => `${x},${head}`),
             ...[...places].reverse().map(({ x, foot }) => `${x},${foot}`),
         ].join(' ');
-        return `<polygon points="${outline}" fill="${paper}" stroke="${line}"/>`;
+        const edge = `<polygon points="${outline}" fill="${paper}" stroke="${line}"/>`;
+        // The lowest one throws the shadow of the block, drawn here as a filter on the element is slow.
+        return index === 0 ? `${shadowOf(outline)}${edge}` : edge;
     }).join('');
     return drawing(width + BLOCK_MARGIN, height + BLOCK_MARGIN, edges);
 }

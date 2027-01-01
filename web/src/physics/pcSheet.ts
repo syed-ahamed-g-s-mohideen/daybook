@@ -2,7 +2,7 @@
 
 import { bundleLeaf, bundleSize, freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
-import { drapePages } from './drape';
+import { drapeWritten } from './drape';
 import { scrollCopies, takePage, takeRibbon } from './pageCopies';
 
 /**
@@ -46,7 +46,7 @@ function inertCopy(element: HTMLElement): HTMLElement {
  */
 export function takeSpread(shell: HTMLElement): Spread {
     // The pages have just been written, and are copied before anything else has seen to them.
-    drapePages(shell);
+    drapeWritten();
     const ribbon = shell.querySelector<HTMLElement>(':scope > .silk-ribbon-fabric');
     return {
         left: takePage(shell.querySelector<HTMLElement>('#pc-left')),

@@ -239,22 +239,17 @@
     clip-path: var(--outline-right);
 }
 
-/* The grain of the paper, and its dots, which follow the curve. */
-:root {
-    --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
+/* The dots of the paper follow the curve. */
 :is(
     .pc-book-shell .paper-sheet-left,
     .sheet-page.paper-sheet-left,
     #pc-closed-under.paper-sheet-left,
     #pc-closed-back-page.paper-sheet-left
 ) {
-    background-image: var(--spine-left), var(--dots-left), var(--paper-grain);
+    background-image: var(--spine-left), var(--dots-left);
     background-size:
         100% 100%,
-        auto,
-        auto;
+        100% 18px;
     background-repeat: repeat;
 }
 
@@ -264,11 +259,10 @@
     #pc-closed-under.paper-sheet-right,
     #pc-closed-back-page.paper-sheet-right
 ) {
-    background-image: var(--spine-right), var(--dots-right), var(--paper-grain);
+    background-image: var(--spine-right), var(--dots-right);
     background-size:
         100% 100%,
-        auto,
-        auto;
+        100% 18px;
     background-repeat: repeat;
 }
 
@@ -278,7 +272,6 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    filter: drop-shadow(0 5px 6px rgb(12 9 4 / 0.38));
 }
 
 .page-stack {

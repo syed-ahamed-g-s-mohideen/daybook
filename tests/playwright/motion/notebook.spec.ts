@@ -52,6 +52,16 @@ test('the front cover comes down on the first page', { tag: '@regression' }, asy
     await expect(book.selectors.closedCoverFront).toBeVisible();
 });
 
+// Test Description: the leather under the closed cover pulls it open.
+test('the rim pulls the notebook open', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    await book.open('./', book.selectors.closedCoverFront);
+
+    await book.move({ pull: { handle: book.parts.padRim, right: 0, down: -200, isFromFoot: true }, release: true });
+
+    await expect(book.selectors.closedCoverFront).toBeHidden();
+});
+
 // Test Description: a held page keeps its scroll position.
 test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);

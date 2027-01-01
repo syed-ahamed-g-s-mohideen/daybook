@@ -350,3 +350,8 @@
 .bar {
     transition: width 0.4s ease-out;
 }
+
+/* The closed pad is pulled open by its rim too, so a finger on it must not scroll. */
+.book-cover:has(.pad-cover-face) {
+    touch-action: none;
+}
