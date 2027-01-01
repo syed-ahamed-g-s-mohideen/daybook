@@ -62,7 +62,7 @@ export function createPcCloseCoverSession(opts: {
                 }
                 <div class="closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}">
                     <div class="relative h-full w-full">
-                        <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
+                        <div class="pc-close-page flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
                             ${isFront ? rightHtml : leftHtml}
                         </div>
                         ${copyTabs(paperShellEl, underSide)}
@@ -78,7 +78,7 @@ export function createPcCloseCoverSession(opts: {
                                 <div class="cover-spine-ridge cover-spine-ridge-left" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
                                     <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">${coverText().edition}</span>
-                                    <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
+                                    <span class="flex items-center gap-1.5"><span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span><span class="cover-action-btn !px-3 !py-1 !text-xs">Sign out</span></span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border font-serif text-2xl font-bold shadow-inner" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.08); color: var(--cover-emboss)">D</div>
@@ -101,7 +101,7 @@ export function createPcCloseCoverSession(opts: {
                                     : `
                                 <div class="cover-spine-ridge cover-spine-ridge-right" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
+                                    <span class="flex items-center gap-1.5"><span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span><span class="cover-action-btn !px-3 !py-1 !text-xs">Sign out</span></span>
                                     <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Back Cover</span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
@@ -122,7 +122,7 @@ export function createPcCloseCoverSession(opts: {
                     </div>
                     <div class="closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}">
                         <div class="relative h-full w-full">
-                            <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${stackOf(swingSide)};">
+                            <div class="pc-close-page flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${stackOf(swingSide)};">
                                 ${isFront ? leftHtml : rightHtml}
                             </div>
                             ${copyTabs(paperShellEl, swingSide)}

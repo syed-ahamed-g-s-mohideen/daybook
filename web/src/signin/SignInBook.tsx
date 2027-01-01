@@ -7,7 +7,8 @@ import { pageOutline } from '../utils/pageCurve';
  * One written line of a form, with its name above it.
  * @param props - The field.
  * @param props.label - Its name.
- * @param props.name - Name and test hook of the input.
+ * @param props.form - Which page it is written on.
+ * @param props.name - What is written on it.
  * @param props.type - Kind of input.
  * @param props.autoComplete - What the browser may fill in.
  * @param props.value - What is written.
@@ -16,6 +17,7 @@ import { pageOutline } from '../utils/pageCurve';
  */
 function Field({
     label,
+    form,
     name,
     type = 'text',
     autoComplete,
@@ -23,6 +25,7 @@ function Field({
     onWrite,
 }: {
     label: string;
+    form: 'signin' | 'signup';
     name: string;
     type?: string;
     autoComplete: string;
@@ -34,7 +37,7 @@ function Field({
             <span>{label}</span>
             <input
                 className="ink-field"
-                data-test={name}
+                data-test={form === 'signin' ? `signin-${name}` : `signup-${name}`}
                 name={name}
                 type={type}
                 autoComplete={autoComplete}
@@ -93,14 +96,16 @@ function SignInPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void })
             <p className="signin-lead">Welcome back. Sign in to carry on where you stopped.</p>
             <Field
                 label="Username"
-                name="signin-username"
+                form="signin"
+                name="username"
                 autoComplete="username"
                 value={username}
                 onWrite={setUsername}
             />
             <Field
                 label="Password"
-                name="signin-password"
+                form="signin"
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 value={password}
@@ -156,14 +161,16 @@ function SignUpPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void })
             <p className="signin-lead">A clean book of your own, ready for the first entry.</p>
             <Field
                 label="Username"
-                name="signup-username"
+                form="signup"
+                name="username"
                 autoComplete="username"
                 value={username}
                 onWrite={setUsername}
             />
             <Field
                 label="Email"
-                name="signup-email"
+                form="signup"
+                name="email"
                 type="email"
                 autoComplete="email"
                 value={email}
@@ -171,7 +178,8 @@ function SignUpPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void })
             />
             <Field
                 label="Password"
-                name="signup-password"
+                form="signup"
+                name="password"
                 type="password"
                 autoComplete="new-password"
                 value={password}
@@ -179,7 +187,8 @@ function SignUpPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void })
             />
             <Field
                 label="Confirm password"
-                name="signup-confirm"
+                form="signup"
+                name="confirm"
                 type="password"
                 autoComplete="new-password"
                 value={again}

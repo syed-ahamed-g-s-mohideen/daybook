@@ -1,3 +1,4 @@
+import { CoverSignOut } from './CoverSignOut';
 import { CHAPTERS } from './chapters';
 import type { BookView } from './bookView';
 import { coverText } from './coverText';
@@ -17,19 +18,22 @@ export function pcCoverFront(view: BookView) {
                 <span className="font-mono text-[12px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
                     {text.edition}
                 </span>
-                <button
-                    type="button"
-                    data-test="theme-toggle"
-                    className="cover-action-btn !px-3 !py-1 !text-xs"
-                    title="Switch cover leather theme"
-                    onClick={(ev) => {
-                        ev.stopPropagation();
-                        cycleTheme();
-                    }}
-                >
-                    <span aria-hidden>{curThemeObj.icon}</span>
-                    <span>{curThemeObj.label}</span>
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                        type="button"
+                        data-test="theme-toggle"
+                        className="cover-action-btn !px-3 !py-1 !text-xs"
+                        title="Switch cover leather theme"
+                        onClick={(ev) => {
+                            ev.stopPropagation();
+                            cycleTheme();
+                        }}
+                    >
+                        <span aria-hidden>{curThemeObj.icon}</span>
+                        <span>{curThemeObj.label}</span>
+                    </button>
+                    <CoverSignOut />
+                </div>
             </div>
             <div className="cover-emboss-frame relative z-10 my-auto text-center">
                 <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border font-serif text-2xl font-bold shadow-inner cover-crest">

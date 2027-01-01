@@ -449,3 +449,13 @@
     color: var(--ink);
     text-decoration: underline;
 }
+
+/* Under a swinging cover each side is a box of its own, so the right row starts where the left one does. */
+.closed-under-shell > div,
+.closed-face-back-shell > div {
+    isolation: isolate;
+}
+
+:is(.closed-under-shell, .closed-face-back-shell) .section-tabs-foot {
+    left: 40px;
+}

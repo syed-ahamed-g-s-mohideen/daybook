@@ -92,7 +92,8 @@ export function takeSpread(shell: HTMLElement): Spread {
 }
 
 /**
- * Markup of the tab column of one side, without what tests and drag handlers look for.
+ * Markup of the tabs of one side, the chapters' at the edge and the parts' at the foot, without what tests and drag
+ * handlers look for.
  * @param shell - What holds the tabs.
  * @param side - Which side.
  * @returns The markup.
@@ -101,7 +102,9 @@ export function copyTabs(shell: HTMLElement, side: 'left' | 'right'): string {
     const column = shell.querySelector<HTMLElement>(`.diary-tabs-col-${side}`)!;
     const copy = inertCopy(column);
     copy.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => tab.replaceWith(inertCopy(tab)));
-    return copy.outerHTML;
+    const foot = inertCopy(shell.querySelector<HTMLElement>(`.section-tabs-foot-${side}`)!);
+    foot.querySelectorAll<HTMLElement>('.section-tab').forEach((tab) => tab.replaceWith(inertCopy(tab)));
+    return copy.outerHTML + foot.outerHTML;
 }
 
 /**

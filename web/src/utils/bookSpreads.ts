@@ -7,7 +7,7 @@
  */
 export const SECTIONS = [
     { chapter: 0, sub: 0 }, // Today
-    { chapter: 0, sub: 1 }, // To-do
+    { chapter: 0, sub: 1, isFlow: true }, // To-do: once it runs over, one list after the other
     { chapter: 0, sub: 2 }, // Checklists
     { chapter: 1, sub: 0 }, // Dashboard
     { chapter: 2, sub: 0 }, // Schedule
@@ -73,6 +73,30 @@ export function cutList(sizes: number[], first: number, rest: number): Slice[] {
 }
 
 /**
+ * Lays lists one after the other, each starting on a fresh page: all of the first, then all of the next. Only the
+ * very first page keeps room for the section's heading.
+ * @param section - Position of the section.
+ * @param lists - Its lists, in reading order.
+ * @param leaves - Pages in a spread.
+ * @param totals - Items in each list.
+ * @returns The spreads.
+ */
+function flowSpreads(section: number, lists: PageList[], leaves: 1 | 2, totals: Record<string, number>): BookSpread[] {
+    const pages: ListPage[] = lists.flatMap((list, index) =>
+        cutList(list.sizes, index ? list.rest : list.first, list.rest).map((slice) => ({ key: list.key, ...slice })),
+    );
+
+    return Array.from({ length: Math.ceil(pages.length / leaves) }, (_, page) => ({
+        section,
+        page,
+        first: {},
+        left: pages[page * leaves],
+        right: leaves === 2 ? (pages[page * leaves + 1] ?? null) : null,
+        totals,
+    }));
+}
+
+/**
  * Lays out one section: its first spread, then what is left of each list, page after page.
  * @param section - Position of the section.
  * @param lists - Its lists.
@@ -83,6 +107,11 @@ export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
     const later: ListPage[] = [];
+    const isOver = lists.some((list) => cutList(list.sizes, list.first, list.rest).length > 1);
+    if ((SECTIONS[section] as { isFlow?: boolean }).isFlow && isOver) {
+        const counts = Object.fromEntries(lists.map((list) => [list.key, list.sizes.length]));
+        return flowSpreads(section, lists, leaves, counts);
+    }
     for (const list of lists) {
         const [head, ...tail] = cutList(list.sizes, list.first, list.rest);
         first[list.key] = head;
@@ -130,7 +159,8 @@ export function spreadIndex(book: BookSpread[], chapter: number, sub: number, pa
  */
 export function markAt(book: BookSpread[], index: number): { chapter: number; sub: number; page: number } {
     const { section, page } = book[index];
-    return { ...SECTIONS[section], page };
+    const { chapter, sub } = SECTIONS[section];
+    return { chapter, sub, page };
 }
 
 /**

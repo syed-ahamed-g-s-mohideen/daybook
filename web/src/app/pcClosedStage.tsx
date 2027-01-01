@@ -1,6 +1,7 @@
 import type { BookView } from './bookView';
 import { ClosedPageLayers } from './PageLayers';
 import { PcSideTabs } from './PcSideTabs';
+import { PcFootTabs } from './PcFootTabs';
 import { closedRibbon } from './closedRibbon';
 import { pcCoverBack } from './pcCoverBack';
 import { pcCoverFront } from './pcCoverFront';
@@ -17,6 +18,14 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
     const { frontIdx, openFromCover, closedBoardRef, spreadNow, spreadCount, chapterStarts } = view;
     const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: openFromCover };
     const isFront = which === 'front';
+    // The part tabs show while the cover swings, as they will once the book lies open.
+    const { subPages, partStarts } = view;
+    /**
+     * Opens the book. The tabs under the cover cannot be pressed; they are only drawn as they will lie.
+     * @returns Nothing.
+     */
+    const open = () => openFromCover();
+    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: open };
     const underSide = isFront ? 'right' : 'left';
     const swingSide = isFront ? 'left' : 'right';
 
@@ -55,6 +64,7 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                                 sheets={pcHalfPageSheets(underSide, spreadNow, spreadCount)}
                             />
                             <PcSideTabs side={underSide} {...tabs} />
+                            <PcFootTabs side={underSide} {...foot} />
                         </div>
                     </div>
 
@@ -96,6 +106,7 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                                 <div id="pc-closed-swing-tabs">
                                     <PcSideTabs side={swingSide} {...tabs} />
                                 </div>
+                                <PcFootTabs side={swingSide} {...foot} />
                             </div>
                         </div>
                     </div>

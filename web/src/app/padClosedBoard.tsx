@@ -1,3 +1,4 @@
+import { CoverSignOut } from './CoverSignOut';
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
 import { coverText } from './coverText';
@@ -41,17 +42,20 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
         >
             <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[12px] tracking-[0.2em] uppercase ink-emboss-muted">{topLabel}</span>
-                <button
-                    type="button"
-                    data-test="theme-toggle"
-                    className="cover-action-btn !px-2.5 !py-1 !text-[12px]"
-                    onClick={(ev) => {
-                        ev.stopPropagation();
-                        cycleTheme();
-                    }}
-                >
-                    {curThemeObj.icon} {curThemeObj.label}
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                        type="button"
+                        data-test="theme-toggle"
+                        className="cover-action-btn !px-2.5 !py-1 !text-[12px]"
+                        onClick={(ev) => {
+                            ev.stopPropagation();
+                            cycleTheme();
+                        }}
+                    >
+                        {curThemeObj.icon} {curThemeObj.label}
+                    </button>
+                    <CoverSignOut />
+                </div>
             </div>
             <div className="cover-emboss-frame my-auto">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold cover-crest-pad">

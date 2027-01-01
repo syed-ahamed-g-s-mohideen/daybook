@@ -151,6 +151,7 @@ export function todoCard(title: 'Open' | 'Done', tasks: Todo[], count: number, c
             title={title}
             tasks={tasks}
             today={chapter.data.today}
+            waiting={chapter.waitFor('todos')}
             className={ruled(chapter, title.toLowerCase())}
             count={count}
             {...actions}

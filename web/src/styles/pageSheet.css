@@ -159,6 +159,7 @@
     .sheet-page.paper-sheet-left,
     #pc-closed-under.paper-sheet-left,
     #pc-closed-back-page.paper-sheet-left,
+    .pc-close-page.paper-sheet-left,
     .page-bend-left
 ) {
     clip-path: var(--outline-left);
@@ -169,6 +170,7 @@
     .sheet-page.paper-sheet-right,
     #pc-closed-under.paper-sheet-right,
     #pc-closed-back-page.paper-sheet-right,
+    .pc-close-page.paper-sheet-right,
     .page-bend-right
 ) {
     clip-path: var(--outline-right);
@@ -179,7 +181,8 @@
     .pc-book-shell .paper-sheet-left,
     .sheet-page.paper-sheet-left,
     #pc-closed-under.paper-sheet-left,
-    #pc-closed-back-page.paper-sheet-left
+    #pc-closed-back-page.paper-sheet-left,
+    .pc-close-page.paper-sheet-left
 ) {
     background-image: var(--spine-left), var(--dots-left);
     background-size:
@@ -192,7 +195,8 @@
     .pc-book-shell .paper-sheet-right,
     .sheet-page.paper-sheet-right,
     #pc-closed-under.paper-sheet-right,
-    #pc-closed-back-page.paper-sheet-right
+    #pc-closed-back-page.paper-sheet-right,
+    .pc-close-page.paper-sheet-right
 ) {
     background-image: var(--spine-right), var(--dots-right);
     background-size:

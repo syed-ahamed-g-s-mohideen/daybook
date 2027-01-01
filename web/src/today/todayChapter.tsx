@@ -90,19 +90,39 @@ export function todayChapter(chapter: Chapter): Spread {
                 .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }))}
         </div>
     );
-    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, parts, (page) => (
+    /**
+     * The card on one page of a list.
+     * @param page - Its part.
+     * @returns What the page holds.
+     */
+    const listOn = (page: ListPage) => (
         <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
             {(sections[page.key as keyof typeof sections] ?? checklistColumn)(page)}
         </div>
-    ));
+    );
+    // To-do lists that run over one page flow from its first page, which keeps the heading and the filter.
+    const { sheet } = chapter;
+    if (subPages.today === 1 && sheet.page === 0 && sheet.left) {
+        return {
+            left: (
+                <>
+                    {todayHead('To-do')}
+                    {todoFilterBar(chapter)}
+                    {listOn(sheet.left)}
+                </>
+            ),
+            right: sheet.right ? listOn(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
+        };
+    }
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, parts, listOn);
     if (later) return later;
 
     switch (subPages.today) {
         case 1: {
             const pages = todoPages({
                 todos: data.todos,
-                open: onFirst(chapter, 'open', open),
-                done: onFirst(chapter, 'done', done),
+                open: todoFilter === 'Done' ? [] : onFirst(chapter, 'open', open),
+                done: todoFilter === 'Open' ? [] : onFirst(chapter, 'done', done),
                 ruled: { open: ruled(chapter, 'open'), done: ruled(chapter, 'done') },
                 today: data.today,
                 filter: todoFilter,

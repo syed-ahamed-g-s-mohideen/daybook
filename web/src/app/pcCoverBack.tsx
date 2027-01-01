@@ -1,6 +1,6 @@
+import { CoverSignOut } from './CoverSignOut';
 import { coverText } from './coverText';
 import type { BookView } from './bookView';
-import { CHAPTERS } from './chapters';
 
 /**
  * What is printed on the back cover.
@@ -13,19 +13,22 @@ export function pcCoverBack(view: BookView) {
         <>
             <div className="cover-spine-ridge cover-spine-ridge-right" aria-hidden />
             <div className="relative z-10 flex items-center justify-between gap-2">
-                <button
-                    type="button"
-                    data-test="theme-toggle"
-                    className="cover-action-btn !px-3 !py-1 !text-xs"
-                    title="Switch cover leather theme"
-                    onClick={(ev) => {
-                        ev.stopPropagation();
-                        cycleTheme();
-                    }}
-                >
-                    <span aria-hidden>{curThemeObj.icon}</span>
-                    <span>{curThemeObj.label}</span>
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                        type="button"
+                        data-test="theme-toggle"
+                        className="cover-action-btn !px-3 !py-1 !text-xs"
+                        title="Switch cover leather theme"
+                        onClick={(ev) => {
+                            ev.stopPropagation();
+                            cycleTheme();
+                        }}
+                    >
+                        <span aria-hidden>{curThemeObj.icon}</span>
+                        <span>{curThemeObj.label}</span>
+                    </button>
+                    <CoverSignOut />
+                </div>
                 <span className="font-mono text-[12px] font-semibold tracking-[0.22em] uppercase ink-emboss-muted">
                     Back Cover
                 </span>
@@ -46,7 +49,7 @@ export function pcCoverBack(view: BookView) {
                         className="cover-action-btn"
                         onClick={(ev) => {
                             ev.stopPropagation();
-                            openFromCover(CHAPTERS.length - 1);
+                            openFromCover();
                         }}
                     >
                         <span aria-hidden>←</span>

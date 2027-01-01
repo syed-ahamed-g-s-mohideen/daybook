@@ -130,7 +130,11 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta; mode: V
             counted(even('bills', billList(data, data.today).length, 56, 340), [5, 7], [6, 8]),
             counted(even('events', data.todayData.events.length, 40, 160), [3, 8], [3, 9]),
         ],
-        [measured(tasks('open', open, 400), 300), measured(tasks('done', done, 400), 200)],
+        // A list that the filter leaves out takes no page.
+        [
+            ...(filters.todoFilter === 'Done' ? [] : [measured(tasks('open', open, 400), 300)]),
+            ...(filters.todoFilter === 'Open' ? [] : [measured(tasks('done', done, 400), 200)]),
+        ],
         [
             mode === 'pc'
                 ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }

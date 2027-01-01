@@ -269,3 +269,29 @@ describe('the place of the ribbon', () => {
         expect(spreadIndex(book, chapter, sub, page)).toBe(index);
     });
 });
+
+describe('a section whose lists flow', () => {
+    const toDo = SECTIONS.findIndex((place) => place.chapter === 0 && place.sub === 1);
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+
+    it('keeps two short lists side by side on the first spread', () => {
+        const [spread, ...more] = sectionSpreads(toDo, [list('open', 2), list('done', 1)], 2);
+
+        expect(more).toEqual([]);
+        expect(spread).toMatchObject({ first: { open: { from: 0, to: 2 }, done: { from: 0, to: 1 } }, left: null });
+    });
+
+    it.each([
+        [2 as const, ['open 0-2 | open 2-5', 'open 5-7 | done 0-3', 'done 3-4 | -']],
+        [1 as const, ['open 0-2 | -', 'open 2-5 | -', 'open 5-7 | -', 'done 0-3 | -', 'done 3-4 | -']],
+    ])('shows all of one before any of the next, %i pages to a spread', (leaves, expected) => {
+        const spreads = sectionSpreads(toDo, [list('open', 7), list('done', 4)], leaves);
+        const written = spreads.map(({ left, right }) =>
+            [left, right].map((page) => (page ? `${page.key} ${page.from}-${page.to}` : '-')).join(' | '),
+        );
+
+        expect(written).toEqual(expected);
+        expect(spreads.map((spread) => spread.page)).toEqual(spreads.map((_, index) => index));
+        expect(spreads[0].totals).toEqual({ open: 7, done: 4 });
+    });
+});

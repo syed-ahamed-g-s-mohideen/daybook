@@ -39,7 +39,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                 if (startEv.button !== 0 || prefersReducedMotion()) return;
                 if (
                     (startEv.target as HTMLElement | null)?.closest(
-                        '[data-test="theme-toggle"], [data-test="closed-ribbon"]',
+                        '[data-test="theme-toggle"], [data-test="closed-ribbon"], [data-test="cover-sign-out"]',
                     )
                 )
                     return;
@@ -122,7 +122,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                     suppressNextClick();
                     const flickOpen = isFront ? -vx > 0.25 : vx > 0.25;
                     if (Math.abs(curDeg) > 26 || flickOpen) {
-                        book.current.onOpenCover(resolvedIdx, curDeg);
+                        book.current.onOpenCover(targetTab, curDeg);
                     } else {
                         const checkTok = book.current.nextToken();
                         animateScalar(
