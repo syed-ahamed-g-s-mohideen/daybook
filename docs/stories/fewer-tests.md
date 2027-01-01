@@ -11,11 +11,11 @@ worth keeping. The tests that should have protected everything else had been cha
 
 ## What the tests said
 
-| Written tests | Before | After that commit | Now |
-| ------------- | -----: | ----------------: | --: |
-| Cypress       |    127 |                44 | 137 |
-| Playwright    |    131 |               113 | 141 |
-| Selenium      |      5 |                 6 |   7 |
+| Written tests | Before | After that commit | 1 January 2027 |
+| ------------- | -----: | ----------------: | -------------: |
+| Cypress       |    127 |                44 |            170 |
+| Playwright    |    131 |               113 |            185 |
+| Selenium      |      5 |                 6 |              8 |
 
 CI was red, because lint, types or unit tests failed, so the browser suites never started. That is why nobody was told
 the rest:
