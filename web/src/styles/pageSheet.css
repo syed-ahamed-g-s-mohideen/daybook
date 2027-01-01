@@ -118,6 +118,10 @@
     width: 50%;
 }
 
+.page-bend-whole {
+    width: 100%;
+}
+
 .sheet-page > .page-bend {
     left: 0;
     right: 0;
@@ -294,13 +298,21 @@
     left: 50%;
 }
 
+.page-stack-whole {
+    width: calc(100% + 12px);
+}
+
+.page-stack-whole.page-stack-right {
+    left: 0;
+}
+
 /* The fold starts where the pages dip to, not at the head of the cover. */
 :is(.pc-book-shell, .curl-pc-layer) > .center-spine-line {
     top: 13px;
 }
 
 /* The thread that sews the pages in, showing in the fold. */
-.pc-book-shell > .center-spine-line::after {
+:is(.pc-book-shell, .curl-pc-layer) > .center-spine-line::after {
     content: '';
     position: absolute;
     top: 0;

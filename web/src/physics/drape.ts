@@ -73,6 +73,10 @@ function isPiece(element: HTMLElement, style: CSSStyleDeclaration, pageWidth: nu
     // What holds a menu is never moved, or the menu would be held behind what follows it.
     if (element.querySelector(OVERLAYS) || element.querySelector(':scope > [aria-haspopup]')) return false;
     if (element.matches(PIECES) || hasWords(element) || element.childElementCount === 0) return true;
+    // A box that cuts off or scrolls what it holds moves with it, or moving the words inside would cut them. A tall
+    // one is left to its parts, which have room.
+    const isRowCut = style.overflowY !== 'visible' && element.offsetHeight <= 2 * TALLEST_SLANTED;
+    if (isRowCut || element.matches('.overflow-x-auto')) return true;
     const children = [...element.children];
     if (children.every((child) => getComputedStyle(child).display === 'inline')) return true;
     return isBoxed(style) && element.offsetWidth < pageWidth * 0.6;

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    clampToCircle,
-    clipHalfPlane,
-    pcHalfPageSheets,
-    pcHalfPageStackShadow,
-    toClipPath,
-} from '../../web/src/foldGeometry';
+import { clampToCircle, clipHalfPlane, pcHalfPageSheets, toClipPath } from '../../web/src/foldGeometry';
 
 const page: [number, number][] = [
     [0, 0],
@@ -84,27 +78,14 @@ describe('clampToCircle', () => {
     });
 });
 
-describe('pcHalfPageStackShadow', () => {
+describe('pcHalfPageSheets', () => {
     // Test Description: the stack on each side has one edge for each chapter that lies there.
     it('draws one edge for each chapter on that side', () => {
-        /**
-         * Counts the edges drawn for one side.
-         * @param side - Which side of the book.
-         * @param idx - Chapter that is open.
-         * @returns How many.
-         */
-        const sheets = (side: 'left' | 'right', idx: number) =>
-            pcHalfPageStackShadow(side, idx, 5).split('var(--page-edge)').length - 1;
-
-        expect(pcHalfPageStackShadow('left', 0, 5)).toBe('none');
-        expect(pcHalfPageStackShadow('right', 4, 5)).toBe('none');
-        expect([sheets('left', 1), sheets('right', 1)]).toEqual([1, 3]);
-        expect(pcHalfPageStackShadow('left', 1, 5)).toBe(
-            '-2px 2px 0 0 var(--page-edge), -3px 3px 0 0 var(--page-edge-line)',
-        );
-        expect(pcHalfPageStackShadow('right', 3, 5)).toBe(
-            '2px 2px 0 0 var(--page-edge), 3px 3px 0 0 var(--page-edge-line)',
-        );
+        expect(pcHalfPageSheets('left', 0, 5)).toBe(0);
+        expect(pcHalfPageSheets('right', 4, 5)).toBe(0);
+        expect(pcHalfPageSheets('left', 1, 5)).toBe(1);
+        expect(pcHalfPageSheets('right', 1, 5)).toBe(3);
+        expect(pcHalfPageSheets('right', 3, 5)).toBe(1);
     });
 
     // Test Description: a thick book shares a few edges out by where it lies open.
@@ -115,8 +96,7 @@ describe('pcHalfPageStackShadow', () => {
          * @param idx - Spread that is open.
          * @returns How many.
          */
-        const sheets = (side: 'left' | 'right', idx: number) =>
-            pcHalfPageStackShadow(side, idx, 21).split('var(--page-edge)').length - 1;
+        const sheets = (side: 'left' | 'right', idx: number) => pcHalfPageSheets(side, idx, 21);
 
         expect([sheets('left', 0), sheets('left', 1), sheets('left', 10), sheets('left', 20)]).toEqual([0, 1, 2, 4]);
         expect([sheets('right', 0), sheets('right', 20)]).toEqual([4, 0]);
@@ -132,17 +112,8 @@ describe('pcHalfPageStackShadow', () => {
          * @param total - Number of spreads.
          * @returns How many.
          */
-        const sheets = (idx: number, total: number) =>
-            pcHalfPageStackShadow('left', idx, total).split('var(--page-edge)').length - 1;
+        const sheets = (idx: number, total: number) => pcHalfPageSheets('left', idx, total);
 
         expect([sheets(1, 3), sheets(2, 4), sheets(4, 6), sheets(5, 6)]).toEqual([1, 2, 3, 4]);
-    });
-});
-
-describe('pcHalfPageSheets', () => {
-    it('counts the edges under one side', () => {
-        expect(pcHalfPageSheets('left', 0, 5)).toBe(0);
-        expect(pcHalfPageSheets('left', 1, 5)).toBe(1);
-        expect(pcHalfPageSheets('right', 1, 5)).toBe(3);
     });
 });

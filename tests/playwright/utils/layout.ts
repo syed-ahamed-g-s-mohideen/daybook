@@ -250,6 +250,21 @@ export const verifyNoClosingRule = async (page: Page) => {
  * @param page - Page that shows the open book.
  */
 export const verifyPagesFit = async (page: Page) => {
+    const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(':is(#pc-left, #pc-right) *')]
+            .filter(
+                (part) =>
+                    part.clientHeight > 12 &&
+                    !part.closest('h2, h3, .truncate, .sr-only') &&
+                    getComputedStyle(part).webkitLineClamp === 'none' &&
+                    getComputedStyle(part).overflowY !== 'visible' &&
+                    part.scrollHeight > part.clientHeight + 3,
+            )
+            .map((part) => `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`),
+    );
+
+    expect(cut, 'writing that the curve cuts off').toEqual([]);
+
     const { hidden, checked } = await measureFlat(page, () =>
         page.evaluate(() => {
             const parts = [

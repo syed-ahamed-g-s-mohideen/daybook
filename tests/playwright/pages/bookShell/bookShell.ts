@@ -24,6 +24,7 @@ export type BookExpected = {
     cover?: { front?: boolean };
     bookmark?: string;
     hangs?: 'laid' | 'before' | 'after' | 'loose';
+    curved?: string;
     pages?: string;
     blankPage?: boolean;
     goesOn?: boolean;
@@ -139,6 +140,7 @@ export class BookShell {
      * @param expected.bookmark - Chapter that the spine ribbon says is bookmarked.
      * @param expected.hangs - How the ribbon hangs: down the marked page, or from the foot towards it.
      * @param expected.pages - Page numbers, such as 'p. 3-4 of 50'.
+     * @param expected.curved - Test name of rows whose writing and rules must follow the curve of the page.
      * @param expected.blankPage - Whether the right page is left blank.
      * @param expected.goesOn - Whether a list is ruled off to go on over the leaf.
      * @param expected.leftTabs - Chapters with a tab on the left.
@@ -146,7 +148,7 @@ export class BookShell {
      * @param expected.joinedTabs - Chapters whose tab is part of a page in sight.
      * @example await shell.checkBook({ cover: { front: false }, bookmark: 'Notes' });
      */
-    async checkBook({ cover, bookmark, hangs, ...open }: BookExpected) {
+    async checkBook({ cover, bookmark, hangs, curved, ...open }: BookExpected) {
         if (cover?.front !== undefined) {
             await expect(this.selectors.closedCoverFront).toBeVisible({ visible: cover.front });
         }
@@ -157,6 +159,13 @@ export class BookShell {
             );
         }
         if (hangs !== undefined) await expect(this.selectors.spineRibbon).toHaveAttribute('data-place', hangs);
+        if (curved !== undefined) {
+            const rows = this.page.locator(`#pc-shell section [data-test="${curved}"]`);
+            await expect(rows.first()).toHaveAttribute('data-ruled', '');
+            await expect
+                .poll(() => rows.evaluateAll((found) => found.filter((row) => !row.querySelector('[data-draped]'))))
+                .toHaveLength(0);
+        }
         await this.checkSpread(open);
     }
 

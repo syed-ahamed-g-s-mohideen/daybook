@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
+import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { tabTo } from '@pw/utils/keyboard';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
@@ -150,6 +151,22 @@ test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ p
     await shell.turnBook({ ribbon: 'spine' });
     await shell.checkBook({ bookmark: 'Schedule', hangs: 'laid' });
     expect(await overflowWhenHovered()).toBeLessThanOrEqual(0);
+});
+
+// Test Description: what is written follows the curve of the page, also after a turn and an edit.
+test('rows follow the curve of the page', { tag: '@regression' }, async ({ page, api }) => {
+    // The curve belongs to the hardcover, which a phone is not wide enough to show.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/today');
+    await shell.checkBook({ curved: 'bill-row' });
+
+    await shell.turnBook({ spreads: 1 });
+    await shell.checkBook({ curved: 'bill-row' });
+
+    await new RecurringPage(page).configureBills({ pay: ['Gym membership'] });
+    await shell.checkBook({ curved: 'bill-row' });
 });
 
 // Test Description: the ribbon marks one page, hangs towards it from every other, and reopens it from the cover.

@@ -1,4 +1,5 @@
 import type { BookView } from './bookView';
+import { PageStack } from './PageLayers';
 import { PcSideTabs } from './PcSideTabs';
 import { pcHalfPageSheets } from '../foldGeometry';
 import { RIBBON_AT, ribbonPlace } from '../utils/bookSpreads';
@@ -65,11 +66,7 @@ export function pcOpenBook(view: BookView) {
                     <div className="center-spine-line" aria-hidden />
                     <div className="page-block" aria-hidden>
                         {(['left', 'right'] as const).map((side) => (
-                            <div
-                                key={side}
-                                className={`page-stack page-stack-${side}`}
-                                data-sheets={pcHalfPageSheets(side, spreadNow, spreadCount)}
-                            />
+                            <PageStack key={side} side={side} sheets={pcHalfPageSheets(side, spreadNow, spreadCount)} />
                         ))}
                     </div>
 
