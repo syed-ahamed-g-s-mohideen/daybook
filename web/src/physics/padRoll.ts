@@ -108,6 +108,13 @@ export function mountUnifiedPadSheetRoll(opts: {
         });
     }
 
+    // A tab that goes with the sheet is not also left at the top.
+    const topTabs = shellEl.querySelector<HTMLElement>('.pad-top-tabs');
+    if (topTabs && liftedIndices.length) {
+        topTabs.style.visibility = 'hidden';
+        hiddenBtns.push(topTabs);
+    }
+
     const frontTabs = liftedIndices.map((tIdx) => {
         const tCh = chapters[tIdx] ?? chapters[0];
         const isTopSheetTab = tIdx === topCurlingIdx;

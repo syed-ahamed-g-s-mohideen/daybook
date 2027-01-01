@@ -11,11 +11,9 @@ import { formatDisplayTime } from '../utils/dates';
  * @returns What it shows.
  */
 export function scheduleCardOf(chapter: Chapter, page?: ListPage) {
-    const { data, mode, waitFor, onOpenModal, onDeleteEvent } = chapter;
+    const { data, waitFor, onOpenModal, onDeleteEvent } = chapter;
     const events = data.todayData.events;
-    const todayEvents = page
-        ? events.slice(page.from, page.to)
-        : onFirst(chapter, 'events', events, events.slice(0, mode === 'tablet' || mode === 'phone' ? 3 : 4));
+    const todayEvents = page ? events.slice(page.from, page.to) : onFirst(chapter, 'events', events);
     return (
         <section data-test="today-schedule-card" className={`journal-card rounded-xl p-3 ${ruled(chapter, 'events')}`}>
             <div className="mb-2 flex items-center justify-between">

@@ -70,7 +70,7 @@ test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ pag
     await expect(page).toHaveURL(/#\/notes$/);
 });
 
-// Test Description: on the notebook of a phone, corner peels turn forward and backward through the chapters.
+// Test Description: on the notebook of a phone, corner peels turn page by page, on into the next chapter and back.
 test('corner peels turn pages forward and backward', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const shell = new BookShell(page);
@@ -78,10 +78,23 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
     await page.goto('./#/');
 
     await shell.turnBook({ peel: 'next' });
-    await shell.checkChapter('Dashboard');
+    await shell.checkChapter('Today');
+    await shell.checkPad({ topTab: 'Today', heading: 'Today, continued' });
 
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
+    await shell.checkPad({ topTab: false });
+
+    // The page before Dashboard is the last one of Today's checklists.
+    await shell.goTo('Dashboard');
+    await shell.turnBook({ peel: 'prev' });
+    await shell.checkChapter('Today');
+    await shell.checkPad({ topTab: 'Today' });
+    await expect(page).toHaveURL(/#\/checklists$/);
+
+    await shell.turnBook({ peel: 'next' });
+    await shell.checkChapter('Dashboard');
+    await shell.checkPad({ topTab: false });
 });
 
 // Test Description: the keyboard skips tabs under the cover.
@@ -112,6 +125,21 @@ test('the closed book needs no scrollbar', { tag: '@regression' }, async ({ page
     await closedRibbon.hover();
 
     expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
+// Test Description: the bookmark does not bring a scrollbar, which would move the book away from the pointer.
+test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ page }) => {
+    const shell = new BookShell(page);
+    const { spineRibbon } = shell.selectors;
+    await page.setViewportSize({ width: 1463, height: 736 });
+    await page.goto('./#/schedule');
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ bookmark: 'Schedule' });
+
+    await spineRibbon.hover();
+    await spineRibbon.evaluate((ribbon) => Promise.all(ribbon.getAnimations().map((animation) => animation.finished)));
+
+    expect(await page.evaluate(() => document.body.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
 });
 
 // Test Description: the page under the cover is the one that opens.

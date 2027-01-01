@@ -87,36 +87,25 @@ export function readBook({ data, parts, onRetry }: SpreadProps) {
 }
 
 /**
- * The items of a list on the first spread, or what a pad shows of it.
+ * The items of a list on the first spread of its section.
  * @param chapter - The book.
  * @param key - Name of the list.
  * @param items - All of them.
- * @param onPad - What a pad shows.
  * @returns The items to draw.
  */
-export function onFirst<T>(chapter: Pick<SpreadProps, 'sheet'>, key: string, items: T[], onPad: T[] = items): T[] {
-    const slice = chapter.sheet?.first[key];
-    return slice ? items.slice(slice.from, slice.to) : onPad;
+export function onFirst<T>(chapter: Pick<SpreadProps, 'sheet'>, key: string, items: T[]): T[] {
+    const { from, to } = chapter.sheet.first[key];
+    return items.slice(from, to);
 }
 
 /**
- * Marks the card of a list on a computer, with a rule where the list goes on.
+ * Marks the card of a list, with a rule where the list goes on.
  * @param chapter - The book.
  * @param key - Name of the list.
- * @returns The classes, none on a pad.
+ * @returns The classes.
  */
 export function ruled(chapter: Pick<SpreadProps, 'sheet'>, key: string): string {
-    if (!chapter.sheet) return '';
     return isContinued(chapter.sheet, key) ? 'page-list is-continued' : 'page-list';
-}
-
-/**
- * Marks the card that closes a page of a computer, which needs no rule under it.
- * @param chapter - The book.
- * @returns The class, none on a pad.
- */
-export function pageEnd(chapter: Pick<SpreadProps, 'sheet'>): string {
-    return chapter.sheet ? 'page-end' : '';
 }
 
 /**
@@ -125,7 +114,7 @@ export function pageEnd(chapter: Pick<SpreadProps, 'sheet'>): string {
  * @param title - Name of the section, heading the left page.
  * @param pager - Pager beside the title.
  * @param draw - Draws the part of a list.
- * @returns Both pages, or nothing on the first spread and on a pad.
+ * @returns Both pages, or nothing on the first spread.
  */
 export function laterSpread(
     chapter: Pick<SpreadProps, 'sheet'>,
@@ -134,7 +123,7 @@ export function laterSpread(
     draw: (page: ListPage) => ReactNode,
 ): Spread | null {
     const { sheet } = chapter;
-    if (!sheet?.left) return null;
+    if (!sheet.left) return null;
     return {
         left: (
             <>

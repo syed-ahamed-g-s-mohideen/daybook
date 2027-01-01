@@ -20,8 +20,10 @@ test('sample data fills an empty app', { tag: '@smoke' }, async ({ page }) => {
     await today.checkToday(sampleTotals());
     await today.checkSection('tasks', { text: SAMPLE.task });
     await today.checkEvent(SAMPLE.event);
-    await bills.checkBill(SAMPLE.bill.music, { amount: SAMPLE.music, isPaid: false });
     await bills.checkBill(SAMPLE.bill.rent, { amount: SAMPLE.rent, isPaid: false });
+    // A phone writes fewer payments on a page, so Music is on the next one there.
+    await today.turnBook({ padPages: 1 });
+    await bills.checkBill(SAMPLE.bill.music, { amount: SAMPLE.music, isPaid: false });
 });
 
 // Test Description: ticking a due task marks it done and persists it.
@@ -44,7 +46,9 @@ test('a coming payment can be marked paid', { tag: '@regression' }, async ({ pag
     const bills = new RecurringPage(page);
     await today.visit();
 
+    await today.turnBook({ padPages: 1 });
     await bills.configureBills({ pay: [SAMPLE.bill.music] });
+    await today.turnBook({ padPages: -1 });
 
     await today.checkToday(sampleTotals({ paid: 'music' }));
     // A paid bill goes to the end of the list, which is written on the next spread.

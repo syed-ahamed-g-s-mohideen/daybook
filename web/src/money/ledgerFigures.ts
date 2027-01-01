@@ -10,9 +10,9 @@ import type { Transaction } from '../../../shared/schemas';
  * @returns What it shows.
  */
 export function ledgerFigures(
-    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'moneyMonth' | 'moneyKind' | 'moneyCategory'>,
+    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'moneyMonth' | 'moneyKind' | 'moneyCategory'>,
 ) {
-    const { data, meta, mode, subPages, moneyMonth, moneyKind, moneyCategory } = chapter;
+    const { data, meta, mode, moneyMonth, moneyKind, moneyCategory } = chapter;
     const byMonth =
         moneyMonth === 'all' ? data.transactions : data.transactions.filter((t) => t.date.startsWith(moneyMonth));
     const monthInc = totalOf(byMonth.filter((t) => t.kind === 'income').map((t) => t.amount));
@@ -46,10 +46,6 @@ export function ledgerFigures(
         ...catChoices.map((c) => ({ value: c, label: displayLabel(c), icon: iconForCategory(c, meta) })),
     ];
 
-    const txPerPage = mode === 'pc' ? 7 : mode === 'tablet' ? 4 : 3;
-    const txPages = Math.max(1, Math.ceil(filtered.length / txPerPage));
-    const safeTxPage = Math.min(subPages.money, txPages - 1);
-    const visibleTx = filtered.slice(safeTxPage * txPerPage, (safeTxPage + 1) * txPerPage);
     const isTabletMoney = mode === 'tablet';
 
     return {
@@ -60,9 +56,6 @@ export function ledgerFigures(
         filtered,
         typeOpts,
         catOpts,
-        txPages,
-        safeTxPage,
-        visibleTx,
         isTabletMoney,
     };
 }

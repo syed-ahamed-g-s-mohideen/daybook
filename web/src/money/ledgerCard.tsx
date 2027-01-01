@@ -18,8 +18,7 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures, page?: List
         chapter;
     const { sheet, sheetCount } = chapter;
     const { filtered } = figures;
-    const pages = sheet ? sheetCount : figures.txPages;
-    const entries = page ? filtered.slice(page.from, page.to) : onFirst(chapter, 'ledger', filtered, figures.visibleTx);
+    const entries = page ? filtered.slice(page.from, page.to) : onFirst(chapter, 'ledger', filtered);
     return (
         <section
             data-test="ledger-card"
@@ -27,11 +26,11 @@ export function ledgerCard(chapter: Chapter, figures: LedgerFigures, page?: List
         >
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">{formatMonthLabel(moneyMonth)} Ledger</h3>
-                {page ? null : pages > 1 ? (
+                {page ? null : sheetCount > 1 ? (
                     <InlinePager
                         pageKey="money"
-                        safePage={sheet ? sheet.page : figures.safeTxPage}
-                        pages={pages}
+                        safePage={sheet.page}
+                        pages={sheetCount}
                         label="ledger page"
                         onSubPageTurn={onSubPageTurn}
                     />

@@ -18,7 +18,7 @@ export function notesChapter(chapter: Chapter): Spread {
         'Notes',
         <InlinePager
             pageKey="notes"
-            safePage={sheet?.page ?? 0}
+            safePage={sheet.page}
             pages={sheetCount}
             label="notes page"
             onSubPageTurn={onSubPageTurn}

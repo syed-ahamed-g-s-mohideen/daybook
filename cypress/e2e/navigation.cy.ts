@@ -226,9 +226,13 @@ describe('Navigation & Book Shell', () => {
         appPage.turnBook({ open: 'front' });
         appPage.checkChapter('today', 'Today', 'pad');
         appPage.turnBook({ peel: 'next' });
+        appPage.checkChapter('today', 'To-do', 'pad');
+        appPage.turnBook({ peel: 'next' });
+        appPage.checkChapter('today', 'Checklists', 'pad');
+        appPage.turnBook({ peel: 'next' });
         appPage.checkChapter('dashboard', 'Dashboard', 'pad');
         appPage.turnBook({ peel: 'prev' });
-        appPage.checkChapter('today', 'Today', 'pad');
+        appPage.checkChapter('today', 'Checklists', 'pad');
 
         appPage.goTo('notes', 'pad');
         appPage.checkChapter('notes', 'Pinned Notes', 'pad');
@@ -291,6 +295,10 @@ describe('Navigation & Book Shell', () => {
 
             appPage.goTo('money', 'pad');
             appPage.checkChapter('money', 'Accounts & Month', 'pad');
+            ['Due in January', 'Recurring', 'Your accounts'].forEach((label) => {
+                appPage.turnBook({ peel: 'next' });
+                appPage.checkChapter('money', label, 'pad');
+            });
             appPage.turnBook({ peel: 'next' });
             appPage.checkChapter('journal', 'Earlier days', 'pad');
             appPage.turnBook({ peel: 'next' });

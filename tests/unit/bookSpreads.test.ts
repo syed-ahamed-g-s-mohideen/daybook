@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+    backSheet,
     buildBook,
     chapterStarts,
     cutList,
+    footEdges,
     isContinued,
     pageLabel,
     type PageList,
+    padSheet,
+    pagesPassed,
     SECTIONS,
     sectionSpreads,
     spreadIndex,
+    tabsBetween,
     tabState,
 } from '../../web/src/utils/bookSpreads';
 import { bundleLeaf, bundleSize } from '../../web/src/utils/sheetTurn';
@@ -31,7 +36,10 @@ function list(key: string, count: number, first: number, rest: number): PageList
  * @returns The spreads.
  */
 function bookWith(filled: Record<number, PageList[]> = {}) {
-    return buildBook(SECTIONS.map((_, section) => filled[section] ?? []));
+    return buildBook(
+        SECTIONS.map((_, section) => filled[section] ?? []),
+        2,
+    );
 }
 
 describe('cutList', () => {
@@ -62,7 +70,7 @@ describe('cutList', () => {
 describe('sectionSpreads', () => {
     // Test Description: what is left fills the left page and then the right, list after list.
     it('lays the rest of each list out in turn', () => {
-        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)]);
+        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2);
 
         expect(spreads.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -77,7 +85,7 @@ describe('sectionSpreads', () => {
 
     // Test Description: a section whose lists fit has one spread and nothing beyond it.
     it('has one spread when everything fits', () => {
-        expect(sectionSpreads(0, [list('a', 2, 2, 2)])).toHaveLength(1);
+        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2)).toHaveLength(1);
     });
 });
 
@@ -100,7 +108,7 @@ describe('the book', () => {
     // Test Description: a list goes on until the spread that holds its last item.
     it('tells where a list goes on', () => {
         expect(book.slice(4, 8).map((spread) => isContinued(spread, 'a'))).toEqual([true, true, true, false]);
-        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)]);
+        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2);
         expect([isContinued(head, 'a'), isContinued(head, 'b')]).toEqual([true, true]);
         expect([isContinued(second, 'a'), isContinued(second, 'b')]).toEqual([false, false]);
     });
@@ -140,5 +148,94 @@ describe('the leaves of a turn', () => {
         expect([bundleLeaf(3, 3, 6), bundleLeaf(4, 3, 6)]).toEqual([0, 1]);
         expect([bundleLeaf(5, 6, 3), bundleLeaf(3, 6, 3)]).toEqual([0, 2]);
         expect([bundleLeaf(0, 0, 20), bundleLeaf(8, 0, 20), bundleLeaf(19, 0, 20)]).toEqual([0, 2, 4]);
+    });
+});
+
+describe('the pages of the pad', () => {
+    // Test Description: with one page to a turn, what is left of each list takes a page each.
+    it('gives every slice a page of its own', () => {
+        const pages = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 1);
+
+        expect(pages.map(({ left, right }) => [left, right])).toEqual([
+            [null, null],
+            [{ key: 'a', from: 2, to: 4 }, null],
+            [{ key: 'a', from: 4, to: 5 }, null],
+            [{ key: 'b', from: 2, to: 4 }, null],
+        ]);
+        expect(pages.map(({ page }) => page)).toEqual([0, 1, 2, 3]);
+        expect(buildBook([[list('a', 3, 1, 1)], []], 1).map((page) => page.section)).toEqual([0, 0, 0, 1]);
+    });
+
+    // Test Description: the tabs that a turn takes with it are those of the first pages it turns, either way.
+    it('lifts the tabs whose first page is turned', () => {
+        const starts = [0, 1, 2, 5, 6];
+
+        expect(tabsBetween(starts, 2, 3)).toEqual([2]);
+        expect(tabsBetween(starts, 3, 4)).toEqual([]);
+        expect(tabsBetween(starts, 3, 2)).toEqual([2]);
+        expect(tabsBetween(starts, 1, 6)).toEqual([1, 2, 3]);
+        expect(tabsBetween(starts, 4, 4)).toEqual([]);
+    });
+
+    // Test Description: a far turn stops at the first page of each chapter on the way, not at later pages.
+    it('turns through the chapters between', () => {
+        const starts = [0, 1, 2, 5, 6];
+
+        expect(pagesPassed(starts, 0, 6)).toEqual([0, 1, 2, 5, 6]);
+        expect(pagesPassed(starts, 6, 1)).toEqual([6, 5, 2, 1]);
+        expect(pagesPassed(starts, 3, 4)).toEqual([3, 4]);
+        expect(pagesPassed(starts, 2, 5)).toEqual([2, 5]);
+    });
+
+    // Test Description: the sheet that rolls names its chapter, the tabs on it and where pages are left rolled.
+    it('describes the sheet between two pages of the front', () => {
+        const starts = [0, 1, 2, 5, 6];
+
+        expect(padSheet(starts, 0, 1)).toEqual({
+            forward: true,
+            lifted: [0],
+            topIdx: 0,
+            fromHasRoll: false,
+            toHasRoll: true,
+        });
+        expect(padSheet(starts, 4, 3)).toEqual({
+            forward: false,
+            lifted: [],
+            topIdx: 2,
+            fromHasRoll: true,
+            toHasRoll: true,
+        });
+        expect(padSheet(starts, 5, 0)).toEqual({
+            forward: false,
+            lifted: [0, 1, 2],
+            topIdx: 0,
+            fromHasRoll: true,
+            toHasRoll: false,
+        });
+    });
+
+    // Test Description: the back of the pad turns the other way up, a chapter at a time.
+    it('describes the sheet between two chapters of the back', () => {
+        expect(backSheet(2, 1, 6)).toEqual({
+            forward: true,
+            lifted: [2],
+            topIdx: 2,
+            fromHasRoll: true,
+            toHasRoll: true,
+        });
+        expect(backSheet(3, 5, 6)).toEqual({
+            forward: false,
+            lifted: [4, 5],
+            topIdx: 5,
+            fromHasRoll: true,
+            toHasRoll: false,
+        });
+        expect(backSheet(5, 4, 6).fromHasRoll).toBe(false);
+    });
+
+    // Test Description: the foot shows an edge for each page that follows, and never more than three.
+    it('counts the edges below the open page', () => {
+        expect([footEdges(0, 20), footEdges(17, 20), footEdges(18, 20), footEdges(19, 20)]).toEqual([3, 2, 1, 0]);
+        expect([footEdges(0, 1), footEdges(5, 2)]).toEqual([0, 0]);
     });
 });

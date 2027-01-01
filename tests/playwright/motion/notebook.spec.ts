@@ -1,8 +1,14 @@
 import { BookMotion } from '@pw/pages/bookMotion/bookMotion';
 import { ROUTES } from '@pw/utils/routes';
+import { eventsOfToday } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
+import { SAMPLE } from '../../sample';
 
 const PHONE = { width: 390, height: 844 };
+const TABLET = { width: 768, height: 1024 };
+const LATER_TABS = ['Notes', 'Money', 'Journal'];
+const SCHEDULE = './#/schedule';
+const FIRST_EVENT = 'Edit Event 1';
 /**
  * Finds the route of a page, which tells when the page is ready.
  * @param name - Name of the route.
@@ -15,9 +21,12 @@ test.use({ viewport: PHONE });
 test.beforeEach(({ api }) => api.loadSample());
 
 // Test Description: the last page pulls to the back cover.
-test('the last page rolls over to the back cover', { tag: '@regression' }, async ({ page }) => {
+test('the last page rolls over to the back cover', { tag: '@regression' }, async ({ page, api }) => {
+    // With one account and no entries, Accounts and the journal are a page each.
+    await api.verifyCall('DELETE', '/api/data', 204);
+    await api.add('accounts', { name: SAMPLE.bank, type: 'bank', opening: 0 });
     const book = new BookMotion(page);
-    const { path, ready } = readyOn('Money');
+    const { path, ready } = readyOn('Accounts');
     await book.open(path, ready(page));
     const { height } = (await book.parts.padPage.boundingBox())!;
 
@@ -44,11 +53,9 @@ test('the front cover comes down on the first page', { tag: '@regression' }, asy
 });
 
 // Test Description: a held page keeps its scroll position.
-test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page, api }) => {
-    const items = Array.from({ length: 40 }, (_, index) => ({ id: `i${index}`, text: `Item ${index}`, done: false }));
-    await api.add('checklists', { name: 'Long list', items });
+test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
-    const { path, ready } = readyOn('Checklists');
+    const { path, ready } = readyOn('Today');
     await book.open(path, ready(page));
     const { height } = (await book.parts.padPage.boundingBox())!;
     await book.parts.padPage.evaluate((element) => element.scrollTo(0, 300));
@@ -59,7 +66,7 @@ test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page, a
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 300);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
-    await book.checkChapter('Dashboard');
+    await book.checkPad({ topTab: 'Today', heading: 'Today, continued' });
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 0);
 });
 
@@ -88,6 +95,28 @@ test('a notebook let go too early stays on its side', { tag: '@regression' }, as
     await book.checkChapter('Schedule');
 });
 
+// Test Description: on the back, a pull let go early leaves the page that was open.
+test('a back page let go early stays where it was', { tag: '@regression' }, async ({ page, api }) => {
+    await api.verifyCall('DELETE', '/api/data', 204);
+    for (const event of eventsOfToday(16)) await api.add('events', event);
+    const book = new BookMotion(page);
+    await book.open('./#/notes', book.chapterTab('Notes'));
+    const { height } = (await book.parts.padPage.boundingBox())!;
+    const pager = book.selectors.listPager('schedule');
+    await book.selectors.padFlip.click();
+    await book.move();
+    await book.selectors.listNext('schedule').click();
+    await book.move();
+    await expect(pager).toContainText('2/3');
+
+    await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.1 * height }, release: true });
+    await expect(pager).toContainText('2/3');
+
+    // A full pull on the back goes to another chapter.
+    await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
+    await expect(pager).toBeHidden();
+});
+
 // Test Description: the rolled page at the top can be pulled down from the keyboard.
 test('the rolled page works from the keyboard', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
@@ -99,3 +128,114 @@ test('the rolled page works from the keyboard', { tag: '@regression' }, async ({
 
     await book.checkChapter('Today');
 });
+
+for (const viewport of [PHONE, TABLET]) {
+    test.describe(`pages of a section, ${viewport.width} pixels wide`, () => {
+        test.use({ viewport });
+
+        // Sixteen events fill three pages of Schedule at either width.
+        test.beforeEach(async ({ api }) => {
+            await api.verifyCall('DELETE', '/api/data', 204);
+            for (const event of eventsOfToday(16)) await api.add('events', event);
+        });
+
+        // Test Description: the curl under the pointer belongs to the page edge and never lies over a tab.
+        test('the curl of the foot stays on the edge of the page', { tag: '@regression' }, async ({ page }) => {
+            const book = new BookMotion(page);
+            await book.open(SCHEDULE, page.getByRole('button', { name: FIRST_EVENT, exact: true }));
+
+            await book.checkFootCurl();
+        });
+
+        // Test Description: the foot turns page by page, and the tab of the section moves to the top after its first.
+        test('dragging up turns through a section and then to the next', { tag: '@regression' }, async ({ page }) => {
+            const book = new BookMotion(page);
+            await book.open(SCHEDULE, page.getByRole('button', { name: FIRST_EVENT, exact: true }));
+            const { height } = (await book.parts.padPage.boundingBox())!;
+            const pullUp = { handle: book.selectors.peelNext, right: 0, down: -0.3 * height };
+            const turned = { topTab: 'Schedule', bottomTabs: LATER_TABS, heading: 'Schedule, continued', edges: 3 };
+
+            await book.checkPad({
+                topTab: false,
+                bottomTabs: ['Schedule', ...LATER_TABS],
+                heading: 'Routines & Highlights',
+                edges: 3,
+            });
+
+            // Held half way, the tab of Schedule is on neither side: it goes over with its page.
+            await book.move({ pull: pullUp });
+            await book.checkPad({ topTab: false, bottomTabs: LATER_TABS });
+            await book.move({ release: true });
+            await book.checkPad(turned);
+            await expect(book.selectors.listPager('schedule')).toContainText('2/3');
+            await expect(page).toHaveURL(/#\/schedule$/);
+
+            await book.move({ pull: pullUp });
+            await book.checkPad({ topTab: 'Schedule', bottomTabs: LATER_TABS });
+            await book.move({ release: true });
+            await book.checkPad(turned);
+            await expect(book.selectors.listPager('schedule')).toContainText('3/3');
+
+            await book.move({ pull: pullUp, release: true });
+            await book.checkChapter('Notes');
+            await book.checkPad({ topTab: false, bottomTabs: LATER_TABS });
+
+            await book.move({
+                pull: { handle: book.parts.rolledPage, right: 0, down: 0.3 * height },
+                release: true,
+            });
+            await book.checkPad(turned);
+            await expect(book.selectors.listPager('schedule')).toContainText('3/3');
+
+            await book.selectors.padTopTab.click();
+            await book.move();
+            await book.checkPad({ topTab: false, heading: 'Routines & Highlights' });
+        });
+
+        // Test Description: the tab at the foot pulls its page over, and the tab at the top pulls it back.
+        test('the tabs drag the pages of their section', { tag: '@regression' }, async ({ page }) => {
+            const book = new BookMotion(page);
+            await book.open(SCHEDULE, page.getByRole('button', { name: FIRST_EVENT, exact: true }));
+            const { height } = (await book.parts.padPage.boundingBox())!;
+
+            await book.move({
+                pull: { handle: book.chapterTab('Schedule'), right: 0, down: -0.4 * height },
+                release: true,
+            });
+            await book.checkPad({ topTab: 'Schedule', bottomTabs: LATER_TABS, heading: 'Schedule, continued' });
+
+            await book.move({
+                pull: { handle: book.selectors.padTopTab, right: 0, down: 0.5 * height },
+                release: true,
+            });
+            await book.checkPad({ topTab: false, bottomTabs: ['Schedule', ...LATER_TABS] });
+        });
+
+        // Test Description: a finger on the page scrolls it; only its foot turns it.
+        test.describe('with a finger', () => {
+            test.use({ hasTouch: true });
+
+            test(
+                'a swipe scrolls the page, and one from its foot turns it',
+                { tag: '@regression' },
+                async ({ page, api }) => {
+                    // Today of the sample data is taller than the screen.
+                    await api.verifyCall('DELETE', '/api/data', 204);
+                    await api.loadSample();
+                    const book = new BookMotion(page);
+                    const { path, ready } = readyOn('Today');
+                    await book.open(path, ready(page));
+                    const swipe = { right: 0, down: -0.35 * viewport.height, isTouch: true };
+
+                    await book.move({ pull: { handle: book.parts.padPage, ...swipe }, release: true });
+                    await expect(book.parts.padPage).not.toHaveJSProperty('scrollTop', 0);
+                    await book.checkPad({ topTab: false, heading: 'Overview & Bills' });
+
+                    await book.move({ pull: { handle: book.selectors.peelNext, ...swipe }, release: true });
+                    await book.checkPad({ topTab: 'Today', heading: 'Today, continued' });
+                    await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 0);
+                },
+            );
+        });
+    });
+}

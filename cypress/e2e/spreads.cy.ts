@@ -1,8 +1,10 @@
 import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
 import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
+import journalPage from '@support/pages/journalPage/journalPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
-import { seed, seedAccount } from '@support/utils/api';
+import { loadSample, seed, seedAccount } from '@support/utils/api';
+import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
 const SPREADS = 30; // open pairs of pages in the sample book on its test date
@@ -96,15 +98,15 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
-     * Test Description: The notebook keeps every checklist on one page, in two columns.
+     * Test Description: The notebook writes the checklists in one column, in the order they were made.
      */
-    it('Keeps whole checklists on the notebook', TEST_TAG_REGRESSION, () => {
+    it('Writes the checklists of the notebook in the order they were made', TEST_TAG_REGRESSION, () => {
         cy.viewport(390, 844);
         ['Alpha', 'Beta', 'Gamma'].forEach((name) => seed('checklists', { name, items: [] }));
 
         appPage.visit('/checklists');
 
-        checklistsPage.checkLists({ names: ['Alpha', 'Gamma', 'Beta'] });
+        checklistsPage.checkLists({ names: ['Alpha', 'Beta', 'Gamma'] });
     });
 
     /**
@@ -117,8 +119,94 @@ describe('Long lists beside the sample book', () => {
         appPage.turnBook({ pager: { list: 'moneyPage', dir: 'next' } });
         cy.location('hash').should('eq', '#/money/month');
 
-        // The tab of the open chapter leaves its page as it is.
-        appPage.goTo('money', 'pad');
+        // The tab of the open chapter, now at the top, goes back to its first page.
+        appPage.checkPad({ topTab: 'money' });
+        appPage.turnBook({ topTab: true });
+        cy.location('hash').should('eq', '#/money');
+        appPage.checkPad({ topTab: false });
+    });
+
+    for (const { name, width, height } of [
+        { name: 'a phone', width: 390, height: 844 },
+        { name: 'a tablet', width: 768, height: 1024 },
+    ]) {
+        /**
+         * Test Description: The notebook turns page by page through a section, whose tab moves to the top.
+         */
+        it(`Turns through the pages of a section on ${name}`, TEST_TAG_REGRESSION, () => {
+            const later: ChapterName[] = ['notes', 'money', 'journal'];
+            const turned = { topTab: 'schedule' as const, bottomTabs: later, heading: 'Schedule, continued' };
+
+            cy.viewport(width, height);
+            cy.request('DELETE', '/api/data');
+            Cypress._.range(8, 24).forEach((hour) => {
+                const time = `${String(hour).padStart(2, '0')}:00`;
+
+                seed('events', { title: `Event ${hour}`, start: TODAY, time, repeat: 'none' });
+            });
+            appPage.visit('/schedule');
+            appPage.checkPage({ part: 'ready' });
+            appPage.checkPad({ topTab: false, bottomTabs: ['schedule', ...later], edges: 3 });
+
+            appPage.turnBook({ spreads: 1 });
+            appPage.checkPad(turned);
+            appPage.turnBook({ spreads: 1 });
+            appPage.checkPad(turned);
+            appPage.turnBook({ spreads: 1 });
+            appPage.checkChapter('notes', 'Pinned Notes', 'pad');
+            appPage.checkPad({ topTab: false, bottomTabs: later });
+
+            // Back through the rolled page, and then to the first page by the tab at the top.
+            appPage.turnBook({ rolledPage: true });
+            appPage.checkPad(turned);
+            appPage.turnBook({ topTab: true });
+            appPage.checkPad({ topTab: false, bottomTabs: ['schedule', ...later], heading: 'Routines & Highlights' });
+        });
+    }
+
+    /**
+     * Test Description: The back of the notebook turns its own pages and leaves the front where it was.
+     */
+    it('Turns the pages on the back of the notebook by themselves', TEST_TAG_REGRESSION, () => {
+        const next = { pager: { list: 'moneyPage', dir: 'next' as const } };
+
+        cy.viewport(390, 844);
+        appPage.visit('/money/month');
+        appPage.turnBook({ flip: 'right' });
+        appPage.checkBook({ padBack: 'Money' });
+
+        appPage.turnBook(next);
+        appPage.checkPad({ heading: 'Due in January' });
+        appPage.turnBook(next);
+        appPage.checkPad({ heading: 'Recurring' });
+        appPage.turnBook({ flip: 'right' });
         cy.location('hash').should('eq', '#/money/month');
+        appPage.checkPad({ topTab: 'money', heading: 'Due in January' });
+
+        // "Open on Front" takes the page of the back to the front.
+        appPage.turnBook({ flip: 'right' }, next, next, { bringFront: true });
+        cy.location('hash').should('eq', '#/money/recurring');
+        appPage.checkPad({ topTab: 'money', heading: 'Recurring' });
+    });
+
+    /**
+     * Test Description: On the back a day is picked on the page itself, and another list is paged by its arrows.
+     */
+    it('Writes a day and pages the notes on the back of the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        loadSample();
+        appPage.visit('/journal');
+        // The back holds the journal once its first page has been turned.
+        appPage.turnBook({ spreads: 1 }, { flip: 'right' });
+        appPage.checkBook({ padBack: 'Journal' });
+
+        journalPage.configureJournal({ open: '2026-01-13' });
+        journalPage.checkJournal({ weekday: 'Tuesday' });
+
+        appPage.goTo('notes', 'pad');
+        appPage.turnBook({ pager: { list: 'notes', dir: 'next' } });
+        appPage.checkPad({ heading: 'Notes, continued' });
+        appPage.turnBook({ pager: { list: 'notes', dir: 'prev' } });
+        appPage.checkPad({ heading: 'Pinned Notes' });
     });
 });

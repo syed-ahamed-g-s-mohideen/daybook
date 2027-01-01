@@ -13,15 +13,7 @@ import { detectViewportMode, needsAccounts } from '../../../web/src/app/viewport
 import { MONEY_PAGES, type SubPagesState, TODAY_PAGES } from '../../../web/src/book/types';
 import type { ModalRequest } from '../../../web/src/modal/types';
 
-const FIRST_PAGES: SubPagesState = {
-    today: 0,
-    schedule: 0,
-    pinnedNotes: 0,
-    notes: 0,
-    money: 0,
-    moneyPage: 0,
-    journal: 0,
-};
+const FIRST_PAGES: SubPagesState = { today: 0, moneyPage: 0 };
 
 /**
  * Fakes the device colour preference.

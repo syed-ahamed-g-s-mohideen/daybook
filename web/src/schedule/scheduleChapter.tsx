@@ -16,7 +16,7 @@ export function scheduleChapter(chapter: Chapter): Spread {
         'Schedule',
         <InlinePager
             pageKey="schedule"
-            safePage={sheet?.page ?? 0}
+            safePage={sheet.page}
             pages={sheetCount}
             label="schedule page"
             onSubPageTurn={onSubPageTurn}
