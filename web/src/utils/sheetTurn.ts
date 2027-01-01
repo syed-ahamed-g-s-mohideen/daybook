@@ -28,13 +28,13 @@ export function stepSpring(motion: Motion, target: number, stiffness: number, se
 /**
  * Most leaves that a far turn takes with it.
  */
-const MOST_LEAVES = 4;
+const MOST_LEAVES = 5;
 
 /**
  * Number of leaves that turn between two spreads.
  * @param from - Spread before.
  * @param to - Spread after.
- * @returns From 1 to 4.
+ * @returns From 1 to 5.
  */
 export function bundleSize(from: number, to: number): number {
     return Math.max(1, Math.min(MOST_LEAVES, Math.abs(to - from)));
@@ -121,17 +121,6 @@ export function paperRow(progress: number, width: number, columns: number): [num
         joints.push([across, up, paperAngle(progress, column / columns)]);
     }
     return joints;
-}
-
-/**
- * How high a leaf of a bundle lies: the top one is nearest to the reader before the turn and farthest after it.
- * @param progress - Progress of the bundle.
- * @param leaf - Which leaf, counted from the one on top.
- * @param leaves - Number of leaves.
- * @returns A stacking order, higher is nearer.
- */
-export function leafOrder(progress: number, leaf: number, leaves: number): number {
-    return progress < 0.5 ? leaves - leaf : leaf + 1;
 }
 
 /**

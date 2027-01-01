@@ -1,5 +1,3 @@
-/* istanbul ignore file -- photographs live pages in a real browser */
-
 import { snapdom } from '@zumer/snapdom';
 import { outlineJoints, type Side } from '../utils/pageCurve';
 import { scrollCopies } from './pageCopies';

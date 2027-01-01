@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    foldCorner,
-    leafOrder,
-    leafProgress,
-    type Motion,
-    stepSpring,
-    tabPlace,
-    willTurn,
-} from '../../web/src/utils/sheetTurn';
+import { leafProgress, type Motion, paperRow, rowProgress, stepSpring, willTurn } from '../../web/src/utils/sheetTurn';
 
 /**
  * Runs a spring for a time in equal frames.
@@ -37,27 +29,56 @@ describe('stepSpring', () => {
     });
 });
 
-describe('foldCorner', () => {
-    // Test Description: a page is taken at its outer foot and put down at the outer foot of the other one.
-    it('goes from one outer foot to the other', () => {
-        expect(foldCorner(0, true, 800, 500)).toEqual({ x: 799, y: 499 });
-        expect(foldCorner(1, true, 800, 500).x).toBe(1);
-        expect(foldCorner(0, false, 800, 500).x).toBe(1);
-        expect(foldCorner(1, false, 800, 500).x).toBe(799);
+describe('rowProgress', () => {
+    // Test Description: the corner that is taken hold of is ahead of the far one while the page is up.
+    it('sends the held corner first', () => {
+        expect(rowProgress(0.5, 1)).toBeGreaterThan(0.5);
+        expect(rowProgress(0.5, 0)).toBeLessThan(0.5);
+        expect(rowProgress(0.5, 0.5)).toBeCloseTo(0.5);
     });
 
-    // Test Description: halfway the corner is off the foot, so that the page is seen to lift.
-    it('lifts the corner on the way', () => {
-        const halfway = foldCorner(0.5, true, 800, 500);
-
-        expect(halfway.x).toBe(400);
-        expect(halfway.y).toBeLessThan(460);
+    // Test Description: the page lies square before it is lifted and after it is put down.
+    it('is square at both ends', () => {
+        for (const down of [0, 0.5, 1]) {
+            expect(rowProgress(0, down)).toBe(0);
+            expect(rowProgress(1, down)).toBeCloseTo(1);
+        }
     });
 
-    // Test Description: a pointer pulled too far cannot take the page out of the book.
-    it('stays on the book', () => {
-        expect(foldCorner(-1, true, 800, 500)).toEqual(foldCorner(0, true, 800, 500));
-        expect(foldCorner(2, false, 800, 500).x).toBe(799);
+    // Test Description: a pointer pulled too far cannot turn a page further than flat.
+    it('stays between the two sides', () => {
+        expect(rowProgress(-1, 1)).toBe(0);
+        expect(rowProgress(2, 0)).toBeCloseTo(1);
+    });
+});
+
+describe('paperRow', () => {
+    // Test Description: a page that is not turning lies flat, on its own side and then on the other.
+    it('lies flat on either side', () => {
+        const [start, end] = [paperRow(0, 400, 20).at(-1)!, paperRow(1, 400, 20).at(-1)!];
+
+        expect(start[0]).toBeCloseTo(400);
+        expect(start[1]).toBeCloseTo(0);
+        expect(end[0]).toBeCloseTo(-400);
+        expect(end[1]).toBeCloseTo(0);
+    });
+
+    // Test Description: paper bends and does not stretch.
+    it('keeps its length however it bends', () => {
+        const joints = paperRow(0.5, 400, 20);
+        const length = joints
+            .slice(1)
+            .reduce((sum, [across, up], i) => sum + Math.hypot(across - joints[i][0], up - joints[i][1]), 0);
+
+        expect(length).toBeCloseTo(400);
+    });
+
+    // Test Description: halfway over, the free edge hangs back behind the spine, so that the sheet is seen curved.
+    it('trails its free edge', () => {
+        const joints = paperRow(0.5, 400, 20);
+
+        expect(joints.at(-1)![2]).toBeLessThan(joints[1][2]);
+        expect(joints.at(-1)![0]).toBeGreaterThan(0);
     });
 });
 
@@ -77,29 +98,6 @@ describe('leafProgress', () => {
     // Test Description: a single leaf follows the pointer as it is.
     it('leaves a single leaf alone', () => {
         expect(leafProgress(0.4, 0, 1)).toBeCloseTo(0.4);
-    });
-});
-
-describe('tabPlace', () => {
-    // Test Description: the tabs stick out from the free edge, on the side away from the page.
-    it('stands on the outer side of the free edge', () => {
-        expect(tabPlace(0, true, 800, 34)).toEqual({ left: 800, face: 'front', opacity: 1 });
-        expect(tabPlace(1, true, 800, 34)).toEqual({ left: -34, face: 'back', opacity: 1 });
-        expect(tabPlace(0, false, 800, 34).left).toBe(-34);
-        expect(tabPlace(1, false, 800, 34).left).toBe(800);
-    });
-
-    // Test Description: upright paper shows no tab.
-    it('fades out halfway over', () => {
-        expect(tabPlace(0.5, true, 800, 34).opacity).toBe(0);
-    });
-});
-
-describe('leafOrder', () => {
-    // Test Description: the leaf that was on top is at the bottom once the bundle has gone over.
-    it('turns the stack round halfway', () => {
-        expect([0, 1, 2].map((leaf) => leafOrder(0.2, leaf, 3))).toEqual([3, 2, 1]);
-        expect([0, 1, 2].map((leaf) => leafOrder(0.8, leaf, 3))).toEqual([1, 2, 3]);
     });
 });
 

@@ -1,5 +1,3 @@
-/* istanbul ignore file -- draws with WebGL; the shape of the paper is tested in utils/sheetTurn */
-
 import * as THREE from 'three';
 import { paperRow, rowProgress } from '../utils/sheetTurn';
 
