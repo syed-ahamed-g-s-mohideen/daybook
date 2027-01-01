@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { ModalRequest } from '../modal/types';
 import type { Profile } from '../profiles';
 import { ProfileDropdown } from '../book/ProfileDropdown';
+import { signedInAs } from '../scope';
 
 /**
  * What the buttons and lines at the top of a page are drawn from.
@@ -67,7 +68,8 @@ export function headerParts(header: HeaderContext) {
         </button>
     );
 
-    const resetButton = (
+    // Only the Admin book has sample pages to go back to.
+    const resetButton = signedInAs().isOwner && (
         <button
             type="button"
             data-test="reset-data"

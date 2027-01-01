@@ -8,6 +8,7 @@ import {
     storeBookmark,
     loadTheme,
 } from './settings';
+import { scoped } from '../scope';
 import { BookModal } from '../modal/BookModal';
 import type { BookView } from './bookView';
 import { ErrorBanner } from './ErrorBanner';
@@ -174,7 +175,7 @@ export function BookShell({
     }, [pageLabel, coverState]);
 
     useEffect(() => {
-        if (coverState === 'open') sessionStorage.setItem(LAST_PAGE_KEY, location.pathname);
+        if (coverState === 'open') sessionStorage.setItem(scoped(LAST_PAGE_KEY), location.pathname);
     }, [coverState, location.pathname]);
 
     /**

@@ -2,6 +2,7 @@
 
 import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
 import { copyTabs } from './pcSheet';
+import { coverText } from '../app/coverText';
 import { scrollCopies, takePage } from './pageCopies';
 import { syncPcCoverRibbon } from './coverOpen';
 
@@ -76,14 +77,15 @@ export function createPcCloseCoverSession(opts: {
                                     ? `
                                 <div class="cover-spine-ridge cover-spine-ridge-left" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Est. 2026 · Hardcover</span>
+                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">${coverText().edition}</span>
                                     <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border font-serif text-2xl font-bold shadow-inner" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.08); color: var(--cover-emboss)">D</div>
-                                    <h2 class="font-serif text-4xl font-bold tracking-tight" style="color: var(--cover-emboss)">Daybook</h2>
-                                    <p class="mt-2 font-mono text-xs uppercase tracking-[0.24em]" style="color: var(--cover-emboss-muted)">Ledger · Schedule · Sticky Notes</p>
-                                    <div class="mx-auto my-6 h-px w-24" style="background: var(--cover-stitch)"></div>
+                                    <h2 class="font-serif text-5xl font-bold tracking-tight cover-title">Daybook</h2>
+                                    <p class="mt-2 font-mono text-xs uppercase tracking-[0.24em]" style="color: var(--cover-emboss-muted)">${coverText().line}</p>
+                                    <div class="mx-auto my-6 w-40 cover-rule"></div>
+                                    <p class="mb-2 font-serif text-lg" style="color: var(--cover-emboss-muted)">${coverText().owner}</p>
                                     <div class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold" style="border-color: var(--cover-stitch); background: rgba(0,0,0,0.14); color: var(--cover-emboss)">
                                         <span data-profile="icon"></span><span data-profile="name"></span>
                                     </div>
@@ -93,7 +95,7 @@ export function createPcCloseCoverSession(opts: {
                                 </div>
                                 <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
                                     <span>${paperShellEl.querySelectorAll('[data-tab-side="right"]').length} Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
-                                    <span>Drag right edge or click cover</span>
+                                    <span>${coverText().hint}</span>
                                 </div>
                             `
                                     : `
@@ -105,7 +107,7 @@ export function createPcCloseCoverSession(opts: {
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.06); color: var(--cover-emboss)">D</div>
                                     <p class="font-serif text-2xl font-bold tracking-tight" style="color: var(--cover-emboss)" data-profile="name"></p>
-                                    <p class="mt-1.5 font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--cover-emboss-muted)">End of Chapters · 2026</p>
+                                    <p class="mt-1.5 font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--cover-emboss-muted)">${coverText().end}</p>
                                     <div class="mt-7">
                                         <span class="cover-action-btn"><span>←</span><span>Reopen Journal</span></span>
                                     </div>

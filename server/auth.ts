@@ -49,7 +49,10 @@ export async function hashPassword(password: string, salt: string) {
 /**
  * Keeps a new account with its password hashed.
  * @param accounts - Where it is kept.
- * @param account - Name, email and password.
+ * @param account - Who it is.
+ * @param account.username - Name to sign in with.
+ * @param account.email - Address.
+ * @param account.password - Password, kept only as its hash.
  * @returns The account.
  */
 export async function addAccount(accounts: Accounts, account: { username: string; email: string; password: string }) {

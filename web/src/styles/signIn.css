@@ -1,0 +1,206 @@
+/* The open book that signs people in and up. */
+.signin-desk {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px 12px;
+}
+
+.signin-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.signin-cover {
+    width: min(980px, 100%);
+    padding: 14px 18px;
+}
+
+.signin-spread {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.signin-page {
+    min-width: 0;
+    padding: 30px 44px;
+    background-color: var(--paper-bg);
+    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+}
+
+/* The paper turns down into the binding. */
+.signin-page.paper-sheet-left {
+    box-shadow: inset -34px 0 30px -24px rgb(0 0 0 / 0.3);
+}
+
+.signin-page.paper-sheet-right {
+    box-shadow: inset 34px 0 30px -24px rgb(0 0 0 / 0.3);
+}
+
+.signin-page h2 {
+    margin-bottom: 4px;
+    font-size: 2rem !important;
+}
+
+.signin-lead {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+}
+
+.signin-field {
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.signin-field input {
+    min-height: 30px;
+    padding: 2px 4px;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--ink);
+}
+
+.signin-message {
+    min-height: 1.4em;
+    margin-top: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--error-ink);
+}
+
+.signin-submit {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.signin-submit:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.signin-rules {
+    display: grid;
+    margin-top: 10px;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    font-size: 0.8rem;
+}
+
+.signin-rules li {
+    display: flex;
+    gap: 6px;
+    color: var(--error-ink);
+}
+
+.signin-rules li[data-met='true'] {
+    color: var(--positive);
+}
+
+/* The sample account is written on a slip taped into the page. */
+.signin-note {
+    position: relative;
+    margin-top: 26px;
+    padding: 14px 14px 12px;
+    border: 1px dashed var(--accent);
+    border-radius: 4px 10px 5px 8px;
+    background: var(--accent-soft);
+    font-size: 0.85rem;
+    transform: rotate(-1deg);
+}
+
+.signin-note::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    width: 86px;
+    height: 20px;
+    transform: translateX(-50%) rotate(2deg);
+    background: var(--washi-bg);
+    border-inline: 1px dashed var(--washi-bd);
+}
+
+.signin-note-key {
+    margin: 4px 0 8px;
+    font-size: 1rem;
+}
+
+.signin-note .pen-button {
+    min-height: 28px;
+    padding: 2px 12px;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.signin-ribbon {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    width: 13px;
+    height: 110px;
+    transform: translateX(-50%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+}
+
+.signin-tabs {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .signin-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: -14px;
+    }
+
+    .signin-tabs button {
+        min-height: 34px;
+        padding: 4px 18px;
+        border: 1px solid var(--paper-border);
+        border-radius: 10px 10px 0 0;
+        background: var(--paper-card);
+        color: var(--ink);
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .signin-tabs button[aria-pressed='true'] {
+        background: var(--accent-soft);
+        box-shadow: inset 0 -3px 0 var(--accent);
+    }
+
+    .signin-cover {
+        width: min(480px, 100%);
+        padding: 12px;
+    }
+
+    .signin-spread {
+        grid-template-columns: 1fr;
+    }
+
+    .signin-page {
+        clip-path: none !important;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .signin-page.is-away,
+    .signin-ribbon {
+        display: none;
+    }
+}

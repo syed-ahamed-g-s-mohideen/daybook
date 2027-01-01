@@ -18,6 +18,9 @@ export class ApiError extends Error {
     }
 }
 
+// Told to the app when the session is over, so that it asks for a sign in.
+export const SIGNED_OUT = 'daybook:signed-out';
+
 /**
  * Calls the API and returns what it answered.
  * @param path - Path after "/api".
@@ -47,6 +50,7 @@ export async function api<T>(
 
     // A starting server may answer with a page instead of JSON.
     const answer = (await response.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(SIGNED_OUT));
     if (!response.ok || !answer) {
         throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);
     }

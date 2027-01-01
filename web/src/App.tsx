@@ -4,13 +4,61 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MONEY_PAGES, TODAY_PAGES } from './book/types';
 import { loadProfiles, readWorkspace, saveProfiles, slugifyProfile, writeWorkspace } from './profiles';
 import { reopenLastPage } from './app/settings';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { SignedIn } from '../../shared/account';
+import { api, ApiError, SIGNED_OUT } from './api';
+import { enterScope } from './scope';
+import { SignInBook } from './signin/SignInBook';
 
 /**
- * Routes of the app and its profile switching.
+ * The sign-in book until someone is known, then that account's book.
  * @returns Daybook React root tree.
  */
 export function App() {
+    const [account, setAccount] = useState<SignedIn | null>();
+    const [problem, setProblem] = useState('');
+    /**
+     * Opens the book of an account.
+     * @param next - Who signed in.
+     */
+    const enter = (next: SignedIn) => {
+        enterScope(next);
+        setProblem('');
+        setAccount(next);
+    };
+
+    useEffect(() => {
+        /**
+         * Asks for a sign in again.
+         * @returns Nothing.
+         */
+        const leave = () => setAccount(null);
+
+        api<SignedIn>('/auth/me').then(enter, (error: Error) => {
+            // Not being signed in is the usual case; anything else is said on the page.
+            setProblem(error instanceof ApiError && error.status === 401 ? '' : error.message);
+            setAccount(null);
+        });
+        window.addEventListener(SIGNED_OUT, leave);
+        return () => window.removeEventListener(SIGNED_OUT, leave);
+    }, []);
+
+    if (account === undefined) {
+        return (
+            <main className="desk-surface signin-desk" aria-busy>
+                <p role="status">Opening your book…</p>
+            </main>
+        );
+    }
+    if (!account) return <SignInBook problem={problem} onSignedIn={enter} />;
+    return <Journal key={account.username} />;
+}
+
+/**
+ * Routes of the signed-in book and its profile switching.
+ * @returns The book.
+ */
+function Journal() {
     useState(reopenLastPage);
     const [workspace, setWorkspace] = useState(readWorkspace);
     const [profiles, setProfiles] = useState(() => loadProfiles(workspace));

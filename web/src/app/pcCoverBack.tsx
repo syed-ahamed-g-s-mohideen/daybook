@@ -1,3 +1,4 @@
+import { coverText } from './coverText';
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
 
@@ -35,7 +36,7 @@ export function pcCoverBack(view: BookView) {
                 </div>
                 <h1 className="font-serif text-2xl font-bold tracking-tight ink-emboss">{activeProfile.name}</h1>
                 <p className="mt-1.5 font-mono text-xs tracking-[0.2em] uppercase ink-emboss-muted">
-                    End of Chapters · 2026
+                    {coverText().end}
                 </p>
                 <div className="mt-7">
                     <button

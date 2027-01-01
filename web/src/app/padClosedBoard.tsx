@@ -1,5 +1,6 @@
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
+import { coverText } from './coverText';
 
 /**
  * A closed cover of the pad.
@@ -11,11 +12,7 @@ import { CHAPTERS } from './chapters';
 export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', withOverhang: boolean) {
     const { padSide, openFromCover, flipPadOver, cycleTheme, curThemeObj, activeProfile } = view;
     const isFrontBoard = which === 'front';
-    const topLabel = isFrontBoard
-        ? 'Spiral Edition · Front Cover'
-        : padSide === 'back'
-          ? 'Back Cover'
-          : 'Inside Back Cover';
+    const topLabel = isFrontBoard ? coverText().spiralEdition : padSide === 'back' ? 'Back Cover' : 'Inside Back Cover';
     const subHint = isFrontBoard
         ? 'Pull bottom cover up, tap a peeking tab, or click cover'
         : padSide === 'back'
@@ -60,10 +57,11 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold cover-crest-pad">
                     D
                 </div>
-                <h1 className="font-serif text-3xl font-bold tracking-tight">Daybook</h1>
+                <h1 className="font-serif text-4xl font-bold tracking-tight cover-title">Daybook</h1>
                 <p className="mt-1.5 font-mono text-[12px] tracking-[0.2em] uppercase ink-emboss-muted">
                     {activeProfile.icon} {activeProfile.name}
                 </p>
+                {isFrontBoard && <p className="mt-3 font-serif text-lg ink-emboss-muted">{coverText().owner}</p>}
                 <p className="mt-4 text-xs ink-emboss-muted">{subHint}</p>
                 <div className="mt-5">
                     <button
@@ -81,7 +79,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                 </div>
             </div>
             <div className="flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
-                <span>5 Chapters</span>
+                <span>{CHAPTERS.length} Chapters</span>
                 <span>Drag side rim to turn pad over</span>
             </div>
         </div>

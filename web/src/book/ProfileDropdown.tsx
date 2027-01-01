@@ -1,6 +1,10 @@
 import { CURRENCIES, type Currency } from '../../../shared/money';
 import { type BookTheme, THEMES } from '../app/settings';
 import type { Profile } from '../profiles';
+import { useState } from 'react';
+import { api, SIGNED_OUT } from '../api';
+import { saver } from '../journal/useDayPage';
+import { signedInAs } from '../scope';
 
 /**
  * The swatches of all themes, with the one in use marked and named.
@@ -33,6 +37,44 @@ function ThemeSwatches({ theme, onChangeTheme }: { theme: BookTheme; onChangeThe
                     </button>
                 ))}
             </div>
+        </div>
+    );
+}
+
+/**
+ * Who is signed in, and the way out. What is still being written is saved before the session ends.
+ * @returns The line.
+ */
+function SessionLine() {
+    const [failed, setFailed] = useState(false);
+    /**
+     * Saves, ends the session and shows the sign-in book.
+     */
+    const signOut = async () => {
+        await saver.flush();
+        try {
+            await api('/auth/logout', 'POST');
+        } catch {
+            setFailed(true);
+            return;
+        }
+        window.location.hash = '';
+        window.dispatchEvent(new Event(SIGNED_OUT));
+    };
+
+    return (
+        <div className="mt-1 flex items-center justify-between gap-2 border-t border-[var(--paper-border)] px-2.5 pt-2 pb-1 text-[12px]">
+            <span className="truncate text-[var(--ink-muted)]">
+                {failed ? 'Could not sign out. Try again.' : `Signed in as ${signedInAs().username}`}
+            </span>
+            <button
+                type="button"
+                data-test="sign-out-btn"
+                className="min-h-6 shrink-0 cursor-pointer font-bold underline"
+                onClick={() => void signOut()}
+            >
+                Sign out
+            </button>
         </div>
     );
 }
@@ -188,6 +230,7 @@ export function ProfileDropdown({
                         <span aria-hidden>🗑️</span>
                         <span>Clear Workspace Data</span>
                     </button>
+                    <SessionLine />
                 </div>
             )}
         </div>

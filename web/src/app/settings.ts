@@ -1,4 +1,5 @@
 import { CHAPTERS } from './chapters';
+import { scoped } from '../scope';
 
 export type BookTheme =
     | 'forest'
@@ -89,7 +90,7 @@ export type Mark = { chapter: number; sub: number; page: number };
  * @returns The page, or null when the ribbon is not placed.
  */
 export function loadBookmark(): Mark | null {
-    const raw = localStorage.getItem(BOOKMARK_KEY);
+    const raw = localStorage.getItem(scoped(BOOKMARK_KEY));
     if (raw === 'none') return null;
     const [at, sub, page] = (raw ?? '').split(':');
     // Older versions stored a chapter alone, by its address or its number.
@@ -104,13 +105,13 @@ export function loadBookmark(): Mark | null {
  */
 export function storeBookmark(mark: Mark | null) {
     const value = mark ? `${CHAPTERS[mark.chapter].to}:${mark.sub}:${mark.page}` : 'none';
-    localStorage.setItem(BOOKMARK_KEY, value);
+    localStorage.setItem(scoped(BOOKMARK_KEY), value);
 }
 
 /**
  * Reopens the last page after the first visit of a session.
  */
 export function reopenLastPage() {
-    const last = sessionStorage.getItem(LAST_PAGE_KEY);
+    const last = sessionStorage.getItem(scoped(LAST_PAGE_KEY));
     if (last && window.location.hash.length < 2) window.history.replaceState(null, '', `#${last}`);
 }

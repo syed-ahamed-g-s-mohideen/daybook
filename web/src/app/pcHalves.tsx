@@ -1,5 +1,6 @@
 import type { BookView } from './bookView';
 import { pageLabel } from '../utils/bookSpreads';
+import { signedInAs } from '../scope';
 
 /**
  * The left page of the open hardcover, live or as a picture.
@@ -58,7 +59,7 @@ export function renderPcRightHalf(view: BookView, interactive: boolean) {
                     {interactive
                         ? themeButton
                         : renderStaticPill(curThemeObj.icon, curThemeObj.label, 'whitespace-nowrap sm:min-w-[118px]')}
-                    {interactive ? resetButton : renderStaticPill('↺', 'Reset')}
+                    {interactive ? resetButton : signedInAs().isOwner && renderStaticPill('↺', 'Reset')}
                     <span
                         data-test="page-number"
                         className="rounded border border-[var(--paper-border)] bg-[var(--paper-card)] px-1.5 py-0.5 font-mono text-[12px] whitespace-nowrap text-[var(--ink-muted)]"
