@@ -322,6 +322,26 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
+     * Test Description: The second half of a chapter adds from its own first page.
+     */
+    it('Adds from the second half of a chapter on the notebook', TEST_TAG_REGRESSION, () => {
+        seedAccount('Bank');
+        cy.viewport(390, 844);
+        appPage.visit('/money');
+        appPage.turnBook({ spreads: 1 });
+        cy.get('#pad-live [data-test="money-new-tx"]').click();
+        modalPage.dismiss();
+
+        appPage.visit('/schedule');
+        appPage.turnBook({ spreads: 1 });
+        cy.get('#pad-live [data-test="schedule-new-event"]').click();
+        cy.get('[data-test="event-title"]').type('Dentist');
+        cy.get('[data-test="modal-submit"]').click();
+
+        cy.get('#pad-live').should('contain.text', 'Dentist');
+    });
+
+    /**
      * Test Description: A page that cannot be printed is turned all the same.
      */
     it('Turns pages that cannot be printed', TEST_TAG_REGRESSION, () => {
