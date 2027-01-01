@@ -16,7 +16,7 @@ const PAGE = 420;
 // The same for the lists of the pad whose items differ in height.
 const PAD_PAGE = 385;
 // Room for checklists, whose cards are counted a little higher than they are.
-const PAD_CARDS = 460;
+const PAD_CARDS = 420;
 const ITEMS_PER_CARD = 9;
 
 /**
@@ -138,7 +138,7 @@ export function bookLists(
 
     return [
         [
-            counted(even('bills', billList(data, data.today).length, 56, 340), [5, 7], [4, 8]),
+            counted(even('bills', billList(data, data.today).length, 56, 340), [3.3, 4.6], [4, 8]),
             counted(even('events', data.todayData.events.length, 40, 160), [3, 8], [3, 9]),
         ],
         // A list that the filter leaves out takes no page.
