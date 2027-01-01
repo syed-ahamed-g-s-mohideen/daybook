@@ -223,6 +223,7 @@ export function createPcSheet(opts: {
                 height,
                 forward,
                 length: book.length,
+                tabs: moving.map((chapter) => shownTab(before, near, chapter)!.textContent!.trim()),
                 faces: Array.from({ length: leaves }, (_, leaf): Faces => ({
                     front: leaf ? unread : front,
                     back: blank,

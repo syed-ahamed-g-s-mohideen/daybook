@@ -1,11 +1,13 @@
 import {
     BLOCK_MARGIN,
     blockImage,
+    DEEPEST,
     DOT_GAP,
     dotPlaces,
     fieldImage,
     pageOutline,
     ruleImage,
+    type Seat,
     type Side,
     sitOn,
     RULE_DROP,
@@ -37,7 +39,7 @@ const FIELDS = '.ruled-field';
 const TALLEST_SLANTED = 48;
 
 type Move = { element: HTMLElement; translate: string; rotate: string };
-type Rule = { element: HTMLElement; left: number; span: number; colour: string };
+type Rule = { element: HTMLElement; left: number; span: number; colour: string; seat?: Seat };
 type Field = { element: HTMLElement; left: number; span: number; gap: number };
 
 /**
@@ -57,6 +59,20 @@ function hasWords(element: Element): boolean {
 function isBoxed(style: CSSStyleDeclaration): boolean {
     const ground = style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none';
     return ground || (parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0);
+}
+
+/**
+ * Whether an element is ruled off below and left open above.
+ * @param style - Its computed style.
+ * @returns True when its only line across shows at the foot.
+ */
+function isUnderlined(style: CSSStyleDeclaration): boolean {
+    return (
+        parseFloat(style.borderBottomWidth) > 0 &&
+        parseFloat(style.borderTopWidth) === 0 &&
+        style.borderBottomStyle !== 'none' &&
+        style.borderBottomColor !== 'rgba(0, 0, 0, 0)'
+    );
 }
 
 /**
@@ -189,18 +205,20 @@ function measure(page: HTMLElement, side: Side) {
                 const place = placeOn(element, page);
                 if (!place.width || isPlaced) continue;
                 const { drop, slant } = sitOn(side, place.left, place.width, pageWidth);
+                const isSlanted = place.height <= TALLEST_SLANTED;
                 moves.push({
                     element,
                     translate: `0 ${drop.toFixed(2)}px`,
-                    rotate: place.height > TALLEST_SLANTED ? '' : `${slant.toFixed(2)}deg`,
+                    rotate: isSlanted ? `${slant.toFixed(2)}deg` : '',
                 });
+                if (isUnderlined(style)) {
+                    const colour = style.borderBottomColor;
+                    const seat = { drop, slant: isSlanted ? slant : 0 };
+                    rules.push({ element, left: place.left, span: place.width, colour, seat });
+                }
                 continue;
             }
-            const isRuled =
-                parseFloat(style.borderBottomWidth) > 0 &&
-                parseFloat(style.borderTopWidth) === 0 &&
-                style.borderBottomStyle !== 'none';
-            if (isRuled && style.borderBottomColor !== 'rgba(0, 0, 0, 0)') {
+            if (isUnderlined(style)) {
                 const place = placeOn(element, page);
                 const colour = style.borderBottomColor;
                 rules.push({ element, left: place.left, span: place.width, colour });
@@ -241,10 +259,11 @@ export function drapePages(root: HTMLElement) {
             element.style.rotate = rotate;
             element.dataset.draped = '';
         }
-        for (const { element, left, span, colour: line } of rules) {
-            const image = ruleImage(side, left, span, width, line);
+        for (const { element, left, span, colour: line, seat } of rules) {
+            const image = ruleImage(side, left, span, width, line, seat);
+            const tall = seat ? DEEPEST + RULE_DROP : RULE_DROP;
             // A border image hangs below its row without adding to what the page can scroll.
-            element.style.borderImage = `${image} 0 0 100% 0 / 0 0 ${RULE_DROP}px 0 / 0 0 ${RULE_DROP}px 0`;
+            element.style.borderImage = `${image} 0 0 100% 0 / 0 0 ${tall}px 0 / 0 0 ${RULE_DROP}px 0`;
             element.dataset.ruled = '';
         }
     }

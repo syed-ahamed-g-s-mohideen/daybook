@@ -47,6 +47,11 @@ export type SceneOptions = {
     length: number;
     faces: Faces[];
     /**
+     * What goes over with the leaves, written on the canvas for whoever reads the page: tab names, scroll place.
+     */
+    tabs?: string[];
+    scrolled?: number;
+    /**
      * A leaf bound along its top, as on a spiral pad: half is then its length downwards and height its width.
      */
     hinge?: 'top';
@@ -204,6 +209,9 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
     gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     gl.setSize(width, tall);
     const canvas = gl.domElement;
+    canvas.dataset.leaves = String(faces.length);
+    canvas.dataset.tabs = (opts.tabs ?? []).join();
+    canvas.dataset.scrolled = String(opts.scrolled ?? 0);
     canvas.style.left = `${-bleed}px`;
     canvas.style.top = `${isTop ? -ABOVE : -bleed}px`;
     layer.appendChild(canvas);

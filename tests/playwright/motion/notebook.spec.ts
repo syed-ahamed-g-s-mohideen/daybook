@@ -71,7 +71,7 @@ test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page })
     await book.parts.padPage.evaluate((element) => element.scrollTo(0, 300));
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.15 * height } });
-    await expect(book.parts.turningPage).toHaveJSProperty('scrollTop', 300);
+    await expect(book.parts.turningLeaves).toHaveAttribute('data-scrolled', '300');
     await book.move({ release: true });
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 300);
 

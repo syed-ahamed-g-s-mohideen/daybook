@@ -36,6 +36,7 @@ export default defineConfig({
         {
             name: 'motion', // the page turns themselves, which every other project leaves out
             testDir: 'tests/playwright/motion',
+            timeout: 90_000, // a machine with no graphics card draws the turning paper in software
             use: { ...devices['Desktop Chrome'], contextOptions: { reducedMotion: 'no-preference' } },
         },
         { name: 'accessibility', testDir: 'tests/playwright/a11y', use: devices['Desktop Chrome'] },

@@ -95,7 +95,7 @@ test('the bookmark goes to the other side when a page is turned back', { tag: '@
     await book.checkBook({ hangs: 'after' });
 });
 
-// Test Description: taking hold of a page moves its corner and nothing else: not the fold, not the other page.
+// Test Description: taking hold of a page lifts that page and nothing else: not the fold, not the other page.
 test('taking hold of a page leaves the rest of the book as it was', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
     const { path, ready } = readyOn('Schedule');

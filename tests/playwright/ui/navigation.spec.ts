@@ -197,20 +197,25 @@ test('the ribbon marks a page and hangs towards it', { tag: '@regression' }, asy
 test('nothing on the page moves when the cover has opened', { tag: '@regression' }, async ({ page }) => {
     const { closedCoverFront, openJournalBtn, themeToggle } = new BookShell(page).selectors;
     /**
-     * Finds where a text starts.
+     * Finds where a text starts on its page. The shut book lies in the middle of the desk, so only the place on the
+     * page can be compared.
      * @param text - The element.
-     * @returns Its left edge in pixels.
+     * @param paper - The page that holds it.
+     * @returns The distance between their left edges in pixels.
      */
-    const leftOf = async (text: Locator) => (await text.boundingBox())!.x;
+    const placeOn = async (text: Locator, paper: string) =>
+        (await text.boundingBox())!.x - (await page.locator(paper).boundingBox())!.x;
     await page.setViewportSize({ width: 1440, height: 813 });
     await page.goto('./');
     await expect(closedCoverFront).toBeVisible();
-    const before = await leftOf(page.locator('#pc-closed-under').getByText('Forest', { exact: true }));
+    const under = page.locator('#pc-closed-under').getByText('Forest', { exact: true });
+    const before = await placeOn(under, '#pc-closed-under');
 
     await openJournalBtn.click();
     await expect(closedCoverFront).toBeHidden();
 
-    expect(Math.abs((await leftOf(themeToggle.getByText('Forest', { exact: true }))) - before)).toBeLessThan(1);
+    const after = await placeOn(themeToggle.getByText('Forest', { exact: true }), '#pc-right');
+    expect(Math.abs(after - before)).toBeLessThan(1);
 });
 
 // Test Description: the ribbon bookmarks a place to return to.

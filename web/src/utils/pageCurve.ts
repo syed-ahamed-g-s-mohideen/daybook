@@ -129,20 +129,30 @@ function drawing(width: number, height: number, body: string): string {
 export const RULE_DROP = DEEPEST + 2;
 
 /**
- * Draws the ruled line under something, bent like the part of the page it lies on.
+ * How something was moved down and slanted to sit on the curve.
+ */
+export type Seat = ReturnType<typeof sitOn>;
+
+/**
+ * Draws the ruled line under something, bent like the part of the page it lies on. Under something that was moved to
+ * sit on the curve, only what that move leaves over is drawn, in an image that starts `DEEPEST` above the row.
  * @param side - Side of the book.
  * @param left - Its left edge, in pixels from the left of the page.
  * @param span - Its width.
  * @param width - Width of the page.
  * @param colour - Colour of the line.
+ * @param seat - How what is ruled was moved, when it was.
  * @returns An image as wide as what is ruled.
  */
-export function ruleImage(side: Side, left: number, span: number, width: number, colour: string): string {
+export function ruleImage(side: Side, left: number, span: number, width: number, colour: string, seat?: Seat): string {
     const points = Array.from({ length: 61 }, (_, index) => {
         const x = (span * index) / 60;
-        return `${x.toFixed(1)},${(pageDepth(fromSpine(side, left + x, width)) + 0.5).toFixed(2)}`;
+        const depth = pageDepth(fromSpine(side, left + x, width));
+        const y = seat ? DEEPEST + depth - seat.drop - (x - span / 2) * Math.tan((seat.slant * Math.PI) / 180) : depth;
+        return `${x.toFixed(1)},${(y + 0.5).toFixed(2)}`;
     }).join(' ');
-    return drawing(span, RULE_DROP, `<polyline points="${points}" fill="none" stroke="${colour}"/>`);
+    const height = seat ? DEEPEST + RULE_DROP : RULE_DROP;
+    return drawing(span, height, `<polyline points="${points}" fill="none" stroke="${colour}"/>`);
 }
 
 /**

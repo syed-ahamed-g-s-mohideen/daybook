@@ -155,6 +155,7 @@ export function mountUnifiedPadSheetRoll(opts: {
     sheetEl.append(frontEl, ...frontTabs.map(({ el }) => el));
     turnLayer.appendChild(sheetEl);
     scrollCopies(turnLayer);
+    const scrolled = frontEl.scrollTop;
 
     let scene: Scene | null = null;
     let closed = false;
@@ -170,6 +171,7 @@ export function mountUnifiedPadSheetRoll(opts: {
                 length: totalH,
                 height: W,
                 forward: true,
+                scrolled,
                 faces: [padFaces(picture)],
             });
             if (!scene) return;

@@ -146,8 +146,8 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta; mode: V
             counted(even('agenda', data.agenda.length, 42, 378, 378), [4, 7], [5, 9]),
         ],
         [
-            counted(even('pinned', notes.pinnedNotes.length, 1, 4, 4), [1, 2], [2, 4]),
-            counted(even('notes', notes.otherNotes.length, 1, 4, 4), [2, 2], [4, 4]),
+            counted(even('pinned', notes.pinnedNotes.length, 1, 6, 6), [1, 2], [2, 4]),
+            counted(even('notes', notes.otherNotes.length, 1, 6, 6), [2, 2], [4, 4]),
         ],
         [
             counted(even('ledger', ledgerFigures(chapter).filtered.length, 58, 406), [3, 6], [4, 7]),

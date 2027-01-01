@@ -151,13 +151,13 @@ export class BookMotion extends BookShell {
     }
 
     /**
-     * Takes hold of the next page and checks that only its edge moves: both pages are shaded as at rest and
-     * nearly every pixel away from the corner is what it was.
+     * Takes hold of the next page and checks that nothing else moves: both pages are shaded as at rest and
+     * nearly every pixel of the other page is what it was.
      * @example await book.checkSteadyUnderHold();
      */
     async checkSteadyUnderHold() {
         const spread = (await this.parts.spread.boundingBox())!;
-        const clip = { x: spread.x, y: spread.y, width: spread.width * 0.8, height: spread.height - 120 };
+        const clip = { x: spread.x, y: spread.y, width: spread.width * 0.48, height: spread.height - 120 };
 
         await expect(this.parts.foldShading).toHaveCount(2);
         for (const shading of await this.parts.foldShading.all()) {
@@ -180,15 +180,19 @@ export class BookMotion extends BookShell {
      * @example await book.checkTurn({ leaves: 1, tabs: [] });
      */
     async checkTurn({ leaves, tabs }: { leaves?: number; tabs?: string[] }) {
-        const { leafTabs } = this.parts;
+        const { turningLeaves } = this.parts;
         /**
          * Reads the chapter names on the tabs in the air, without their icons.
          * @returns The names, sorted.
          */
         const names = async () =>
-            (await leafTabs.allTextContents()).map((text) => text.replace(/[^A-Za-z]/g, '')).sort();
+            ((await turningLeaves.getAttribute('data-tabs')) ?? '')
+                .split(',')
+                .map((text) => text.replace(/[^A-Za-z]/g, ''))
+                .filter(Boolean)
+                .sort();
 
-        if (leaves !== undefined) await expect(this.parts.leaves).toHaveCount(leaves);
+        if (leaves !== undefined) await expect(turningLeaves).toHaveAttribute('data-leaves', String(leaves));
         if (tabs !== undefined) await expect.poll(names).toEqual([...tabs].sort());
     }
 }

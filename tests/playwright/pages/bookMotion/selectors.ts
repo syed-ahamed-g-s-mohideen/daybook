@@ -12,11 +12,9 @@ const selectors = (page: Page) => ({
     turningRibbons: page.locator('#turn-layer > .silk-ribbon-fabric'), // bookmark while a page is up
     padRim: page.locator('.book-cover'), // leather round the notebook
     rolledPage: page.locator('[data-test="rolled-page"]'), // page that is rolled over the top of the notebook
-    turningPage: page.locator('#turn-layer .curl-front-sheet'), // picture of the page while it turns
+    turningLeaves: page.locator('#turn-layer .leaf-canvas'), // the paper in the air, and what goes over with it
     otherSide: page.locator('.pad-3d-face-back'), // back of the notebook while it is turned over
     swingingCover: page.locator('.pc-close-stage'), // cover while it closes over the book
-    leaves: page.locator('#turn-layer .sheet-tab.sheet-face-front'), // one for each leaf in the air
-    leafTabs: page.locator('#turn-layer .sheet-tab.sheet-face-front .side-bookmark'), // tabs that go over with them
 });
 
 export default selectors;
