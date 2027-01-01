@@ -7,9 +7,9 @@ export type Motion = {
 };
 
 /**
- * How far behind the spine side the free edge hangs, in degrees, when the sheet stands upright.
+ * How high the corner of a page is lifted halfway over, as a share of the page's height.
  */
-const BEND_DEGREES = 56;
+const LIFT = 0.1;
 
 /**
  * Moves a value towards its target on a critically damped spring. The result depends on the time that passed and
@@ -72,38 +72,59 @@ export function leafProgress(progress: number, leaf: number, leaves: number): nu
 }
 
 /**
- * How far each strip of a turning sheet has swung about the spine, from the spine to the free edge. The sheet
- * arches in the middle of a turn and lies flat at both ends of it.
- * @param progress - 0 before the turn, 1 once the sheet has landed.
- * @param strips - Number of strips the sheet is made of.
- * @returns Angle of each strip in degrees, between 0 and 180.
+ * Where the corner of a turning page is held, from the top left of the open book. It starts at the outer foot of
+ * the page, rises on the way over and comes down at the outer foot of the other page.
+ * @param progress - 0 before the turn, 1 once the page has landed.
+ * @param forward - Whether the page goes on in the book.
+ * @param width - Width of both pages together.
+ * @param height - Height of a page.
+ * @returns The point.
  */
-export function stripAngles(progress: number, strips: number): number[] {
+export function foldCorner(
+    progress: number,
+    forward: boolean,
+    width: number,
+    height: number,
+): { x: number; y: number } {
     const turned = Math.max(0, Math.min(1, progress));
-    const bend = BEND_DEGREES * Math.sin(Math.PI * turned);
-    return Array.from({ length: strips }, (_, index) => {
-        const along = (index + 0.5) / strips;
-        return Math.max(0, Math.min(180, turned * 180 + bend * (0.5 - along)));
-    });
+    const along = forward ? 1 - turned : turned;
+    return {
+        x: Math.max(1, Math.min(width - 1, along * width)),
+        y: height - 1 - Math.sin(Math.PI * turned) * height * LIFT,
+    };
 }
 
 /**
- * Where the free edge of the sheet is seen, measured from the spine.
- * @param angles - Angle of each strip in degrees.
- * @param stripWidth - Width of one strip.
- * @returns Distance towards the side the sheet started on. It is negative once the edge has passed the spine.
+ * Where the tabs of a turning page stand: on the outer side of its free edge, seen fully only while the page is near
+ * flat.
+ * @param progress - Progress of the page.
+ * @param forward - Which way it goes.
+ * @param width - Width of both pages together.
+ * @param tabWidth - Width of a tab.
+ * @returns Left edge of the tabs, which face of the page is up, and how strongly they show.
  */
-export function freeEdge(angles: number[], stripWidth: number): number {
-    return angles.reduce((edge, angle) => edge + stripWidth * Math.cos((angle * Math.PI) / 180), 0);
+export function tabPlace(
+    progress: number,
+    forward: boolean,
+    width: number,
+    tabWidth: number,
+): { left: number; face: 'front' | 'back'; opacity: number } {
+    const turned = Math.max(0, Math.min(1, progress));
+    const face = turned < 0.5 ? 'front' : 'back';
+    const edge = (forward ? 1 - turned : turned) * width;
+    const isRightOfEdge = forward === (face === 'front');
+    return { left: isRightOfEdge ? edge : edge - tabWidth, face, opacity: Math.abs(1 - 2 * turned) };
 }
 
 /**
- * How dark the paper is where it stands at an angle to the reader.
- * @param angle - Angle of the paper in degrees.
- * @returns Opacity of the shade, 0 where the paper lies flat.
+ * How high a leaf of a bundle lies: the top one is nearest to the reader before the turn and farthest after it.
+ * @param progress - Progress of the bundle.
+ * @param leaf - Which leaf, counted from the one on top.
+ * @param leaves - Number of leaves.
+ * @returns A stacking order, higher is nearer.
  */
-export function shadeAt(angle: number): number {
-    return 0.2 * Math.sin((angle * Math.PI) / 180);
+export function leafOrder(progress: number, leaf: number, leaves: number): number {
+    return progress < 0.5 ? leaves - leaf : leaf + 1;
 }
 
 /**

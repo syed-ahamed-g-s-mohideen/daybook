@@ -323,6 +323,10 @@ skipped. It does not run them.
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
 | The bookmark stays at a side while a page is up                         | `motion/book.spec.ts`: the bookmark stays out of the middle of a turning page                           |
+| A loose bookmark is not seen across a turning page                      | `motion/book.spec.ts`: a loose bookmark is not seen across a page held halfway                          |
+| Turning back carries the bookmark to the other side                     | `motion/book.spec.ts`: the bookmark goes to the other side when a page is turned back                   |
+| Taking hold of a page moves only its corner                             | `motion/book.spec.ts`: taking hold of a page leaves the rest of the book as it was                      |
+| Pulling the bookmark up or down marks the page                          | `motion/book.spec.ts`: pulling the bookmark marks the open page                                         |
 | A far turn takes a few leaves and their tabs                            | `motion/book.spec.ts`: a far turn takes a few leaves and their tabs                                     |
 | A leaf within a long list has no tab                                    | `motion/book.spec.ts`: a leaf within a long list has no tab                                             |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |

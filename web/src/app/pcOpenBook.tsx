@@ -84,7 +84,7 @@ export function pcOpenBook(view: BookView) {
                         title={
                             isLaidBookmark
                                 ? `Bookmarked: ${activeCh.label} (click to remove)`
-                                : `Click or pull up to bookmark this page of ${activeCh.label}`
+                                : `Click or pull ${place === 'loose' ? 'down' : 'up'} to bookmark this page of ${activeCh.label}`
                         }
                         onClick={() => {
                             saveBookmark(isLaidBookmark ? null : spreadNow);

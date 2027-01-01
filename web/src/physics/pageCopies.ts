@@ -78,8 +78,9 @@ export function takeRibbon(turnLayer: HTMLElement, before: HTMLElement | null, a
             tail.style.opacity = String(Math.min(1, fromSpine * 4));
             return;
         }
-        // It changes sides by fading out at one and in at the other.
+        // It changes sides by fading out at one and in at the other. A loose one hangs in the middle, so it fades too.
+        const isKept = from === to && tail.dataset.place !== 'loose';
         tail.style.left = turned < 0.5 ? from : to;
-        tail.style.opacity = from === to ? '1' : String(Math.abs(1 - 2 * turned));
+        tail.style.opacity = isKept ? '1' : String(Math.abs(1 - 2 * turned));
     };
 }

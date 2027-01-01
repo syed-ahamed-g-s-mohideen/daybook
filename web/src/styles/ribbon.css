@@ -26,7 +26,7 @@
 .spine-ribbon-laid {
     position: absolute;
     top: 0;
-    bottom: -36px;
+    bottom: 0; /* Nothing of it hangs below the pages. */
     left: 50%;
     width: 13px;
     transform: translateX(-50%);
@@ -51,14 +51,17 @@
     cursor: grabbing;
 }
 
-/* The end of the ribbon below a page that is not marked. Its foot stays put, so it never adds a scrollbar. */
+/*
+ * The end of the ribbon below a page that is not marked. It lies under the top page, so that only what is below
+ * the paper is seen. Its foot stays put, so it never adds a scrollbar.
+ */
 .spine-ribbon-tail {
     position: absolute;
-    bottom: -36px;
-    height: 54px;
+    bottom: -28px;
+    height: 44px;
     width: 13px;
     transform: translateX(-50%);
-    z-index: 33;
+    z-index: -1;
     clip-path: polygon(8% 0, 92% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
     filter: drop-shadow(0 3px 5px rgb(15 10 5 / 0.3));
     border: 0;
@@ -71,13 +74,19 @@
         filter 0.18s ease;
 }
 
-/* The pages reach lowest at the spine, so a ribbon there shows less. */
+/* A ribbon that marks no page rests at the head of the spine, where it is sewn in. */
 .spine-ribbon-tail[data-place='loose'] {
-    height: 44px;
+    top: 0;
+    bottom: auto;
+    height: 64px;
+    z-index: 33;
+}
+
+.spine-ribbon-tail[data-place='loose']:hover {
+    height: 76px;
 }
 
 .spine-ribbon-tail:hover {
-    height: 62px;
     filter: brightness(1.12) drop-shadow(0 4px 7px rgb(15 10 5 / 0.36));
 }
 

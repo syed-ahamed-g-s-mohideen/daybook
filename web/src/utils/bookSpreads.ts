@@ -135,13 +135,14 @@ export function markAt(book: BookSpread[], index: number): { chapter: number; su
 
 /**
  * How the ribbon hangs: down the spine of the marked page, else out of the foot on the side of that page.
+ * One that marks no page rests at the head of the spine.
  */
 export type RibbonPlace = 'laid' | 'before' | 'after' | 'loose';
 
 /**
  * Where across the book the ribbon hangs, in percent of its width.
  */
-export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 32, after: 68, loose: 50 };
+export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 42, after: 58, loose: 50 };
 
 /**
  * Places the ribbon.

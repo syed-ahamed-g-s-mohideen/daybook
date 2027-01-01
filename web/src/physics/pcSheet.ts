@@ -1,14 +1,15 @@
-/* istanbul ignore file -- builds the turning sheet out of live DOM; its numbers are tested in utils/sheetTurn */
+/* istanbul ignore file -- hands copies of the live pages to the flip library; the numbers are tested in utils/sheetTurn */
 
-import { bundleLeaf, bundleSize, freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
+import { bundleLeaf, bundleSize, foldCorner, leafOrder, leafProgress, tabPlace } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
 import { drapeWritten } from './drape';
 import { scrollCopies, takePage, takeRibbon } from './pageCopies';
+import { PageFlip } from '@gullabs/flipbook-core';
 
 /**
- * Number of strips the sheet bends at. More bends more smoothly and costs more to build.
+ * Width of the tabs that stick out of a page.
  */
-const STRIPS = 10;
+const TAB_WIDTH = 34;
 
 /**
  * The open spread as it looks at one moment.
@@ -104,128 +105,83 @@ function pageCopy(html: string, side: 'left' | 'right', width: number): HTMLDivE
 }
 
 /**
- * One leaf of the turning bundle, built as a chain of strips that hinge on each other.
+ * One leaf of the turning bundle: a small book of its own that the library folds, and the tabs that go with it.
  */
 type Leaf = {
-    strips: HTMLDivElement[];
-    shades: { start: HTMLDivElement; end: HTMLDivElement }[][];
-    tabs: HTMLDivElement[]; // The columns of tabs on its front and back.
+    host: HTMLDivElement;
+    flip: PageFlip;
+    tabs: { front: HTMLDivElement; back: HTMLDivElement };
+    isHeld: boolean; // Whether the library has the corner in hand.
 };
 
 /**
- * Makes one leaf with what is printed on both of its sides.
+ * Wraps a page for the library, which takes over the place and shape of what it is given.
+ * @param page - The page, or nothing for an empty place.
+ * @returns What the library gets.
+ */
+function libraryPage(page?: HTMLElement): HTMLDivElement {
+    const holder = box(page ? 'flip-leaf' : 'flip-leaf flip-blank');
+    if (page) holder.appendChild(page);
+    return holder;
+}
+
+/**
+ * What lies in the four places of a leaf's book: the page it leaves, what is printed on its two sides and the page it
+ * uncovers. An empty place shows what the other leaves have there.
+ */
+type Faces = { still?: HTMLElement; front?: HTMLElement; back: HTMLElement; under?: HTMLElement };
+
+/**
+ * Makes one leaf.
  * @param opts - The leaf.
- * @param opts.front - Front page.
- * @param opts.back - Back page.
+ * @param opts.layer - Where it is drawn.
+ * @param opts.faces - What is printed where.
  * @param opts.frontTabs - Tabs on the front.
  * @param opts.backTabs - Tabs on the back.
  * @param opts.half - Page width.
  * @param opts.height - Page height.
  * @param opts.forward - Whether it goes on in the book.
- * @param opts.later - Work left for the next frame.
- * @returns The strips to swing and the shades on them.
+ * @returns The leaf, lying where it starts.
  */
 function makeLeaf(opts: {
-    front: HTMLElement;
-    back: HTMLElement;
+    layer: HTMLElement;
+    faces: Faces;
     frontTabs: HTMLElement[];
     backTabs: HTMLElement[];
     half: number;
     height: number;
     forward: boolean;
-    later: (() => void)[];
 }): Leaf {
-    const { front, back, frontTabs, backTabs, half, height, forward, later } = opts;
-    const stripWidth = half / STRIPS;
-    const strips: HTMLDivElement[] = [];
-    const shades: Leaf['shades'] = [];
-    const columns: HTMLDivElement[] = [];
-
-    for (let index = 0; index < STRIPS; index++) {
-        const strip = box(`sheet-strip sheet-strip-${forward ? 'right' : 'left'}`, {
-            width: `${stripWidth}px`,
-            height: `${height}px`,
-        });
-        strip.style[forward ? 'left' : 'right'] = `${index === 0 ? half : stripWidth}px`;
-        // The front is read from the spine outwards, the back from the free edge inwards.
-        const fromSpine = index * stripWidth;
-        const toEdge = half - (index + 1) * stripWidth;
-        shades.push(
-            [
-                { page: front, offset: forward ? fromSpine : toEdge, side: 'front' },
-                { page: back, offset: forward ? toEdge : fromSpine, side: 'back' },
-            ].map(({ page, offset, side }) => {
-                const face = box(`sheet-face sheet-face-${side}`);
-                const start = box('sheet-shade sheet-shade-start');
-                const end = box('sheet-shade sheet-shade-end');
-                face.append(start, end);
-                /**
-                 * Puts the page on this face.
-                 */
-                const print = () => {
-                    const slice = page.cloneNode(true) as HTMLElement;
-                    slice.style.left = `${-offset}px`;
-                    face.prepend(slice);
-                };
-                // A back is out of sight when the turn starts, so it is painted in the next frame.
-                if (side === 'front') print();
-                else later.push(print);
-                strip.appendChild(face);
-                return { start, end };
-            }),
-        );
-        strips[index - 1]?.appendChild(strip);
-        strips.push(strip);
-    }
-
-    // The tab of a page sticks out of its free edge and goes over with it.
-    for (const [face, tabs, left] of [
-        ['front', frontTabs, forward ? `${stripWidth}px` : '-34px'],
-        ['back', backTabs, forward ? '-34px' : `${stripWidth}px`],
-    ] as const) {
-        const column = box('diary-tabs-col', { left });
-        column.append(...tabs);
-        columns.push(column);
-        const holder = box(`sheet-tab sheet-face-${face}`);
-        holder.appendChild(column);
-        strips[STRIPS - 1].appendChild(holder);
-    }
-
-    return { strips, shades, tabs: columns };
-}
-
-/**
- * Swings a leaf to a point of its turn.
- * @param leaf - The leaf.
- * @param progress - 0 where it starts, 1 where it lands.
- * @param forward - Which way it goes.
- * @param depth - How far in front of the paper it lies, so that two flat leaves do not fight over a pixel.
- * @returns Angle of each of its strips.
- */
-function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number): number[] {
-    const angles = stripAngles(progress, STRIPS);
-    const turn = forward ? -1 : 1;
-    angles.forEach((angle, index) => {
-        const previous = index === 0 ? 0 : angles[index - 1];
-        const lift = index === 0 ? `translateZ(${depth.toFixed(2)}px) ` : '';
-        leaf.strips[index].style.transform = `${lift}rotateY(${(turn * (angle - previous)).toFixed(3)}deg)`;
-        const startShade = shadeAt(index === 0 ? angle : (previous + angle) / 2).toFixed(3);
-        const endShade = shadeAt(index === STRIPS - 1 ? angle : (angle + angles[index + 1]) / 2).toFixed(3);
-        const [front, back] = leaf.shades[index];
-        // A strip that reaches to the left has its spine side on the right.
-        const [leftShade, rightShade] = forward ? [startShade, endShade] : [endShade, startShade];
-        front.start.style.opacity = leftShade;
-        front.end.style.opacity = rightShade;
-        // Seen from behind, left and right change places.
-        back.start.style.opacity = rightShade;
-        back.end.style.opacity = leftShade;
-        // A tab stands at the free edge, and darkens with the paper there.
-        if (index === STRIPS - 1) {
-            const light = `brightness(${(1 - Number(endShade)).toFixed(3)})`;
-            leaf.tabs.forEach((column) => (column.style.filter = light));
-        }
+    const { layer, faces, frontTabs, backTabs, half, height, forward } = opts;
+    const { still, front, back, under } = faces;
+    const host = box('flip-host');
+    layer.appendChild(host);
+    const flip = new PageFlip(host, {
+        width: half,
+        height,
+        usePortrait: false,
+        autoSize: false,
+        initialPage: forward ? 0 : 2,
+        drawShadow: Boolean(still), // The shadow of the bundle is cast once.
+        maxShadowOpacity: 0.45,
+        pointerInput: [],
+        foldCornerOnHover: false,
+        flipOnClick: 'never',
+        respectReducedMotion: false,
     });
-    return angles;
+    const places = forward ? [still, front, back, under] : [under, back, front, still];
+    flip.loadFromHTML(places.map(libraryPage));
+
+    const [frontColumn, backColumn] = [frontTabs, backTabs].map((tabs, index) => {
+        const column = box('diary-tabs-col', { left: '0px' });
+        column.append(...tabs);
+        const holder = box(`sheet-tab sheet-face-${index ? 'back' : 'front'}`);
+        holder.appendChild(column);
+        layer.appendChild(holder);
+        return holder;
+    });
+
+    return { host, flip, tabs: { front: frontColumn, back: backColumn }, isHeld: false };
 }
 
 /**
@@ -257,7 +213,6 @@ export function createPcSheet(opts: {
     shellEl.classList.add('is-turning');
 
     const half = width / 2;
-    const stripWidth = half / STRIPS;
     const [near, far] = forward ? (['right', 'left'] as const) : (['left', 'right'] as const);
     // Pulling a tab that is far away takes the pages in between with it, up to a few.
     const leaves = bundleSize(from, to);
@@ -288,45 +243,35 @@ export function createPcSheet(opts: {
             .filter((chapter) => bundleLeaf(starts[chapter], from, to) === leaf)
             .map((chapter) => shownTab(spread, side, chapter)!);
 
-    // The page on the other side of the spine stays as it was until the sheet has landed on it.
-    const still = pageCopy(before[far], far, half);
-    still.style.left = far === 'left' ? '0px' : `${half}px`;
+    /**
+     * Makes a picture of paper with nothing on it.
+     * @returns The page.
+     */
+    const blank = () => box('sheet-page paper-sheet-single', { width: `${half}px` });
 
-    const castNear = box('sheet-cast-area', { left: near === 'right' ? `${half}px` : '0px', width: `${half}px` });
-    const castFar = box('sheet-cast-area', { left: far === 'right' ? `${half}px` : '0px', width: `${half}px` });
-    const nearShadow = box(`sheet-cast sheet-cast-${near}`);
-    const farShadow = box(`sheet-cast sheet-cast-${far}`);
-    castNear.appendChild(nearShadow);
-    castFar.appendChild(farShadow);
-
+    const spine = box('center-spine-line');
+    turnLayer.append(spine);
+    const moveRibbon = takeRibbon(turnLayer, before.ribbon, after.ribbon);
     // Only the outer sides of a bundle are read. The paper in between shows no more than its edge.
-    const blank = box('sheet-page paper-sheet-single', { width: `${half}px` });
-    const scene = box('sheet-scene');
-    const later: (() => void)[] = [];
-    const bundle = Array.from({ length: leaves }, (_, leaf) =>
-        makeLeaf({
-            front: leaf === 0 ? pageCopy(before[near], near, half) : blank,
-            back: leaf === leaves - 1 ? pageCopy(after[far], far, half) : blank,
+    const bundle = Array.from({ length: leaves }, (_, leaf) => {
+        const isTop = leaf === 0;
+        return makeLeaf({
+            layer: turnLayer,
+            faces: {
+                // The pages that stay put belong to the top leaf, so that no other leaf covers a fold with them.
+                still: isTop ? pageCopy(before[far], far, half) : undefined,
+                front: isTop ? pageCopy(before[near], near, half) : undefined,
+                back: leaf === leaves - 1 ? pageCopy(after[far], far, half) : blank(),
+                under: isTop ? pageCopy(after[near], near, half) : undefined,
+            },
             frontTabs: tabsOf(before, near, leaf),
             backTabs: tabsOf(after, far, leaf),
             half,
             height,
             forward,
-            later,
-        }),
-    );
-    scene.append(...bundle.map((leaf) => leaf.strips[0]));
-
-    const spine = box('center-spine-line');
-    turnLayer.append(still, castFar, castNear, spine);
-    const moveRibbon = takeRibbon(turnLayer, before.ribbon, after.ribbon);
-    turnLayer.appendChild(scene);
-    scrollCopies(turnLayer);
-    requestAnimationFrame(() => {
-        if (!scene.isConnected) return;
-        later.forEach((print) => print());
-        scrollCopies(scene);
+        });
     });
+    scrollCopies(turnLayer);
 
     // What the live book already shows on the far side is not there until the sheet has arrived.
     const hidden = [
@@ -339,31 +284,42 @@ export function createPcSheet(opts: {
         element.style.visibility = 'hidden';
     });
 
+    let stacked = ''; // Which leaf was drawn over which.
+
     /**
      * Draws the turn at a point.
      * @param progress - 0 to 1.
      */
     const turnTo = (progress: number) => {
         const turned = Math.max(0, Math.min(1, progress));
-        const edges = bundle.map((leaf, index) => {
-            // The leaf on top lies nearest to the reader before the turn and farthest after it.
-            const depth = 0.6 * ((leaves - index) * (1 - turned) + (index + 1) * turned);
-            const angles = swingLeaf(leaf, leafProgress(turned, index, leaves), forward, depth);
-            return freeEdge(angles, stripWidth);
+        // Whichever leaf is nearest is drawn last.
+        const order = bundle.map((_, index) => index);
+        order.sort((a, b) => leafOrder(turned, a, leaves) - leafOrder(turned, b, leaves));
+        if (order.join() !== stacked) {
+            stacked = order.join();
+            order.forEach((index) => turnLayer.appendChild(bundle[index].host));
+        }
+        bundle.forEach((leaf, index) => {
+            const own = leafProgress(turned, index, leaves);
+            if (!leaf.isHeld) {
+                leaf.flip.startUserTouch(foldCorner(0, forward, width, height));
+                leaf.isHeld = true;
+            }
+            leaf.flip.userMove(foldCorner(own, forward, width, height), false);
+            const place = tabPlace(own, forward, width, TAB_WIDTH);
+            for (const face of ['front', 'back'] as const) {
+                const holder = leaf.tabs[face];
+                holder.style.visibility = face === place.face ? '' : 'hidden';
+                holder.style.transform = `translate3d(${place.left.toFixed(1)}px, 0, 0)`;
+                holder.style.opacity = String(place.opacity);
+            }
         });
-        const turn = forward ? -1 : 1;
-        const lift = Math.sin(Math.PI * turned).toFixed(3);
         moveRibbon(turned);
-        const nearEdge = Math.max(...edges);
-        const farEdge = Math.min(...edges);
-        nearShadow.style.transform = `translate3d(${(turn * -Math.max(0, nearEdge)).toFixed(1)}px, 0, 0)`;
-        nearShadow.style.opacity = nearEdge > 0 ? lift : '0';
-        farShadow.style.transform = `translate3d(${(turn * -Math.min(0, farEdge)).toFixed(1)}px, 0, 0)`;
-        farShadow.style.opacity = farEdge < 0 ? lift : '0';
     };
     turnTo(0);
 
     const cleanup = registerTurnCleanup(() => {
+        bundle.forEach((leaf) => leaf.flip.destroy());
         turnLayer.innerHTML = '';
         shellEl.classList.remove('is-turning');
         hidden.forEach((element) => {

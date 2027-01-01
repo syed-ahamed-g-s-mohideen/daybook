@@ -1,4 +1,4 @@
-import { type CDPSession, expect, type Locator } from '@playwright/test';
+import { type CDPSession, expect, type Locator, type Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { NOW } from '@pw/utils/testData';
 import selectors from './selectors';
@@ -19,6 +19,45 @@ type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; i
  * One thing done to the moving book.
  */
 type Motion = { pull?: Pull; release?: boolean; wait?: number };
+
+/**
+ * Compares two pictures of the same size, shrunk so that only shade and place count: how the edges of letters
+ * are smoothed changes with the layers that a turn adds.
+ * @param page - A page to compare them in.
+ * @param before - One picture.
+ * @param after - The other.
+ * @returns The share of the shrunken pixels that differ.
+ */
+function changedShare(page: Page, before: Buffer, after: Buffer): Promise<number> {
+    return page.evaluate(
+        async (pictures) => {
+            const small = await Promise.all(
+                pictures.map(async (data) => {
+                    const picture = await createImageBitmap(await (await fetch(data)).blob());
+                    const size = [Math.round(picture.width / 4), Math.round(picture.height / 4)] as const;
+                    const context = new OffscreenCanvas(...size).getContext('2d')!;
+                    context.imageSmoothingQuality = 'high';
+                    context.drawImage(picture, 0, 0, ...size);
+                    return context.getImageData(0, 0, ...size).data;
+                }),
+            );
+            /**
+             * Reads how light a pixel is.
+             * @param pixels - The picture.
+             * @param at - Where the pixel starts.
+             * @returns 0 to 255.
+             */
+            const light = (pixels: Uint8ClampedArray, at: number) => (pixels[at] + pixels[at + 1] + pixels[at + 2]) / 3;
+            let changed = 0;
+
+            for (let at = 0; at < small[0].length; at += 4) {
+                if (Math.abs(light(small[0], at) - light(small[1], at)) > 10) changed += 1;
+            }
+            return changed / (small[0].length / 4);
+        },
+        [before, after].map((picture) => `data:image/png;base64,${picture.toString('base64')}`),
+    );
+}
 
 /**
  * Page object of the book in motion, with its clock stopped.
@@ -109,6 +148,28 @@ export class BookMotion extends BookShell {
         if (stage === 'end') await this.page.mouse.up();
         else await this.page.mouse.move(x, y);
         if (stage === 'start') await this.page.mouse.down();
+    }
+
+    /**
+     * Takes hold of the next page and checks that only its edge moves: both pages are shaded as at rest and
+     * nearly every pixel away from the corner is what it was.
+     * @example await book.checkSteadyUnderHold();
+     */
+    async checkSteadyUnderHold() {
+        const spread = (await this.parts.spread.boundingBox())!;
+        const clip = { x: spread.x, y: spread.y, width: spread.width * 0.8, height: spread.height - 120 };
+
+        await expect(this.parts.foldShading).toHaveCount(2);
+        for (const shading of await this.parts.foldShading.all()) {
+            expect((await shading.boundingBox())!.height).toBeCloseTo(spread.height, 0);
+        }
+
+        const rest = await this.page.screenshot({ clip });
+        await this.move({ pull: { handle: this.selectors.peelNext, right: -14, down: 0 } });
+        const held = await this.page.screenshot({ clip });
+
+        expect(await changedShare(this.page, rest, held)).toBeLessThan(0.004);
+        await this.move({ release: true });
     }
 
     /**

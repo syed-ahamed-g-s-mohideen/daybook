@@ -1,13 +1,5 @@
 /* The bent sheet that turns on the open book, and the bend of the pages that lie still. */
-.sheet-scene {
-    position: absolute;
-    inset: 0;
-    z-index: 40;
-    perspective: 4600px;
-    transform-style: preserve-3d;
-}
-
-/* A sheet that comes towards the reader reaches past the book. It may be painted there, but must not scroll the page. */
+/* A lifted page reaches past the book. It may be painted there, but must not scroll the page. */
 @supports (overflow-clip-margin: 1px) {
     .curl-pc-layer {
         overflow: clip;
@@ -15,95 +7,55 @@
     }
 }
 
-.sheet-strip {
-    position: absolute;
-    top: 0;
-    transform-style: preserve-3d;
-    will-change: transform;
+/* Each leaf of a turn is a small book that the flip library folds. */
+.flip-host {
+    position: absolute !important; /* The library sets its host to relative, which would stack the leaves. */
+    inset: 0;
 }
 
-.sheet-strip-right {
-    transform-origin: left center;
+/* The folds of several leaves stack in one order. The library's own layers are only needed for stiff covers. */
+.flip-host,
+.flip-host .stf__block {
+    transform: none !important;
+    perspective: none !important;
+    z-index: auto !important;
 }
 
-.sheet-strip-left {
-    transform-origin: right center;
+/* The spine and a ribbon lying on the pages are above the flat ones and under a lifted one. */
+.curl-pc-layer > .center-spine-line,
+.curl-pc-layer > .spine-ribbon-laid,
+.curl-pc-layer > .spine-ribbon-tail[data-place='loose'] {
+    z-index: 2;
 }
 
-/* A pixel more than the strip, so that no seam shows between two of them. */
-.sheet-face {
+/* The copies of the pages paint their own paper, and the empty places show what lies under them. */
+.flip-leaf {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* The library's own paper. */
+.flip-leaf::before {
+    content: none !important;
+}
+
+/* The tabs of a turning page, moved along with its free edge. */
+.sheet-tab {
     position: absolute;
     top: 0;
     bottom: 0;
     left: 0;
-    right: -1px;
-    overflow: hidden;
+    width: 34px;
+    z-index: 60;
 }
 
-.sheet-tab {
-    position: absolute;
-    inset: 0;
-}
-
-.sheet-face-front,
-.sheet-face-back {
-    backface-visibility: hidden;
-}
-
-.sheet-face-back {
-    transform: rotateY(180deg);
-}
-
-/* Its own stacking group, under the shades: otherwise what is printed on it takes a drawing layer in every strip. */
+/* A copy of a page, in its own stacking group. */
 .sheet-page {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: 0;
     isolation: isolate;
-}
-
-.sheet-shade {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    opacity: 0;
-    will-change: opacity;
-}
-
-.sheet-shade-start {
-    background: linear-gradient(to right, rgb(20 12 4), transparent);
-}
-
-.sheet-shade-end {
-    background: linear-gradient(to left, rgb(20 12 4), transparent);
-}
-
-/* The shadow that the lifted sheet casts on the page it passes over. */
-.sheet-cast-area {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    overflow: hidden;
-}
-
-.sheet-cast {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 90px;
-    opacity: 0;
-    will-change: transform, opacity;
-}
-
-.sheet-cast-right {
-    left: 0;
-    background: linear-gradient(to right, rgb(20 12 4 / 0.3), transparent);
-}
-
-.sheet-cast-left {
-    right: 0;
-    background: linear-gradient(to left, rgb(20 12 4 / 0.3), transparent);
 }
 
 .page-bend {

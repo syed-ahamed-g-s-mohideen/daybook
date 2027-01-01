@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/caveat": "^6.0.2",
     "@fontsource/kalam": "^6.0.0",
+    "@gullabs/flipbook-core": "3.2.6",
     "@hono/node-server": "^2.2.0",
     "hono": "^5.0.6",
     "react": "^19.3.1",

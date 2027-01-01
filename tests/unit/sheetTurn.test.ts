@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-    freeEdge,
+    foldCorner,
+    leafOrder,
     leafProgress,
     type Motion,
-    shadeAt,
     stepSpring,
-    stripAngles,
+    tabPlace,
     willTurn,
 } from '../../web/src/utils/sheetTurn';
 
@@ -37,29 +37,27 @@ describe('stepSpring', () => {
     });
 });
 
-describe('stripAngles', () => {
-    // Test Description: the sheet lies flat on the page before the turn and after it.
-    it('is flat at both ends', () => {
-        expect(stripAngles(0, 4)).toEqual([0, 0, 0, 0]);
-        expect(stripAngles(1, 4)).toEqual([180, 180, 180, 180]);
+describe('foldCorner', () => {
+    // Test Description: a page is taken at its outer foot and put down at the outer foot of the other one.
+    it('goes from one outer foot to the other', () => {
+        expect(foldCorner(0, true, 800, 500)).toEqual({ x: 799, y: 499 });
+        expect(foldCorner(1, true, 800, 500).x).toBe(1);
+        expect(foldCorner(0, false, 800, 500).x).toBe(1);
+        expect(foldCorner(1, false, 800, 500).x).toBe(799);
     });
 
-    // Test Description: halfway, the free edge hangs behind the spine side, so the paper is bent.
-    it('bends in the middle of a turn', () => {
-        const angles = stripAngles(0.5, 10);
+    // Test Description: halfway the corner is off the foot, so that the page is seen to lift.
+    it('lifts the corner on the way', () => {
+        const halfway = foldCorner(0.5, true, 800, 500);
 
-        expect(angles[0] - angles[9]).toBeGreaterThan(30);
-        expect(angles).toEqual([...angles].sort((first, second) => second - first));
+        expect(halfway.x).toBe(400);
+        expect(halfway.y).toBeLessThan(460);
     });
 
-    // Test Description: a pointer pulled too far cannot push the sheet through the book.
-    it('stays between the two pages', () => {
-        for (const progress of [-1, 0.02, 0.98, 2]) {
-            for (const angle of stripAngles(progress, 8)) {
-                expect(angle).toBeGreaterThanOrEqual(0);
-                expect(angle).toBeLessThanOrEqual(180);
-            }
-        }
+    // Test Description: a pointer pulled too far cannot take the page out of the book.
+    it('stays on the book', () => {
+        expect(foldCorner(-1, true, 800, 500)).toEqual(foldCorner(0, true, 800, 500));
+        expect(foldCorner(2, false, 800, 500).x).toBe(799);
     });
 });
 
@@ -82,20 +80,26 @@ describe('leafProgress', () => {
     });
 });
 
-describe('freeEdge', () => {
-    // Test Description: the outer edge starts a page width from the spine and lands a page width past it.
-    it('crosses from one side of the spine to the other', () => {
-        expect(freeEdge(stripAngles(0, 5), 100)).toBeCloseTo(500);
-        expect(freeEdge(stripAngles(1, 5), 100)).toBeCloseTo(-500);
+describe('tabPlace', () => {
+    // Test Description: the tabs stick out from the free edge, on the side away from the page.
+    it('stands on the outer side of the free edge', () => {
+        expect(tabPlace(0, true, 800, 34)).toEqual({ left: 800, face: 'front', opacity: 1 });
+        expect(tabPlace(1, true, 800, 34)).toEqual({ left: -34, face: 'back', opacity: 1 });
+        expect(tabPlace(0, false, 800, 34).left).toBe(-34);
+        expect(tabPlace(1, false, 800, 34).left).toBe(800);
+    });
+
+    // Test Description: upright paper shows no tab.
+    it('fades out halfway over', () => {
+        expect(tabPlace(0.5, true, 800, 34).opacity).toBe(0);
     });
 });
 
-describe('shadeAt', () => {
-    // Test Description: flat paper has no shade and upright paper has the most.
-    it('darkens paper that stands up', () => {
-        expect(shadeAt(0)).toBe(0);
-        expect(shadeAt(180)).toBeCloseTo(0);
-        expect(shadeAt(90)).toBeGreaterThan(shadeAt(45));
+describe('leafOrder', () => {
+    // Test Description: the leaf that was on top is at the bottom once the bundle has gone over.
+    it('turns the stack round halfway', () => {
+        expect([0, 1, 2].map((leaf) => leafOrder(0.2, leaf, 3))).toEqual([3, 2, 1]);
+        expect([0, 1, 2].map((leaf) => leafOrder(0.8, leaf, 3))).toEqual([1, 2, 3]);
     });
 });
 
