@@ -176,14 +176,6 @@ export function createPcSheet(opts: {
     });
 
     const book: Book = { shell: shellEl, half, height, length: half + TAB_WIDTH };
-    // The fronts are seen first and are printed first; a back arrives while its leaf is still on the way up.
-    const fronts = Array.from({ length: leaves }, (_, leaf) =>
-        printFace(book, { side: near, page: passed[leaf][near], tabs: tabsOf(before, near, leaf) }),
-    );
-    const backs = Array.from({ length: leaves }, (_, leaf) =>
-        printFace(book, { side: far, page: passed[leaf + 1][far], tabs: tabsOf(after, far, leaf) }),
-    );
-
     let scene: Scene | null = null;
     let at = 0;
     let closed = false;
@@ -201,28 +193,45 @@ export function createPcSheet(opts: {
         moveRibbon(at);
     };
 
-    const ready = Promise.all(fronts).then(
-        (printed) => {
+    // Only the face that is seen first is waited for. The others follow one at a time, in the order they show.
+    const [top, ...rest] = Array.from({ length: leaves }, (_, leaf) => [
+        { leaf, of: 'front' as const, side: near, page: passed[leaf][near], tabs: tabsOf(before, near, leaf) },
+        { leaf, of: 'back' as const, side: far, page: passed[leaf + 1][far], tabs: tabsOf(after, far, leaf) },
+    ]).flat();
+
+    /**
+     * Prints the remaining faces onto their leaves.
+     * @returns Settles when all are on, or the turn is over.
+     */
+    const printRest = async () => {
+        for (const job of rest) {
             if (closed) return;
-            const blank = blankFace(book, far);
+            const face = await printFace(book, job);
+            if (closed) return;
+            scene!.reprint(job.leaf, face, job.of);
+            turnTo(at);
+        }
+    };
+
+    const ready = printFace(book, top).then(
+        (front) => {
+            if (closed) return;
+            const [unread, blank] = [blankFace(book, near), blankFace(book, far)];
             scene = openLeafScene({
                 layer: turnLayer,
                 half,
                 height,
                 forward,
                 length: book.length,
-                faces: printed.map((front): Faces => ({ front, back: blank })),
+                faces: Array.from({ length: leaves }, (_, leaf): Faces => ({
+                    front: leaf ? unread : front,
+                    back: blank,
+                })),
             });
             if (!scene) return;
             turnTo(at);
             lifting.remove();
-            backs.forEach((back, leaf) => {
-                void back.then((face) => {
-                    if (closed) return;
-                    scene!.reprint(leaf, face);
-                    turnTo(at);
-                });
-            });
+            void printRest();
         },
         () => {},
     );

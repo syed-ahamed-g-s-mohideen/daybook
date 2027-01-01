@@ -29,9 +29,9 @@ export type Faces = { front: HTMLCanvasElement; back: HTMLCanvasElement };
 export type Scene = {
     draw: (progress: number[], whole: number) => void;
     /**
-     * Prints the back of a leaf anew.
+     * Prints one face of a leaf anew.
      */
-    reprint: (leaf: number, back: HTMLCanvasElement) => void;
+    reprint: (leaf: number, face: HTMLCanvasElement, side: keyof Faces) => void;
     close: () => void;
 };
 
@@ -297,13 +297,14 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
     };
 
     /**
-     * Prints the back of a leaf anew.
+     * Prints one face of a leaf anew.
      * @param leaf - Which leaf.
-     * @param back - The print, as large as the one before.
+     * @param face - The print, as large as the one before.
+     * @param side - Which of its faces.
      */
-    const reprint = (leaf: number, back: HTMLCanvasElement) => {
-        const { texture } = leaves[leaf].parts[1];
-        texture.image = back;
+    const reprint = (leaf: number, face: HTMLCanvasElement, side: keyof Faces) => {
+        const { texture } = leaves[leaf].parts[side === 'front' ? 0 : 1];
+        texture.image = face;
         texture.needsUpdate = true;
     };
 
