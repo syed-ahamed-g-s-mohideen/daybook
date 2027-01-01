@@ -2,7 +2,7 @@ import { BookShell } from '../pages/bookShell/bookShell';
 import { SchedulePage } from '../pages/schedulePage/schedulePage';
 import { TasksPage } from '../pages/tasksPage/tasksPage';
 import { TodayPage } from '../pages/todayPage/todayPage';
-import { readBrowserLocalDay } from '../utils/browser';
+import { addItems, readBrowserLocalDay } from '../utils/browser';
 import { useBrowser } from '../utils/hooks';
 
 describe('Schedule and book shell', () => {
@@ -35,6 +35,38 @@ describe('Schedule and book shell', () => {
         await schedule.checkAgenda({ count: 1 });
         await schedule.configureSchedule({ remove: { title: 'Dentist', from: 'agenda' } });
         await schedule.checkAgenda({ count: 0 });
+    });
+
+    // Test Description: the notebook turns page by page through a section, whose tab moves to the top.
+    it('turns through the pages of a section on the notebook', async () => {
+        const book = new BookShell(browser());
+        const day = await readBrowserLocalDay(browser());
+
+        await addItems(
+            browser(),
+            'events',
+            Array.from({ length: 16 }, (_, index) => ({
+                title: `Event ${index + 1}`,
+                start: day,
+                time: `${String(index + 8).padStart(2, '0')}:00`,
+                repeat: 'none',
+            })),
+        );
+        await browser().manage().window().setRect({ width: 768, height: 1024 });
+        await browser().navigate().refresh();
+        await book.turnBook({ open: 'front' });
+        await book.goTo('schedule', 'pad');
+        await book.checkPad({ topTab: false, bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
+
+        await book.turnBook({ peel: 'next' });
+        await book.checkPad({
+            topTab: 'schedule',
+            bottomTabs: ['notes', 'money', 'journal'],
+            heading: 'Schedule, continued',
+        });
+
+        await book.turnBook({ topTab: true });
+        await book.checkPad({ topTab: false, heading: 'Routines & Highlights' });
     });
 
     // Test Description: the cover opens, and journals stay separate.

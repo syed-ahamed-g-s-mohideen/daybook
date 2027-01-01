@@ -104,6 +104,9 @@ const selectors = {
     padFlip: (side: 'left' | 'right') => `[data-test="pad-flip-${side}"]`,
     padBackBanner: '[data-test="pad-back-banner"]',
     padBringFront: '[data-test="pad-bring-front"]',
+    padTopTab: '.pad-top-tabs [data-test^="pad-tab-"]', // tab of a section whose first page is turned
+    padBottomTabs: '.pad-bottom-tabs [data-test^="pad-tab-"]', // tabs at the foot of the notebook
+    padShell: '.pad-shell', // paper of the notebook, with the edges of the pages under it
 };
 
 export default selectors;

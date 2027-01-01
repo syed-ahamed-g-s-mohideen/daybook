@@ -285,7 +285,7 @@ skipped. It does not run them.
 | The bookmark is remembered over a reload                                | `navigation.cy.ts`: Remembers the bookmark over a reload                                                |
 | Dragging the edge closes the book                                       | `navigation.cy.ts`: Closes the book by dragging its edge                                                |
 | Tablet notebook by cover button, corners and rolled page                | `navigation.cy.ts`: Turns the tablet notebook by its cover button, corners and rolled page              |
-| Corner peels turn chapters on a phone, forward and backward             | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
+| Corner peels turn pages on a phone, within a section and beyond         | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
 | Every spread of the book is new, numbered and fits                      | `ui/spreads.spec.ts`: every spread of the book is a new pair of pages that fits                         |
 | A long list is ruled off until its last page                            | `ui/spreads.spec.ts`: a list is ruled off until its last page                                           |
 | A list that ends on the left leaves the right page blank                | `ui/spreads.spec.ts`: a list that ends on the left leaves the right page blank                          |
@@ -297,6 +297,9 @@ skipped. It does not run them.
 | A long list of income goes on over the leaf                             | `spreads.cy.ts`: Writes a long list of income on the next spread                                        |
 | The notebook keeps whole checklists                                     | `spreads.cy.ts`: Keeps whole checklists on the notebook                                                 |
 | Money pages of the notebook have addresses                              | `spreads.cy.ts`: Gives the pages of Money their addresses on the notebook                               |
+| The phone turns page by page and the tab moves to the top               | `spreads.cy.ts`: Turns through the pages of a section on a phone                                        |
+| The tablet turns page by page and the tab moves to the top              | `spreads.cy.ts`: Turns through the pages of a section on a tablet                                       |
+| The back of the notebook turns its own pages                            | `spreads.cy.ts`: Turns the pages on the back of the notebook by themselves                              |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
@@ -329,6 +332,9 @@ skipped. It does not run them.
 | The other side shows while the notebook is turned                       | `motion/notebook.spec.ts`: the other side shows while the notebook is turned over                       |
 | A notebook let go too early stays on its side                           | `motion/notebook.spec.ts`: a notebook let go too early stays on its side                                |
 | The rolled page works from the keyboard                                 | `motion/notebook.spec.ts`: the rolled page works from the keyboard                                      |
+| Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
+| The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |
+| A finger scrolls the page and turns it only from its foot               | `motion/notebook.spec.ts`: a swipe scrolls the page, and one from its foot turns it                     |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
 
 ## Two windows and API rules

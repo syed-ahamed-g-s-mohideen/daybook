@@ -1,12 +1,30 @@
 import type { WebDriver } from 'selenium-webdriver';
 import type { EntryOptions, ProfileForm } from '../../../forms';
-import { click, clickWithText, verifyContains, verifyShows, visible, waitGone } from '../../utils/element';
+import {
+    attributesOf,
+    click,
+    clickWithText,
+    verifyContains,
+    verifyShows,
+    visible,
+    waitGone,
+} from '../../utils/element';
 import { ModalPage } from '../modalPage/modalPage';
 import selectors from './selectors';
 
 export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money' | 'journal';
 
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
+
+/**
+ * One thing done to the book: open its cover, turn by a corner, or press the tab at the top of the notebook.
+ */
+type Turn = { open?: 'front'; peel?: 'prev' | 'next'; topTab?: boolean };
+
+/**
+ * What the notebook shows around its page.
+ */
+type PadExpected = { topTab?: ChapterName | false; bottomTabs?: ChapterName[]; heading?: string };
 
 /**
  * The open book around every section: cover, chapter tabs, journals and currency.
@@ -23,15 +41,51 @@ export class BookShell {
     }
 
     /**
-     * Opens the book with the button of its closed front cover, and waits for Today.
+     * Opens the cover, or turns the notebook.
      * @param turn - What to turn.
-     * @param turn.open - The cover to open.
+     * @param turn.open - The cover to open; Today is waited for.
+     * @param turn.peel - The corner to turn by.
+     * @param turn.topTab - Presses the tab at the top of the notebook.
      * @example await book.turnBook({ open: 'front' });
      */
-    async turnBook({ open }: { open: 'front' }) {
-        await click(this.driver, selectors.openCover[open]);
-        await waitGone(this.driver, selectors.coverBoard); // it lies over the page until it has swung open
-        await visible(this.driver, selectors.tasksCard);
+    async turnBook({ open, peel, topTab }: Turn) {
+        if (open !== undefined) {
+            await click(this.driver, selectors.openCover[open]);
+            await waitGone(this.driver, selectors.coverBoard); // it lies over the page until it has swung open
+            await visible(this.driver, selectors.tasksCard);
+        }
+        if (peel !== undefined) await click(this.driver, selectors.peel(peel));
+        if (topTab) await click(this.driver, selectors.padTopTab);
+    }
+
+    /**
+     * Checks the tabs and the heading of the notebook.
+     * @param expected - Only what is given is checked.
+     * @param expected.topTab - Chapter whose tab stands at the top, or false for none.
+     * @param expected.bottomTabs - Chapters with a tab at the foot.
+     * @param expected.heading - Heading on the open page.
+     * @example await book.checkPad({ topTab: 'schedule', bottomTabs: ['notes', 'money', 'journal'] });
+     */
+    async checkPad({ topTab, bottomTabs, heading }: PadExpected) {
+        switch (topTab) {
+            case undefined:
+                break;
+            case false:
+                await waitGone(this.driver, selectors.padTopTab);
+                break;
+            default:
+                await verifyShows(this.driver, () => attributesOf(this.driver, selectors.padTopTab, 'data-test'), [
+                    `pad-tab-${topTab}`,
+                ]);
+        }
+        if (bottomTabs !== undefined) {
+            await verifyShows(
+                this.driver,
+                () => attributesOf(this.driver, selectors.padBottomTabs, 'data-test'),
+                bottomTabs.map((name) => `pad-tab-${name}`),
+            );
+        }
+        if (heading !== undefined) await verifyContains(this.driver, selectors.padPage, heading);
     }
 
     /**
@@ -49,14 +103,17 @@ export class BookShell {
     /**
      * Turns to a chapter and waits for its tab.
      * @param chapter - Which chapter.
+     * @param mode - "pc" for the side tabs, "pad" for the tabs of the notebook.
      */
-    async goTo(chapter: ChapterName) {
-        await click(this.driver, selectors.tab(chapter));
+    async goTo(chapter: ChapterName, mode: 'pc' | 'pad' = 'pc') {
+        const tab = mode === 'pc' ? selectors.tab(chapter) : selectors.padTab(chapter);
+
+        await click(this.driver, tab);
         /**
          * Reads whether the tab is the current one.
          * @returns Its aria-current value.
          */
-        const read = async () => (await visible(this.driver, selectors.tab(chapter))).getAttribute('aria-current');
+        const read = async () => (await visible(this.driver, tab)).getAttribute('aria-current');
 
         await verifyShows(this.driver, read, 'page');
     }

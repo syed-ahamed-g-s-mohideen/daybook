@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test';
+import { type CDPSession, expect, type Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { NOW } from '@pw/utils/testData';
 import selectors from './selectors';
@@ -11,15 +11,21 @@ const LATER = Date.parse(NOW) + 60_000;
 const A_WHOLE_TURN = 1500;
 
 /**
+ * A drag from the middle of a handle, by the mouse or by a finger.
+ */
+type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean };
+
+/**
  * One thing done to the moving book.
  */
-type Motion = { pull?: { handle: Locator; right: number; down: number }; release?: boolean; wait?: number };
+type Motion = { pull?: Pull; release?: boolean; wait?: number };
 
 /**
  * Page object of the book in motion, with its clock stopped.
  */
 export class BookMotion extends BookShell {
     readonly parts = selectors(this.page);
+    private finger?: CDPSession; // Set while a finger is on the screen.
 
     /**
      * Opens an address and stops the clock.
@@ -36,7 +42,7 @@ export class BookMotion extends BookShell {
     /**
      * Drags, releases or advances the clock.
      * @param motion - Steps in order; none runs all turns to the end.
-     * @param motion.pull - Drags `handle` by `right` and `down` pixels.
+     * @param motion.pull - Drags `handle` by `right` and `down` pixels, with a finger when `isTouch`.
      * @param motion.release - Lets go and lets the clock run until the turn has ended.
      * @param motion.wait - Milliseconds that the clock runs on.
      * @example await book.move({ pull: { handle: book.selectors.peelNext, right: -200, down: 0 }, release: true });
@@ -46,15 +52,37 @@ export class BookMotion extends BookShell {
             const box = (await pull.handle.boundingBox())!;
             const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 
-            await this.page.mouse.move(x, y);
-            await this.page.mouse.down();
+            if (pull.isTouch) this.finger = await this.page.context().newCDPSession(this.page);
+            await this.press('start', x, y);
             for (let step = 1; step <= 10; step += 1) {
-                await this.page.mouse.move(x + (pull.right * step) / 10, y + (pull.down * step) / 10);
+                await this.press('move', x + (pull.right * step) / 10, y + (pull.down * step) / 10);
                 await this.page.clock.runFor(200);
             }
         }
-        if (release) await this.page.mouse.up();
+        if (release) await this.press('end');
         if (wait !== undefined || release || !pull) await this.page.clock.runFor(wait ?? A_WHOLE_TURN);
+    }
+
+    /**
+     * Puts the mouse button or the finger down, moves it or lifts it.
+     * @param stage - Which of the three.
+     * @param x - Across; not needed to lift.
+     * @param y - Down; not needed to lift.
+     */
+    private async press(stage: 'start' | 'move' | 'end', x = 0, y = 0) {
+        if (this.finger) {
+            const type = ({ start: 'touchStart', move: 'touchMove', end: 'touchEnd' } as const)[stage];
+
+            await this.finger.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: stage === 'end' ? [] : [{ x, y }],
+            });
+            if (stage === 'end') this.finger = undefined;
+            return;
+        }
+        if (stage === 'end') await this.page.mouse.up();
+        else await this.page.mouse.move(x, y);
+        if (stage === 'start') await this.page.mouse.down();
     }
 
     /**

@@ -1,5 +1,5 @@
 import { ADDRESSED, CHAPTERS, type CoverState } from './chapters';
-import { backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
+import { SECTIONS, backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
 import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SubPageKey } from '../book/types';
@@ -21,7 +21,7 @@ import { runPadFlipAnimation } from '../physics/padFlip';
 export function useBookTurns(state: TurnState) {
     const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPage } = state;
     const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
-    const { subPages, setSubPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
+    const { subPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
     const { spreads, spreadNow, sheet } = state;
     const isBack = !isPc && padSide === 'back';
 
@@ -250,6 +250,9 @@ export function useBookTurns(state: TurnState) {
             return;
         }
         if (!delta) return;
+        const target = section
+            ? spreadIndex(spreads, displayedIdx, SECTIONS[sheet.section].sub + delta, 0)
+            : spreads.indexOf(sheet) + delta;
         runSubPageTurnAnimation({
             forward: delta > 0,
             activeIdx: displayedIdx,
@@ -262,10 +265,7 @@ export function useBookTurns(state: TurnState) {
              * Shows the page turned to.
              */
             applySubPage: () => {
-                flushSync(() => {
-                    if (section) setSubPages((prev) => ({ ...prev, [section]: prev[section] + delta }));
-                    setBackPage(section ? 0 : sheet.page + delta);
-                });
+                flushSync(() => setBackPage(target - starts[displayedIdx]));
             },
         });
     };
@@ -320,7 +320,7 @@ export function useBookTurns(state: TurnState) {
         stageRef.current!.querySelectorAll('#pc-left, #pc-right, #pad-live').forEach((page) => {
             page.scrollTop = 0;
         });
-    }, [displayedIdx, padSide, subPages, spreadNow, sheet.page]);
+    }, [displayedIdx, padSide, subPages, spreadNow, sheet.section, sheet.page]);
 
     const wasMoved = useRef(false);
     useEffect(() => {

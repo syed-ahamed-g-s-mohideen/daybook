@@ -18,7 +18,7 @@ import type { SubPagesState, ViewportMode } from '../book/types';
 import { detectViewportMode, needsAccounts } from './viewport';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
-import { buildBook, chapterStarts, spreadIndex } from '../utils/bookSpreads';
+import { buildBook, chapterStarts, spreadIndex, SECTIONS } from '../utils/bookSpreads';
 import { bookLists } from '../book/bookLists';
 import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
@@ -121,7 +121,12 @@ export function BookShell({
     const padTurnedCount = { front: 0, open: turned, back: CHAPTERS.length }[coverState];
     const safeBackIdx = padTurnedCount > 0 ? Math.min(padBackIdx, padTurnedCount - 1) : 0;
     const displayedIdx = isBack ? safeBackIdx : frontIdx;
-    const sheet = spreads[isBack ? spreadOf(safeBackIdx, backPage) : spreadNow];
+    // The back is read from the first page of a chapter, so turning there leaves the front where it was.
+    const backSpread = Math.min(starts[safeBackIdx] + backPage, (starts[safeBackIdx + 1] ?? spreads.length) - 1);
+    const sheet = spreads[isBack ? backSpread : spreadNow];
+    const key = ADDRESSED[displayedIdx]?.key;
+    const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
+    const pageLabel = pageAt(displayedIdx, shownSubPages).label;
     const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
@@ -154,8 +159,8 @@ export function BookShell({
     }, [theme]);
 
     useEffect(() => {
-        document.title = coverState === 'open' ? `${pageAt(displayedIdx, subPages).label} · Daybook` : 'Daybook';
-    }, [displayedIdx, coverState, subPages]);
+        document.title = coverState === 'open' ? `${pageLabel} · Daybook` : 'Daybook';
+    }, [pageLabel, coverState]);
 
     useEffect(() => {
         if (coverState === 'open') sessionStorage.setItem(LAST_PAGE_KEY, location.pathname);
@@ -244,7 +249,7 @@ export function BookShell({
         parts,
         journal,
         meta,
-        subPages,
+        subPages: shownSubPages,
         onSubPageTurn: handleSubPageTurn,
         activeProfile,
         today,
