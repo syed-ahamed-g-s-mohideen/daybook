@@ -20,19 +20,19 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 23-24 of 60' });
+    await book.checkBook({ pages: 'p. 23-24 of 58' });
     await expect(page).toHaveURL(/#\/schedule$/);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 25-26 of 60' });
+    await book.checkBook({ pages: 'p. 25-26 of 58' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
-    await book.checkBook({ pages: 'p. 23-24 of 60' });
+    await book.checkBook({ pages: 'p. 23-24 of 58' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Dashboard');
-    await book.checkBook({ pages: 'p. 21-22 of 60' });
+    await book.checkBook({ pages: 'p. 21-22 of 58' });
     await expect(page).toHaveURL(/#\/dashboard$/);
 });
 
@@ -214,4 +214,23 @@ test('the book fills the height of the screen', { tag: '@regression' }, async ({
     const { y, height } = (await book.parts.spread.boundingBox())!;
     expect(height).toBeGreaterThan(1000);
     expect(y + height).toBeLessThan(1080);
+});
+
+// Test Description: a part tab at the foot is pulled like a chapter tab, and crosses to the left page once passed.
+test('pulling a tab at the foot turns to that part', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Money');
+    await book.open(path, ready(page));
+    const { width } = (await book.parts.spread.boundingBox())!;
+    const passed = page.locator('[data-side="left"]').and(book.selectors.sectionTab('Ledger'));
+    await expect(passed).toHaveCount(0);
+
+    await book.move({
+        pull: { handle: book.selectors.sectionTab('Recurring'), right: -0.5 * width, down: 0 },
+        release: true,
+    });
+
+    await expect(page).toHaveURL(/#\/money\/recurring$/);
+    await expect(passed).toBeVisible();
+    await expect(book.selectors.sectionTab('Recurring')).toHaveAttribute('aria-current', 'page');
 });

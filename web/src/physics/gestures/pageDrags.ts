@@ -181,7 +181,6 @@ export function bindPageDrags(gesture: Gesture): void {
                             after: takeSpread(paperShellEl),
                             from: origIdx,
                             to: targetIdx,
-                            starts,
                         });
                         held = holdSheet(sheet, checkTok);
                     } else {
@@ -356,12 +355,13 @@ export function bindPageDrags(gesture: Gesture): void {
     });
 
     if (isPc && coverState === 'open') {
-        stageEl.querySelectorAll<HTMLElement>('[data-tab-side]').forEach((tabEl) => {
+        // The chapter tabs and the part tabs at the foot.
+        stageEl.querySelectorAll<HTMLElement>('[data-leaf]').forEach((tabEl) => {
             if (tabEl.classList.contains('is-hidden-slot')) return;
-            const idx = Number(tabEl.dataset.tab);
-            const isLeft = tabEl.dataset.tabSide === 'left';
+            const start = Number(tabEl.dataset.start);
+            const isLeft = tabEl.dataset.side === 'left';
             // Pulling the tab of the open page turns that page.
-            const target = !isLeft && starts[idx] === spread ? spread + 1 : starts[idx];
+            const target = !isLeft && start === spread ? spread + 1 : start;
             attachPageOrTabDrag(tabEl, !isLeft, target, true);
         });
     } else if (!isPc) {

@@ -45,6 +45,10 @@ export type SceneOptions = {
      * Length of the paper with the tabs that stick out of it.
      */
     length: number;
+    /**
+     * Room below the page for the tabs that hang from it; the faces are printed that much longer.
+     */
+    foot?: number;
     faces: Faces[];
     /**
      * What goes over with the leaves, written on the canvas for whoever reads the page: tab names, scroll place.
@@ -199,7 +203,7 @@ function makeLeaf(faces: Faces, forward: boolean, anisotropy: number, hinge?: 't
  * @returns The scene, or nothing where WebGL is not to be had.
  */
 export function openLeafScene(opts: SceneOptions): Scene | null {
-    const { layer, half, height, forward, length, faces, hinge } = opts;
+    const { layer, half, height, forward, length, faces, hinge, foot = 0 } = opts;
     const gl = sharedRenderer();
     if (!gl) return null;
     const isTop = hinge === 'top';
@@ -242,7 +246,9 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
      * @returns The place.
      */
     const place = (across: number, down: number, up: number): [number, number, number] =>
-        isTop ? [(down - 0.5) * height, bound - across, up] : [way * across, (0.5 - down) * height, up];
+        isTop
+            ? [(down - 0.5) * height, bound - across, up]
+            : [way * across, (0.5 - down) * (height + foot) - foot / 2, up];
 
     /**
      * Bends the leaves to where they are and draws them.

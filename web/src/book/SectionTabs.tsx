@@ -14,26 +14,23 @@ const CHAPTER_PARTS = {
  * @param props.pageKey - The chapter.
  * @param props.current - Part shown, from 0.
  * @param props.onSubPageTurn - Turns by so many parts.
- * @param props.isFoot - Whether the tabs hang from the foot of the open book.
  * @returns The tabs.
  */
 export function SectionTabs({
     pageKey,
     current,
     onSubPageTurn,
-    isFoot = false,
 }: {
     pageKey: keyof typeof CHAPTER_PARTS;
     current: number;
     onSubPageTurn: (key: SubPageKey, delta: number) => void;
-    isFoot?: boolean;
 }) {
     const { name, ink, pages } = CHAPTER_PARTS[pageKey];
     return (
         <nav
             data-test={`sections-${pageKey}`}
             aria-label={`Parts of ${name}`}
-            className={`section-tabs ${isFoot ? 'section-tabs-foot' : ''}`}
+            className="section-tabs"
             style={{ ['--tab-ink' as string]: ink }}
         >
             {pages.map(({ tab }, index) => (

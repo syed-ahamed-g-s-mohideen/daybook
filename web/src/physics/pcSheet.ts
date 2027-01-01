@@ -13,6 +13,11 @@ import { openLeafScene, type Faces, type Scene } from './leafScene';
 const TAB_WIDTH = 34;
 
 /**
+ * Length of the part tabs that hang below a page.
+ */
+const FOOT = 28;
+
+/**
  * The open spread as it looks at one moment.
  */
 export type Spread = {
@@ -41,7 +46,17 @@ export type PcSheet = {
  */
 function inertCopy(element: HTMLElement): HTMLElement {
     const copy = element.cloneNode(true) as HTMLElement;
-    for (const name of ['id', 'data-test', 'data-tab', 'data-tab-side', 'aria-current']) copy.removeAttribute(name);
+    const names = [
+        'id',
+        'data-test',
+        'data-tab',
+        'data-tab-side',
+        'data-leaf',
+        'data-side',
+        'data-start',
+        'aria-current',
+    ];
+    for (const name of names) copy.removeAttribute(name);
     return copy;
 }
 
@@ -60,15 +75,16 @@ export function takeSpread(shell: HTMLElement): Spread {
         left: takePage(shell.querySelector<HTMLElement>('#pc-left')),
         right: takePage(shell.querySelector<HTMLElement>('#pc-right')),
         ribbon: ribbon && inertCopy(ribbon),
-        tabs: [...shell.querySelectorAll<HTMLElement>(':scope > nav > [data-tab-side]')].map((tab) => {
+        tabs: [...shell.querySelectorAll<HTMLElement>(':scope > nav > [data-leaf]')].map((tab) => {
             const copy = inertCopy(tab);
             // Where the tab will rest: a tab that has just changed sides may still be sliding out.
             const { transition } = tab.style;
             tab.style.transition = 'none';
             const box = tab.getBoundingClientRect();
             tab.style.transition = transition;
-            const from = tab.dataset.tabSide === 'right' ? box.left - spine : spine - box.right;
-            copy.dataset.copyOf = `${tab.dataset.tabSide}-${tab.dataset.tab}`;
+            const from = tab.dataset.side === 'right' ? box.left - spine : spine - box.right;
+            copy.dataset.copyOf = `${tab.dataset.side}:${tab.dataset.leaf}`;
+            copy.dataset.start = tab.dataset.start;
             copy.dataset.at = [from, box.top - book.top, box.width, box.height].map((n) => n.toFixed(1)).join();
             return copy;
         }),
@@ -98,7 +114,6 @@ export function copyTabs(shell: HTMLElement, side: 'left' | 'right'): string {
  * @param opts.between - Spreads passed over, in the order they are passed.
  * @param opts.from - Position of the spread before.
  * @param opts.to - Position of the spread after.
- * @param opts.starts - First spread of each chapter.
  * @returns The sheet, lying where it started.
  */
 export function createPcSheet(opts: {
@@ -109,9 +124,8 @@ export function createPcSheet(opts: {
     between?: Spread[];
     from: number;
     to: number;
-    starts: number[];
 }): PcSheet {
-    const { turnLayer, shellEl, before, after, between = [], from, to, starts } = opts;
+    const { turnLayer, shellEl, before, after, between = [], from, to } = opts;
     const forward = to > from;
     flushActiveTurnCleanup();
     const { width, height } = shellEl.getBoundingClientRect();
@@ -124,20 +138,19 @@ export function createPcSheet(opts: {
     const leaves = Math.min(bundleSize(from, to), between.length + 1);
     const passed = [before, ...between.slice(0, leaves - 1), after];
     /**
-     * The tab of a chapter where a spread shows it on one side.
+     * A tab where a spread shows it on one side.
      * @param spread - The spread.
      * @param side - Which side.
-     * @param chapter - Chapter.
+     * @param id - Which tab.
      * @returns The tab, or nothing.
      */
-    const shownTab = (spread: Spread, side: string, chapter: number) =>
-        spread.tabs.find(
-            (tab) => tab.dataset.copyOf === `${side}-${chapter}` && !tab.classList.contains('is-hidden-slot'),
-        );
+    const shownTab = (spread: Spread, side: string, id: string) =>
+        spread.tabs.find((tab) => tab.dataset.copyOf === `${side}:${id}` && !tab.classList.contains('is-hidden-slot'));
     // A tab goes over with its leaf when it leaves one side and arrives on the other.
-    const moving = starts
-        .map((_, chapter) => chapter)
-        .filter((chapter) => shownTab(before, near, chapter) && shownTab(after, far, chapter));
+    const moving = before.tabs
+        .map((tab) => tab.dataset.copyOf!.split(':'))
+        .filter(([side, id]) => side === near && shownTab(before, near, id) && shownTab(after, far, id))
+        .map(([, id]) => id);
     /**
      * Tabs that one leaf carries.
      * @param spread - The spread.
@@ -147,8 +160,11 @@ export function createPcSheet(opts: {
      */
     const tabsOf = (spread: Spread, side: string, leaf: number) =>
         moving
-            .filter((chapter) => Math.min(leaves - 1, bundleLeaf(starts[chapter], from, to)) === leaf)
-            .map((chapter) => shownTab(spread, side, chapter)!);
+            .filter((id) => {
+                const start = Number(shownTab(before, near, id)!.dataset.start);
+                return Math.min(leaves - 1, bundleLeaf(start, from, to)) === leaf;
+            })
+            .map((id) => shownTab(spread, side, id)!);
 
     const spine = document.createElement('div');
     spine.className = 'center-spine-line';
@@ -167,15 +183,15 @@ export function createPcSheet(opts: {
     // What the live book already shows on the far side is not there until the sheet has arrived.
     const hidden = [
         ...shellEl.querySelectorAll<HTMLElement>(':scope > .silk-ribbon-fabric'),
-        ...moving.flatMap((index) => [
-            ...shellEl.querySelectorAll<HTMLElement>(`[data-tab-side="${far}"][data-tab="${index}"]`),
+        ...moving.flatMap((id) => [
+            ...shellEl.querySelectorAll<HTMLElement>(`[data-side="${far}"][data-leaf="${id}"]`),
         ]),
     ];
     hidden.forEach((element) => {
         element.style.visibility = 'hidden';
     });
 
-    const book: Book = { shell: shellEl, half, height, length: half + TAB_WIDTH };
+    const book: Book = { shell: shellEl, half, height, length: half + TAB_WIDTH, foot: FOOT };
     let scene: Scene | null = null;
     let at = 0;
     let closed = false;
@@ -223,7 +239,11 @@ export function createPcSheet(opts: {
                 height,
                 forward,
                 length: book.length,
-                tabs: moving.map((chapter) => shownTab(before, near, chapter)!.textContent!.trim()),
+                foot: FOOT,
+                // The chapters whose tabs are in the air, written on the canvas.
+                tabs: moving
+                    .filter((id) => id.startsWith('tab-'))
+                    .map((id) => shownTab(before, near, id)!.textContent!.trim()),
                 faces: Array.from({ length: leaves }, (_, leaf): Faces => ({
                     front: leaf ? unread : front,
                     back: blank,
@@ -278,7 +298,7 @@ export function printAhead(shell: HTMLElement): void {
         // A turn that is not animated draws no sheet, and needs no print.
         if (prefersReducedMotion() || !shell.isConnected || shell.classList.contains('is-turning')) return;
         const { width, height } = shell.getBoundingClientRect();
-        const book: Book = { shell, half: width / 2, height, length: width / 2 + TAB_WIDTH };
+        const book: Book = { shell, half: width / 2, height, length: width / 2 + TAB_WIDTH, foot: FOOT };
         const spread = takeSpread(shell);
         void (async () => {
             await printPage(book, 'right', spread.right);

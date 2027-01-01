@@ -127,7 +127,6 @@ export function useSpreadTurns(
         runSpreadTurnAnimation({
             from: spreadNow,
             to: index,
-            starts,
             paperShellEl: paperShellRef.current,
             turnLayerEl: turnLayerRef.current,
             nextToken,

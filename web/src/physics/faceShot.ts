@@ -10,7 +10,7 @@ export type Face = { side: Side; page: string; tabs: HTMLElement[] };
 /**
  * The open book a face is photographed in.
  */
-export type Book = { shell: HTMLElement; half: number; height: number; length: number };
+export type Book = { shell: HTMLElement; half: number; height: number; length: number; foot: number };
 
 /**
  * Faces already photographed, newest last.
@@ -47,7 +47,7 @@ export function pageCopy(html: string, side: Side, width: number): HTMLDivElemen
  * @param element - What to photograph.
  * @returns The picture.
  */
-export async function inStudio(book: Omit<Book, 'length'>, element: HTMLElement): Promise<HTMLCanvasElement> {
+export async function inStudio(book: Omit<Book, 'length' | 'foot'>, element: HTMLElement): Promise<HTMLCanvasElement> {
     const studio = document.createElement('div');
     studio.className = 'face-studio';
     studio.inert = true;
@@ -113,12 +113,14 @@ export function printPage(book: Book, side: Side, html: string): Promise<HTMLCan
 export function printTab(book: Book, side: Side, tab: HTMLElement): Promise<HTMLCanvasElement> {
     const { theme } = document.documentElement.dataset;
     const [, , wide, tall] = tab.dataset.at!.split(',').map(Number);
-    const key = [theme, side, wide, tall, tab.className, tab.textContent].join('|');
+    const key = [theme, side, wide, tall, tab.className, tab.textContent, tab.getAttribute('style')].join('|');
     return kept(key, () => {
         const column = document.createElement('nav');
-        column.className = `diary-tabs-col diary-tabs-col-${side}`;
+        const isPart = tab.classList.contains('section-tab');
+        column.className = isPart ? 'section-tabs-foot' : `diary-tabs-col diary-tabs-col-${side}`;
         const copy = tab.cloneNode(true) as HTMLElement;
         Object.assign(copy.style, { width: `${wide}px`, height: `${tall}px`, visibility: 'visible' });
+        if (isPart) Object.assign(copy.style, { position: 'static' });
         column.appendChild(copy);
         return inStudio(book, column);
     });
@@ -131,11 +133,11 @@ export function printTab(book: Book, side: Side, tab: HTMLElement): Promise<HTML
  * @returns The face, and what draws on it in the pixels of the book.
  */
 function paper(book: Book, side: Side) {
-    const { half, height, length } = book;
+    const { half, height, length, foot } = book;
     const scale = Math.min(window.devicePixelRatio, 2);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(length * scale);
-    canvas.height = Math.round(height * scale);
+    canvas.height = Math.round((height + foot) * scale);
     const ink = canvas.getContext('2d')!;
     ink.scale(scale, scale);
     // The spine is at the left of a right-hand face and at the right of a left-hand one.
@@ -161,7 +163,8 @@ export function blankFace(book: Book, side: Side): HTMLCanvasElement {
 }
 
 /**
- * Prints one face of a leaf: the page cut to its outline, and the tabs that stick out of it.
+ * Prints one face of a leaf: the page cut to its outline, and the tabs that stick out of it. Part tabs come out from
+ * under the foot, so they are drawn before the page.
  * @param book - The open book.
  * @param face - What is on the face.
  * @returns The printed face.
@@ -173,13 +176,22 @@ export async function printFace(book: Book, face: Face): Promise<HTMLCanvasEleme
     const tabPictures: HTMLCanvasElement[] = [];
     for (const tab of tabs) tabPictures.push(await printTab(book, side, tab));
     const { canvas, ink, outline, start } = paper(book, side);
+    /**
+     * Draws the tabs of one kind where they stand.
+     * @param isPart - Part tabs, else chapter tabs.
+     * @returns Nothing.
+     */
+    const drawTabs = (isPart: boolean) =>
+        tabs.forEach((tab, index) => {
+            if (tab.classList.contains('section-tab') !== isPart) return;
+            const [from, top, wide, tall] = tab.dataset.at!.split(',').map(Number);
+            ink.drawImage(tabPictures[index], side === 'right' ? from : length - from - wide, top, wide, tall);
+        });
+    drawTabs(true);
     ink.save();
     ink.clip(outline);
     ink.drawImage(picture, start, 0, half, height);
     ink.restore();
-    tabs.forEach((tab, index) => {
-        const [from, top, wide, tall] = tab.dataset.at!.split(',').map(Number);
-        ink.drawImage(tabPictures[index], side === 'right' ? from : length - from - wide, top, wide, tall);
-    });
+    drawTabs(false);
     return canvas;
 }

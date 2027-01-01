@@ -120,6 +120,12 @@ export function BookShell({
     const spreadNow = spreadOf(frontIdx, sheetPage);
     const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
+    const partStarts = Object.fromEntries(
+        Object.entries(ADDRESSED).map(([idx, { key, pages }]) => [
+            key,
+            pages.map((_, part) => spreadIndex(spreads, Number(idx), part, 0)),
+        ]),
+    ) as Record<keyof SubPagesState, number[]>;
     const markedSpread = mark ? spreadIndex(spreads, mark.chapter, mark.sub, mark.page) : null;
     // On the back of the pad lie the chapters whose first page has been turned.
     const turned = starts.filter((start) => start < spreadNow).length;
@@ -318,6 +324,7 @@ export function BookShell({
         spreadNow,
         spreadCount: spreads.length,
         chapterStarts: starts,
+        partStarts,
         errorBanner: error ? <ErrorBanner ref={errorRef} error={error} onRetry={() => void refresh()} /> : null,
     };
 

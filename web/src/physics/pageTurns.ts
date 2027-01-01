@@ -13,7 +13,6 @@ import { takePage } from './pageCopies';
  * @param opts - The turn.
  * @param opts.from - Open spread.
  * @param opts.to - Spread to go to.
- * @param opts.starts - First spread of each chapter.
  * @param opts.paperShellEl - The paper of the book.
  * @param opts.turnLayerEl - Layer for moving copies.
  * @param opts.nextToken - Claims the book.
@@ -24,7 +23,6 @@ import { takePage } from './pageCopies';
 export function runSpreadTurnAnimation(opts: {
     from: number;
     to: number;
-    starts: number[];
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     nextToken: () => () => boolean;
@@ -32,7 +30,7 @@ export function runSpreadTurnAnimation(opts: {
     navigateSpread: (index: number) => void;
     onTurned: () => void;
 }): void {
-    const { from, to, starts, paperShellEl, turnLayerEl, nextToken, showSpread, navigateSpread, onTurned } = opts;
+    const { from, to, paperShellEl, turnLayerEl, nextToken, showSpread, navigateSpread, onTurned } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         navigateSpread(to);
         onTurned();
@@ -50,7 +48,6 @@ export function runSpreadTurnAnimation(opts: {
         after: takeSpread(paperShellEl),
         from,
         to,
-        starts,
     });
     springSheet(sheet, {
         from: { position: 0, velocity: 0.9 },

@@ -4,8 +4,7 @@ import { PcSideTabs } from './PcSideTabs';
 import { pcHalfPageSheets } from '../foldGeometry';
 import { RIBBON_AT, ribbonPlace } from '../utils/bookSpreads';
 import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
-import { ADDRESSED } from './chapters';
-import { SectionTabs } from '../book/SectionTabs';
+import { PcFootTabs } from './PcFootTabs';
 
 /**
  * The open hardcover: two pages, their tabs, the ribbon and the corners.
@@ -27,12 +26,12 @@ export function pcOpenBook(view: BookView) {
         chapterStarts,
         turnToSpread,
         subPages,
-        handleSubPageTurn,
+        partStarts,
     } = view;
-    const parts = ADDRESSED[frontIdx];
     const canPrev = spreadNow > 0;
     const canNext = spreadNow < spreadCount - 1;
     const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: selectChapter };
+    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: turnToSpread };
     const place = ribbonPlace(markedSpread, spreadNow);
     const isLaidBookmark = place === 'laid';
 
@@ -75,14 +74,8 @@ export function pcOpenBook(view: BookView) {
                         ))}
                     </div>
 
-                    {parts && (
-                        <SectionTabs
-                            pageKey={parts.key}
-                            current={subPages[parts.key]}
-                            onSubPageTurn={handleSubPageTurn}
-                            isFoot
-                        />
-                    )}
+                    <PcFootTabs side="left" {...foot} />
+                    <PcFootTabs side="right" {...foot} />
 
                     <button
                         type="button"

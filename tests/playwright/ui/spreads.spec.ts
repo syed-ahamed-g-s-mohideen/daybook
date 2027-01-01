@@ -2,7 +2,7 @@ import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { verifyNoClosingRule, verifyPagesFit } from '@pw/utils/layout';
 import { expect, test } from '@pw/fixtures/test';
 
-const SPREADS = 30; // open pairs of pages in the sample book on its test date
+const SPREADS = 29; // open pairs of pages in the sample book on its test date
 const CHAPTERS = ['Today', 'Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'];
 /**
  * Writes the page numbers of one spread.
@@ -64,7 +64,7 @@ test('a list is ruled off until its last page', { tag: '@regression' }, async ({
     await expect(book.selectors.leftPage).toContainText('Money, continued');
 
     await page.goto('./#/journal');
-    await book.checkBook({ pages: numbers(28), goesOn: true });
+    await book.checkBook({ pages: numbers(27), goesOn: true });
     await book.turnBook({ spreads: 2 });
     await book.checkBook({ pages: numbers(SPREADS), goesOn: false });
     await expect(book.selectors.leftPage).toContainText('Journal, continued');
@@ -110,10 +110,10 @@ test('a tab and an address open a first page', { tag: '@regression' }, async ({ 
 
     await page.goto('./#/money/recurring');
     await book.checkChapter('Money');
-    await book.checkBook({ pages: numbers(24) });
+    await book.checkBook({ pages: numbers(23) });
 
     await book.turnBook({ spreads: 1 });
     await book.chapterTab('Money').click();
     await book.checkChapter('Money');
-    await book.checkBook({ pages: numbers(19) });
+    await book.checkBook({ pages: numbers(18) });
 });

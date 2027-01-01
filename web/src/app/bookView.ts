@@ -32,6 +32,7 @@ export type BookView = ReturnType<typeof useBookTurns> &
         spreadNow: number; // Open spread of the book, or page of the front of the pad.
         spreadCount: number;
         chapterStarts: number[];
+        partStarts: Record<keyof SubPagesState, number[]>; // First spread of each part.
         errorBanner: ReactNode;
     };
 

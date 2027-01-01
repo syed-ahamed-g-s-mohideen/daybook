@@ -374,25 +374,37 @@
     box-shadow: inset 0 -3px 0 var(--tab-ink);
 }
 
-/* On the open book they come out from under the foot of the left page, as thumb tabs of a diary do. */
+/*
+ * On the open book the parts are index tabs cut into the foot, which cross to the left page as it is turned. They come
+ * out from under the paper; the rows of two chapters lie over each other, the open one's on top.
+ */
 .section-tabs-foot {
     position: absolute;
-    top: calc(100% - 22px); /* Its foot stays within the shortest window that the book fits. */
+    top: calc(100% - 22px); /* Their foot stays within the shortest window that the book fits. */
     left: 40px;
     z-index: -1;
-    flex-wrap: nowrap;
-    gap: 5px;
-    align-items: flex-start;
     font-family: 'Kalam', cursive;
 }
 
+.section-tabs-foot-right {
+    left: calc(50% + 40px);
+}
+
 .section-tabs-foot .section-tab {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 88px;
     height: 38px;
-    padding: 18px 16px 2px;
+    padding: 18px 4px 2px;
     border-top: 0;
     border-radius: 0 0 10px 10px;
+    background: color-mix(in srgb, var(--tab-ink) 22%, var(--paper-bg));
     box-shadow: 0 3px 6px -2px rgb(15 10 5 / 0.45);
     font-size: 0.8rem;
+    white-space: nowrap;
+    touch-action: none;
+    user-select: none;
     transition: height 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -402,9 +414,25 @@
 
 .section-tabs-foot .section-tab[aria-current='page'] {
     height: 43px;
+    background: color-mix(in srgb, var(--tab-ink) 42%, var(--paper-bg));
     box-shadow:
         inset 0 -4px 0 var(--tab-ink),
         0 3px 6px -2px rgb(15 10 5 / 0.45);
+}
+
+/* Another chapter's part: only its end shows, in the chapter's colour. */
+.section-tabs-foot .section-tab.is-stub {
+    z-index: 1;
+    height: 28px;
+    background: color-mix(in srgb, var(--tab-ink) 55%, var(--paper-bg));
+}
+
+.section-tabs-foot .section-tab.is-stub:hover {
+    height: 34px;
+}
+
+.section-tabs-foot .section-tab.is-hidden-slot {
+    visibility: hidden;
 }
 
 .overleaf-link {
