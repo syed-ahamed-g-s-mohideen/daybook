@@ -42,7 +42,8 @@ export type ShellSettings = { theme?: 'next'; isMenuOpen?: boolean; currency?: C
  */
 const chapterOf = (path: string) => {
     const [, first] = path.split('/');
-    return { dashboard: 'Dashboard', schedule: 'Schedule', notes: 'Notes', money: 'Money' }[first] ?? 'Today';
+    const names = { dashboard: 'Dashboard', schedule: 'Schedule', notes: 'Notes', money: 'Money', journal: 'Journal' };
+    return names[first as keyof typeof names] ?? 'Today';
 };
 
 /**
@@ -70,7 +71,7 @@ export class BookShell {
 
     /**
      * Returns the chapter tab of the current viewport.
-     * @param name - Chapter label (Today, Dashboard, Schedule, Notes, Money).
+     * @param name - Chapter label (Today, Dashboard, Schedule, Notes, Money, Journal).
      * @returns The tab button.
      */
     chapterTab(name: string): Locator {

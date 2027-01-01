@@ -20,19 +20,19 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 23-24 of 54' });
+    await book.checkBook({ pages: 'p. 23-24 of 60' });
     await expect(page).toHaveURL(/#\/schedule$/);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 25-26 of 54' });
+    await book.checkBook({ pages: 'p. 25-26 of 60' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
-    await book.checkBook({ pages: 'p. 23-24 of 54' });
+    await book.checkBook({ pages: 'p. 23-24 of 60' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Dashboard');
-    await book.checkBook({ pages: 'p. 21-22 of 54' });
+    await book.checkBook({ pages: 'p. 21-22 of 60' });
     await expect(page).toHaveURL(/#\/dashboard$/);
 });
 

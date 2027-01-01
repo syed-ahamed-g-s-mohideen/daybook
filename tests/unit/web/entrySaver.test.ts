@@ -165,24 +165,23 @@ describe('createSaver', () => {
         expect(saver.read('home', DAY)).toMatchObject({ state: 'saved' });
     });
 
-    // Test Description: words typed during a replacement are dropped, whether they are waiting or on their way.
-    it('drops what is typed while the data is replaced', async () => {
+    // Test Description: words not yet sent during a replacement are dropped; words on their way still arrive.
+    it('drops what is still waiting and reports what the server takes', async () => {
         const saver = saverByHand();
         const release: (() => void)[] = [];
         const replaced = saver.replace('home', () => new Promise<void>((resolve) => void release.push(resolve)));
         await settle();
-        saver.edit('home', DAY, { text: 'Too late' });
+        saver.edit('home', DAY, { text: 'On its way' });
         await vi.advanceTimersByTimeAsync(PAUSE);
         saver.edit('home', '2026-06-09', { text: 'Waiting' });
         release[0]();
         await replaced;
-        heard = [];
 
         requests[0].answer();
         await vi.advanceTimersByTimeAsync(PAUSE);
 
-        expect(sentTexts()).toEqual(['Too late']);
-        expect(heard).toEqual([]);
+        expect(sentTexts()).toEqual(['On its way']);
+        expect(heard).toContainEqual({ workspace: 'home', entry: { date: DAY, text: 'On its way' } });
         expect(saver.isUnsaved()).toBe(false);
     });
 

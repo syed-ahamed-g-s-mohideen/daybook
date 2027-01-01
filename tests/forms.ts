@@ -2,7 +2,7 @@
  * Dialog options shared by the three tools; undefined fields are left alone.
  */
 import { REPEATS } from '../shared/recurrence';
-import { EVERY, KINDS, PRIORITIES } from '../shared/schemas';
+import { EVERY, KINDS, type Mood, MOODS, PRIORITIES } from '../shared/schemas';
 import { timeParts } from './format';
 
 /**
@@ -50,6 +50,35 @@ export type EventForm = {
 export type NoteForm = { title?: string; body?: string; color?: number };
 
 export type ProfileForm = { name?: string; icon?: string };
+
+/**
+ * What is done on the writing page of the journal, in this order.
+ */
+export type JournalForm = {
+    open?: string; // date picked from the earlier days
+    days?: number; // presses of an arrow, back when negative
+    today?: true;
+    mood?: Mood; // presses the word; the picked one is cleared
+    text?: string;
+    leave?: true; // takes the focus out of the writing
+    retry?: true;
+};
+
+/**
+ * What the journal shows.
+ */
+export type JournalExpected = {
+    date?: string; // as shown, such as '09 Jun 2026'
+    weekday?: string;
+    text?: string;
+    mood?: Mood | 'none';
+    status?: 'Saving…' | 'Saved' | 'Not saved' | '';
+    listed?: string[]; // dates of the earlier days in sight, newest first
+    entry?: { date: string; text?: string; mood?: Mood };
+    failed?: string | false;
+    canGoForward?: boolean;
+    isHeadingFocused?: boolean;
+};
 
 /**
  * How a dialog is saved, and what that should lead to.
@@ -110,6 +139,19 @@ function verifyNotBoth(config: object, first: string, second: string) {
 
     if (given[first] !== undefined && given[second] !== undefined) {
         throw new Error(`Give ${first} or ${second}, not both`);
+    }
+}
+
+/**
+ * Refuses journal options that the page cannot do.
+ * @param config - The journal options.
+ * @throws {Error} For an unknown mood or a count of days that moves nowhere.
+ */
+export function verifyJournalOptions(config: JournalForm) {
+    verifyOneOf('mood', config.mood, MOODS);
+
+    if (config.days !== undefined && (!Number.isInteger(config.days) || config.days === 0)) {
+        throw new Error(`days must be a whole number other than 0, not ${config.days}`);
     }
 }
 

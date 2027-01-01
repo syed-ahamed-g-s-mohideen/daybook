@@ -2,8 +2,8 @@ import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { verifyNoClosingRule, verifyPagesFit } from '@pw/utils/layout';
 import { expect, test } from '@pw/fixtures/test';
 
-const SPREADS = 27; // open pairs of pages in the sample book on its test date
-const CHAPTERS = ['Today', 'Dashboard', 'Schedule', 'Notes', 'Money'];
+const SPREADS = 30; // open pairs of pages in the sample book on its test date
+const CHAPTERS = ['Today', 'Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'];
 /**
  * Writes the page numbers of one spread.
  * @param spread - Which spread, from 1.
@@ -62,6 +62,12 @@ test('a list is ruled off until its last page', { tag: '@regression' }, async ({
     await page.goto('./#/money');
     await book.turnBook({ spreads: 2 });
     await expect(book.selectors.leftPage).toContainText('Money, continued');
+
+    await page.goto('./#/journal');
+    await book.checkBook({ pages: numbers(28), goesOn: true });
+    await book.turnBook({ spreads: 2 });
+    await book.checkBook({ pages: numbers(SPREADS), goesOn: false });
+    await expect(book.selectors.leftPage).toContainText('Journal, continued');
 });
 
 // Test Description: a list that ends on a left page leaves the right one blank.

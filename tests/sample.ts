@@ -28,6 +28,10 @@ export const SAMPLE = {
         'Packing tips',
     ],
     note: 'Book list',
+    entry: {
+        text: 'Slept well. Cleared the inbox before lunch and walked home by the river.',
+        mood: 'good' as const,
+    },
     checklist: 'Packing',
     purchase: 'Weekly shop',
     bank: 'Bank',

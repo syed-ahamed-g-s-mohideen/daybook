@@ -35,10 +35,9 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
 
     /**
      * Sends a day until the server has its newest words, one request at a time.
-     * @param key - The day.
      * @param item - What is typed there.
      */
-    const deliver = async (key: string, item: Item) => {
+    const deliver = async (item: Item) => {
         try {
             let draft: Draft;
             do {
@@ -46,7 +45,6 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
                 draft = item.draft;
                 const entry = { date: item.date, ...draft };
                 await send(item.workspace, entry);
-                if (items.get(key) !== item) return;
                 tell({ workspace: item.workspace, entry });
             } while (draft !== item.draft);
             item.state = 'saved';
@@ -67,7 +65,7 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
         const item = items.get(key)!;
         clearTimeout(item.timer);
         item.state = 'saving';
-        item.sending ??= deliver(key, item);
+        item.sending ??= deliver(item);
         tell();
         return item.sending;
     };
