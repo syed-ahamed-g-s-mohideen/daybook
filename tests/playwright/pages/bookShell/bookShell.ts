@@ -175,6 +175,8 @@ export class BookShell {
      */
     async goTo(name: string) {
         const tab = this.chapterTab(name);
+        // The tabs are looked for once the book is there.
+        await expect(this.page.locator('#pad-live, #pc-shell, [data-test^="closed-cover-"]').first()).toBeVisible();
 
         if (!(await tab.isVisible())) await this.selectors.padFlip.click();
         await tab.click();

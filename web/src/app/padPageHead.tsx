@@ -17,8 +17,9 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
     // Offered once a page has gone over to the back, and on the back to come round again. The button says which
     // in words, since a sign alone does not tell that a notebook can be turned over.
     const isBack = padSide === 'back';
-    const flipName = isBack ? 'Turn back to the front' : 'Turn the notebook over';
     const flipWords = isBack ? 'To front' : 'Flip over';
+    // Starts with the words that show, so that speaking them presses it.
+    const flipName = `${flipWords}: turn the notebook ${isBack ? 'back to the front' : 'over'}`;
     // The front of the pad numbers its pages, as the book of a computer does.
     const number = padSide === 'front' && coverState === 'open' ? `p. ${spreadNow + 1} of ${spreadCount}` : '';
     return (

@@ -19,6 +19,8 @@ test.beforeEach(async ({ page, api }) => {
 
 // Test Description: corner by corner, every spread is new, numbered and shows all it holds, up to the back cover.
 test('every spread of the book is a new pair of pages that fits', { tag: '@regression' }, async ({ page }) => {
+    // Every spread is turned and measured, and WebKit paints the bent pages in software.
+    test.slow();
     const book = new BookShell(page);
     await page.goto('./#/');
     const lefts: string[] = [];

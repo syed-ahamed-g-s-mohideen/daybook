@@ -126,6 +126,7 @@ for (const { theme, picked, colorScheme } of THEMES) {
             await page.setViewportSize({ width: 375, height: 800 });
             await api.loadSample();
             await page.goto(ROUTES[0].path);
+            await new BookShell(page).reveal(ROUTES[0].ready(page));
             await expect(ROUTES[0].ready(page).first()).toBeVisible();
 
             await verifyAccessible(page);
