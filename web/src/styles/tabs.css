@@ -322,3 +322,26 @@
     white-space: nowrap;
     box-shadow: 0 -3px 6px -2px rgb(28 25 23 / 0.22);
 }
+
+/* Index tabs are cut from coloured card, one colour to a chapter. The open chapter's is the deeper. */
+.side-bookmark,
+.bottom-bookmark,
+.top-bookmark {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 24%, var(--paper-bg));
+    background-color: var(--tab-face);
+}
+
+.side-bookmark:hover,
+.bottom-bookmark:hover {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 34%, var(--paper-bg));
+    background-color: var(--tab-face);
+}
+
+.side-bookmark-right.active,
+.side-bookmark-left.is-top-left,
+.side-bookmark.is-current,
+.bottom-bookmark.active,
+.bottom-bookmark.active::before {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 40%, var(--paper-bg));
+    background-color: var(--tab-face);
+}
