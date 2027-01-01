@@ -4,6 +4,9 @@ import { padBackPage, padFrontPage } from './padPages';
 import { padTabs } from './padTabs';
 import { renderPadClosedBoard } from './padClosedBoard';
 
+// Room that the banner of the back takes, its margin included.
+const BANNER = 44;
+
 /**
  * The pad with its rings, rims, corners and tabs.
  * @param view - What the book is drawn from.
@@ -101,7 +104,8 @@ export function renderSpiralPad(view: BookView) {
                             <div
                                 ref={paperShellRef}
                                 className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:rounded-t-2xl`}
-                                style={{ height: padHeight }}
+                                // The back has a banner above its page, which then keeps the same room as the front.
+                                style={{ height: padHeight + (padSide === 'back' && !showingBoard ? BANNER : 0) }}
                                 data-edges={isFrontOpen ? footEdges(spreadNow, spreadCount) : undefined}
                             >
                                 {hasRolledTop && !showingBoard && <div className="pad-top-curl-shadow" aria-hidden />}

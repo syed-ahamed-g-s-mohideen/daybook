@@ -68,7 +68,7 @@ export function padBackPage(view: BookView) {
             {padPageHead(view, 'Turned · ')}
             <div
                 data-test="pad-back-banner"
-                className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs text-[var(--accent-ink)]"
+                className="mb-1.5 flex h-[38px] shrink-0 items-center justify-between gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 text-xs text-[var(--accent-ink)]"
             >
                 <span className="truncate font-semibold">
                     <span className="max-sm:sr-only">Turned page on back: </span>
