@@ -35,7 +35,7 @@ describe('The book by spreads', () => {
     });
 
     /**
-     * Test Description: Rules off a long list only while it goes on, and leaves the right page blank where it ends left.
+     * Test Description: Rules off a long list only while it goes on, and leaves the right page blank.
      */
     it('Rules off a list until its last page and leaves the odd page blank', TEST_TAG_REGRESSION, () => {
         appPage.visit('/schedule');
