@@ -16,14 +16,14 @@
 .corner-peel-pc-right {
     right: 0;
     top: 72px;
-    bottom: 0;
+    bottom: 15px; /* The outer corner of a page stands above the foot of the spine. */
     width: 34px;
 }
 
 .corner-peel-pc-left {
     left: 0;
     top: 72px;
-    bottom: 0;
+    bottom: 15px; /* The outer corner of a page stands above the foot of the spine. */
     width: 34px;
 }
 

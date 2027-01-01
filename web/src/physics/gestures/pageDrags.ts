@@ -179,7 +179,6 @@ export function bindPageDrags(gesture: Gesture): void {
                             after: takeSpread(paperShellEl),
                             from: origIdx,
                             to: targetIdx,
-                            total: spreads,
                             starts,
                         });
                         held = holdSheet(sheet, checkTok);

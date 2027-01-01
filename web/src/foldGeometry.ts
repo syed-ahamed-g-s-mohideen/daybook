@@ -4,11 +4,22 @@
 const MOST_EDGES = 4;
 
 /**
- * Shadow of the page stack on one half. A thick book shares its edges out by where it lies open.
- * @param side - Which half.
- * @param activeIdx - Zero-based open spread.
- * @param total - Number of spreads in the book.
- * @returns CSS box-shadow.
+ * Counts the page edges that show under one side of the book.
+ * @param side - Which side of the book.
+ * @param activeIdx - Open spread.
+ * @param total - Number of spreads.
+ * @returns How many.
+ */
+export function pcHalfPageSheets(side: 'left' | 'right', activeIdx: number, total: number): number {
+    return pcHalfPageStackShadow(side, activeIdx, total).split('var(--page-edge)').length - 1;
+}
+
+/**
+ * Lists the edges of the pages that lie under one side, as box shadows of a flat page.
+ * @param side - Which side of the book.
+ * @param activeIdx - Open spread.
+ * @param total - Number of spreads.
+ * @returns The shadows, or none.
  */
 export function pcHalfPageStackShadow(side: 'left' | 'right', activeIdx: number, total: number): string {
     const beyond = side === 'left' ? Math.max(0, activeIdx) : Math.max(0, total - 1 - activeIdx);

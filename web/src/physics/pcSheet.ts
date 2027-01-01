@@ -1,8 +1,8 @@
 /* istanbul ignore file -- builds the turning sheet out of live DOM; its numbers are tested in utils/sheetTurn */
 
-import { pcHalfPageStackShadow } from '../foldGeometry';
 import { bundleLeaf, bundleSize, freeEdge, leafProgress, shadeAt, stripAngles } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
+import { drapePages } from './drape';
 import { scrollCopies, takePage, takeRibbon } from './pageCopies';
 
 /**
@@ -45,6 +45,8 @@ function inertCopy(element: HTMLElement): HTMLElement {
  * @returns The copies, to build a sheet from.
  */
 export function takeSpread(shell: HTMLElement): Spread {
+    // The pages have just been written, and are copied before anything else has seen to them.
+    drapePages(shell);
     const ribbon = shell.querySelector<HTMLElement>(':scope > .silk-ribbon-fabric');
     return {
         left: takePage(shell.querySelector<HTMLElement>('#pc-left')),
@@ -235,7 +237,6 @@ function swingLeaf(leaf: Leaf, progress: number, forward: boolean, depth: number
  * @param opts.after - Spread after.
  * @param opts.from - Position of the spread before.
  * @param opts.to - Position of the spread after.
- * @param opts.total - Number of spreads.
  * @param opts.starts - First spread of each chapter.
  * @returns The sheet, lying where it started.
  */
@@ -246,10 +247,9 @@ export function createPcSheet(opts: {
     after: Spread;
     from: number;
     to: number;
-    total: number;
     starts: number[];
 }): PcSheet {
-    const { turnLayer, shellEl, before, after, from, to, total, starts } = opts;
+    const { turnLayer, shellEl, before, after, from, to, starts } = opts;
     const forward = to > from;
     flushActiveTurnCleanup();
     const { width, height } = shellEl.getBoundingClientRect();
@@ -291,7 +291,6 @@ export function createPcSheet(opts: {
     // The page on the other side of the spine stays as it was until the sheet has landed on it.
     const still = pageCopy(before[far], far, half);
     still.style.left = far === 'left' ? '0px' : `${half}px`;
-    still.style.boxShadow = pcHalfPageStackShadow(far, from, total);
 
     const castNear = box('sheet-cast-area', { left: near === 'right' ? `${half}px` : '0px', width: `${half}px` });
     const castFar = box('sheet-cast-area', { left: far === 'right' ? `${half}px` : '0px', width: `${half}px` });

@@ -1,6 +1,6 @@
 import type { BookView } from './bookView';
 import { PcSideTabs } from './PcSideTabs';
-import { pcHalfPageStackShadow } from '../foldGeometry';
+import { pcHalfPageSheets } from '../foldGeometry';
 import { RIBBON_AT, ribbonPlace } from '../utils/bookSpreads';
 import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
 
@@ -63,6 +63,15 @@ export function pcOpenBook(view: BookView) {
                     <PcSideTabs side="right" {...tabs} />
 
                     <div className="center-spine-line" aria-hidden />
+                    <div className="page-block" aria-hidden>
+                        {(['left', 'right'] as const).map((side) => (
+                            <div
+                                key={side}
+                                className={`page-stack page-stack-${side}`}
+                                data-sheets={pcHalfPageSheets(side, spreadNow, spreadCount)}
+                            />
+                        ))}
+                    </div>
 
                     <button
                         type="button"
@@ -89,9 +98,6 @@ export function pcOpenBook(view: BookView) {
                         id="pc-left"
                         aria-label={`${activeCh.label} left page`}
                         className="paper-sheet-left flex min-w-0 flex-col overflow-y-auto rounded-l-lg p-5 xl:p-6"
-                        style={{
-                            boxShadow: pcHalfPageStackShadow('left', spreadNow, spreadCount),
-                        }}
                     >
                         {renderPcLeftHalf(view, true)}
                     </section>
@@ -100,9 +106,6 @@ export function pcOpenBook(view: BookView) {
                         id="pc-right"
                         aria-label={`${activeCh.label} right page`}
                         className="paper-sheet-right flex min-w-0 flex-col overflow-y-auto rounded-r-lg p-5 xl:p-6"
-                        style={{
-                            boxShadow: pcHalfPageStackShadow('right', spreadNow, spreadCount),
-                        }}
                     >
                         {renderPcRightHalf(view, true)}
                     </section>

@@ -123,7 +123,7 @@
     right: 0;
 }
 
-/* Across a page: dark in the fold, light on the crest of the bend, then falling away to the outer edge. */
+/* Across a page: dark in the fold, light on the crest, shaded in the hollow and light again on the lifted edge. */
 .page-bend-left {
     left: 0;
     background: linear-gradient(
@@ -133,17 +133,17 @@
         rgb(50 34 16 / 0.12) 4%,
         rgb(50 34 16 / 0.045) 7.5%,
         rgb(50 34 16 / 0) 11%,
-        rgb(255 255 255 / 0.16) 14%,
-        rgb(255 255 255 / 0.34) 19%,
-        rgb(255 255 255 / 0.3) 24%,
-        rgb(255 255 255 / 0.14) 31%,
+        rgb(255 255 255 / 0.18) 15%,
+        rgb(255 255 255 / 0.36) 21%,
+        rgb(255 255 255 / 0.24) 28%,
         rgb(255 255 255 / 0) 40%,
-        rgb(50 34 16 / 0.012) 50%,
-        rgb(50 34 16 / 0.035) 62%,
-        rgb(50 34 16 / 0.062) 74%,
-        rgb(50 34 16 / 0.092) 86%,
-        rgb(50 34 16 / 0.125) 95%,
-        rgb(50 34 16 / 0.17) 100%
+        rgb(50 34 16 / 0.018) 55%,
+        rgb(50 34 16 / 0.05) 70%,
+        rgb(50 34 16 / 0.068) 80%,
+        rgb(50 34 16 / 0.025) 88%,
+        rgb(255 255 255 / 0.14) 94%,
+        rgb(255 255 255 / 0.06) 97.5%,
+        rgb(50 34 16 / 0.09) 100%
     );
 }
 
@@ -156,17 +156,17 @@
         rgb(50 34 16 / 0.12) 4%,
         rgb(50 34 16 / 0.045) 7.5%,
         rgb(50 34 16 / 0) 11%,
-        rgb(255 255 255 / 0.16) 14%,
-        rgb(255 255 255 / 0.34) 19%,
-        rgb(255 255 255 / 0.3) 24%,
-        rgb(255 255 255 / 0.14) 31%,
+        rgb(255 255 255 / 0.18) 15%,
+        rgb(255 255 255 / 0.36) 21%,
+        rgb(255 255 255 / 0.24) 28%,
         rgb(255 255 255 / 0) 40%,
-        rgb(50 34 16 / 0.012) 50%,
-        rgb(50 34 16 / 0.035) 62%,
-        rgb(50 34 16 / 0.062) 74%,
-        rgb(50 34 16 / 0.092) 86%,
-        rgb(50 34 16 / 0.125) 95%,
-        rgb(50 34 16 / 0.17) 100%
+        rgb(50 34 16 / 0.018) 55%,
+        rgb(50 34 16 / 0.05) 70%,
+        rgb(50 34 16 / 0.068) 80%,
+        rgb(50 34 16 / 0.025) 88%,
+        rgb(255 255 255 / 0.14) 94%,
+        rgb(255 255 255 / 0.06) 97.5%,
+        rgb(50 34 16 / 0.09) 100%
     );
 }
 
@@ -178,16 +178,17 @@
         rgb(0 0 0 / 0.22) 4%,
         rgb(0 0 0 / 0.08) 7.5%,
         rgb(0 0 0 / 0) 11%,
-        rgb(255 255 255 / 0.045) 14%,
-        rgb(255 255 255 / 0.095) 19%,
-        rgb(255 255 255 / 0.085) 24%,
-        rgb(255 255 255 / 0.045) 31%,
+        rgb(255 255 255 / 0.05) 15%,
+        rgb(255 255 255 / 0.1) 21%,
+        rgb(255 255 255 / 0.065) 28%,
         rgb(255 255 255 / 0) 42%,
-        rgb(0 0 0 / 0.04) 52%,
-        rgb(0 0 0 / 0.09) 64%,
-        rgb(0 0 0 / 0.15) 76%,
-        rgb(0 0 0 / 0.22) 88%,
-        rgb(0 0 0 / 0.3) 100%
+        rgb(0 0 0 / 0.06) 58%,
+        rgb(0 0 0 / 0.14) 72%,
+        rgb(0 0 0 / 0.18) 80%,
+        rgb(0 0 0 / 0.06) 88%,
+        rgb(255 255 255 / 0.055) 94%,
+        rgb(255 255 255 / 0.02) 97.5%,
+        rgb(0 0 0 / 0.2) 100%
     );
 }
 
@@ -199,30 +200,132 @@
         rgb(0 0 0 / 0.22) 4%,
         rgb(0 0 0 / 0.08) 7.5%,
         rgb(0 0 0 / 0) 11%,
-        rgb(255 255 255 / 0.045) 14%,
-        rgb(255 255 255 / 0.095) 19%,
-        rgb(255 255 255 / 0.085) 24%,
-        rgb(255 255 255 / 0.045) 31%,
+        rgb(255 255 255 / 0.05) 15%,
+        rgb(255 255 255 / 0.1) 21%,
+        rgb(255 255 255 / 0.065) 28%,
         rgb(255 255 255 / 0) 42%,
-        rgb(0 0 0 / 0.04) 52%,
-        rgb(0 0 0 / 0.09) 64%,
-        rgb(0 0 0 / 0.15) 76%,
-        rgb(0 0 0 / 0.22) 88%,
-        rgb(0 0 0 / 0.3) 100%
+        rgb(0 0 0 / 0.06) 58%,
+        rgb(0 0 0 / 0.14) 72%,
+        rgb(0 0 0 / 0.18) 80%,
+        rgb(0 0 0 / 0.06) 88%,
+        rgb(255 255 255 / 0.055) 94%,
+        rgb(255 255 255 / 0.02) 97.5%,
+        rgb(0 0 0 / 0.2) 100%
     );
 }
 
-/* The outline of a page seen a little from above: it rises out of the spine to a crest and falls to its edge. */
-:is(.pc-book-shell .paper-sheet-left, .sheet-page.paper-sheet-left, .page-bend-left) {
-    border-radius: 72% 24% 24% 72% / 13px 18px 18px 13px;
+/* The outline of an open page, drawn from the curve in utils/pageCurve. */
+:is(
+    .pc-book-shell .paper-sheet-left,
+    .sheet-page.paper-sheet-left,
+    #pc-closed-under.paper-sheet-left,
+    #pc-closed-back-page.paper-sheet-left,
+    .page-bend-left
+) {
+    clip-path: var(--outline-left);
 }
 
-:is(.pc-book-shell .paper-sheet-right, .sheet-page.paper-sheet-right, .page-bend-right) {
-    border-radius: 24% 72% 72% 24% / 18px 13px 13px 18px;
+:is(
+    .pc-book-shell .paper-sheet-right,
+    .sheet-page.paper-sheet-right,
+    #pc-closed-under.paper-sheet-right,
+    #pc-closed-back-page.paper-sheet-right,
+    .page-bend-right
+) {
+    clip-path: var(--outline-right);
+}
+
+/* The grain of the paper, and its dots, which follow the curve. */
+:root {
+    --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+:is(
+    .pc-book-shell .paper-sheet-left,
+    .sheet-page.paper-sheet-left,
+    #pc-closed-under.paper-sheet-left,
+    #pc-closed-back-page.paper-sheet-left
+) {
+    background-image: var(--spine-left), var(--dots-left), var(--paper-grain);
+    background-size:
+        100% 100%,
+        auto,
+        auto;
+    background-repeat: repeat;
+}
+
+:is(
+    .pc-book-shell .paper-sheet-right,
+    .sheet-page.paper-sheet-right,
+    #pc-closed-under.paper-sheet-right,
+    #pc-closed-back-page.paper-sheet-right
+) {
+    background-image: var(--spine-right), var(--dots-right), var(--paper-grain);
+    background-size:
+        100% 100%,
+        auto,
+        auto;
+    background-repeat: repeat;
+}
+
+/* The block of pages: the edges of the ones beneath, and the shadow it throws on the cover. */
+.page-block {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    filter: drop-shadow(0 5px 6px rgb(12 9 4 / 0.38));
+}
+
+.page-stack {
+    position: absolute;
+    top: 0;
+    bottom: -12px;
+    width: calc(50% + 12px);
+    background: var(--block) no-repeat;
+}
+
+/* The image is drawn to the size of one half; the element is wider and taller than it by its margin. */
+.page-stack-left {
+    left: -12px;
+}
+
+.page-stack-right {
+    left: 50%;
 }
 
 /* The fold starts where the pages dip to, not at the head of the cover. */
 :is(.pc-book-shell, .curl-pc-layer) > .center-spine-line {
-    top: 17px;
-    bottom: 17px;
+    top: 13px;
+}
+
+/* The thread that sews the pages in, showing in the fold. */
+.pc-book-shell > .center-spine-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    translate: -50%;
+    border-radius: 1px;
+    background: repeating-linear-gradient(
+        var(--page-edge) 0 9px,
+        var(--page-edge-line) 9px 10px,
+        transparent 10px 14px
+    );
+    mask: linear-gradient(
+        transparent 0 17%,
+        #000 17% 25%,
+        transparent 25% 46%,
+        #000 46% 54%,
+        transparent 54% 75%,
+        #000 75% 83%,
+        transparent 83%
+    );
+}
+
+.ruled-field[data-lined] {
+    background-image: var(--field-lines);
+    background-size: 100% 2rem;
 }

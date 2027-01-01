@@ -153,9 +153,9 @@ test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ p
 });
 
 // Test Description: the ribbon marks one page, hangs towards it from every other, and reopens it from the cover.
-test('the ribbon marks a page and hangs towards it', { tag: '@regression' }, async ({ page, api }, testInfo) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- spine silk ribbon is a desktop hardcover control
-    test.skip(testInfo.project.name === 'phone', 'spine ribbon is desktop hardcover only');
+test('the ribbon marks a page and hangs towards it', { tag: '@regression' }, async ({ page, api }) => {
+    // The ribbon belongs to the hardcover, which a phone is not wide enough to show.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await api.loadSample();
     const shell = new BookShell(page);
     await page.goto('./#/today');

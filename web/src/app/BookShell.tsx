@@ -30,7 +30,8 @@ import { useDayPage } from '../journal/useDayPage';
 import { useBookActions } from './useBookActions';
 import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { watchPages } from '../physics/drape';
 import { useLocation } from 'react-router-dom';
 
 /**
@@ -225,6 +226,9 @@ export function BookShell({
         curThemeObj,
     });
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
+
+    // The pages of the hardcover are curved, and what they hold is laid on the curve.
+    useLayoutEffect(() => (isPc ? watchPages(stageRef.current!) : undefined), [isPc, coverState, stageRef]);
 
     // The page can be scrolled away from a failure.
     useEffect(() => {

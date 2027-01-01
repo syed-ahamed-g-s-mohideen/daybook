@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { clampToCircle, clipHalfPlane, pcHalfPageStackShadow, toClipPath } from '../../web/src/foldGeometry';
+import {
+    clampToCircle,
+    clipHalfPlane,
+    pcHalfPageSheets,
+    pcHalfPageStackShadow,
+    toClipPath,
+} from '../../web/src/foldGeometry';
 
 const page: [number, number][] = [
     [0, 0],
@@ -130,5 +136,13 @@ describe('pcHalfPageStackShadow', () => {
             pcHalfPageStackShadow('left', idx, total).split('var(--page-edge)').length - 1;
 
         expect([sheets(1, 3), sheets(2, 4), sheets(4, 6), sheets(5, 6)]).toEqual([1, 2, 3, 4]);
+    });
+});
+
+describe('pcHalfPageSheets', () => {
+    it('counts the edges under one side', () => {
+        expect(pcHalfPageSheets('left', 0, 5)).toBe(0);
+        expect(pcHalfPageSheets('left', 1, 5)).toBe(1);
+        expect(pcHalfPageSheets('right', 1, 5)).toBe(3);
     });
 });

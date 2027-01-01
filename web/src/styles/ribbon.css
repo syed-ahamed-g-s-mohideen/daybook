@@ -55,7 +55,7 @@
 .spine-ribbon-tail {
     position: absolute;
     bottom: -36px;
-    height: 46px;
+    height: 54px;
     width: 13px;
     transform: translateX(-50%);
     z-index: 33;
@@ -71,9 +71,9 @@
         filter 0.18s ease;
 }
 
-/* The pages dip into the spine, so a ribbon there has further to reach. */
+/* The pages reach lowest at the spine, so a ribbon there shows less. */
 .spine-ribbon-tail[data-place='loose'] {
-    height: 56px;
+    height: 44px;
 }
 
 .spine-ribbon-tail:hover {
