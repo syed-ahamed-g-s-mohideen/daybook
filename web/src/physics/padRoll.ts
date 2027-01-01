@@ -13,8 +13,8 @@ import { scrollCopies } from './pageCopies';
 export const padPageCls = () => (window.innerWidth < 640 ? 'p-3 pt-6' : 'p-4 pt-7');
 
 /**
- * The two faces of a sheet of the pad: what is written on it, and on the back the same writing showing faintly
- * through the paper.
+ * The two faces of a sheet of the pad: what is written on it, and on the back ruled paper with that writing
+ * showing through.
  * @param picture - Print of the sheet.
  * @returns Both faces.
  */
@@ -28,9 +28,14 @@ function padFaces(picture: HTMLCanvasElement) {
     // The paper first, in the shape of the sheet, then the writing seen through it.
     ink.drawImage(picture, 0, 0);
     ink.globalCompositeOperation = 'source-atop';
-    ink.globalAlpha = 0.92;
-    ink.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper-bg').trim();
+    const theme = getComputedStyle(document.documentElement);
+    ink.globalAlpha = 0.8;
+    ink.fillStyle = theme.getPropertyValue('--paper-bg').trim();
     ink.fillRect(0, 0, back.width, back.height);
+    ink.globalAlpha = 1;
+    ink.fillStyle = theme.getPropertyValue('--paper-border').trim();
+    const line = 28 * Math.min(window.devicePixelRatio, 2);
+    for (let y = line * 2; y < back.height - line; y += line) ink.fillRect(0, y, back.width, Math.max(1, line / 28));
     return { front: picture, back };
 }
 
@@ -59,17 +64,8 @@ export function mountUnifiedPadSheetRoll(opts: {
     fromHasRoll?: boolean;
     toHasRoll?: boolean;
 }) {
-    const {
-        turnLayer,
-        shellEl,
-        navEl,
-        curlingHtml,
-        liftedIndices,
-        topCurlingIdx,
-        chapters,
-        fromHasRoll,
-        toHasRoll,
-    } = opts;
+    const { turnLayer, shellEl, navEl, curlingHtml, liftedIndices, topCurlingIdx, chapters, fromHasRoll, toHasRoll } =
+        opts;
     flushActiveTurnCleanup();
     turnLayer.innerHTML = '';
 

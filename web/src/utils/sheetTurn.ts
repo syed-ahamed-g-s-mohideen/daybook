@@ -80,11 +80,12 @@ const CORNER_LEAD = 0.13;
  * Progress of one row of a turning page: the corner that is held runs ahead of the rest.
  * @param progress - Progress of the page.
  * @param down - How far down the page the row is, 0 at the head and 1 at the foot.
+ * @param lead - How much sooner the held corner goes, as a share of the turn.
  * @returns Progress of the row.
  */
-export function rowProgress(progress: number, down: number): number {
+export function rowProgress(progress: number, down: number, lead = CORNER_LEAD): number {
     const turned = Math.max(0, Math.min(1, progress));
-    return Math.max(0, Math.min(1, turned + CORNER_LEAD * Math.sin(Math.PI * turned) * (down - 0.5)));
+    return Math.max(0, Math.min(1, turned + lead * Math.sin(Math.PI * turned) * (down - 0.5)));
 }
 
 /**

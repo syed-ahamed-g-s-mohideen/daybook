@@ -54,9 +54,6 @@ export const THEMES: ThemeChoice[] = [
     { id: 'slate', label: 'Slate', icon: '🪨', scheme: 'dark', cover: '#2e3741', paper: '#1e2227' },
 ];
 
-// The themes that the button at the head of a page steps through. The profile menu offers all of them.
-export const THEME_CYCLE = THEMES.slice(0, 3);
-
 export const THEME_KEY = 'daybook:theme';
 export const BOOKMARK_KEY = 'daybook:bookmark';
 export const LAST_PAGE_KEY = 'daybook:last-page';

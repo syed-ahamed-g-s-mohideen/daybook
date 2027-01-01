@@ -19,6 +19,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
         closedSpRibbonEl,
         closedTailVisEl,
         markedSpread,
+        spread,
         spreads,
         starts,
         book,
@@ -79,6 +80,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                     if (!moved && Math.abs(dx) > 5) {
                         moved = true;
                         flushActiveTurnCleanup();
+                        book.current.onLayOpenAt(opensAt);
                         try {
                             stageEl.setPointerCapture(pid);
                             captured = true;
@@ -142,6 +144,7 @@ export function bindClosedCoverDrag(gesture: Gesture): void {
                             () => {
                                 closedBoardEl.style.transform = '';
                                 syncPcCoverRibbon(closedSpRibbonEl, closedTailVisEl, tipEl, isFront, isMarked, 0);
+                                book.current.onLayOpenAt(spread);
                             },
                         );
                     }

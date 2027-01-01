@@ -66,6 +66,20 @@ export function useSpreadTurns(
     };
 
     /**
+     * Lays a closed book open at a spread, so that its cover lifts off the page that it opens to.
+     * @param index - Position in the book.
+     */
+    const layOpenAt = (index: number) => {
+        const clamped = Math.max(0, Math.min(spreads.length - 1, index));
+        const { chapter, pages } = placeAt(clamped);
+        flushSync(() => {
+            setSyncRouteIdx(chapter);
+            setSubPages(pages);
+            setSheetPage(spreads[clamped].page);
+        });
+    };
+
+    /**
      * Opens a spread and gives it the address of its section.
      * @param index - Position in the book.
      * @param isSameTurn - Replaces the history entry.
@@ -123,5 +137,5 @@ export function useSpreadTurns(
         });
     };
 
-    return { starts, showSpread, navigateSpread, turnToSpread };
+    return { starts, showSpread, layOpenAt, navigateSpread, turnToSpread };
 }

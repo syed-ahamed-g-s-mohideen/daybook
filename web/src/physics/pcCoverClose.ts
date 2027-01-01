@@ -92,7 +92,7 @@ export function createPcCloseCoverSession(opts: {
                                     </div>
                                 </div>
                                 <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
-                                    <span>5 Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
+                                    <span>${paperShellEl.querySelectorAll('[data-tab-side="right"]').length} Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
                                     <span>Drag right edge or click cover</span>
                                 </div>
                             `

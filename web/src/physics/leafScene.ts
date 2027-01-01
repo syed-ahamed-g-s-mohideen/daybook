@@ -221,6 +221,8 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
     const leaves = faces.map((face) => makeLeaf(face, forward, anisotropy, hinge));
     leaves.forEach((leaf) => leaf.parts.forEach((part) => scene.add(part.mesh)));
     const way = forward ? 1 : -1;
+    // A page of a pad is lifted by the middle of its foot, nearly level.
+    const lead = isTop ? 0.025 : undefined;
     // Where a pad is bound, above the middle of the view.
     const bound = tall / 2 - ABOVE;
 
@@ -244,7 +246,7 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
             // The top leaf lies highest before the turn and lowest after it.
             const raise = ((1 - whole) * (leaves.length - index) + whole * (index + 1)) * 0.8;
             for (let row = 0; row <= ROWS; row++) {
-                const turned = rowProgress(progress[index], row / ROWS);
+                const turned = rowProgress(progress[index], row / ROWS, lead);
                 paperRow(turned, length, COLUMNS).forEach(([across, up, angle], column) => {
                     const at = row * ACROSS + column;
                     leaf.positions.setXYZ(at, ...place(across, row / ROWS, up + raise));
@@ -256,7 +258,7 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
             leaf.colours.needsUpdate = true;
             // A page that goes over the top of a pad drops out of sight behind it.
             if (isTop) {
-                const seen = Math.min(1, (1 - progress[index]) / 0.3);
+                const seen = Math.min(1, (1 - progress[index]) / 0.18);
                 leaf.parts.forEach((part) => {
                     part.material.opacity = seen;
                 });
@@ -264,7 +266,7 @@ export function openLeafScene(opts: SceneOptions): Scene | null {
         });
         const lift = Math.sin(Math.PI * whole);
         for (let row = 0; row <= ROWS; row++) {
-            const turned = rowProgress(progress[0], row / ROWS);
+            const turned = rowProgress(progress[0], row / ROWS, lead);
             const [across] = paperRow(turned, half, 12)[12];
             const edge = isTop ? Math.max(0, across) : across;
             const soft = Math.sign(edge || 1) * (30 + 130 * lift);

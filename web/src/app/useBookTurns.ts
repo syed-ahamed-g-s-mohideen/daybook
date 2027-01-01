@@ -81,7 +81,7 @@ export function useBookTurns(state: TurnState) {
         found.find(Boolean)!.focus({ preventScroll: true });
     };
 
-    const { starts, showSpread, navigateSpread, turnToSpread } = useSpreadTurns(state, {
+    const { starts, showSpread, layOpenAt, navigateSpread, turnToSpread } = useSpreadTurns(state, {
         paperShellRef,
         turnLayerRef,
         padNavRef,
@@ -101,6 +101,10 @@ export function useBookTurns(state: TurnState) {
         setOpenProfileDd(false);
         const isLastSpread = targetIdx === undefined && coverState === 'back';
         const spreadTo = toSpread ?? (isLastSpread ? spreads.length - 1 : starts[resolved]);
+        if (isPc && coverState !== 'open') {
+            flushActiveTurnCleanup();
+            layOpenAt(spreadTo);
+        }
         runCoverOpenAnimation({
             isPc,
             coverState,
@@ -303,6 +307,7 @@ export function useBookTurns(state: TurnState) {
             onShowChapter: showChapter,
             navigateSpread,
             onShowSpread: showSpread,
+            onLayOpenAt: layOpenAt,
             onOpenCover: openFromCover,
             /**
              * Closes or opens the book where a drag left it.

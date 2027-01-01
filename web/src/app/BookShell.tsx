@@ -2,7 +2,6 @@ import {
     type BookTheme,
     LAST_PAGE_KEY,
     THEMES,
-    THEME_CYCLE,
     THEME_KEY,
     applyTheme,
     loadBookmark,
@@ -134,8 +133,7 @@ export function BookShell({
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
     const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
-    // A theme that the button does not step through is followed by the first.
-    const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
+    const nextThemeObj = THEMES[(THEMES.indexOf(curThemeObj) + 1) % THEMES.length];
 
     useEffect(() => {
         /**
