@@ -267,6 +267,22 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
+     * Test Description: A corner pressed while a long jump riffles does not strand the notebook part way.
+     */
+    it('Finishes a long jump of the notebook when a corner is pressed on the way', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        loadSample();
+        appPage.visit();
+        appPage.turnBook({ open: 'front' });
+
+        cy.get('[data-test="pad-tab-journal"]').click();
+        cy.get('#pad-live').should('not.have.attr', 'data-chapter', 'Today');
+        cy.get('[data-test="peel-next"]').click({ force: true });
+
+        cy.get('#pad-live').should('have.attr', 'data-chapter', 'Journal');
+    });
+
+    /**
      * Test Description: A note added on a page that does not list it is turned to.
      */
     it('Turns to what is added on the front of the notebook', TEST_TAG_REGRESSION, () => {

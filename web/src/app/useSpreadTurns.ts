@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ADDRESSED, CHAPTERS, pageAt } from './chapters';
 import { SECTIONS, chapterStarts, padSheet, pagesPassed } from '../utils/bookSpreads';
 import type { RefObject } from 'react';
@@ -91,6 +92,9 @@ export function useSpreadTurns(
         if (to !== window.location.hash.slice(1)) void navigate(to, { replace: isSameTurn });
     };
 
+    // Whether the pages of a long jump are still going by, short of where it ends.
+    const isRiffling = useRef(false);
+
     /**
      * Turns to a spread.
      * @param index - Position in the book.
@@ -98,6 +102,9 @@ export function useSpreadTurns(
     const turnToSpread = (index: number) => {
         setOpenProfileDd(false);
         if (index === spreadNow) return;
+        // A corner pressed while pages riffle would turn from whichever one is passing, and strand the book there.
+        const isStep = Math.abs(index - spreadNow) === 1;
+        if (isRiffling.current && isStep && turnLayerRef.current?.childElementCount) return;
         if (!isPc) {
             const address = window.location.hash;
             runPadTurnAnimation({
@@ -117,9 +124,11 @@ export function useSpreadTurns(
                 /**
                  * Opens a page. Only the first new address of a turn adds to the history.
                  * @param page - The page.
-                 * @returns Nothing.
                  */
-                navigateSync: (page) => navigateSpread(page, window.location.hash !== address),
+                navigateSync: (page) => {
+                    isRiffling.current = page !== index;
+                    navigateSpread(page, window.location.hash !== address);
+                },
                 onTurned,
             });
             return;
