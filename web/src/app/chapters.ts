@@ -13,7 +13,10 @@ export const CHAPTERS: ChapterMeta[] = [
 /**
  * Chapters whose pages have addresses, by position.
  */
-export const ADDRESSED: Record<number, { key: 'today' | 'moneyPage'; pages: { to: string; label: string; tab: string }[] }> = {
+export const ADDRESSED: Record<
+    number,
+    { key: 'today' | 'moneyPage'; pages: { to: string; label: string; tab: string }[] }
+> = {
     0: { key: 'today', pages: TODAY_PAGES },
     4: { key: 'moneyPage', pages: MONEY_PAGES },
 };
