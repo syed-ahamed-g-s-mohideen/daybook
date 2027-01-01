@@ -1,4 +1,4 @@
-import { ADDRESSED, CHAPTERS, type CoverState } from './chapters';
+import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState } from './chapters';
 import { SECTIONS, backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
 import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -286,6 +286,7 @@ export function useBookTurns(state: TurnState) {
             spread: spreadNow,
             spreads: spreads.length,
             starts,
+            partStarts: partStartsOf(spreads),
             padTurnedCount,
             markedSpread,
             profileName: activeProfile.name,

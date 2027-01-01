@@ -1,3 +1,4 @@
+import { type BookSpread, spreadIndex } from '../utils/bookSpreads';
 import type { ChapterMeta } from '../physics/types';
 import { MONEY_PAGES, type SubPagesState, TODAY_PAGES } from '../book/types';
 
@@ -46,3 +47,17 @@ export function pageAt(idx: number, subPages: SubPagesState) {
 }
 
 export type CoverState = 'front' | 'open' | 'back';
+
+/**
+ * Finds where each part of the chapters that have parts begins.
+ * @param book - The spreads.
+ * @returns The first spread of each part, by chapter.
+ */
+export function partStartsOf(book: BookSpread[]) {
+    return Object.fromEntries(
+        Object.entries(ADDRESSED).map(([idx, { key, pages }]) => [
+            key,
+            pages.map((_, part) => spreadIndex(book, Number(idx), part, 0)),
+        ]),
+    ) as Record<keyof SubPagesState, number[]>;
+}

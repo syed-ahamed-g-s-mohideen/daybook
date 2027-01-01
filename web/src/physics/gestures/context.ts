@@ -21,6 +21,7 @@ export type GestureOptions = {
     spread: number; // Open spread of a computer.
     spreads: number;
     starts: number[]; // First spread of each chapter.
+    partStarts: Record<string, number[]>; // First spread of each part of the chapters that have parts.
     padTurnedCount: number;
     markedSpread: number | null;
     chapters: ChapterMeta[];

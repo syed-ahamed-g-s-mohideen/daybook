@@ -8,6 +8,9 @@ import type { BookView } from './bookView';
  */
 export function padPageHead(view: BookView, chapterPrefix: string) {
     const { isPhone, activeCh, themeButton, resetButton, profileDropdown } = view;
+    const { padSide, coverState, spreadNow, spreadCount } = view;
+    // The front of the pad numbers its pages, as the book of a computer does.
+    const number = padSide === 'front' && coverState === 'open' ? `p. ${spreadNow + 1} of ${spreadCount}` : '';
     return (
         <div className="mb-3 flex shrink-0 flex-nowrap items-center justify-between gap-1 border-b border-[var(--paper-border)] pb-2">
             <div className="flex min-w-0 shrink-0 items-center gap-1.5">
@@ -24,6 +27,9 @@ export function padPageHead(view: BookView, chapterPrefix: string) {
                             {chapterPrefix + activeCh.label}
                         </span>
                     )}
+                    <span data-test="page-number" className="block font-mono text-[12px] text-[var(--ink-muted)]">
+                        {number}
+                    </span>
                 </div>
             </div>
             <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">

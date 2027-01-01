@@ -26,6 +26,7 @@ export function bindPageDrags(gesture: Gesture): void {
         spread,
         spreads,
         starts,
+        partStarts,
         book,
         paperShellEl,
         turnLayerEl,
@@ -363,6 +364,15 @@ export function bindPageDrags(gesture: Gesture): void {
             attachPageOrTabDrag(tabEl, !isLeft, target, true);
         });
     } else if (!isPc) {
+        if (isFront) {
+            // The folder tabs of a chapter's parts are pulled like its chapter tabs.
+            stageEl.querySelectorAll<HTMLElement>('#pad-live [data-part]').forEach((tabEl) => {
+                const [key, part] = tabEl.dataset.part!.split('-');
+                const start = partStarts[key][Number(part)];
+                const target = start === spread ? spread + 1 : start;
+                attachPageOrTabDrag(tabEl, target > spread, target, true);
+            });
+        }
         stageEl.querySelectorAll<HTMLElement>('[data-tab]').forEach((tabEl) => {
             if (tabEl.classList.contains('is-hidden-slot')) return;
             const idx = Number(tabEl.dataset.tab);

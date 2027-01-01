@@ -12,7 +12,7 @@ import { scoped } from '../scope';
 import { BookModal } from '../modal/BookModal';
 import type { BookView } from './bookView';
 import { ErrorBanner } from './ErrorBanner';
-import { ADDRESSED, CHAPTERS, type CoverState, pageAt, placeOf } from './chapters';
+import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState, pageAt, placeOf } from './chapters';
 import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
@@ -121,12 +121,7 @@ export function BookShell({
     const spreadNow = spreadOf(frontIdx, sheetPage);
     const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
-    const partStarts = Object.fromEntries(
-        Object.entries(ADDRESSED).map(([idx, { key, pages }]) => [
-            key,
-            pages.map((_, part) => spreadIndex(spreads, Number(idx), part, 0)),
-        ]),
-    ) as Record<keyof SubPagesState, number[]>;
+    const partStarts = partStartsOf(spreads);
     const markedSpread = mark ? spreadIndex(spreads, mark.chapter, mark.sub, mark.page) : null;
     // On the back of the pad lie the chapters whose first page has been turned.
     const turned = starts.filter((start) => start < spreadNow).length;

@@ -78,7 +78,7 @@ const selectors = (page: Page) => ({
      * @returns The locator.
      */
     padTab: (name: string) => page.locator(`[data-test="pad-tab-${name.toLowerCase()}"]`),
-    padTopTab: page.locator('.pad-top-tabs [data-test^="pad-tab-"]'), // tab of a section whose first page is turned
+    padTopTab: page.locator('.pad-top-tabs [aria-current="page"]'), // turned tab of the open chapter, at the top
     padBottomTabs: page.locator('.pad-bottom-tabs [data-test^="pad-tab-"]'), // tabs at the foot of the notebook
     padPage: page.locator('#pad-live'), // page of the notebook that is open
     loadingList: page.locator('[data-test="part-loading"]'), // list that has not arrived yet

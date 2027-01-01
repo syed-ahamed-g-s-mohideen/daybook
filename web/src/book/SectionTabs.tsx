@@ -38,6 +38,7 @@ export function SectionTabs({
                     key={tab}
                     type="button"
                     data-test={`section-${tab.toLowerCase()}`}
+                    data-part={`${pageKey}-${index}`}
                     aria-current={index === current ? 'page' : undefined}
                     className="section-tab"
                     onClick={() => onSubPageTurn(pageKey, index - current)}

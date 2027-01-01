@@ -55,33 +55,39 @@ export function padTabs(view: BookView, underClosedFront: boolean) {
 }
 
 /**
- * The tab of the open chapter, at the top once its first page has been turned.
+ * The tabs of the chapters whose first page has been turned, across the top of the pad. Each stands in the column
+ * it has at the foot, as the tabs of a hardcover keep their height when they cross to the left.
  * @param view - What the book is drawn from.
  * @returns What it shows.
  */
 export function padTopTab(view: BookView) {
     const { padSide, coverState, frontIdx, spreadNow, chapterStarts, selectChapter } = view;
-    const isTurned = padSide === 'front' && coverState === 'open' && chapterStarts[frontIdx] < spreadNow;
-    const { label, icon, tabVar } = CHAPTERS[frontIdx];
+    const isOpenFront = padSide === 'front' && coverState === 'open';
     return (
-        <div className="pad-top-tabs">
-            {isTurned && (
-                <button
-                    type="button"
-                    data-tab={frontIdx}
-                    data-test={`pad-tab-${label.toLowerCase()}`}
-                    aria-current="page"
-                    title={`First page of ${label}`}
-                    className="top-bookmark"
-                    style={{ ['--tab-ink' as string]: tabVar }}
-                    onClick={() => selectChapter(frontIdx)}
-                >
-                    <span className="tab-icon" aria-hidden>
-                        {icon}
-                    </span>
-                    <span>{label}</span>
-                </button>
-            )}
-        </div>
+        <nav className="pad-top-tabs" aria-label="Turned chapter tabs">
+            {CHAPTERS.map(({ to, label, icon, tabVar }, idx) => {
+                const isShown = isOpenFront && tabState('left', idx, frontIdx, spreadNow, chapterStarts).isShown;
+                return (
+                    <button
+                        key={to}
+                        type="button"
+                        data-tab={idx}
+                        data-test={isShown ? `pad-tab-${label.toLowerCase()}` : undefined}
+                        aria-current={isShown && idx === frontIdx ? 'page' : undefined}
+                        aria-hidden={!isShown}
+                        tabIndex={isShown ? 0 : -1}
+                        title={`First page of ${label}`}
+                        className={`top-bookmark ${isShown ? '' : 'is-hidden-slot'}`}
+                        style={{ ['--tab-ink' as string]: tabVar }}
+                        onClick={() => selectChapter(idx)}
+                    >
+                        <span className="tab-icon" aria-hidden>
+                            {icon}
+                        </span>
+                        <span className="truncate">{label}</span>
+                    </button>
+                );
+            })}
+        </nav>
     );
 }
