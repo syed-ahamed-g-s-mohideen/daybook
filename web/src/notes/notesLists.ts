@@ -26,24 +26,13 @@ export function sortNotes(chapter: Pick<Chapter, 'data' | 'meta' | 'noteSearch'>
 }
 
 /**
- * Sorts, searches and pages the notes, and says how to move one.
+ * Sorts and searches the notes, and says how to move one.
  * @param chapter - The book and what the pages need of it.
  * @returns What it shows.
  */
-export function notesLists(
-    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'noteSearch' | 'onReorderNote'>,
-) {
-    const { meta, mode, subPages, onReorderNote } = chapter;
+export function notesLists(chapter: Pick<Chapter, 'data' | 'meta' | 'noteSearch' | 'onReorderNote'>) {
+    const { meta, onReorderNote } = chapter;
     const { q, pinnedNotes, otherNotes } = sortNotes(chapter);
-
-    const pinnedPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 2 : 1;
-    const otherPerPage = mode === 'pc' ? 4 : mode === 'tablet' ? 4 : 2;
-    const pPages = Math.max(1, Math.ceil(pinnedNotes.length / pinnedPerPage));
-    const oPages = Math.max(1, Math.ceil(otherNotes.length / otherPerPage));
-    const safeP = Math.min(subPages.pinnedNotes, pPages - 1);
-    const safeO = Math.min(subPages.notes, oPages - 1);
-    const visiblePinned = pinnedNotes.slice(safeP * pinnedPerPage, (safeP + 1) * pinnedPerPage);
-    const visibleOther = otherNotes.slice(safeO * otherPerPage, (safeO + 1) * otherPerPage);
 
     // The default colour follows the id, so it stays.
     /**
@@ -69,19 +58,7 @@ export function notesLists(
         onReorderNote(first.id, second.id, note.pinned);
     };
 
-    return {
-        q,
-        pinnedNotes,
-        otherNotes,
-        pPages,
-        oPages,
-        safeP,
-        safeO,
-        visiblePinned,
-        visibleOther,
-        colorFor,
-        moveNote,
-    };
+    return { q, pinnedNotes, otherNotes, colorFor, moveNote };
 }
 
 /**

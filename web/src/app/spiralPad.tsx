@@ -1,7 +1,8 @@
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
+import { footEdges } from '../utils/bookSpreads';
 import { padBackPage, padFrontPage } from './padPages';
-import { padTabs } from './padTabs';
+import { padTabs, padTopTab } from './padTabs';
 import { renderPadClosedBoard } from './padClosedBoard';
 
 /**
@@ -14,9 +15,11 @@ export function renderSpiralPad(view: BookView) {
         isPhone,
         padSide,
         coverState,
-        frontIdx,
         safeBackIdx,
         padTurnedCount,
+        spreadNow,
+        spreadCount,
+        turnToSpread,
         openFromCover,
         selectChapter,
         closeToCover,
@@ -25,16 +28,11 @@ export function renderSpiralPad(view: BookView) {
         turnLayerRef,
     } = view;
     const ringCount = isPhone ? 7 : 12;
+    const isFrontOpen = padSide === 'front' && coverState === 'open';
+    const isMidBack = padTurnedCount > 0 && padTurnedCount < CHAPTERS.length;
     const hasRolledTop =
-        padSide === 'front'
-            ? coverState === 'open'
-                ? frontIdx > 0
-                : coverState === 'back'
-            : padTurnedCount > 0 && padTurnedCount < CHAPTERS.length;
-    const padCanPullDown =
-        padSide === 'front'
-            ? coverState === 'open' || coverState === 'back'
-            : padTurnedCount > 0 && padTurnedCount < CHAPTERS.length;
+        padSide === 'front' ? (coverState === 'open' ? spreadNow > 0 : coverState === 'back') : isMidBack;
+    const padCanPullDown = padSide === 'front' ? coverState === 'open' || coverState === 'back' : isMidBack;
     const padCanPullUp = padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0;
     const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
     const underClosedFront = padSide === 'front' && coverState === 'front';
@@ -45,8 +43,8 @@ export function renderSpiralPad(view: BookView) {
      */
     const pullTopDown = () => {
         if (padSide === 'front') {
-            if (coverState === 'back') openFromCover(CHAPTERS.length - 1);
-            else if (frontIdx > 0) selectChapter(frontIdx - 1);
+            if (coverState === 'back') openFromCover();
+            else if (spreadNow > 0) turnToSpread(spreadNow - 1);
             else closeToCover('front');
         } else if (safeBackIdx + 1 < padTurnedCount) {
             selectChapter(safeBackIdx + 1);
@@ -54,7 +52,7 @@ export function renderSpiralPad(view: BookView) {
     };
 
     return (
-        <main className="pad-3d-stage mx-auto max-w-[860px] pt-2">
+        <main className="pad-3d-stage mx-auto max-w-[860px] pt-4">
             <div id="pad-3d-flipper" className="pad-3d-flipper">
                 <div className="pad-3d-live">
                     <button
@@ -104,8 +102,10 @@ export function renderSpiralPad(view: BookView) {
                             <div
                                 ref={paperShellRef}
                                 className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex h-[640px] min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:h-[660px] sm:rounded-t-2xl`}
+                                data-edges={isFrontOpen ? footEdges(spreadNow, spreadCount) : undefined}
                             >
                                 {hasRolledTop && !showingBoard && <div className="pad-top-curl-shadow" aria-hidden />}
+                                {padTopTab(view)}
 
                                 {padSide === 'front'
                                     ? coverState === 'front'
@@ -138,7 +138,7 @@ export function renderSpiralPad(view: BookView) {
                                         onClick={() => {
                                             if (padSide === 'front') {
                                                 if (coverState === 'front') openFromCover(0);
-                                                else if (frontIdx < CHAPTERS.length - 1) selectChapter(frontIdx + 1);
+                                                else if (spreadNow < spreadCount - 1) turnToSpread(spreadNow + 1);
                                                 else closeToCover('back');
                                             } else if (safeBackIdx > 0) {
                                                 selectChapter(safeBackIdx - 1);

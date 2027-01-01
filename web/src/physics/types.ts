@@ -22,8 +22,7 @@ export type CurlSession = {
  */
 export type BookMoves = {
     nextToken: () => () => boolean;
-    navigateSync: (idx: number) => void;
-    onShowChapter: (idx: number) => void; // No new address while held.
+    onShowChapter: (idx: number) => void; // Back of the pad.
     navigateSpread: (index: number) => void;
     onShowSpread: (index: number) => void; // No new address while held.
     onOpenCover: (targetIdx?: number, startDeg?: number) => void;

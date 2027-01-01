@@ -26,10 +26,8 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
         sheet,
         sheetCount,
     } = chapter;
-    const { q, otherNotes, oPages, safeO, colorFor, moveNote } = lists;
-    const visibleOther = page
-        ? otherNotes.slice(page.from, page.to)
-        : onFirst(chapter, 'notes', otherNotes, lists.visibleOther);
+    const { q, otherNotes, colorFor, moveNote } = lists;
+    const visibleOther = page ? otherNotes.slice(page.from, page.to) : onFirst(chapter, 'notes', otherNotes);
     return (
         <div
             data-test="all-notes-zone"
@@ -56,8 +54,8 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
                     {!page && (
                         <InlinePager
                             pageKey="notes"
-                            safePage={sheet ? sheet.page : safeO}
-                            pages={sheet ? sheetCount : oPages}
+                            safePage={sheet.page}
+                            pages={sheetCount}
                             label="notes page"
                             onSubPageTurn={onSubPageTurn}
                         />

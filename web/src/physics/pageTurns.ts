@@ -1,6 +1,7 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import type { ChapterMeta } from './types';
+import type { PadSheet } from '../utils/bookSpreads';
 import { animateCornerArc } from './pcCurl';
 import { createPcSheet, takeSpread } from './pcSheet';
 import { mountUnifiedPadSheetRoll } from './padRoll';
@@ -66,82 +67,63 @@ export function runSpreadTurnAnimation(opts: {
 }
 
 /**
- * Turns the pad to another chapter, page by page.
+ * Turns the pad, sheet by sheet through the places of a path.
  * @param opts - The turn.
- * @param opts.padSide - Side of the pad that is up.
- * @param opts.activeIdx - Chapter that is open.
- * @param opts.nextIdx - Chapter to go to.
+ * @param opts.path - The open place, those passed and the one turned to.
+ * @param opts.sheetOf - Describes the sheet between two places.
  * @param opts.chapters - The chapters of the book, in order.
- * @param opts.stageEl - The stage that holds the book.
  * @param opts.paperShellEl - The paper of the book.
  * @param opts.turnLayerEl - Layer for moving copies.
  * @param opts.navEl - Row of tabs of the pad.
  * @param opts.nextToken - Claims the book.
- * @param opts.navigateSync - Shows a chapter.
+ * @param opts.navigateSync - Shows a place.
  * @param opts.onTurned - Runs when the last page has landed.
  */
-export function runChapterTurnAnimation(opts: {
-    padSide: 'front' | 'back';
-    activeIdx: number;
-    nextIdx: number;
+export function runPadTurnAnimation(opts: {
+    path: number[];
+    sheetOf: (from: number, to: number) => PadSheet;
     chapters: ChapterMeta[];
-    stageEl: HTMLElement | null;
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     navEl: HTMLElement | null;
     nextToken: () => () => boolean;
-    navigateSync: (idx: number, isSameTurn?: boolean) => void;
+    navigateSync: (place: number) => void;
     onTurned: () => void;
 }): void {
-    const {
-        padSide,
-        activeIdx,
-        nextIdx,
-        chapters,
-        paperShellEl,
-        turnLayerEl,
-        navEl,
-        nextToken,
-        navigateSync,
-        onTurned,
-    } = opts;
+    const { path, sheetOf, chapters, paperShellEl, turnLayerEl, navEl, nextToken, navigateSync, onTurned } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
-        navigateSync(nextIdx);
+        navigateSync(path[path.length - 1]);
         onTurned();
         return;
     }
     const checkTok = nextToken();
-    const totalSteps = Math.abs(nextIdx - activeIdx);
-    const stepDelta = nextIdx > activeIdx ? 1 : -1;
+    const totalSteps = path.length - 1;
 
     /**
      * Turns one page of the run, then starts the next.
-     * @param fromT - Current chapter.
      * @param stepIdx - How many pages of the run have turned.
      */
-    const runStep = (fromT: number, stepIdx: number) => {
+    const runStep = (stepIdx: number) => {
         if (!checkTok()) return;
-        const toT = fromT + stepDelta;
         const isLast = stepIdx === totalSteps - 1;
         const duration = totalSteps === 1 ? 380 : isLast ? 300 : 140;
-        const easeMode: 'out' | 'riffle' = totalSteps === 1 || isLast ? 'out' : 'riffle';
-        const forward = padSide === 'back' ? toT < fromT : toT > fromT;
+        const easeMode: 'out' | 'riffle' = isLast ? 'out' : 'riffle';
+        const { forward, lifted, topIdx, fromHasRoll, toHasRoll } = sheetOf(path[stepIdx], path[stepIdx + 1]);
 
         const padLive = paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl;
         const outgoingHtml = takePage(padLive);
-        navigateSync(toT, stepIdx > 0);
+        navigateSync(path[stepIdx + 1]);
         const incomingHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pad-live') ?? paperShellEl);
-        const liftedIdx = padSide === 'back' ? Math.max(fromT, toT) : Math.min(fromT, toT);
         const padRoll = mountUnifiedPadSheetRoll({
             turnLayer: turnLayerEl,
             shellEl: paperShellEl,
             navEl,
             curlingHtml: forward ? outgoingHtml : incomingHtml,
-            liftedIndices: [liftedIdx],
-            topCurlingIdx: forward ? fromT : toT,
+            liftedIndices: lifted,
+            topCurlingIdx: topIdx,
             chapters,
-            fromHasRoll: padSide === 'back' ? fromT < chapters.length - 1 : fromT > 0,
-            toHasRoll: padSide === 'back' ? toT < chapters.length - 1 : toT > 0,
+            fromHasRoll,
+            toHasRoll,
         });
         const { W, H } = padRoll;
         const startPt: [number, number] = forward ? [W * 0.5, H - 4] : [W * 0.5, -H * 0.96];
@@ -157,13 +139,13 @@ export function runChapterTurnAnimation(opts: {
             () => {
                 padRoll.cleanup();
                 if (isLast) onTurned();
-                else runStep(toT, stepIdx + 1);
+                else runStep(stepIdx + 1);
             },
             easeMode,
         );
     };
 
-    runStep(activeIdx, 0);
+    runStep(0);
 }
 
 /**

@@ -116,10 +116,10 @@ export function moneyChapter(chapter: Chapter): Spread {
 
     const later = laterSpread(
         chapter,
-        sheet?.left?.key === 'tiles' ? 'Money' : 'Ledger',
+        sheet.left?.key === 'tiles' ? 'Money' : 'Ledger',
         <InlinePager
             pageKey="money"
-            safePage={sheet?.page ?? 0}
+            safePage={sheet.page}
             pages={sheetCount}
             label="ledger page"
             onSubPageTurn={onSubPageTurn}

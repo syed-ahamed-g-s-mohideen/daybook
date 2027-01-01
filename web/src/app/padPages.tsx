@@ -2,19 +2,28 @@ import type { BookView } from './bookView';
 import { padPageHead } from './padPageHead';
 
 /**
- * The two halves of the chapter, one below the other.
+ * The two halves of the chapter, one below the other, or the list that goes on.
  * @param view - What the book is drawn from.
  * @returns What it shows.
  */
 export function padSpread(view: BookView) {
-    const { isPhone, spread } = view;
+    const { isPhone, spread, sheet } = view;
+    // Keeps the last row clear of the page corner.
+    const foot = <div className="h-9 shrink-0" />;
+    if (sheet.left) {
+        return (
+            <div className="flex min-h-0 flex-1 flex-col">
+                {spread.left}
+                {foot}
+            </div>
+        );
+    }
     return (
         <div className={`flex min-h-0 flex-1 flex-col ${isPhone ? 'gap-3' : 'gap-4'}`}>
             <div className="flex shrink-0 flex-col">{spread.left}</div>
             <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--paper-border)] pt-3">
                 {spread.right}
-                {/* Keeps the last row clear of the page corner. */}
-                <div className="h-9 shrink-0" />
+                {foot}
             </div>
         </div>
     );

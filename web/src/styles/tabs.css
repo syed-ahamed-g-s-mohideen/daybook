@@ -294,3 +294,32 @@
     background-size: 18px 18px;
     pointer-events: none;
 }
+
+/* The tab of a section whose first page has been turned stands at the top of the pad, on the right. */
+.pad-top-tabs {
+    position: absolute;
+    right: 18px;
+    bottom: calc(100% + 12px);
+    z-index: 45;
+}
+
+.top-bookmark {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 28px;
+    padding: 4px 10px 5px;
+    border-radius: 9px 9px 0 0;
+    background-color: var(--paper-bg);
+    border: 1px solid var(--paper-border);
+    border-top: 3px solid var(--tab-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    white-space: nowrap;
+    box-shadow: 0 -3px 6px -2px rgb(28 25 23 / 0.22);
+}

@@ -3,7 +3,7 @@ import { ACCOUNT_TYPES, type Account } from '../../../shared/schemas';
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
 import type { AccountWithBalance, BookData, SpreadProps } from '../book/types';
 import type { ListPage } from '../utils/bookSpreads';
-import { onFirst, pageEnd, ruled } from '../book/chapter';
+import { onFirst, ruled } from '../book/chapter';
 import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
 import type { FormEvent, ReactNode } from 'react';
 import type { WorkspaceMeta } from '../profiles';
@@ -191,7 +191,7 @@ export function accountPages({
             <AccountForm
                 key={editing?.id ?? 'new'}
                 editing={editing}
-                className={pageEnd({ sheet })}
+                className="page-end"
                 onSave={onSave}
                 onClose={() => onEdit(undefined)}
             />

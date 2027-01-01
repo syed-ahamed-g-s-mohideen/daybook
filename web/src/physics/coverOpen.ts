@@ -198,6 +198,7 @@ export function animatePadFrontCoverHinge(opts: {
  * @param opts.coverState - Which cover lies on top, or open.
  * @param opts.isBm - Whether it is bookmarked.
  * @param opts.resolvedIdx - Chapter to open at.
+ * @param opts.lifted - Tabs of the pad that come down from the back cover.
  * @param opts.startDeg - Angle at which a drag left the cover.
  * @param opts.stageEl - The stage that holds the book.
  * @param opts.closedBoardEl - The closed cover of the two-page book.
@@ -213,6 +214,7 @@ export function runCoverOpenAnimation(opts: {
     coverState: 'front' | 'back' | 'open';
     isBm: boolean;
     resolvedIdx: number;
+    lifted: number[];
     startDeg?: number;
     stageEl: HTMLElement | null;
     closedBoardEl: HTMLElement | null;
@@ -229,6 +231,7 @@ export function runCoverOpenAnimation(opts: {
         chapters,
         isBm,
         resolvedIdx,
+        lifted,
         startDeg,
         stageEl,
         closedBoardEl,
@@ -275,6 +278,6 @@ export function runCoverOpenAnimation(opts: {
     }
     navigateSync(resolvedIdx);
     if (!isPc && coverState === 'back' && !prefersReducedMotion()) {
-        rollPadPage({ stageEl, activeIdx: resolvedIdx, chapters, forward: false, checkToken: checkTok });
+        rollPadPage({ stageEl, lifted, chapters, forward: false, checkToken: checkTok });
     }
 }

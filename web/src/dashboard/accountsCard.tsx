@@ -9,7 +9,7 @@ import { displayLabel, iconForAccount } from '../utils/labels';
  * @returns What it shows.
  */
 export function accountsCard(chapter: Chapter, page?: ListPage) {
-    const { data, meta, waitFor, fmt, sheet } = chapter;
+    const { data, meta, waitFor, fmt } = chapter;
     const accounts = page ? data.accounts.slice(page.from, page.to) : onFirst(chapter, 'accounts', data.accounts);
     return (
         <section
@@ -20,7 +20,7 @@ export function accountsCard(chapter: Chapter, page?: ListPage) {
             {waitFor('accounts') ? (
                 waitFor('accounts')
             ) : data.accounts.length > 0 ? (
-                <div className={`page-rows space-y-1.5 pr-0.5 ${sheet ? '' : 'max-h-[112px] overflow-y-auto'}`}>
+                <div className="page-rows space-y-1.5 pr-0.5">
                     {accounts.map((acc) => (
                         <div key={acc.id} className="flex items-center justify-between gap-2 ink-box py-1.5">
                             <div className="flex min-w-0 items-center gap-2">

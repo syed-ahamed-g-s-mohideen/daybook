@@ -16,12 +16,12 @@ function entryList(chapter: Chapter, entries: JournalEntry[]) {
     const { journal, waitFor, sheet, onSubPageTurn } = chapter;
 
     /**
-     * Writes on another day, turning back to the first pages of a computer.
+     * Writes on another day, turning back to the first page of the section.
      * @param date - The day.
      */
     const open = (date: string) => {
         journal.open(date);
-        if (sheet) onSubPageTurn('journal', -sheet.page);
+        onSubPageTurn('journal', -sheet.page);
     };
 
     return (
@@ -68,7 +68,7 @@ export function journalChapter(chapter: Chapter): Spread {
         'Journal',
         <InlinePager
             pageKey="journal"
-            safePage={sheet?.page ?? 0}
+            safePage={sheet.page}
             pages={sheetCount}
             label="journal page"
             onSubPageTurn={onSubPageTurn}

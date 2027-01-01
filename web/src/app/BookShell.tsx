@@ -14,7 +14,7 @@ import { ADDRESSED, CHAPTERS, type CoverState, pageAt, placeOf } from './chapter
 import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
-import type { SubPageKey, SubPagesState, ViewportMode } from '../book/types';
+import type { SubPagesState, ViewportMode } from '../book/types';
 import { detectViewportMode, needsAccounts } from './viewport';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
@@ -75,12 +75,7 @@ export function BookShell({
 
     const [subPages, setSubPages] = useState<SubPagesState>(() => ({
         today: 0,
-        schedule: 0,
-        pinnedNotes: 0,
-        notes: 0,
-        money: 0,
         moneyPage: 0,
-        journal: 0,
         ...placeOf(location.pathname).sub,
     }));
 
@@ -88,13 +83,15 @@ export function BookShell({
     const isPhone = mode === 'phone';
     const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
     const [lastPathname, setLastPathname] = useState(location.pathname);
-    const [sheetPage, setSheetPage] = useState(0); // Spread within the open section of a computer.
+    const [sheetPage, setSheetPage] = useState(0); // Spread within the open section.
+    const [backPage, setBackPage] = useState(0); // The same on the back of the pad.
     if (location.pathname !== lastPathname) {
         setLastPathname(location.pathname);
         const { idx, sub } = placeOf(location.pathname);
         // A place reached by its address starts at its first page. A page turned to is already open.
         const isElsewhere =
-            idx !== syncRouteIdx || Object.entries(sub).some(([key, page]) => subPages[key as SubPageKey] !== page);
+            idx !== syncRouteIdx ||
+            Object.entries(sub).some(([key, page]) => subPages[key as keyof SubPagesState] !== page);
         if (isElsewhere) setSheetPage(0);
         if (idx >= 0) setSyncRouteIdx(idx);
         setSubPages((prev) => ({ ...prev, ...sub }));
@@ -107,14 +104,24 @@ export function BookShell({
     const activeProfile = profiles.find((p) => p.id === workspace)!;
     const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
 
-    // The book of a computer is one run of spreads, and the open place is one of them.
+    // The book is one run of spreads, and the open place is one of them. A spread of the pad is one page.
     const filters = useBookFilters(today);
-    const spreads = buildBook(bookLists({ data, meta, ...filters }));
-    const subKey = ADDRESSED[frontIdx]?.key;
-    const spreadNow = spreadIndex(spreads, frontIdx, subKey ? subPages[subKey] : 0, sheetPage);
+    const spreads = buildBook(bookLists({ data, meta, mode, ...filters }), isPc ? 2 : 1);
+    /**
+     * Finds a page of a chapter.
+     * @param idx - Position of the chapter.
+     * @param page - Spread within its open section.
+     * @returns Position in the book.
+     */
+    const spreadOf = (idx: number, page: number) => {
+        const key = ADDRESSED[idx]?.key;
+        return spreadIndex(spreads, idx, key ? subPages[key] : 0, page);
+    };
+    const spreadNow = spreadOf(frontIdx, sheetPage);
+    const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
-    const sheet = isPc ? spreads[spreadNow] : null;
-    const sheetCount = spreads.filter((spread) => spread.section === spreads[spreadNow].section).length;
+    const sheet = spreads[isBack ? spreadOf(safeBackIdx, backPage) : spreadNow];
+    const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
     const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
 
     useEffect(() => {
@@ -192,8 +199,10 @@ export function BookShell({
         setPadBackIdx,
         setSyncRouteIdx,
         setSheetPage,
+        setBackPage,
         spreads,
         spreadNow,
+        sheet,
         frontIdx,
         safeBackIdx,
         displayedIdx,
@@ -240,7 +249,11 @@ export function BookShell({
         today,
         refresh,
         showAgendaFrom,
-        setSubPages,
+        /**
+         * Goes back to the first page of what is open.
+         * @returns Nothing.
+         */
+        showFirstPage: () => (isBack ? setBackPage : setSheetPage)(0),
         setOpenProfileDd,
         setError,
         setModalReq,
@@ -275,6 +288,7 @@ export function BookShell({
         activeProfile,
         activeCh: CHAPTERS[displayedIdx],
         spread,
+        sheet,
         spreadNow,
         spreadCount: spreads.length,
         chapterStarts: starts,

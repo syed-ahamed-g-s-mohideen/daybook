@@ -26,7 +26,8 @@ export type BookView = ReturnType<typeof useBookTurns> &
         activeProfile: Profile;
         activeCh: ChapterMeta;
         spread: Spread;
-        spreadNow: number; // Open spread of a computer.
+        sheet: BookSpread; // What is open.
+        spreadNow: number; // Open spread of the book, or page of the front of the pad.
         spreadCount: number;
         chapterStarts: number[];
         errorBanner: ReactNode;
@@ -44,8 +45,10 @@ export type TurnState = {
     setPadBackIdx: Dispatch<SetStateAction<number>>;
     setSyncRouteIdx: Dispatch<SetStateAction<number>>;
     setSheetPage: Dispatch<SetStateAction<number>>;
+    setBackPage: Dispatch<SetStateAction<number>>;
     spreads: BookSpread[];
     spreadNow: number;
+    sheet: BookSpread;
     frontIdx: number;
     safeBackIdx: number;
     displayedIdx: number;

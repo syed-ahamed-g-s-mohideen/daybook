@@ -11,7 +11,7 @@ import { takePage } from './pageCopies';
  * Rolls one pad page over the top.
  * @param opts - The roll.
  * @param opts.stageEl - The stage that holds the book.
- * @param opts.activeIdx - Chapter of the page.
+ * @param opts.lifted - Tabs that roll with the page.
  * @param opts.chapters - The chapters of the book, in order.
  * @param opts.pageHtml - Copy of the page.
  * @param opts.forward - Away or back.
@@ -19,13 +19,13 @@ import { takePage } from './pageCopies';
  */
 export function rollPadPage(opts: {
     stageEl: HTMLElement | null;
-    activeIdx: number;
+    lifted: number[];
     chapters: ChapterMeta[];
     pageHtml?: string;
     forward: boolean;
     checkToken: () => boolean;
 }): void {
-    const { stageEl, activeIdx, chapters, forward, checkToken } = opts;
+    const { stageEl, lifted, chapters, forward, checkToken } = opts;
     const shellEl = stageEl?.querySelector<HTMLElement>('.pad-shell');
     const turnLayer = stageEl?.querySelector<HTMLElement>('.curl-layer');
     if (!shellEl || !turnLayer) return;
@@ -34,8 +34,8 @@ export function rollPadPage(opts: {
         shellEl,
         navEl: stageEl?.querySelector<HTMLElement>('.pad-bottom-tabs') ?? null,
         curlingHtml: opts.pageHtml ?? takePage(shellEl.querySelector<HTMLElement>('#pad-live')),
-        liftedIndices: chapters.map((_, idx) => idx).filter((idx) => idx >= activeIdx),
-        topCurlingIdx: activeIdx,
+        liftedIndices: lifted,
+        topCurlingIdx: lifted[0] ?? -1,
         chapters,
         fromHasRoll: true,
         toHasRoll: true,
@@ -59,7 +59,7 @@ export function rollPadPage(opts: {
  * @param opts - The closing.
  * @param opts.stageEl - The stage that holds the book.
  * @param opts.which - Which cover ends on top.
- * @param opts.activeIdx - Chapter that is open.
+ * @param opts.lifted - Tabs that roll with the page.
  * @param opts.chapters - The chapters of the book, in order.
  * @param opts.nextToken - Claims the book.
  * @param opts.commitClose - Draws the closed pad.
@@ -67,12 +67,12 @@ export function rollPadPage(opts: {
 export function runPadCoverCloseAnimation(opts: {
     stageEl: HTMLElement | null;
     which: 'front' | 'back';
-    activeIdx: number;
+    lifted: number[];
     chapters: ChapterMeta[];
     nextToken: () => () => boolean;
     commitClose: () => void;
 }): void {
-    const { stageEl, which, activeIdx, chapters, nextToken, commitClose } = opts;
+    const { stageEl, which, lifted, chapters, nextToken, commitClose } = opts;
     const pageEl = stageEl?.querySelector<HTMLElement>('#pad-live');
     if (!stageEl || !pageEl || prefersReducedMotion()) {
         commitClose();
@@ -82,7 +82,7 @@ export function runPadCoverCloseAnimation(opts: {
     const pageHtml = takePage(pageEl);
     commitClose();
     if (which === 'back') {
-        rollPadPage({ stageEl, activeIdx, chapters, pageHtml, forward: true, checkToken });
+        rollPadPage({ stageEl, lifted, chapters, pageHtml, forward: true, checkToken });
         return;
     }
     const coverEl = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');

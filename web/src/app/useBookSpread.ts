@@ -1,4 +1,4 @@
-import type { SpreadProps, SubPagesState } from '../book/types';
+import type { SpreadProps } from '../book/types';
 import type { BookFilters } from './useBookFilters';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ModalRequest } from '../modal/types';
@@ -21,7 +21,7 @@ export type SpreadContext = Pick<
         today: string;
         refresh: (refusal?: string) => Promise<void>;
         showAgendaFrom: (from: string) => void;
-        setSubPages: Dispatch<SetStateAction<SubPagesState>>;
+        showFirstPage: () => void;
         setOpenProfileDd: Dispatch<SetStateAction<boolean>>;
         setError: Dispatch<SetStateAction<string>>;
         setModalReq: Dispatch<SetStateAction<ModalRequest | null>>;
@@ -34,7 +34,7 @@ export type SpreadContext = Pick<
  */
 export function useBookSpread(context: SpreadContext) {
     const { mode, data, parts, meta, subPages, activeProfile, today, refresh, showAgendaFrom } = context;
-    const { setSubPages, setOpenProfileDd, setError, setModalReq, runAction } = context;
+    const { showFirstPage, setOpenProfileDd, setError, setModalReq, runAction } = context;
     const { handleLoadSample, handleMarkBillPaid, handleReorderNote } = context;
     const { tabIndex: displayedIdx, onSubPageTurn: handleSubPageTurn } = context;
     const { selectedAccount, setSelectedAccount, dashRange, setDashRange, dashFrom, setDashFrom } = context;
@@ -71,7 +71,7 @@ export function useBookSpread(context: SpreadContext) {
         onChangeAgendaFrom: (iso) => {
             const from = iso === today ? '' : iso;
             setAgendaFrom(from);
-            setSubPages((prev) => ({ ...prev, schedule: 0 }));
+            showFirstPage();
             showAgendaFrom(from);
         },
         /**
@@ -149,7 +149,7 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyMonth: (ym) => {
             setMoneyMonth(ym);
-            setSubPages((s) => ({ ...s, money: 0 }));
+            showFirstPage();
         },
         moneyKind,
         /**
@@ -158,7 +158,7 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyKind: (k) => {
             setMoneyKind(k);
-            setSubPages((s) => ({ ...s, money: 0 }));
+            showFirstPage();
         },
         moneyCategory,
         /**
@@ -167,16 +167,16 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyCategory: (c) => {
             setMoneyCategory(c);
-            setSubPages((s) => ({ ...s, money: 0 }));
+            showFirstPage();
         },
         noteSearch,
         /**
-         * Searches the notes, and goes back to the first page of each list.
+         * Searches the notes, and goes back to their first page.
          * @param q - The words searched for.
          */
         onChangeNoteSearch: (q) => {
             setNoteSearch(q);
-            setSubPages((s) => ({ ...s, pinnedNotes: 0, notes: 0 }));
+            showFirstPage();
         },
     });
 }

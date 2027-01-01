@@ -129,10 +129,7 @@ export function todayChapter(chapter: Chapter): Spread {
             const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
             const pages = checklistPages({
                 lists: data.checklists,
-                parts: chapter.sheet && [
-                    onFirst(chapter, 'leftLists', leftParts),
-                    onFirst(chapter, 'rightLists', rightParts),
-                ],
+                parts: [onFirst(chapter, 'leftLists', leftParts), onFirst(chapter, 'rightLists', rightParts)],
                 ruled: [ruled(chapter, 'leftLists'), ruled(chapter, 'rightLists')],
                 renaming: renamingList,
                 waiting: waitFor('checklists'),
