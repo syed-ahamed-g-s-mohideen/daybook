@@ -1,7 +1,9 @@
 import { centsToInput, totalOf } from '../utils/money';
 import { ACCOUNT_TYPES, type Account } from '../../../shared/schemas';
 import { AMOUNT, CARD, DETAIL, HEADING, LIST, NAME, ROW, RowButtons, nothing } from './rows';
-import type { AccountWithBalance, BookData } from '../book/types';
+import type { AccountWithBalance, BookData, SpreadProps } from '../book/types';
+import type { ListPage } from '../utils/bookSpreads';
+import { onFirst, pageEnd, ruled } from '../book/chapter';
 import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
 import type { FormEvent, ReactNode } from 'react';
 import type { WorkspaceMeta } from '../profiles';
@@ -13,11 +15,22 @@ import { formatMoney, parseAmount } from '../../../shared/money';
  * Adds an account, or changes one.
  * @param props - Account and actions.
  * @param props.editing - Account being changed.
+ * @param props.className - Marks the card of the book.
  * @param props.onSave - Sends a change.
  * @param props.onClose - Closes the form.
  * @returns The form.
  */
-function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: SaveChange; onClose: () => void }) {
+function AccountForm({
+    editing,
+    className,
+    onSave,
+    onClose,
+}: {
+    editing?: Account;
+    className: string;
+    onSave: SaveChange;
+    onClose: () => void;
+}) {
     const { isLocked, save } = useLock('account', onSave);
 
     /**
@@ -41,7 +54,7 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
     };
 
     return (
-        <form data-test="account-form" className={CARD} onSubmit={(event) => void submit(event)}>
+        <form data-test="account-form" className={`${CARD} ${className}`} onSubmit={(event) => void submit(event)}>
             <h3 className={HEADING}>{editing ? 'Edit account' : 'New account'}</h3>
             <fieldset disabled={isLocked} className="grid min-w-0 grid-cols-2 gap-2 text-[12px] font-semibold">
                 <label className="col-span-2 flex flex-col gap-1">
@@ -99,6 +112,8 @@ function AccountForm({ editing, onSave, onClose }: { editing?: Account; onSave: 
  * @param props.waiting - Loading placeholder.
  * @param props.onEdit - Takes the account to change.
  * @param props.onSave - Sends a change.
+ * @param props.sheet - The open spread of a computer.
+ * @param props.later - The accounts of a later page, which then stand alone on the left.
  * @returns The left and the right page.
  */
 export function accountPages({
@@ -108,6 +123,8 @@ export function accountPages({
     waiting,
     onEdit,
     onSave,
+    sheet,
+    later,
 }: {
     data: BookData;
     meta: WorkspaceMeta;
@@ -115,8 +132,11 @@ export function accountPages({
     waiting: ReactNode;
     onEdit: (account?: AccountWithBalance) => void;
     onSave: SaveChange;
+    sheet: SpreadProps['sheet'];
+    later?: ListPage;
 }) {
     const { accounts } = data;
+    const shown = later ? accounts.slice(later.from, later.to) : onFirst({ sheet }, 'accounts', accounts);
     /**
      * An amount of this book in its currency.
      * @param cents - The amount in cents.
@@ -124,53 +144,58 @@ export function accountPages({
      */
     const money = (cents: number) => formatMoney(cents, data.settings.currency);
 
+    const accountsList = (
+        <section
+            data-test="accounts-card"
+            className={`${CARD} flex flex-col lg:min-h-0 ${ruled({ sheet }, 'accounts')}`}
+        >
+            <div className="flex items-baseline justify-between gap-2">
+                <h3 className={HEADING}>Your accounts</h3>
+                {!waiting && (
+                    <span data-test="accounts-total" className={AMOUNT}>
+                        {money(totalOf(accounts.map(({ balance }) => balance)))}
+                    </span>
+                )}
+            </div>
+            {waiting ?? (accounts.length === 0 && nothing('Add an account to start recording money.'))}
+            <ul className={LIST}>
+                {shown.map((account) => (
+                    <li key={account.id} data-test="account-row" className={ROW}>
+                        <div className="min-w-0 flex-1 basis-32">
+                            <p className={NAME}>
+                                {iconForAccount(account, meta)} {account.name}
+                            </p>
+                            <p className={DETAIL}>{displayLabel(account.type)}</p>
+                        </div>
+                        <span className="flex shrink-0 items-center gap-1">
+                            <span data-test="balance" className={AMOUNT}>
+                                {money(account.balance)}
+                            </span>
+                            <RowButtons
+                                name={account.name}
+                                onEdit={() => onEdit(account)}
+                                onDelete={() =>
+                                    void onSave(`delete ${account.id}`, () => api(`/accounts/${account.id}`, 'DELETE'))
+                                }
+                            />
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+    if (later) return { left: accountsList, right: null };
+
     return {
         left: (
             <AccountForm
                 key={editing?.id ?? 'new'}
                 editing={editing}
+                className={pageEnd({ sheet })}
                 onSave={onSave}
                 onClose={() => onEdit(undefined)}
             />
         ),
-        right: (
-            <section data-test="accounts-card" className={`${CARD} flex flex-col lg:min-h-0`}>
-                <div className="flex items-baseline justify-between gap-2">
-                    <h3 className={HEADING}>Your accounts</h3>
-                    {!waiting && (
-                        <span data-test="accounts-total" className={AMOUNT}>
-                            {money(totalOf(accounts.map(({ balance }) => balance)))}
-                        </span>
-                    )}
-                </div>
-                {waiting ?? (accounts.length === 0 && nothing('Add an account to start recording money.'))}
-                <ul className={LIST}>
-                    {accounts.map((account) => (
-                        <li key={account.id} data-test="account-row" className={ROW}>
-                            <div className="min-w-0 flex-1 basis-32">
-                                <p className={NAME}>
-                                    {iconForAccount(account, meta)} {account.name}
-                                </p>
-                                <p className={DETAIL}>{displayLabel(account.type)}</p>
-                            </div>
-                            <span className="flex shrink-0 items-center gap-1">
-                                <span data-test="balance" className={AMOUNT}>
-                                    {money(account.balance)}
-                                </span>
-                                <RowButtons
-                                    name={account.name}
-                                    onEdit={() => onEdit(account)}
-                                    onDelete={() =>
-                                        void onSave(`delete ${account.id}`, () =>
-                                            api(`/accounts/${account.id}`, 'DELETE'),
-                                        )
-                                    }
-                                />
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-        ),
+        right: accountsList,
     };
 }

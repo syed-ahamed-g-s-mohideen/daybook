@@ -5,6 +5,7 @@ import {
     verifyColumnsApart,
     verifyNoSidewaysScroll,
     verifyNothingOutsideCards,
+    verifyPagesFit,
     verifyRowButtonsBesideText,
     verifyShortWordsUnbroken,
 } from '@pw/utils/layout';
@@ -83,6 +84,16 @@ for (const route of ROUTES) {
         await verifyNothingOutsideCards(page);
         const checked = await verifyAmountsUnbroken(page);
         expect(checked, 'amounts checked').toBeGreaterThanOrEqual(AMOUNT_ROUTES.has(route.name) ? 1 : 0);
+    });
+
+    // Test Description: a page of the book of a computer does not scroll, so the longest names must still fit on it.
+    test(`${route.name} fits them on the pages of the book`, { tag: '@regression' }, async ({ page, api }) => {
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await seedLongest(api);
+        await page.goto(route.path);
+        await expect(readyFor(page)).toBeVisible();
+
+        await verifyPagesFit(page);
     });
 
     // Test Description: the same holds on the narrowest phone the app is made for.

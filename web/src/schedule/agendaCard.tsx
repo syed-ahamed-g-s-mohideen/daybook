@@ -1,5 +1,6 @@
 import { BookDateField } from '../modal/BookDateField';
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { EditIcon, TrashIcon } from '../icons';
 import { InlinePager } from '../book/InlinePager';
 import { formatDisplayDate, formatDisplayTime } from '../utils/dates';
@@ -7,9 +8,10 @@ import { formatDisplayDate, formatDisplayTime } from '../utils/dates';
 /**
  * The events of the thirty days from the first day.
  * @param chapter - The book and what the pages need of it.
+ * @param page - Its part on a later page.
  * @returns What it shows.
  */
-export function agendaCard(chapter: Chapter) {
+export function agendaCard(chapter: Chapter, page?: ListPage) {
     const {
         data,
         mode,
@@ -23,19 +25,25 @@ export function agendaCard(chapter: Chapter) {
         onChangeAgendaFrom,
         onOpenModal,
         onDeleteEvent,
+        sheet,
+        sheetCount,
     } = chapter;
-    const pageSize = mode === 'pc' ? 8 : mode === 'tablet' ? 5 : 4;
-    const pages = Math.max(1, Math.ceil(data.agenda.length / pageSize));
-    const safePage = Math.min(subPages.schedule, pages - 1);
-    const pageItems = data.agenda.slice(safePage * pageSize, (safePage + 1) * pageSize);
+    const pageSize = mode === 'tablet' ? 5 : 4;
+    const pages = sheet ? sheetCount : Math.max(1, Math.ceil(data.agenda.length / pageSize));
+    const safePage = sheet ? sheet.page : Math.min(subPages.schedule, pages - 1);
+    const padItems = data.agenda.slice(safePage * pageSize, (safePage + 1) * pageSize);
+    const pageItems = page ? data.agenda.slice(page.from, page.to) : onFirst(chapter, 'agenda', data.agenda, padItems);
     const evById = new Map(data.events.map((e) => [e.id, e]));
     return (
-        <section data-test="agenda-card" className="journal-card flex flex-1 flex-col rounded-xl p-3.5">
+        <section
+            data-test="agenda-card"
+            className={`journal-card flex flex-1 flex-col rounded-xl p-3.5 ${ruled(chapter, 'agenda')}`}
+        >
             <div className="mb-2.5 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">
                     {agendaFrom ? `30 Days from ${formatDisplayDate(agendaFrom)}` : 'Upcoming 30 Days'}
                 </h3>
-                {pages > 1 ? (
+                {page ? null : pages > 1 ? (
                     <InlinePager
                         pageKey="schedule"
                         safePage={safePage}
@@ -49,22 +57,24 @@ export function agendaCard(chapter: Chapter) {
                     </span>
                 )}
             </div>
-            <div className="mb-2.5 max-w-52">
-                <BookDateField
-                    key={agendaFrom}
-                    fieldKey="agendaFrom"
-                    label="First day"
-                    value={agendaFrom || data.today}
-                    align="left"
-                    openKey={openDate}
-                    onToggle={(key) => setOpenDate((open) => (open === key ? null : key))}
-                    onPick={(iso) => {
-                        setOpenDate(null);
-                        onChangeAgendaFrom(iso);
-                    }}
-                />
-            </div>
-            <div className="space-y-1.5">
+            {!page && (
+                <div className="mb-2.5 max-w-52">
+                    <BookDateField
+                        key={agendaFrom}
+                        fieldKey="agendaFrom"
+                        label="First day"
+                        value={agendaFrom || data.today}
+                        align="left"
+                        openKey={openDate}
+                        onToggle={(key) => setOpenDate((open) => (open === key ? null : key))}
+                        onPick={(iso) => {
+                            setOpenDate(null);
+                            onChangeAgendaFrom(iso);
+                        }}
+                    />
+                </div>
+            )}
+            <div className="page-rows space-y-1.5">
                 {waitFor('agenda') ? (
                     waitFor('agenda')
                 ) : pageItems.length > 0 ? (

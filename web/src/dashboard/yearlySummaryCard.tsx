@@ -1,4 +1,4 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, pageEnd } from '../book/chapter';
 import type { Figures } from './figures';
 
 /**
@@ -11,13 +11,13 @@ export function yearlySummaryCard(chapter: Chapter, figures: Figures) {
     const { data, waitFor, fmt, profileName, onOpenModal } = chapter;
     const { billsThisYear } = figures;
     return (
-        <section className="journal-card min-w-0 rounded-lg p-3">
+        <section className={`journal-card min-w-0 rounded-lg p-3 ${pageEnd(chapter)}`}>
             <div className="mb-1 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-[13px] font-bold">Yearly Recurring Summary</h3>
                 <button
                     type="button"
                     data-test="dash-new-bill"
-                    className="shrink-0 cursor-pointer rounded-md border border-[var(--paper-border)] bg-[var(--paper-card)] px-2 py-0.5 text-[12px] font-semibold"
+                    className="shrink-0 cursor-pointer pen-button px-2 py-0.5 text-[12px] font-semibold"
                     onClick={() => onOpenModal({ type: 'bill' })}
                 >
                     + Recurring

@@ -5,7 +5,28 @@ export const SAMPLE = {
     task: 'Renew the bike insurance',
     event: { title: 'Team stand-up', time: '09:30', repeat: 'daily' as const },
     laterTask: 'Call the plumber',
-    notes: ['Ideas for the weekend', 'Book list'],
+    notes: [
+        'Ideas for the weekend',
+        'Book list',
+        'Gift ideas',
+        'Recipes to try',
+        'Garden plan',
+        'Home repairs',
+        'Trip planning',
+        'Films to watch',
+        'Podcast list',
+        'Wifi at home',
+        'Running goals',
+        'Desk setup',
+        'Birthday plan',
+        'Plant care',
+        'Spare keys',
+        'Questions for the bank',
+        'Learning list',
+        'Weekend walks',
+        'Pantry stock',
+        'Packing tips',
+    ],
     note: 'Book list',
     checklist: 'Packing',
     purchase: 'Weekly shop',
@@ -19,24 +40,26 @@ export const SAMPLE = {
     music: '₹1,199.00',
     musicPaise: 119_900,
     musicNextDue: '2026-06-16',
-    toPay: '₹16,199.00',
-    yearlyCost: '₹1,36,199.00',
-    bankBalance: '₹77,700.00',
+    toPay: '₹21,475.00',
+    toPayAfterRent: '₹6,475.00',
+    toPayNextMonth: '₹29,176.00',
+    yearlyCost: '₹1,82,031.00',
+    bankBalance: '₹71,390.00',
     dashboard: {
-        netWorth: '₹79,250.00',
-        cashFlow: '+₹57,250.00',
+        netWorth: '₹1,09,540.00',
+        cashFlow: '+₹44,540.00',
         categories: [
-            { name: 'Groceries', amount: '₹2,300.00' },
-            { name: 'Food', amount: '₹450.00' },
+            { name: 'Groceries', amount: '₹3,150.00' },
+            { name: 'Food', amount: '₹1,930.00' },
         ],
     },
-    cashOnly: { netWorth: '₹1,550.00', cashFlow: '-₹450.00' },
+    cashOnly: { netWorth: '₹600.00', cashFlow: '-₹1,400.00' },
 };
 
 /**
  * Spending of the sample month, by the bills paid in the test.
  */
-const SPENT = { none: '2,750.00', music: '3,949.00', rent: '17,750.00', both: '18,949.00' };
+const SPENT = { none: '15,460.00', music: '16,659.00', rent: '30,460.00', both: '31,659.00' };
 
 /**
  * Gives the totals of the sample month.

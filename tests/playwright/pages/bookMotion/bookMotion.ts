@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { NOW } from '@pw/utils/testData';
 import selectors from './selectors';
@@ -55,5 +55,25 @@ export class BookMotion extends BookShell {
         }
         if (release) await this.page.mouse.up();
         if (wait !== undefined || release || !pull) await this.page.clock.runFor(wait ?? A_WHOLE_TURN);
+    }
+
+    /**
+     * Checks what is in the air while the book of a computer turns.
+     * @param expected - Only what is given is checked.
+     * @param expected.leaves - How many leaves.
+     * @param expected.tabs - Chapters whose tabs go over with them, in any order.
+     * @example await book.checkTurn({ leaves: 1, tabs: [] });
+     */
+    async checkTurn({ leaves, tabs }: { leaves?: number; tabs?: string[] }) {
+        const { leafTabs } = this.parts;
+        /**
+         * Reads the chapter names on the tabs in the air, without their icons.
+         * @returns The names, sorted.
+         */
+        const names = async () =>
+            (await leafTabs.allTextContents()).map((text) => text.replace(/[^A-Za-z]/g, '')).sort();
+
+        if (leaves !== undefined) await expect(this.parts.leaves).toHaveCount(leaves);
+        if (tabs !== undefined) await expect.poll(names).toEqual([...tabs].sort());
     }
 }

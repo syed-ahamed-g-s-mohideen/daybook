@@ -1,4 +1,8 @@
-import type { Chapter, Spread } from '../book/chapter';
+import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
+import { accountTiles } from './accountTiles';
+import { ledgerCard } from './ledgerCard';
+import { ledgerFigures } from './ledgerFigures';
 import { InlinePager } from '../book/InlinePager';
 import { MONEY_PAGES } from '../book/types';
 import { accountPages } from './accountPages';
@@ -13,7 +17,7 @@ import { recurringPages } from './recurringPages';
  */
 export function moneyChapter(chapter: Chapter): Spread {
     const { data, meta, subPages, onSubPageTurn, onOpenModal, onMarkBillPaid, onSave, waitFor } = chapter;
-    const { overviewMonth, setOverviewMonth, editingAccount, setEditingAccount } = chapter;
+    const { overviewMonth, setOverviewMonth, editingAccount, setEditingAccount, sheet, sheetCount } = chapter;
     const moneyPager = (
         <InlinePager
             pageKey="moneyPage"
@@ -39,10 +43,13 @@ export function moneyChapter(chapter: Chapter): Spread {
         const pages = {
             /**
              * The page of the month.
+             * @param later - The dues of a later page.
              * @returns The page.
              */
-            Month: () =>
+            Month: (later?: ListPage) =>
                 monthPages({
+                    sheet,
+                    later,
                     data,
                     month: overviewMonth,
                     waiting: waitFor('settings', 'transactions', 'recurring'),
@@ -51,10 +58,13 @@ export function moneyChapter(chapter: Chapter): Spread {
                 }),
             /**
              * The page of the recurring rules.
+             * @param later - The rules of a later page.
              * @returns The page.
              */
-            Recurring: () =>
+            Recurring: (later?: ListPage) =>
                 recurringPages({
+                    sheet,
+                    later,
                     data,
                     meta,
                     waiting: waitFor('settings', 'transactions', 'recurring'),
@@ -68,10 +78,13 @@ export function moneyChapter(chapter: Chapter): Spread {
                 }),
             /**
              * The page of the accounts.
+             * @param later - The accounts of a later page.
              * @returns The page.
              */
-            Accounts: () =>
+            Accounts: (later?: ListPage) =>
                 accountPages({
+                    sheet,
+                    later,
                     data,
                     meta,
                     editing: editingAccount,
@@ -79,7 +92,10 @@ export function moneyChapter(chapter: Chapter): Spread {
                     onEdit: setEditingAccount,
                     onSave,
                 }),
-        }[label]!();
+        }[label]!;
+        const later = laterSpread(chapter, label, moneyPager, (page) => pages(page).left);
+        if (later) return later;
+        const spread = pages();
 
         return {
             left: (
@@ -91,12 +107,25 @@ export function moneyChapter(chapter: Chapter): Spread {
                             {moneyPager}
                         </div>
                     </div>
-                    {pages.left}
+                    {spread.left}
                 </>
             ),
-            right: pages.right,
+            right: spread.right,
         };
     }
 
-    return ledgerPages(chapter, moneyPager, newRecurring);
+    const later = laterSpread(
+        chapter,
+        sheet?.left?.key === 'tiles' ? 'Money' : 'Ledger',
+        <InlinePager
+            pageKey="money"
+            safePage={sheet?.page ?? 0}
+            pages={sheetCount}
+            label="ledger page"
+            onSubPageTurn={onSubPageTurn}
+        />,
+        (page) =>
+            page.key === 'tiles' ? accountTiles(chapter, page) : ledgerCard(chapter, ledgerFigures(chapter), page),
+    );
+    return later ?? ledgerPages(chapter, moneyPager, newRecurring);
 }

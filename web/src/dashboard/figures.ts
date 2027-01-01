@@ -10,7 +10,12 @@ import { dueBetween } from '../../../shared/budget';
  * @param chapter - The book and what the pages need of it.
  * @returns What it shows.
  */
-export function dashboardFigures(chapter: Chapter) {
+export function dashboardFigures(
+    chapter: Pick<
+        Chapter,
+        'data' | 'mode' | 'accById' | 'currentYm' | 'selectedAccount' | 'dashRange' | 'dashFrom' | 'dashTo'
+    >,
+) {
     const { data, mode, accById, currentYm, selectedAccount, dashRange, dashFrom, dashTo } = chapter;
     const pickedAccount = accById.get(selectedAccount); // None for "all" or a deleted account.
     const validAccFilter = pickedAccount ? selectedAccount : 'all';

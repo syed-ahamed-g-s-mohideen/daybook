@@ -17,3 +17,15 @@ export function seed(list: string, body: object): Cypress.Chainable<{ id: string
 export function seedAccount(name: string, opening = 0) {
     return seed('accounts', { name, type: 'bank', opening }); // opening is in hundredths
 }
+
+/**
+ * Removes every recurring payment but the named ones, without going through the pages.
+ * @param names - Payments to keep.
+ */
+export function keepBills(names: string[]) {
+    cy.request<{ id: string; name: string }[]>('/api/recurring').then(({ body }) => {
+        body.filter((rule) => !names.includes(rule.name)).forEach(({ id }) => {
+            cy.request('DELETE', `/api/recurring/${id}`);
+        });
+    });
+}

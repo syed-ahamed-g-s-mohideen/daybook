@@ -88,11 +88,15 @@ describe('Navigation & Book Shell', () => {
         appPage.goTo('today');
         appPage.checkChapter('today', 'Today');
 
-        appPage.turnBook({ ribbon: 'spine' }, { peel: 'next' });
+        // A corner turns one spread, and To-do and Checklists lie between Today and the Dashboard.
+        appPage.turnBook({ ribbon: 'spine' }, { spreads: 1 });
+        appPage.checkBook({ pages: 'p. 3-4 of 20' });
+        appPage.turnBook({ spreads: 2 });
         appPage.checkChapter('dashboard', 'Dashboard');
         appPage.goTo('money');
         appPage.checkChapter('money', 'Money');
-        appPage.turnBook({ peel: 'next' });
+        // Month, Recurring and Accounts follow Money before the back cover.
+        appPage.turnBook({ spreads: 3 }, { peel: 'next' });
         appPage.checkBook({ cover: { back: true } });
 
         settingsPage.configureSettings({ theme: 'next' });
@@ -200,12 +204,13 @@ describe('Navigation & Book Shell', () => {
         appPage.checkChapter('today', 'Today');
 
         appPage.turnBook({ drag: { corner: 'next', reach: 40, restMs: 900 } });
-        appPage.checkChapter('today', 'Today');
+        appPage.checkBook({ pages: 'p. 1-2 of 20' });
 
         appPage.turnBook({ drag: { corner: 'next', reach: 600, restMs: 900 } });
-        appPage.checkChapter('dashboard', 'Dashboard');
+        appPage.checkBook({ pages: 'p. 3-4 of 20' });
 
         appPage.turnBook({ drag: { corner: 'prev', reach: 600, restMs: 60 } });
+        appPage.checkBook({ pages: 'p. 1-2 of 20' });
         appPage.checkChapter('today', 'Today');
     });
 

@@ -1,5 +1,6 @@
 import { BUTTON, INPUT, QUIET_BUTTON, type SaveChange, useLock } from '../forms';
 import type { Checklist } from '../../../shared/schemas';
+import type { ChecklistPart } from '../book/bookLists';
 import { EditIcon, TrashIcon } from '../icons';
 import type { ReactNode } from 'react';
 import { submitText } from '../forms';
@@ -66,16 +67,22 @@ function NameForm({ renaming, onSave, onClose }: { renaming?: Checklist; onSave:
  * @param props.list - The list and its items.
  * @param props.onSave - Sends a change.
  * @param props.onRename - Starts renaming it.
+ * @param props.from - First item shown.
+ * @param props.to - Item after the last one shown.
  * @returns The card.
  */
 function ChecklistCard({
     list,
     onSave,
     onRename,
+    from = 0,
+    to = list.items.length,
 }: {
     list: Checklist;
     onSave: SaveChange;
     onRename: (list: Checklist) => void;
+    from?: number;
+    to?: number;
 }) {
     const { isLocked, save } = useLock(`checklist ${list.id}`, onSave);
     const done = list.items.filter((item) => item.done).length;
@@ -91,7 +98,10 @@ function ChecklistCard({
 
     return (
         <section data-test="checklist" className="journal-card rounded-xl p-3">
-            <h3 className="truncate font-serif text-sm font-bold sm:text-base">{list.name}</h3>
+            <h3 className="truncate font-serif text-sm font-bold sm:text-base">
+                {list.name}
+                {from > 0 && ', continued'}
+            </h3>
             <fieldset disabled={isLocked} className="contents">
                 <p data-test="progress" className="font-mono text-[12px] text-[var(--ink-muted)]">
                     {done} of {list.items.length} done
@@ -103,7 +113,7 @@ function ChecklistCard({
                     />
                 </div>
                 <ul className="space-y-1 pl-1.5">
-                    {list.items.map((item) => (
+                    {list.items.slice(from, to).map((item) => (
                         <li key={item.id} className="flex items-center gap-2">
                             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-0.5 text-xs font-medium sm:text-[13px]">
                                 <input
@@ -131,53 +141,75 @@ function ChecklistCard({
                         </li>
                     ))}
                 </ul>
-                <form
-                    data-test="item-form"
-                    className="mt-2 flex items-center gap-1.5"
-                    onSubmit={(event) => void submitText(event, (text) => save(() => api(items, 'POST', { text })))}
-                >
-                    <input
-                        name="text"
-                        required
-                        aria-label={`New item for ${list.name}`}
-                        placeholder="New item"
-                        className={INPUT}
-                    />
-                    <button type="submit" data-test="save" className={QUIET_BUTTON}>
-                        + Item
-                    </button>
-                </form>
-                <div className="mt-2 flex items-center justify-end gap-1">
-                    <button
-                        type="button"
-                        className={`${QUIET_BUTTON} mr-auto`}
-                        onClick={() => void save(() => api(items, 'PATCH', { done: false }))}
-                    >
-                        Untick all
-                    </button>
-                    <button
-                        type="button"
-                        aria-label={`Edit ${list.name}`}
-                        title="Rename"
-                        className="icon-action"
-                        onClick={() => onRename(list)}
-                    >
-                        <EditIcon />
-                    </button>
-                    <button
-                        type="button"
-                        data-test="delete"
-                        aria-label={`Delete ${list.name}`}
-                        title="Delete"
-                        className="icon-action icon-action-danger"
-                        onClick={() => void save(() => api(`/checklists/${list.id}`, 'DELETE'))}
-                    >
-                        <TrashIcon />
-                    </button>
-                </div>
+                {to === list.items.length && (
+                    <>
+                        <form
+                            data-test="item-form"
+                            className="mt-2 flex items-center gap-1.5"
+                            onSubmit={(event) =>
+                                void submitText(event, (text) => save(() => api(items, 'POST', { text })))
+                            }
+                        >
+                            <input
+                                name="text"
+                                required
+                                aria-label={`New item for ${list.name}`}
+                                placeholder="New item"
+                                className={INPUT}
+                            />
+                            <button type="submit" data-test="save" className={QUIET_BUTTON}>
+                                + Item
+                            </button>
+                        </form>
+                        <div className="mt-2 flex items-center justify-end gap-1">
+                            <button
+                                type="button"
+                                className={`${QUIET_BUTTON} mr-auto`}
+                                onClick={() => void save(() => api(items, 'PATCH', { done: false }))}
+                            >
+                                Untick all
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={`Edit ${list.name}`}
+                                title="Rename"
+                                className="icon-action"
+                                onClick={() => onRename(list)}
+                            >
+                                <EditIcon />
+                            </button>
+                            <button
+                                type="button"
+                                data-test="delete"
+                                aria-label={`Delete ${list.name}`}
+                                title="Delete"
+                                className="icon-action icon-action-danger"
+                                onClick={() => void save(() => api(`/checklists/${list.id}`, 'DELETE'))}
+                            >
+                                <TrashIcon />
+                            </button>
+                        </div>
+                    </>
+                )}
             </fieldset>
         </section>
     );
+}
+
+/**
+ * The card of part of a checklist.
+ * @param part - The list and the items shown.
+ * @param actions - What the card can do.
+ * @param actions.onSave - Sends a change.
+ * @param actions.onRename - Starts renaming the list.
+ * @returns The card.
+ */
+export function checklistCard(
+    part: ChecklistPart,
+    actions: { onSave: SaveChange; onRename: (list: Checklist) => void },
+) {
+    const { list, from, to } = part;
+    return <ChecklistCard key={`${list.id}-${from}`} list={list} from={from} to={to} {...actions} />;
 }
 
 /**
@@ -188,16 +220,22 @@ function ChecklistCard({
  * @param props.waiting - Loading placeholder.
  * @param props.onRename - Starts or ends renaming.
  * @param props.onSave - Sends a change.
+ * @param props.parts - What each column of the book shows; a pad shows every list.
+ * @param props.ruled - Classes of each column in the book.
  * @returns The left and the right page.
  */
 export function checklistPages({
     lists,
+    parts,
+    ruled,
     renaming,
     waiting,
     onRename,
     onSave,
 }: {
     lists: Checklist[];
+    parts?: ChecklistPart[][] | null;
+    ruled: string[];
     renaming?: Checklist;
     waiting: ReactNode;
     onRename: (list?: Checklist) => void;
@@ -209,12 +247,12 @@ export function checklistPages({
      * @returns The column.
      */
     const column = (side: number) => (
-        <div className="space-y-2.5 pr-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            {lists
-                .filter((_, index) => index % 2 === side)
-                .map((list) => (
-                    <ChecklistCard key={list.id} list={list} onSave={onSave} onRename={onRename} />
-                ))}
+        <div className={`space-y-2.5 pr-0.5 ${ruled[side]}`}>
+            {parts
+                ? parts[side].map((part) => checklistCard(part, { onSave, onRename }))
+                : lists
+                      .filter((_, index) => index % 2 === side)
+                      .map((list) => <ChecklistCard key={list.id} list={list} onSave={onSave} onRename={onRename} />)}
         </div>
     );
 

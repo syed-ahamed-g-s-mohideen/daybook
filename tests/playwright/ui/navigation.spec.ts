@@ -70,10 +70,11 @@ test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ pag
     await expect(page).toHaveURL(/#\/notes$/);
 });
 
-// Test Description: corner peel buttons turn forward and backward through the chapters.
+// Test Description: on the notebook of a phone, corner peels turn forward and backward through the chapters.
 test('corner peels turn pages forward and backward', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const shell = new BookShell(page);
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./#/');
 
     await shell.turnBook({ peel: 'next' });

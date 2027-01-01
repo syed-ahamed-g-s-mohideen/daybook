@@ -1,4 +1,5 @@
-import type { Chapter, Spread } from '../book/chapter';
+import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import { InlinePager } from '../book/InlinePager';
 import { agendaCard } from './agendaCard';
 import { seriesCard } from './seriesCard';
 
@@ -9,6 +10,20 @@ import { seriesCard } from './seriesCard';
  */
 export function scheduleChapter(chapter: Chapter): Spread {
     const { onOpenModal } = chapter;
+    const { sheet, sheetCount, onSubPageTurn } = chapter;
+    const later = laterSpread(
+        chapter,
+        'Schedule',
+        <InlinePager
+            pageKey="schedule"
+            safePage={sheet?.page ?? 0}
+            pages={sheetCount}
+            label="schedule page"
+            onSubPageTurn={onSubPageTurn}
+        />,
+        (page) => (page.key === 'series' ? seriesCard(chapter, page) : agendaCard(chapter, page)),
+    );
+    if (later) return later;
     return {
         left: (
             <div className="flex min-h-0 flex-1 flex-col">

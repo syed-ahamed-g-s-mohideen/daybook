@@ -217,7 +217,7 @@ test('transactions are listed by month', { tag: '@regression' }, async ({ page, 
     await api.loadSample();
     const transactions = new TransactionsPage(page);
     await transactions.visit('/money');
-    await transactions.checkLedger({ month: 'June 2026', total: 3 });
+    await transactions.checkLedger({ month: 'June 2026', total: 21 });
 
     await transactions.configureLedger({ month: 'prev' });
     await transactions.checkLedger({ month: 'May 2026', total: 1 });
@@ -227,10 +227,10 @@ test('transactions are listed by month', { tag: '@regression' }, async ({ page, 
     await transactions.checkLedger({ month: 'March 2026', total: 0, text: 'No entries for March 2026.' });
 
     await transactions.configureLedger({ month: 'all' });
-    await transactions.checkLedger({ month: 'All Months', total: 5 });
+    await transactions.checkLedger({ month: 'All Months', total: 23 });
 
     await transactions.configureLedger({ month: 'current' });
-    await transactions.checkLedger({ month: 'June 2026', total: 3 });
+    await transactions.checkLedger({ month: 'June 2026', total: 21 });
 });
 
 // Test Description: filters narrow the ledger; Reset clears them.
@@ -241,13 +241,13 @@ test('ledger filters narrow by type and category', { tag: '@regression' }, async
     await transactions.checkLedger({ resetVisible: false });
 
     await transactions.configureLedger({ type: 'expense' });
-    await transactions.checkLedger({ total: 2, resetVisible: true });
+    await transactions.checkLedger({ total: 20, resetVisible: true });
 
     await transactions.configureLedger({ category: 'groceries' });
-    await transactions.checkLedger({ total: 1, text: SAMPLE.purchase });
+    await transactions.checkLedger({ total: 3, text: SAMPLE.purchase });
 
     await transactions.configureLedger({ reset: true });
-    await transactions.checkLedger({ total: 3, resetVisible: false });
+    await transactions.checkLedger({ total: 21, resetVisible: false });
 });
 
 // Test Description: a May expense is saved under May.
@@ -293,10 +293,14 @@ test('a payment marked by mistake can be undone', { tag: '@regression' }, async 
     await recurring.visit();
     await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: false });
     await recurring.configureBills({ pay: [SAMPLE.bill.rent] });
-    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: true });
     await today.checkToday(sampleTotals({ paid: 'rent' }));
+    // A paid bill goes to the end of the list, which is written on the next spread.
+    await today.turnBook({ spreads: 1 });
+    await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: true });
 
     await transactions.goTo('Money');
+    await transactions.configureLedger({ category: 'rent' });
+    await transactions.checkLedger({ total: 1 });
     await transactions.deleteTransaction(SAMPLE.bill.rent);
 
     await today.goTo('Today');
@@ -349,6 +353,7 @@ test('Mark paid pressed twice pays once', { tag: '@regression' }, async ({ page,
 
     await recurring.configureBills({ pay: [SAMPLE.bill.rent], times: 2 });
     held.release();
+    await recurring.turnBook({ spreads: 1 });
 
     await recurring.checkBill(SAMPLE.bill.rent, { due: SAMPLE.rentDue, isPaid: true });
     await recurring.checkPage({ error: false });
@@ -367,13 +372,13 @@ test('the month adds up and follows a payment', { tag: '@smoke' }, async ({ page
 
     await expect(month.selectors.due(SAMPLE.bill.rent)).toContainText('PAID');
     await month.checkMonth({
-        totals: { expense: sampleTotals({ paid: 'rent' }).spent, 'to-pay': SAMPLE.music },
+        totals: { expense: sampleTotals({ paid: 'rent' }).spent, 'to-pay': SAMPLE.toPayAfterRent },
         year: '2026',
     });
     await expect(month.selectors.yearRow('Jun')).toContainText(sampleTotals({ paid: 'rent' }).spent);
 
     await month.configureMonth({ step: ['Next'] });
-    await month.checkMonth({ month: '2026-07', totals: { 'to-pay': SAMPLE.rent } });
+    await month.checkMonth({ month: '2026-07', totals: { 'to-pay': SAMPLE.toPayNextMonth } });
 });
 
 // Test Description: Stop ends a payment from today.
@@ -402,6 +407,8 @@ test('an account in use is kept', { tag: '@regression' }, async ({ page, api }) 
     await accounts.checkPage({ error: 'This account has payments. Remove them first.' });
     await accounts.checkAccountList({ accounts: [{ name: SAMPLE.bank, type: 'Bank', balance: SAMPLE.bankBalance }] });
 
+    // The first page of accounts is full, so the new one is written on the next spread.
+    await accounts.turnBook({ spreads: 1 });
     await accounts.deleteAccount('Spare');
     await accounts.checkPage({ error: false });
 });

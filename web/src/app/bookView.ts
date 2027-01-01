@@ -1,4 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { BookSpread } from '../utils/bookSpreads';
 import type { ChapterMeta } from '../physics/types';
 import type { CoverState } from './chapters';
 import type { Profile } from '../profiles';
@@ -25,6 +26,9 @@ export type BookView = ReturnType<typeof useBookTurns> &
         activeProfile: Profile;
         activeCh: ChapterMeta;
         spread: Spread;
+        spreadNow: number; // Open spread of a computer.
+        spreadCount: number;
+        chapterStarts: number[];
         errorBanner: ReactNode;
     };
 
@@ -39,6 +43,9 @@ export type TurnState = {
     setPadSide: Dispatch<SetStateAction<'front' | 'back'>>;
     setPadBackIdx: Dispatch<SetStateAction<number>>;
     setSyncRouteIdx: Dispatch<SetStateAction<number>>;
+    setSheetPage: Dispatch<SetStateAction<number>>;
+    spreads: BookSpread[];
+    spreadNow: number;
     frontIdx: number;
     safeBackIdx: number;
     displayedIdx: number;

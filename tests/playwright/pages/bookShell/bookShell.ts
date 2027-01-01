@@ -6,9 +6,29 @@ import selectors from './selectors';
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
 /**
- * One thing that is pressed to turn, open or close the book.
+ * One thing that is done to turn, open or close the book.
  */
-export type BookTurn = { open?: 'front'; close?: 'front'; ribbon?: 'closed' | 'spine'; peel?: 'prev' | 'next' };
+export type BookTurn = {
+    open?: 'front';
+    close?: 'front';
+    ribbon?: 'closed' | 'spine';
+    peel?: 'prev' | 'next';
+    spreads?: number;
+};
+
+/**
+ * What the book shows.
+ */
+export type BookExpected = {
+    cover?: { front?: boolean };
+    bookmark?: string;
+    pages?: string;
+    blankPage?: boolean;
+    goesOn?: boolean;
+    leftTabs?: string[];
+    rightTabs?: string[];
+    joinedTabs?: string[];
+};
 
 /**
  * What the header of the book offers.
@@ -24,6 +44,13 @@ const chapterOf = (path: string) => {
     const [, first] = path.split('/');
     return { dashboard: 'Dashboard', schedule: 'Schedule', notes: 'Notes', money: 'Money' }[first] ?? 'Today';
 };
+
+/**
+ * Matches each tab by the name of its chapter.
+ * @param names - Chapter names, in order.
+ * @returns One pattern for each.
+ */
+const asTexts = (names: string[]) => names.map((name) => new RegExp(name));
 
 /**
  * Page object of the frame around every section.
@@ -79,29 +106,37 @@ export class BookShell {
 
     /**
      * Turns, opens or closes the book, one turn after the other.
-     * @param turns - Each names one thing to press.
+     * @param turns - Each names one thing to do. `spreads` turns that many spreads by the corners, back when negative,
+     * and waits for each; the notebook holds a whole list on one page, so there it does nothing.
      * @example await shell.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     async turnBook(...turns: BookTurn[]) {
-        for (const { open, close, ribbon, peel } of turns) {
+        for (const { open, close, ribbon, peel, spreads } of turns) {
             if (open !== undefined) await this.selectors.openJournalBtn.click();
             if (close !== undefined) await this.selectors.closeFrontStrip.click();
             if (ribbon === 'closed') await this.selectors.closedRibbon.click();
             if (ribbon === 'spine') await this.selectors.spineRibbon.click();
             if (peel === 'prev') await this.selectors.peelPrev.click();
             if (peel === 'next') await this.selectors.peelNext.click();
+            if (spreads !== undefined) await this.turnSpreads(spreads);
         }
     }
 
     /**
-     * Checks which covers and bookmark the book shows.
+     * Checks the covers, the bookmark and the open pages of the book.
      * @param expected - Only what is given is checked.
      * @param expected.cover - Which closed cover to check.
      * @param expected.cover.front - Whether the closed front cover is shown.
      * @param expected.bookmark - Chapter that the spine ribbon says is bookmarked.
+     * @param expected.pages - Page numbers, such as 'p. 3-4 of 50'.
+     * @param expected.blankPage - Whether the right page is left blank.
+     * @param expected.goesOn - Whether a list is ruled off to go on over the leaf.
+     * @param expected.leftTabs - Chapters with a tab on the left.
+     * @param expected.rightTabs - Chapters with a tab on the right.
+     * @param expected.joinedTabs - Chapters whose tab is part of a page in sight.
      * @example await shell.checkBook({ cover: { front: false }, bookmark: 'Notes' });
      */
-    async checkBook({ cover, bookmark }: { cover?: { front?: boolean }; bookmark?: string }) {
+    async checkBook({ cover, bookmark, ...open }: BookExpected) {
         if (cover?.front !== undefined) {
             await expect(this.selectors.closedCoverFront).toBeVisible({ visible: cover.front });
         }
@@ -111,6 +146,7 @@ export class BookShell {
                 new RegExp(`Bookmarked on ${bookmark}`),
             );
         }
+        await this.checkSpread(open);
     }
 
     /**
@@ -246,6 +282,44 @@ export class BookShell {
     async resetData({ answer }: { answer: 'yes' | 'no' }) {
         await this.selectors.resetData.click();
         await this.answerQuestion('Replace everything in this journal with sample data?', answer);
+    }
+
+    /**
+     * Turns the open book of a computer by its corners, and waits for the number of every spread.
+     * @param count - How many spreads, back when negative.
+     */
+    private async turnSpreads(count: number) {
+        if ((this.page.viewportSize()?.width ?? 1280) < 1024) return;
+
+        const corner = count < 0 ? this.selectors.peelPrev : this.selectors.peelNext;
+
+        for (let turn = 0; turn < Math.abs(count); turn += 1) {
+            const before = await this.selectors.spreadNumber.innerText();
+
+            await corner.click();
+            await expect(this.selectors.spreadNumber).not.toHaveText(before);
+        }
+    }
+
+    /**
+     * Checks the open pages of the book of a computer.
+     * @param expected - Only what is given is checked.
+     * @param expected.pages - Page numbers.
+     * @param expected.blankPage - Whether the right page is left blank.
+     * @param expected.goesOn - Whether a list is ruled off.
+     * @param expected.leftTabs - Chapters with a tab on the left.
+     * @param expected.rightTabs - Chapters with a tab on the right.
+     * @param expected.joinedTabs - Chapters whose tab is part of a page.
+     */
+    private async checkSpread({ pages, blankPage, goesOn, leftTabs, rightTabs, joinedTabs }: BookExpected) {
+        const { spreadNumber, ruledList, sideTabs } = this.selectors;
+
+        if (pages !== undefined) await expect(spreadNumber).toHaveText(pages);
+        if (blankPage !== undefined) await expect(this.selectors.blankPage).toHaveCount(Number(blankPage));
+        if (goesOn !== undefined) await expect.poll(async () => (await ruledList.count()) > 0).toBe(goesOn);
+        if (leftTabs !== undefined) await expect(sideTabs('left')).toHaveText(asTexts(leftTabs));
+        if (rightTabs !== undefined) await expect(sideTabs('right')).toHaveText(asTexts(rightTabs));
+        if (joinedTabs !== undefined) await expect(this.selectors.joinedTabs).toHaveText(asTexts(joinedTabs));
     }
 
     /**

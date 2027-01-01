@@ -6,7 +6,7 @@ import type { BookView } from './bookView';
  * @returns What it shows.
  */
 export function pcCoverFront(view: BookView) {
-    const { curThemeObj, cycleTheme, activeProfile, openFromCover } = view;
+    const { curThemeObj, cycleTheme, activeProfile, openFromCover, spreadCount } = view;
     return (
         <>
             <div className="cover-spine-ridge cover-spine-ridge-left" aria-hidden />
@@ -58,7 +58,7 @@ export function pcCoverFront(view: BookView) {
                 </div>
             </div>
             <div className="relative z-10 flex items-center justify-between font-mono text-[12px] ink-emboss-muted">
-                <span>5 Chapters · 10 Pages</span>
+                <span>5 Chapters · {spreadCount * 2} Pages</span>
                 <span>Drag right edge or click cover</span>
             </div>
         </>

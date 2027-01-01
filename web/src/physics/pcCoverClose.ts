@@ -1,8 +1,7 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
-import type { ChapterMeta } from './types';
 import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
-import { pcHalfPageStackShadow } from '../foldGeometry';
+import { copyTabs } from './pcSheet';
 import { scrollCopies, takePage } from './pageCopies';
 import { syncPcCoverRibbon } from './coverOpen';
 
@@ -15,9 +14,7 @@ import { syncPcCoverRibbon } from './coverOpen';
  * @param opts.profileIcon - Sign of the profile.
  * @param opts.themeLabel - Name of the theme, printed on the cover.
  * @param opts.themeIcon - Sign of the theme.
- * @param opts.activeIdx - Chapter that is open.
- * @param opts.isBm - Whether the ribbon marks it.
- * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.isBm - Whether the ribbon marks the open chapter.
  * @returns Update and cleanup.
  */
 export function createPcCloseCoverSession(opts: {
@@ -27,21 +24,9 @@ export function createPcCloseCoverSession(opts: {
     profileIcon: string;
     themeLabel: string;
     themeIcon: string;
-    activeIdx?: number;
     isBm?: boolean;
-    chapters?: ChapterMeta[];
 }): { update: (progress: number) => void; cleanup: () => void } {
-    const {
-        paperShellEl,
-        which,
-        profileName,
-        profileIcon,
-        themeLabel,
-        themeIcon,
-        activeIdx = 0,
-        isBm = false,
-        chapters = [],
-    } = opts;
+    const { paperShellEl, which, profileName, profileIcon, themeLabel, themeIcon, isBm = false } = opts;
     flushActiveTurnCleanup();
     const coverEl = paperShellEl.closest<HTMLElement>('.book-cover') ?? paperShellEl;
     const frameEl = coverEl.parentElement ?? coverEl;
@@ -49,33 +34,14 @@ export function createPcCloseCoverSession(opts: {
     const openDeg = isFront ? -180 : 180;
     const leftHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pc-left'));
     const rightHtml = takePage(paperShellEl.querySelector<HTMLElement>('#pc-right'));
-    const total = Math.max(1, chapters.length || 5);
     const underSide: 'left' | 'right' = isFront ? 'right' : 'left';
     const swingSide: 'left' | 'right' = isFront ? 'left' : 'right';
-
     /**
-     * Tabs beside one half of a closing book.
-     * @param side - Which side of the book.
-     * @returns The markup, empty without chapters.
+     * Page stack beside one half, as the open book shows it.
+     * @param side - Which side.
+     * @returns CSS box-shadow.
      */
-    const buildTabsHtml = (side: 'left' | 'right') => {
-        if (!chapters.length) return '';
-        const isLeft = side === 'left';
-        return `
-            <nav class="diary-tabs-col ${isLeft ? 'diary-tabs-col-left' : 'diary-tabs-col-right'}" aria-hidden="true">
-                ${chapters
-                    .map((ch, idx) => {
-                        const visible = isLeft ? idx < activeIdx : idx >= activeIdx;
-                        const isActive = !isLeft && idx === activeIdx;
-                        const isTopLeft = isLeft && idx === activeIdx - 1;
-                        const topPx = 16 + idx * 105;
-                        const zIdx = isLeft ? idx + 1 : chapters.length - idx;
-                        return `<span class="side-bookmark ${isLeft ? 'side-bookmark-left' : 'side-bookmark-right'} ${isActive ? 'active' : ''} ${isTopLeft ? 'is-top-left' : ''} ${visible ? '' : 'is-hidden-slot'}" style="--tab-ink: ${ch.tabVar}; top: ${topPx}px; z-index: ${zIdx};"><span class="tab-icon">${ch.icon}</span><span>${ch.label}</span></span>`;
-                    })
-                    .join('')}
-            </nav>
-        `;
-    };
+    const stackOf = (side: 'left' | 'right') => paperShellEl.querySelector<HTMLElement>(`#pc-${side}`)!.style.boxShadow;
 
     // Hidden so the cover swings over bare desk.
     const prevVisibility = coverEl.style.visibility;
@@ -90,10 +56,10 @@ export function createPcCloseCoverSession(opts: {
                 <div class="pc-close-ribbon ${isBm ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric pointer-events-none" aria-hidden="true"></div>
                 <div class="closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}">
                     <div class="relative h-full w-full">
-                        <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${pcHalfPageStackShadow(underSide, activeIdx, total)};">
+                        <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
                             ${isFront ? rightHtml : leftHtml}
                         </div>
-                        ${buildTabsHtml(underSide)}
+                        ${copyTabs(paperShellEl, underSide)}
                     </div>
                 </div>
                 <div class="closed-cover-flipper ${isFront ? 'closed-cover-flipper-front' : 'closed-cover-flipper-back'}" style="transform: rotateY(${openDeg}deg);">
@@ -121,7 +87,7 @@ export function createPcCloseCoverSession(opts: {
                                     </div>
                                 </div>
                                 <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
-                                    <span>5 Chapters · 10 Pages</span>
+                                    <span>5 Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
                                     <span>Drag right edge or click cover</span>
                                 </div>
                             `
@@ -149,10 +115,10 @@ export function createPcCloseCoverSession(opts: {
                     </div>
                     <div class="closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}">
                         <div class="relative h-full w-full">
-                            <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${pcHalfPageStackShadow(swingSide, activeIdx, total)};">
+                            <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${stackOf(swingSide)};">
                                 ${isFront ? leftHtml : rightHtml}
                             </div>
-                            ${buildTabsHtml(swingSide)}
+                            ${copyTabs(paperShellEl, swingSide)}
                         </div>
                     </div>
                 </div>
@@ -200,9 +166,7 @@ export function createPcCloseCoverSession(opts: {
  * @param opts.profileIcon - Sign of the profile.
  * @param opts.themeLabel - Name of the theme, printed on the cover.
  * @param opts.themeIcon - Sign of the theme.
- * @param opts.activeIdx - Chapter that is open.
- * @param opts.isBm - Whether the ribbon marks it.
- * @param opts.chapters - The chapters of the book, in order.
+ * @param opts.isBm - Whether the ribbon marks the open chapter.
  * @param opts.startProgress - How far a drag has closed it.
  * @param opts.nextToken - Claims the book.
  * @param opts.commitClose - Draws the closed book.
@@ -214,9 +178,7 @@ export function runCoverCloseAnimation(opts: {
     profileIcon: string;
     themeLabel: string;
     themeIcon: string;
-    activeIdx?: number;
     isBm?: boolean;
-    chapters?: ChapterMeta[];
     startProgress?: number;
     nextToken: () => () => boolean;
     commitClose: () => void;
@@ -228,9 +190,7 @@ export function runCoverCloseAnimation(opts: {
         profileIcon,
         themeLabel,
         themeIcon,
-        activeIdx,
         isBm,
-        chapters,
         startProgress = 0,
         nextToken,
         commitClose,
@@ -247,9 +207,7 @@ export function runCoverCloseAnimation(opts: {
         profileIcon,
         themeLabel,
         themeIcon,
-        activeIdx,
         isBm,
-        chapters,
     });
     const rem = Math.max(0.18, 1 - startProgress);
     animateScalar(

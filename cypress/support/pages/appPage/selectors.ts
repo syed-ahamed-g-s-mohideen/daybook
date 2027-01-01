@@ -79,6 +79,24 @@ const selectors = {
     peel: (dir: 'prev' | 'next') => `[data-test="peel-${dir}"]`,
     rolledPage: '[data-test="rolled-page"]',
     /**
+     * Finds an arrow of the pager of a list.
+     * @param list - Name of the list.
+     * @param dir - Which arrow.
+     * @returns The selector.
+     */
+    pagerArrow: (list: string, dir: 'prev' | 'next') => `[data-test="subpage-${dir}-${list}"]`,
+    pcShell: '#pc-shell',
+    spreadNumber: '#pc-shell [data-test="page-number"]',
+    blankPage: '#pc-right [data-test="blank-page"]',
+    ruledList: '.page-list.is-continued', // list that goes on over the leaf
+    /**
+     * Finds the tabs of one side of the open book.
+     * @param side - Which side.
+     * @returns The selector.
+     */
+    sideTabs: (side: 'left' | 'right') => `[data-tab-side="${side}"][data-test^="pc-tab-"]`,
+    joinedTabs: '.side-bookmark.active, .side-bookmark.is-top-left',
+    /**
      * Finds the edge of the notebook that turns a page.
      * @param side - Which edge.
      * @returns The selector.

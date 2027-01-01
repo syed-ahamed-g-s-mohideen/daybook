@@ -2,7 +2,16 @@ import selectors from './selectors';
 
 export type ChapterName = 'today' | 'dashboard' | 'schedule' | 'notes' | 'money';
 
-type BookExpectations = {
+type SpreadExpectations = {
+    pages?: string;
+    blankPage?: boolean;
+    goesOn?: boolean;
+    leftTabs?: ChapterName[];
+    rightTabs?: ChapterName[];
+    joinedTabs?: ChapterName[];
+};
+
+type BookExpectations = SpreadExpectations & {
     mode?: 'pc' | 'tablet' | 'phone';
     cover?: { front?: boolean; back?: boolean };
     ribbon?: { closed?: boolean; spine?: boolean };
@@ -30,6 +39,8 @@ type BookTurn = {
     rolledPage?: boolean;
     dragShut?: boolean;
     drag?: CornerDrag;
+    spreads?: number;
+    pager?: { list: string; dir: 'prev' | 'next' };
 };
 type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
 type KeyboardStep = { focus?: string; keys?: ('DOWN' | 'UP' | 'HOME' | 'END' | 'ESC' | 'SPACE')[]; type?: string };
@@ -51,6 +62,18 @@ const chapterOf = (path: string): ChapterName => {
     };
     return chapters[first] ?? 'today';
 };
+
+/**
+ * Checks which tabs the open book holds, in order.
+ * @param selector - Tabs to look for within the book.
+ * @param names - Their chapters.
+ */
+function checkTabs(selector: string, names: ChapterName[]) {
+    cy.get(selectors.pcShell).should(($shell) => {
+        const found = $shell.find(selector).toArray();
+        expect(found.map((tab) => tab.getAttribute('data-test'))).to.deep.equal(names.map((name) => `pc-tab-${name}`));
+    });
+}
 
 /**
  * Page object of the frame around every section.
@@ -93,11 +116,15 @@ class AppPage {
 
     /**
      * Turns, opens or closes the book, one turn after the other.
-     * @param turns - Each names one thing to do.
+     * @param turns - Each names one thing to do. `spreads` turns that many spreads of the computer's book by its
+     * corners, back when negative, and waits for each. `pager` presses the arrow of a list that has one.
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
-        for (const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag } of turns) {
+        for (const turn of turns) {
+            const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag, spreads } = turn;
+            const { pager } = turn;
+
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
             if (board !== undefined) cy.get(selectors.cover(board)).find(selectors.coverBoard).click(120, 80);
@@ -110,6 +137,8 @@ class AppPage {
             if (rolledPage) cy.get(selectors.rolledPage).click();
             if (dragShut) this.dragCoverShut();
             if (drag !== undefined) this.dragCorner(drag);
+            if (spreads !== undefined) this.turnSpreads(spreads);
+            if (pager !== undefined) cy.get(selectors.pagerArrow(pager.list, pager.dir)).click();
         }
     }
 
@@ -155,6 +184,46 @@ class AppPage {
         cy.window().trigger('pointermove', { ...pointer, clientX: 400 });
         cy.window().trigger('pointermove', { ...pointer, clientX: 700 });
         cy.window().trigger('pointerup', { ...pointer, clientX: 700 });
+    }
+
+    /**
+     * Turns the open book of a computer by its corners, and waits for the number of every spread.
+     * @param count - How many spreads, back when negative.
+     */
+    private turnSpreads(count: number) {
+        const corner = selectors.peel(count < 0 ? 'prev' : 'next');
+
+        Cypress._.times(Math.abs(count), () => {
+            cy.get(selectors.spreadNumber)
+                .invoke('text')
+                .then((before) => {
+                    cy.get(corner).click();
+                    cy.get(selectors.spreadNumber).should('not.have.text', before);
+                });
+        });
+    }
+
+    /**
+     * Checks the open pages of the book of a computer.
+     * @param expected - Only what is given is checked.
+     * @param expected.pages - Page numbers.
+     * @param expected.blankPage - Whether the right page is left blank.
+     * @param expected.goesOn - Whether a list is ruled off.
+     * @param expected.leftTabs - Chapters with a tab on the left.
+     * @param expected.rightTabs - Chapters with a tab on the right.
+     * @param expected.joinedTabs - Chapters whose tab is part of a page.
+     */
+    private checkSpread({ pages, blankPage, goesOn, leftTabs, rightTabs, joinedTabs }: SpreadExpectations) {
+        if (pages !== undefined) cy.get(selectors.spreadNumber).should('have.text', pages);
+        if (blankPage !== undefined) cy.get(selectors.blankPage).should('have.length', Number(blankPage));
+        if (goesOn !== undefined) {
+            cy.get(selectors.pcShell).should(($shell) => {
+                expect($shell.find(selectors.ruledList).length > 0).to.equal(goesOn);
+            });
+        }
+        if (leftTabs !== undefined) checkTabs(selectors.sideTabs('left'), leftTabs);
+        if (rightTabs !== undefined) checkTabs(selectors.sideTabs('right'), rightTabs);
+        if (joinedTabs !== undefined) checkTabs(selectors.joinedTabs, joinedTabs);
     }
 
     /**
@@ -209,9 +278,16 @@ class AppPage {
      * @param expected.cover - Which closed covers are shown.
      * @param expected.ribbon - Which bookmark ribbons are there.
      * @param expected.padBack - Chapter on the notebook back, true for any.
+     * @param expected.pages - Page numbers of the open book, such as 'p. 3-4 of 50'.
+     * @param expected.blankPage - Whether its right page is left blank.
+     * @param expected.goesOn - Whether a list is ruled off to go on over the leaf.
+     * @param expected.leftTabs - Chapters with a tab on the left.
+     * @param expected.rightTabs - Chapters with a tab on the right.
+     * @param expected.joinedTabs - Chapters whose tab is part of a page in sight.
      * @example appPage.checkBook({ mode: 'pc', cover: { front: true, back: false } });
      */
-    checkBook({ mode, cover, ribbon, padBack }: BookExpectations) {
+    checkBook({ mode, cover, ribbon, padBack, ...open }: BookExpectations) {
+        this.checkSpread(open);
         if (mode !== undefined) cy.get(selectors.deviceFrame).should('have.attr', 'data-mode', mode);
         for (const which of ['front', 'back'] as const) {
             const isShown = cover?.[which];

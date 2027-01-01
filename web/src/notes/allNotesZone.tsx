@@ -1,4 +1,5 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { InlinePager } from '../book/InlinePager';
 import type { NoteLists } from './notesLists';
 import { StickyNoteCard } from './StickyNoteCard';
@@ -7,9 +8,10 @@ import { StickyNoteCard } from './StickyNoteCard';
  * The notes that are not pinned, with the search.
  * @param chapter - The book and what the pages need of it.
  * @param lists - The notes, sorted and paged.
+ * @param page - Their part on a later page.
  * @returns What it shows.
  */
-export function allNotesZone(chapter: Chapter, lists: NoteLists) {
+export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage) {
     const {
         waitFor,
         noteSearch,
@@ -21,12 +23,17 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists) {
         onReorderNote,
         onToggleNotePin,
         onDeleteNote,
+        sheet,
+        sheetCount,
     } = chapter;
-    const { q, otherNotes, oPages, safeO, visibleOther, colorFor, moveNote } = lists;
+    const { q, otherNotes, oPages, safeO, colorFor, moveNote } = lists;
+    const visibleOther = page
+        ? otherNotes.slice(page.from, page.to)
+        : onFirst(chapter, 'notes', otherNotes, lists.visibleOther);
     return (
         <div
             data-test="all-notes-zone"
-            className="flex flex-1 flex-col"
+            className={`flex flex-1 flex-col ${ruled(chapter, 'notes')}`}
             onDragOver={(ev) => ev.preventDefault()}
             onDrop={() => {
                 if (draggedNoteId) onReorderNote(draggedNoteId, null, false);
@@ -35,22 +42,26 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists) {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">All Notes ({otherNotes.length})</h3>
                 <div className="flex items-center gap-1.5">
-                    <input
-                        type="search"
-                        data-test="note-search"
-                        aria-label="Search notes"
-                        placeholder="Search notes…"
-                        value={noteSearch}
-                        onChange={(e) => onChangeNoteSearch(e.target.value)}
-                        className="w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
-                    />
-                    <InlinePager
-                        pageKey="notes"
-                        safePage={safeO}
-                        pages={oPages}
-                        label="notes page"
-                        onSubPageTurn={onSubPageTurn}
-                    />
+                    {!page && (
+                        <input
+                            type="search"
+                            data-test="note-search"
+                            aria-label="Search notes"
+                            placeholder="Search notes…"
+                            value={noteSearch}
+                            onChange={(e) => onChangeNoteSearch(e.target.value)}
+                            className="w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
+                        />
+                    )}
+                    {!page && (
+                        <InlinePager
+                            pageKey="notes"
+                            safePage={sheet ? sheet.page : safeO}
+                            pages={sheet ? sheetCount : oPages}
+                            label="notes page"
+                            onSubPageTurn={onSubPageTurn}
+                        />
+                    )}
                 </div>
             </div>
             {waitFor('notes') ? (

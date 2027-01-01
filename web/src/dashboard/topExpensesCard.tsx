@@ -19,10 +19,7 @@ export function topExpensesCard(chapter: Chapter, figures: Figures) {
             ) : topExpenses.length > 0 ? (
                 <div className="space-y-1.5">
                     {topExpenses.map((t) => (
-                        <div
-                            key={t.id}
-                            className="flex items-center justify-between gap-2 rounded-md border border-[var(--paper-border)] px-2.5 py-1 text-xs"
-                        >
+                        <div key={t.id} className="flex items-center justify-between gap-2 ink-box py-1 text-xs">
                             <div className="min-w-0 flex-1 truncate">
                                 <span className="font-semibold">{t.note || displayLabel(t.category)}</span>
                                 <span className="ml-1 font-mono text-[12px] text-[var(--ink-muted)]">{t.date}</span>

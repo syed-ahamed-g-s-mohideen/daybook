@@ -1,5 +1,4 @@
 import type { BookView } from './bookView';
-import { CHAPTERS } from './chapters';
 import { PcSideTabs } from './PcSideTabs';
 import { closedRibbon } from './closedRibbon';
 import { pcCoverBack } from './pcCoverBack';
@@ -14,7 +13,8 @@ import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
  * @returns What it shows.
  */
 export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
-    const { frontIdx, openFromCover, closedBoardRef } = view;
+    const { frontIdx, openFromCover, closedBoardRef, spreadNow, spreadCount, chapterStarts } = view;
+    const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: openFromCover };
     const isFront = which === 'front';
     const underSide = isFront ? 'right' : 'left';
     const swingSide = isFront ? 'left' : 'right';
@@ -43,12 +43,12 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                                 id="pc-closed-under"
                                 className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}`}
                                 style={{
-                                    boxShadow: pcHalfPageStackShadow(underSide, frontIdx, CHAPTERS.length),
+                                    boxShadow: pcHalfPageStackShadow(underSide, spreadNow, spreadCount),
                                 }}
                             >
                                 {isFront ? renderPcRightHalf(view, false) : renderPcLeftHalf(view, false)}
                             </div>
-                            <PcSideTabs side={underSide} highlightIdx={frontIdx} onSelectTab={openFromCover} />
+                            <PcSideTabs side={underSide} {...tabs} />
                         </div>
                     </div>
 
@@ -81,13 +81,13 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                                     id="pc-closed-back-page"
                                     className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}`}
                                     style={{
-                                        boxShadow: pcHalfPageStackShadow(swingSide, frontIdx, CHAPTERS.length),
+                                        boxShadow: pcHalfPageStackShadow(swingSide, spreadNow, spreadCount),
                                     }}
                                 >
                                     {isFront ? renderPcLeftHalf(view, false) : renderPcRightHalf(view, false)}
                                 </div>
                                 <div id="pc-closed-swing-tabs">
-                                    <PcSideTabs side={swingSide} highlightIdx={frontIdx} onSelectTab={openFromCover} />
+                                    <PcSideTabs side={swingSide} {...tabs} />
                                 </div>
                             </div>
                         </div>

@@ -31,6 +31,33 @@ export function stepSpring(motion: Motion, target: number, stiffness: number, se
 }
 
 /**
+ * Most leaves that a far turn takes with it.
+ */
+const MOST_LEAVES = 5;
+
+/**
+ * Number of leaves that turn between two spreads.
+ * @param from - Spread before.
+ * @param to - Spread after.
+ * @returns From 1 to 5.
+ */
+export function bundleSize(from: number, to: number): number {
+    return Math.max(1, Math.min(MOST_LEAVES, Math.abs(to - from)));
+}
+
+/**
+ * Which leaf of a bundle carries the tab of a chapter.
+ * @param start - First spread of the chapter, between the two ends of the turn.
+ * @param from - Spread before.
+ * @param to - Spread after.
+ * @returns The leaf, counted from the one on top.
+ */
+export function bundleLeaf(start: number, from: number, to: number): number {
+    const offset = to > from ? start - from : from - 1 - start;
+    return Math.floor((offset * bundleSize(from, to)) / Math.abs(to - from));
+}
+
+/**
  * How far one leaf of a bundle has turned. The bundle fans open in the middle of a turn: the leaf on top runs ahead
  * and the one underneath hangs back, and they close up again at both ends.
  * @param progress - Progress of the whole bundle.

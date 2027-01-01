@@ -1,8 +1,8 @@
-import type { DashRange, SpreadProps, SubPagesState } from '../book/types';
+import type { SpreadProps, SubPagesState } from '../book/types';
+import type { BookFilters } from './useBookFilters';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ModalRequest } from '../modal/types';
 import type { Profile } from '../profiles';
-import { addMonths } from '../../../shared/dates';
 import { api } from '../api';
 import { needsAccounts } from './viewport';
 import { useBookActions } from './useBookActions';
@@ -13,8 +13,9 @@ import { useChapterSpread } from '../book/useChapterSpread';
  */
 export type SpreadContext = Pick<
     SpreadProps,
-    'tabIndex' | 'mode' | 'data' | 'parts' | 'meta' | 'subPages' | 'onSubPageTurn'
+    'tabIndex' | 'mode' | 'data' | 'parts' | 'meta' | 'subPages' | 'onSubPageTurn' | 'sheet' | 'sheetCount'
 > &
+    BookFilters &
     ReturnType<typeof useBookActions> & {
         activeProfile: Profile;
         today: string;
@@ -29,24 +30,25 @@ export type SpreadContext = Pick<
 /**
  * Makes the two pages of the open chapter.
  * @param context - The book and its actions.
- * @returns The pages and the month setter.
+ * @returns The pages.
  */
 export function useBookSpread(context: SpreadContext) {
     const { mode, data, parts, meta, subPages, activeProfile, today, refresh, showAgendaFrom } = context;
     const { setSubPages, setOpenProfileDd, setError, setModalReq, runAction } = context;
     const { handleLoadSample, handleMarkBillPaid, handleReorderNote } = context;
     const { tabIndex: displayedIdx, onSubPageTurn: handleSubPageTurn } = context;
+    const { selectedAccount, setSelectedAccount, dashRange, setDashRange, dashFrom, setDashFrom } = context;
+    const { dashTo, setDashTo, moneyMonth, setMoneyMonth, moneyKind, setMoneyKind } = context;
+    const { moneyCategory, setMoneyCategory, noteSearch, setNoteSearch, todoFilter, setTodoFilter } = context;
+    const { overviewMonth, setOverviewMonth, sheet, sheetCount } = context;
     const [agendaFrom, setAgendaFrom] = useState('');
-    const [selectedAccount, setSelectedAccount] = useState('all');
-    const [dashRange, setDashRange] = useState<DashRange>('month');
-    const [dashFrom, setDashFrom] = useState(() => `${addMonths(today, -1).slice(0, 7)}-01`);
-    const [dashTo, setDashTo] = useState(today);
-    const [moneyMonth, setMoneyMonth] = useState(() => today.slice(0, 7));
-    const [moneyKind, setMoneyKind] = useState('all');
-    const [moneyCategory, setMoneyCategory] = useState('all');
-    const [noteSearch, setNoteSearch] = useState('');
-
-    const spread = useChapterSpread({
+    return useChapterSpread({
+        sheet,
+        sheetCount,
+        todoFilter,
+        setTodoFilter,
+        overviewMonth,
+        setOverviewMonth,
         tabIndex: displayedIdx,
         mode,
         data,
@@ -176,6 +178,4 @@ export function useBookSpread(context: SpreadContext) {
             setSubPages((s) => ({ ...s, pinnedNotes: 0, notes: 0 }));
         },
     });
-
-    return { spread, setMoneyMonth };
 }

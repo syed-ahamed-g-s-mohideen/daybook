@@ -192,3 +192,65 @@ export const verifyColumnsApart = async (page: Page) => {
 
     expect(touching, 'columns touching the one before').toEqual([]);
 };
+
+/**
+ * Checks that no card rules off the foot of a page: only a list that goes on over the leaf is ruled there.
+ * @param page - Page that shows the open book.
+ */
+export const verifyNoClosingRule = async (page: Page) => {
+    const closing = await page.evaluate(() =>
+        ['#pc-left', '#pc-right'].flatMap((side) => {
+            const written = [...document.querySelectorAll(`${side} *`)]
+                .filter((part) => part.textContent.trim())
+                .map((part) => ({ part, box: part.getBoundingClientRect() }));
+
+            return [...document.querySelectorAll(`${side} .journal-card`)]
+                .filter((card) => {
+                    const { bottom, left, right } = card.getBoundingClientRect();
+                    if (card.closest('.is-continued') || !parseFloat(getComputedStyle(card).borderBottomWidth))
+                        return false;
+
+                    return !written.some(
+                        ({ part, box }) =>
+                            box.height > 0 &&
+                            !card.contains(part) &&
+                            !part.contains(card) &&
+                            box.top >= bottom - 2 &&
+                            box.left < right &&
+                            box.right > left,
+                    );
+                })
+                .map((card) => `${side}: ${card.textContent.slice(0, 60)}`);
+        }),
+    );
+
+    expect(closing, 'cards ruled off at the foot of a page').toEqual([]);
+};
+
+/**
+ * Checks that each page of the open book shows all it holds: nothing on it scrolls or is cut off.
+ * @param page - Page that shows the open book.
+ */
+export const verifyPagesFit = async (page: Page) => {
+    const { hidden, checked } = await page.evaluate(() => {
+        const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];
+        // The tails of handwritten headings reach a little below their line, dots end a long name, and a long note
+        // is cut to a few lines under a button that shows the rest.
+        const boxes = parts.filter(
+            (part) =>
+                part.clientHeight > 12 &&
+                !part.closest('h2, h3, .truncate, .sr-only') &&
+                getComputedStyle(part).webkitLineClamp === 'none',
+        );
+
+        return {
+            hidden: boxes
+                .filter((part) => part.scrollHeight > part.clientHeight + 6)
+                .map((part) => `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`),
+            checked: boxes.length,
+        };
+    });
+
+    expect(hidden, 'parts of a page that scroll or are cut off').toEqual([]);
+    expect(checked, 'elements checked').toBeGreaterThan(0);
+};

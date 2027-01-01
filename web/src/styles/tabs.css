@@ -151,6 +151,15 @@
     pointer-events: none;
 }
 
+/* The chapter that is open, where its tab is not on the page beside it. */
+.side-bookmark.is-current:not(.active) {
+    font-weight: 800;
+}
+
+.side-bookmark-left.is-current {
+    border-left-width: 7px;
+}
+
 /* Bottom tabs on tablet and phone. */
 .pad-bottom-tabs {
     display: grid;

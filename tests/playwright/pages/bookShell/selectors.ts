@@ -52,6 +52,19 @@ const selectors = (page: Page) => ({
     closeBackStrip: page.locator('[data-test="close-back-strip"]'),
     peelPrev: page.locator('[data-test="peel-prev"]'),
     peelNext: page.locator('[data-test="peel-next"]'),
+    // Open book of a computer
+    spreadNumber: page.locator('#pc-shell [data-test="page-number"]'),
+    leftPage: page.locator('#pc-left'),
+    rightPage: page.locator('#pc-right'),
+    blankPage: page.locator('#pc-right [data-test="blank-page"]'),
+    ruledList: page.locator('#pc-shell .page-list.is-continued'), // list that goes on over the leaf
+    /**
+     * Finds the tabs of one side of the open book.
+     * @param side - Which side.
+     * @returns The locator.
+     */
+    sideTabs: (side: 'left' | 'right') => page.locator(`#pc-shell [data-tab-side="${side}"][data-test^="pc-tab-"]`),
+    joinedTabs: page.locator('#pc-shell .side-bookmark.active, #pc-shell .side-bookmark.is-top-left'),
     // Chapter tabs (PC side tabs vs tablet/phone pad bottom tabs)
     /**
      * Finds the side tab of a chapter in the open book.

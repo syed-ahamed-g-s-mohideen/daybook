@@ -1,9 +1,10 @@
 import { ADDRESSED, CHAPTERS, type CoverState, pageAt } from './chapters';
-import type { BookMoves } from '../physics/types';
+import { spreadIndex } from '../utils/bookSpreads';
+import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SubPageKey } from '../book/types';
 import type { TurnState } from './bookView';
-import { bindInteractiveBookGestures } from '../physics/gestures/bindGestures';
+import { useBookGestures } from './useBookGestures';
 import { flushActiveTurnCleanup } from '../physics/motion';
 import { flushSync } from 'react-dom';
 import { runChapterTurnAnimation, runSubPageTurnAnimation } from '../physics/pageTurns';
@@ -22,6 +23,7 @@ export function useBookTurns(state: TurnState) {
     const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setSyncRouteIdx } = state;
     const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
     const { subPages, setSubPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
+    const { spreads, spreadNow } = state;
     const navigate = useNavigate();
 
     const stageRef = useRef<HTMLDivElement | null>(null);
@@ -101,6 +103,13 @@ export function useBookTurns(state: TurnState) {
         found.find(Boolean)!.focus({ preventScroll: true });
     };
 
+    const { starts, showSpread, navigateSpread, turnToSpread } = useSpreadTurns(state, {
+        paperShellRef,
+        turnLayerRef,
+        nextToken: nextAnimToken,
+        onTurned: keepFocus,
+    });
+
     /**
      * Opens the closed book.
      * @param targetIdx - Chapter to open at.
@@ -110,6 +119,8 @@ export function useBookTurns(state: TurnState) {
         const fallback = coverState === 'front' ? 0 : CHAPTERS.length - 1;
         const resolved = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx ?? fallback));
         setOpenProfileDd(false);
+        const isLastSpread = targetIdx === undefined && coverState === 'back';
+        const spreadTo = isLastSpread ? spreads.length - 1 : starts[resolved];
         runCoverOpenAnimation({
             isPc,
             coverState,
@@ -128,6 +139,10 @@ export function useBookTurns(state: TurnState) {
              * @param idx - Position of the chapter.
              */
             navigateSync: (idx) => {
+                if (isPc) {
+                    navigateSpread(spreadTo);
+                    return;
+                }
                 flushSync(() => {
                     setPadSide('front');
                     setCoverState('open');
@@ -153,9 +168,7 @@ export function useBookTurns(state: TurnState) {
                 profileIcon: activeProfile.icon,
                 themeLabel: curThemeObj.label,
                 themeIcon: curThemeObj.icon,
-                activeIdx: frontIdx,
                 isBm: bookmarkedIdx === frontIdx,
-                chapters: CHAPTERS,
                 nextToken: nextAnimToken,
                 /**
                  * Draws the closed book once the cover is down.
@@ -189,6 +202,10 @@ export function useBookTurns(state: TurnState) {
             openFromCover(nextIdx);
             return;
         }
+        if (isPc) {
+            turnToSpread(starts[nextIdx]);
+            return;
+        }
         if (!isPc && padSide === 'back') {
             if (nextIdx === safeBackIdx) {
                 runPadFlipAnimation({
@@ -210,7 +227,6 @@ export function useBookTurns(state: TurnState) {
                 return;
             }
             runChapterTurnAnimation({
-                isPc: false,
                 padSide: 'back',
                 activeIdx: safeBackIdx,
                 nextIdx,
@@ -227,7 +243,6 @@ export function useBookTurns(state: TurnState) {
         }
         if (nextIdx === frontIdx) return;
         runChapterTurnAnimation({
-            isPc,
             padSide: 'front',
             activeIdx: frontIdx,
             nextIdx,
@@ -274,8 +289,13 @@ export function useBookTurns(state: TurnState) {
      */
     const handleSubPageTurn = (key: SubPageKey, delta: number) => {
         const forward = delta > 0;
+        if (isPc) {
+            // A page of Today or Money is a section of its own; any other pager moves within its section.
+            const isSection = key === ADDRESSED[frontIdx]?.key;
+            turnToSpread(isSection ? spreadIndex(spreads, frontIdx, subPages[key] + delta, 0) : spreadNow + delta);
+            return;
+        }
         runSubPageTurnAnimation({
-            isPc,
             forward,
             activeIdx: displayedIdx,
             chapters: CHAPTERS,
@@ -292,20 +312,44 @@ export function useBookTurns(state: TurnState) {
                     setSubPages((prev) => ({ ...prev, [key]: page }));
                 });
                 // Back-of-pad pages have no address.
-                if (key === ADDRESSED[displayedIdx]?.key && (isPc || padSide === 'front')) {
+                if (key === ADDRESSED[displayedIdx]?.key && padSide === 'front') {
                     void navigate(pageAt(displayedIdx, { ...subPages, [key]: page }).to);
                 }
             },
         });
     };
 
-    // Read when a drag starts, so handlers need no rebinding.
-    const book = useRef<BookMoves>(null!);
-    useLayoutEffect(() => {
-        book.current = {
+    useBookGestures(
+        {
+            isPc,
+            coverState,
+            padSide,
+            activeIdx: displayedIdx,
+            spread: spreadNow,
+            spreads: spreads.length,
+            starts,
+            padTurnedCount,
+            bookmarkedIdx,
+            profileName: activeProfile.name,
+            profileIcon: activeProfile.icon,
+            themeLabel: curThemeObj.label,
+            themeIcon: curThemeObj.icon,
+        },
+        {
+            stageRef,
+            paperShellRef,
+            turnLayerRef,
+            padNavRef,
+            closedBoardRef,
+            closedSpRibbonRef,
+            closedTailVisRef,
+        },
+        {
             nextToken: nextAnimToken,
             navigateSync,
             onShowChapter: showChapter,
+            navigateSpread,
+            onShowSpread: showSpread,
             onOpenCover: openFromCover,
             /**
              * Closes or opens the book where a drag left it.
@@ -318,46 +362,7 @@ export function useBookTurns(state: TurnState) {
             onCloseCover: closeToCover,
             onTurnPadOver: showOtherPadSide,
             onToggleBookmark: saveBookmark,
-        };
-    });
-
-    const { name: profileName, icon: profileIcon } = activeProfile;
-    const { label: themeLabel, icon: themeIcon } = curThemeObj;
-    useEffect(
-        () =>
-            bindInteractiveBookGestures({
-                stageEl: stageRef.current,
-                paperShellEl: paperShellRef.current,
-                turnLayerEl: turnLayerRef.current,
-                navEl: padNavRef.current,
-                closedBoardEl: closedBoardRef.current,
-                closedSpRibbonEl: closedSpRibbonRef.current,
-                closedTailVisEl: closedTailVisRef.current,
-                isPc,
-                coverState,
-                padSide,
-                activeIdx: displayedIdx,
-                padTurnedCount,
-                bookmarkedIdx,
-                chapters: CHAPTERS,
-                book,
-                profileName,
-                profileIcon,
-                themeLabel,
-                themeIcon,
-            }),
-        [
-            isPc,
-            coverState,
-            padSide,
-            displayedIdx,
-            padTurnedCount,
-            bookmarkedIdx,
-            profileName,
-            profileIcon,
-            themeLabel,
-            themeIcon,
-        ],
+        },
     );
 
     // A turned-to page starts at its top.
@@ -365,7 +370,7 @@ export function useBookTurns(state: TurnState) {
         stageRef.current!.querySelectorAll('#pc-left, #pc-right, #pad-live').forEach((page) => {
             page.scrollTop = 0;
         });
-    }, [displayedIdx, padSide, subPages]);
+    }, [displayedIdx, padSide, subPages, spreadNow]);
 
     const wasMoved = useRef(false);
     useEffect(() => {
@@ -385,6 +390,7 @@ export function useBookTurns(state: TurnState) {
         openFromCover,
         closeToCover,
         selectChapter,
+        turnToSpread,
         flipPadOver,
         handleSubPageTurn,
     };

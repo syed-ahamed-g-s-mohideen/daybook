@@ -1,4 +1,5 @@
-import type { Chapter } from '../book/chapter';
+import { type Chapter, onFirst, ruled } from '../book/chapter';
+import type { ListPage } from '../utils/bookSpreads';
 import { InlinePager } from '../book/InlinePager';
 import type { NoteLists } from './notesLists';
 import { STICKY_COLORS } from '../utils/labels';
@@ -8,9 +9,10 @@ import { StickyNoteCard } from './StickyNoteCard';
  * The pinned notes, which a note can be dropped on.
  * @param chapter - The book and what the pages need of it.
  * @param lists - The notes, sorted and paged.
+ * @param page - Their part on a later page.
  * @returns What it shows.
  */
-export function pinnedNotesZone(chapter: Chapter, lists: NoteLists) {
+export function pinnedNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage) {
     const {
         data,
         waitFor,
@@ -21,12 +23,16 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists) {
         onReorderNote,
         onToggleNotePin,
         onDeleteNote,
+        sheet,
     } = chapter;
-    const { pinnedNotes, pPages, safeP, visiblePinned, colorFor, moveNote } = lists;
+    const { pinnedNotes, pPages, safeP, colorFor, moveNote } = lists;
+    const visiblePinned = page
+        ? pinnedNotes.slice(page.from, page.to)
+        : onFirst(chapter, 'pinned', pinnedNotes, lists.visiblePinned);
     return (
         <div
             data-test="pinned-notes-zone"
-            className="flex flex-1 flex-col"
+            className={`flex flex-1 flex-col ${ruled(chapter, 'pinned')}`}
             onDragOver={(ev) => ev.preventDefault()}
             onDrop={() => {
                 if (draggedNoteId) onReorderNote(draggedNoteId, null, true);
@@ -35,23 +41,27 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists) {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">Pinned Notes ({pinnedNotes.length})</h3>
                 <div className="flex items-center gap-1.5">
-                    <InlinePager
-                        pageKey="pinnedNotes"
-                        safePage={safeP}
-                        pages={pPages}
-                        label="pinned notes page"
-                        onSubPageTurn={onSubPageTurn}
-                    />
-                    <button
-                        type="button"
-                        data-test="open-note-modal"
-                        className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
-                        onClick={() =>
-                            onOpenModal({ type: 'note', colorIdx: data.notes.length % STICKY_COLORS.length })
-                        }
-                    >
-                        + Stick Note
-                    </button>
+                    {!sheet && (
+                        <InlinePager
+                            pageKey="pinnedNotes"
+                            safePage={safeP}
+                            pages={pPages}
+                            label="pinned notes page"
+                            onSubPageTurn={onSubPageTurn}
+                        />
+                    )}
+                    {!page && (
+                        <button
+                            type="button"
+                            data-test="open-note-modal"
+                            className="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-white shadow-xs fill-accent"
+                            onClick={() =>
+                                onOpenModal({ type: 'note', colorIdx: data.notes.length % STICKY_COLORS.length })
+                            }
+                        >
+                            + Stick Note
+                        </button>
+                    )}
                 </div>
             </div>
             {waitFor('notes') ? (

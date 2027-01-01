@@ -9,7 +9,9 @@ import type { Transaction } from '../../../shared/schemas';
  * @param chapter - The book and what the pages need of it.
  * @returns What it shows.
  */
-export function ledgerFigures(chapter: Chapter) {
+export function ledgerFigures(
+    chapter: Pick<Chapter, 'data' | 'meta' | 'mode' | 'subPages' | 'moneyMonth' | 'moneyKind' | 'moneyCategory'>,
+) {
     const { data, meta, mode, subPages, moneyMonth, moneyKind, moneyCategory } = chapter;
     const byMonth =
         moneyMonth === 'all' ? data.transactions : data.transactions.filter((t) => t.date.startsWith(moneyMonth));
