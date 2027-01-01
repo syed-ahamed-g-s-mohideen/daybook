@@ -68,11 +68,13 @@ describe('Chapter 03: Schedule', () => {
 
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
-        schedulePage.checkAgenda({ count: 5 });
+        // The notebook writes the agenda on the page after the routines.
+        appPage.turnBook({ spreads: 1 });
+        schedulePage.checkAgenda({ count: 11 });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        schedulePage.checkAgenda({ count: 4 });
+        schedulePage.checkAgenda({ count: 6 });
     });
 
     /**

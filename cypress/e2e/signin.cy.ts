@@ -59,6 +59,8 @@ describe('Sign in and sign up', () => {
         cy.get(signInSelectors.signUp).click();
         cy.get(signInSelectors.signUpMessage).should('have.text', 'username: is taken');
         signInPage.signIn(account);
+        // The same sitting opens where it was left; shutting the book shows whose it is.
+        appPage.turnBook({ close: 'front' });
         cy.contains(`This book belongs to ${account.username}`).should('be.visible');
     });
 
@@ -71,7 +73,7 @@ describe('Sign in and sign up', () => {
         cy.get(signInSelectors.newTab).click();
         signInPage.write(account);
         cy.get(signInSelectors.signUp).click();
-        appPage.turnBook({ open: 'pad' });
+        appPage.turnBook({ open: 'front' });
         cy.get('[data-test="reset-data"]').should('not.exist');
 
         cy.get(signInSelectors.profileTrigger).click();
@@ -82,7 +84,7 @@ describe('Sign in and sign up', () => {
     });
 
     it('Asks to sign in again when the session has ended', TEST_TAG_REGRESSION, () => {
-        appPage.visit('/');
+        appPage.visit();
         appPage.turnBook({ open: 'front' });
         cy.intercept('GET', '/api/notes', { statusCode: 401, body: { error: 'Sign in to open your book' } });
 
@@ -100,7 +102,7 @@ describe('Sign in and sign up', () => {
     });
 
     it('Stays signed in when signing out fails', TEST_TAG_REGRESSION, () => {
-        appPage.visit('/');
+        appPage.visit();
         appPage.turnBook({ open: 'front' });
         appPage.checkPage({ part: 'ready' });
         cy.intercept('POST', '/api/auth/logout', { forceNetworkError: true });
@@ -125,11 +127,16 @@ describe('Sign in and sign up', () => {
     });
 
     it('Signs out from the cover of the shut book, and says so when that fails', TEST_TAG_REGRESSION, () => {
-        appPage.visit('/');
-        cy.intercept({ method: 'POST', url: '/api/auth/logout', times: 1 }, { forceNetworkError: true });
+        appPage.visit();
+        // Fails for as long as the server is down, however often the browser tries.
+        const server = { isDown: true };
+        cy.intercept('POST', '/api/auth/logout', (request) => {
+            if (server.isDown) request.destroy();
+        });
 
         cy.get(signInSelectors.coverSignOut).click();
         cy.get(signInSelectors.coverSignOut).should('have.text', 'Sign out failed, try again');
+        cy.then(() => (server.isDown = false));
         cy.get(signInSelectors.coverSignOut).click();
 
         cy.get(signInSelectors.signInForm).should('exist');

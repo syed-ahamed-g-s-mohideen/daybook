@@ -125,6 +125,6 @@ export type SpreadProps = {
     setTodoFilter: Dispatch<SetStateAction<TodoFilter>>;
     overviewMonth: string;
     setOverviewMonth: Dispatch<SetStateAction<string>>;
-    sheet: BookSpread; // What is open: two pages of a computer, one of the pad.
+    sheet: BookSpread & { skipped: number }; // What is open, and the pages of its section before the half it is in.
     sheetCount: number; // Spreads of the open section.
 };

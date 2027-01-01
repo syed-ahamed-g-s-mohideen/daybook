@@ -8,7 +8,7 @@ import { TODAY } from '@support/utils/dates';
 import { refuseWebGl } from '@support/utils/graphics';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
-const SPREADS = 30; // open pairs of pages in the sample book on its test date
+const SPREADS = 29; // open pairs of pages in the sample book on its test date
 const CHAPTERS: ChapterName[] = ['today', 'dashboard', 'schedule', 'notes', 'money', 'journal'];
 /**
  * Writes the page numbers of one spread.
@@ -212,19 +212,23 @@ describe('Long lists beside the sample book', () => {
         appPage.turnBook({ spreads: 1 }, { flip: 'right' });
         appPage.checkBook({ padBack: 'Journal' });
 
+        // The earlier days stand on the page after the one written on.
+        cy.get('[data-test="pad-back-next"]').click();
         journalPage.configureJournal({ open: '2026-01-13' });
         journalPage.checkJournal({ weekday: 'Tuesday' });
 
         appPage.goTo('notes', 'pad');
-        appPage.turnBook({ pager: { list: 'notes', dir: 'next' } });
+        appPage.checkPad({ heading: 'Pinned Notes' });
+        cy.get('[data-test="pad-back-next"]').click();
         appPage.checkPad({ heading: 'Notes, continued' });
-        appPage.turnBook({ pager: { list: 'notes', dir: 'prev' } });
+        cy.get('[data-test="pad-back-prev"]').click();
         appPage.checkPad({ heading: 'Pinned Notes' });
     });
 
     it('Stays on the back of the notebook when a tab there is pressed', TEST_TAG_REGRESSION, () => {
         cy.viewport(390, 844);
         appPage.visit('/journal');
+        appPage.turnBook({ spreads: 1 });
         cy.get('[data-test="pad-flip-icon"]').click();
         appPage.checkBook({ padBack: 'Journal' });
 

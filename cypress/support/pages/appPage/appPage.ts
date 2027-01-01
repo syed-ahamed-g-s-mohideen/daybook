@@ -102,7 +102,12 @@ class AppPage {
                 query.includes('prefers-color-scheme') ? ({ matches: isDarkDevice } as MediaQueryList) : ask(query);
         });
         cy.visit(path ? `/#${path}` : '/');
-        if (path && isWaiting) cy.get(selectors.currentTab(chapterOf(path))).should('exist');
+        if (path && isWaiting) {
+            // A page of the notebook says its chapter: its tab goes over to the back with the chapter's first page.
+            const chapter = chapterOf(path);
+            const label = `${chapter[0].toUpperCase()}${chapter.slice(1)}`;
+            cy.get(`${selectors.currentTab(chapter)}, #pad-live[data-chapter="${label}"]`).should('exist');
+        }
     }
 
     /**

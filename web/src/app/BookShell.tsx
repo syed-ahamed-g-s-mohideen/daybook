@@ -271,7 +271,7 @@ export function BookShell({
     const spread = useBookSpread({
         ...actions,
         ...filters,
-        sheet: { ...sheet, page: paging.page },
+        sheet: { ...sheet, page: paging.page, skipped: sheet.page - paging.page },
         sheetCount: paging.pages,
         tabIndex: displayedIdx,
         mode,

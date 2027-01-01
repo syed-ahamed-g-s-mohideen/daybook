@@ -177,8 +177,8 @@ describe('Accounts', () => {
         cy.viewport(375, 800);
 
         appPage.visit('/money/accounts');
-        // Used is the last account of the second page.
-        appPage.turnBook({ spreads: 1 });
+        // Used is the last account, two pages on from the form.
+        appPage.turnBook({ spreads: 2 });
         accountsPage.deleteAccount('Used', { isDeleted: false });
 
         appPage.checkPage({ error: 'This account has payments. Remove them first.', isErrorInView: true });
