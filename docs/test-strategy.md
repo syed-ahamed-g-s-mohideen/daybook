@@ -47,10 +47,9 @@ toy examples.
 ## Do the unit tests notice a fault?
 
 100% coverage says that a test ran each line, not that it would notice a mistake there. `npm run test:mutation` plants
-about a thousand faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against each.
-On 31
-December 2026 they caught 94.9% of them. The faults that got through led to new tests, and now it is 97.6%. CI fails
-below 95%. Two of the gaps, both in lines with full coverage:
+about a thousand faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against
+each. On 31 December 2026 they caught 94.9% of them. The faults that got through led to new tests, and now it is 97.6%.
+CI fails below 95%. Two of the gaps, both in lines with full coverage:
 
 - **Two bills on the same day.** The rule that a due date is paid only once compares the bill and the date. With the
   bill left out of the comparison, nobody could pay the rent and the power bill that are both due on the 1st. Every test
