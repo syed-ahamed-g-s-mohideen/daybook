@@ -81,6 +81,7 @@ export function moneyChapter(chapter: Chapter): Spread {
                     editing: editingAccount,
                     waiting: waitFor('settings', 'accounts'),
                     onEdit: setEditingAccount,
+                    isOnePage: chapter.mode !== 'pc',
                     onSave,
                 }),
         }[label]!;

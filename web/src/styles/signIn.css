@@ -153,7 +153,6 @@
     left: 50%;
     width: 13px;
     height: 110px;
-    transform: translateX(-50%);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
 }
 
@@ -194,18 +193,54 @@
         padding: 20px;
     }
 
-    .signin-page.is-away,
     .signin-ribbon {
         display: none;
+    }
+
+    /* The two pages lie one on the other, and the upper one turns over the rings as a page of the notebook does. */
+    .signin-spread {
+        perspective: 1800px;
+    }
+
+    .signin-page {
+        position: relative;
+        z-index: 1;
+        grid-area: 1 / 1;
+        transform-origin: 50% 0;
+        backface-visibility: hidden;
+        transition:
+            transform 0.62s ease-in-out,
+            filter 0.62s ease-in-out,
+            visibility 0s;
+    }
+
+    .signin-page:first-child {
+        z-index: 2;
+    }
+
+    /* A page that is away leaves sight, and the keyboard, once the turn is over. */
+    .signin-page.is-away {
+        visibility: hidden;
+        transition-delay: 0s, 0s, 0.62s;
+    }
+
+    .signin-page:first-child.is-away {
+        transform: rotateX(180deg);
+        filter: brightness(0.82);
+    }
+
+    .signin-head {
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--paper-border);
     }
 
     .signin-running-head {
         display: flex;
         align-items: center;
         gap: 6px;
-        margin-bottom: 12px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--paper-border);
         font-family: 'Caveat', cursive;
         font-size: 1.7rem;
         font-weight: 700;
@@ -237,5 +272,41 @@
 @media (max-width: 639px) {
     .signin-cover .spiral-ring:nth-child(n + 8) {
         display: none;
+    }
+}
+
+/* The colour button stands at the head of a page, as it does inside the book. */
+.signin-head {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.signin-theme {
+    position: relative;
+    z-index: 60;
+}
+
+/* A computer shows both pages, so only the right one carries the button. */
+@media (min-width: 1024px) {
+    .signin-page:first-child .signin-head {
+        visibility: hidden;
+    }
+}
+
+.signin-theme-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(16rem, 80vw);
+    padding-block: 4px;
+    border: 1px solid var(--paper-border);
+    border-radius: 0.8rem;
+    background: var(--paper-card);
+    box-shadow: 0 18px 36px -18px rgb(28 25 23 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signin-page {
+        transition: none !important;
     }
 }

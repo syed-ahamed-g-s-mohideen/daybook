@@ -114,6 +114,8 @@ function AccountForm({
  * @param props.onSave - Sends a change.
  * @param props.sheet - The open spread of a computer.
  * @param props.later - The accounts of a later page, which then stand alone on the left.
+ * @param props.isOnePage - The form and the list are on pages of their own, so a change is written where the
+ * account was picked.
  * @returns The left and the right page.
  */
 export function accountPages({
@@ -125,6 +127,7 @@ export function accountPages({
     onSave,
     sheet,
     later,
+    isOnePage,
 }: {
     data: BookData;
     meta: WorkspaceMeta;
@@ -134,6 +137,7 @@ export function accountPages({
     onSave: SaveChange;
     sheet: SpreadProps['sheet'];
     later?: ListPage;
+    isOnePage: boolean;
 }) {
     const { accounts } = data;
     const shown = later ? accounts.slice(later.from, later.to) : onFirst({ sheet }, 'accounts', accounts);
@@ -184,18 +188,22 @@ export function accountPages({
             </ul>
         </section>
     );
-    if (later) return { left: accountsList, right: null };
+    /**
+     * The form that adds an account, or changes one.
+     * @param account - The one to change.
+     * @returns The form.
+     */
+    const form = (account?: AccountWithBalance) => (
+        <AccountForm
+            key={account?.id ?? 'new'}
+            editing={account}
+            className="page-end"
+            onSave={onSave}
+            onClose={() => onEdit(undefined)}
+        />
+    );
+    const listPage = isOnePage && editing ? form(editing) : accountsList;
+    if (later) return { left: listPage, right: null };
 
-    return {
-        left: (
-            <AccountForm
-                key={editing?.id ?? 'new'}
-                editing={editing}
-                className="page-end"
-                onSave={onSave}
-                onClose={() => onEdit(undefined)}
-            />
-        ),
-        right: accountsList,
-    };
+    return { left: form(isOnePage ? undefined : editing), right: listPage };
 }

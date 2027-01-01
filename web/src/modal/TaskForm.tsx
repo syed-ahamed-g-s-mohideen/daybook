@@ -16,7 +16,8 @@ export function useTaskForm(form: FormContext): Form {
     const taskEdit = request.type === 'task' ? request.editing : undefined;
     const [taskTitle, setTaskTitle] = useState(taskEdit?.title ?? '');
     const [taskPriority, setTaskPriority] = useState<Todo['priority']>(taskEdit?.priority ?? 'normal');
-    const [taskDue, setTaskDue] = useState(taskEdit?.due ?? today);
+    // A task that has no date keeps none when it is edited; only a new one starts at today.
+    const [taskDue, setTaskDue] = useState(taskEdit ? (taskEdit.due ?? '') : today);
 
     /**
      * Sends the form, and closes it once the server has taken it.

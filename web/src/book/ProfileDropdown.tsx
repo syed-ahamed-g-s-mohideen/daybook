@@ -12,7 +12,13 @@ import { signedInAs } from '../scope';
  * @param props.onChangeTheme - Takes another one.
  * @returns The group of swatches.
  */
-function ThemeSwatches({ theme, onChangeTheme }: { theme: BookTheme; onChangeTheme: (next: BookTheme) => void }) {
+export function ThemeSwatches({
+    theme,
+    onChangeTheme,
+}: {
+    theme: BookTheme;
+    onChangeTheme: (next: BookTheme) => void;
+}) {
     return (
         <div className="mt-1 border-t border-[var(--paper-border)] px-2 pt-2 pb-1">
             <p className="mb-1.5 flex justify-between gap-2 text-[12px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
