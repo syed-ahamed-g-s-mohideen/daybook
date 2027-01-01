@@ -112,7 +112,7 @@ export class NotesPage extends BookShell {
             await expect(root.locator(this.selectors.stickyNotes).locator(this.selectors.title)).toHaveText(titles);
         }
         if (text !== undefined) await expect(root).toContainText(text);
-        if (pager !== undefined) await expect(this.selectors.pager[zone]).toContainText(pager);
+        if (pager !== undefined) await expect(this.selectors.pager[zone]).toHaveAttribute('data-page', pager);
     }
 
     /**

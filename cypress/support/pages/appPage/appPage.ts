@@ -42,6 +42,7 @@ type BookTurn = {
     drag?: CornerDrag;
     spreads?: number;
     pager?: { list: string; dir: 'prev' | 'next' };
+    section?: string;
 };
 type PadExpectations = { topTab?: ChapterName | false; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
 type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
@@ -121,13 +122,13 @@ class AppPage {
      * Turns, opens or closes the book, one turn after the other.
      * @param turns - Each names one thing to do. `spreads` turns that many spreads of a computer, or pages of the
      * notebook, by the corners, back when negative, and waits for each. `pager` presses the arrow of a list that
-     * has one, `topTab` the tab at the top of the notebook.
+     * has one, `section` the tab of a part of the chapter, `topTab` the tab at the top of the notebook.
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
         for (const turn of turns) {
             const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag, spreads } = turn;
-            const { pager, topTab } = turn;
+            const { pager, topTab, section } = turn;
 
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
@@ -147,6 +148,7 @@ class AppPage {
                 // Scrolled to the middle, so that the rolled page at the top does not lie over the arrow.
                 cy.get(selectors.pagerArrow(pager.list, pager.dir)).click({ scrollBehavior: 'center' });
             }
+            if (section !== undefined) cy.get(selectors.sectionTab(section)).click({ scrollBehavior: 'center' });
         }
     }
 

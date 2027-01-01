@@ -117,10 +117,10 @@ test('a back page let go early stays where it was', { tag: '@regression' }, asyn
     await book.move();
     await book.selectors.listNext('schedule').click();
     await book.move();
-    await expect(pager).toContainText('2/3');
+    await expect(pager).toHaveAttribute('data-page', '2/3');
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.1 * height }, release: true });
-    await expect(pager).toContainText('2/3');
+    await expect(pager).toHaveAttribute('data-page', '2/3');
 
     // A full pull on the back goes to another chapter.
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
@@ -177,14 +177,14 @@ for (const viewport of [PHONE, TABLET]) {
             await book.checkPad({ topTab: false, bottomTabs: LATER_TABS });
             await book.move({ release: true });
             await book.checkPad(turned);
-            await expect(book.selectors.listPager('schedule')).toContainText('2/3');
+            await expect(book.selectors.listPager('schedule')).toHaveAttribute('data-page', '2/3');
             await expect(page).toHaveURL(/#\/schedule$/);
 
             await book.move({ pull: pullUp });
             await book.checkPad({ topTab: 'Schedule', bottomTabs: LATER_TABS });
             await book.move({ release: true });
             await book.checkPad(turned);
-            await expect(book.selectors.listPager('schedule')).toContainText('3/3');
+            await expect(book.selectors.listPager('schedule')).toHaveAttribute('data-page', '3/3');
 
             await book.move({ pull: pullUp, release: true });
             await book.checkChapter('Notes');
@@ -195,7 +195,7 @@ for (const viewport of [PHONE, TABLET]) {
                 release: true,
             });
             await book.checkPad(turned);
-            await expect(book.selectors.listPager('schedule')).toContainText('3/3');
+            await expect(book.selectors.listPager('schedule')).toHaveAttribute('data-page', '3/3');
 
             await book.selectors.padTopTab.click();
             await book.move();

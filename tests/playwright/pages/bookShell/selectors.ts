@@ -86,6 +86,14 @@ const selectors = (page: Page) => ({
     padFlip: page.locator('[data-test="pad-flip-right"]'), // turns the spiral pad over
     padBringFront: page.locator('[data-test="pad-bring-front"]'), // brings a page on the back to the front
 
+    // Tabs of the parts of Today and of Money
+    /**
+     * Finds the tab of a part of a chapter.
+     * @param name - Name on the tab.
+     * @returns The locator.
+     */
+    sectionTab: (name: string) => page.locator(`[data-test="section-${name.toLowerCase()}"]`),
+
     // Pager of a list that goes on over more pages
     /**
      * Finds the pager of a long list.

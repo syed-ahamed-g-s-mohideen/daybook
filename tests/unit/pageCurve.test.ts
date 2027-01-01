@@ -72,6 +72,20 @@ describe('the drawings', () => {
         expect(drawn(ruleImage('left', 0, 100, 100, 'red'))).toContain(`100.0,${(DEEPEST + 0.5).toFixed(2)}`);
     });
 
+    it('draws under something moved to the curve only what the move leaves over', () => {
+        const seat = sitOn('right', 300, 100, 600);
+        const markup = drawn(ruleImage('right', 300, 100, 600, 'red', seat));
+        const points = [...markup.match(/points="([^"]+)"/)![1].split(' ')].map((point) =>
+            point.split(',').map(Number),
+        );
+
+        expect(points).toHaveLength(61);
+        for (const [x, y] of points) {
+            const drawnAt = y - 0.5 - DEEPEST + seat.drop + (x - 50) * Math.tan((seat.slant * Math.PI) / 180);
+            expect(drawnAt).toBeCloseTo(pageDepth((300 + x) / 600), 1);
+        }
+    });
+
     it('keeps every dot inside its row', () => {
         const dots = dotPlaces('right', 90);
         expect(dots).toHaveLength(15);

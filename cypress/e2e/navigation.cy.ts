@@ -346,4 +346,30 @@ describe('Navigation & Book Shell', () => {
         appPage.turnBook({ ribbon: 'closed' });
         appPage.checkChapter('notes', 'Notes');
     });
+
+    /**
+     * Test Description: The tabs at the foot of the open book turn to each part of Today and of Money.
+     */
+    it('Turns to the parts of a chapter by the tabs at its foot', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        for (const [section, hash] of [
+            ['checklists', '#/checklists'],
+            ['to-do', '#/tasks'],
+            ['overview', '#/'],
+        ]) {
+            appPage.turnBook({ section });
+            cy.location('hash').should('eq', hash);
+        }
+
+        appPage.goTo('money');
+        for (const [section, hash] of [
+            ['accounts', '#/money/accounts'],
+            ['month', '#/money/month'],
+            ['recurring', '#/money/recurring'],
+            ['ledger', '#/money'],
+        ]) {
+            appPage.turnBook({ section });
+            cy.location('hash').should('eq', hash);
+        }
+    });
 });

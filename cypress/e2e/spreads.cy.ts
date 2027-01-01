@@ -129,7 +129,7 @@ describe('Long lists beside the sample book', () => {
         cy.viewport(768, 1024);
         appPage.visit('/money');
 
-        appPage.turnBook({ pager: { list: 'moneyPage', dir: 'next' } });
+        appPage.turnBook({ section: 'month' });
         cy.location('hash').should('eq', '#/money/month');
 
         // The tab of the open chapter, now at the top, goes back to its first page.
@@ -181,23 +181,23 @@ describe('Long lists beside the sample book', () => {
      * Test Description: The back of the notebook turns its own pages and leaves the front where it was.
      */
     it('Turns the pages on the back of the notebook by themselves', TEST_TAG_REGRESSION, () => {
-        const next = { pager: { list: 'moneyPage', dir: 'next' as const } };
+        const [month, recurring] = [{ section: 'month' }, { section: 'recurring' }];
 
         cy.viewport(390, 844);
         appPage.visit('/money/month');
         appPage.turnBook({ flip: 'right' });
         appPage.checkBook({ padBack: 'Money' });
 
-        appPage.turnBook(next);
+        appPage.turnBook(month);
         appPage.checkPad({ heading: 'Due in January' });
-        appPage.turnBook(next);
+        appPage.turnBook(recurring);
         appPage.checkPad({ heading: 'Recurring' });
         appPage.turnBook({ flip: 'right' });
         cy.location('hash').should('eq', '#/money/month');
         appPage.checkPad({ topTab: 'money', heading: 'Due in January' });
 
         // "Open on Front" takes the page of the back to the front.
-        appPage.turnBook({ flip: 'right' }, next, next, { bringFront: true });
+        appPage.turnBook({ flip: 'right' }, month, recurring, { bringFront: true });
         cy.location('hash').should('eq', '#/money/recurring');
         appPage.checkPad({ topTab: 'money', heading: 'Recurring' });
     });

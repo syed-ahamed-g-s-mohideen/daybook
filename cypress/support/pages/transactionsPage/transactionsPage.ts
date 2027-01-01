@@ -148,7 +148,7 @@ class TransactionsPage {
             const items = Array.isArray(summary) ? summary : [summary];
             items.forEach((item) => cy.get(selectors.summaryPane).should('contain.text', item));
         }
-        if (pager !== undefined) cy.get(selectors.pager).should('contain.text', pager);
+        if (pager !== undefined) cy.get(selectors.pager).should('have.attr', 'data-page', pager);
         if (resetVisible !== undefined) cy.get(selectors.filterReset).should(resetVisible ? 'be.visible' : 'not.exist');
         if (typeMenuOpen !== undefined) cy.get(selectors.menuType).should(typeMenuOpen ? 'be.visible' : 'not.exist');
         if (categoryMenuOpen !== undefined)

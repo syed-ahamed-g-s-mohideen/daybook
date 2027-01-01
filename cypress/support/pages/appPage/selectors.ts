@@ -85,6 +85,12 @@ const selectors = {
      * @returns The selector.
      */
     pagerArrow: (list: string, dir: 'prev' | 'next') => `[data-test="subpage-${dir}-${list}"]`,
+    /**
+     * Finds the tab of a part of a chapter.
+     * @param name - Name on the tab, in small letters.
+     * @returns The selector.
+     */
+    sectionTab: (name: string) => `[data-test="section-${name}"]`,
     pcShell: '#pc-shell',
     spreadNumber: '#pc-shell [data-test="page-number"]',
     blankPage: '#pc-right [data-test="blank-page"]',

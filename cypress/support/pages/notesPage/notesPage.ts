@@ -178,7 +178,7 @@ class NotesPage {
                 cy.get(selectors.pager[zone]).should('not.exist');
                 break;
             default:
-                cy.get(selectors.pager[zone]).should('contain.text', pager);
+                cy.get(selectors.pager[zone]).should('have.attr', 'data-page', pager);
         }
     }
 

@@ -156,7 +156,7 @@ export class TransactionsPage extends BookShell {
         }
         for (const item of [text ?? []].flat()) await expect(this.selectors.ledgerCard).toContainText(item);
         for (const item of [summary ?? []].flat()) await expect(this.selectors.summaryPane).toContainText(item);
-        if (pager !== undefined) await expect(this.selectors.pager).toContainText(pager);
+        if (pager !== undefined) await expect(this.selectors.pager).toHaveAttribute('data-page', pager);
         if (resetVisible !== undefined) {
             await expect(this.selectors.filterReset).toBeVisible({ visible: resetVisible });
         }

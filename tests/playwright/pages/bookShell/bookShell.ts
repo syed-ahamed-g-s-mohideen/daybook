@@ -244,9 +244,9 @@ export class BookShell {
          * @param button - The button.
          */
         const turn = async (button: Locator) => {
-            const before = await position.innerText();
+            const before = (await position.getAttribute('data-page'))!;
             await button.click();
-            await expect(position).not.toHaveText(before);
+            await expect(position).not.toHaveAttribute('data-page', before);
         };
         /**
          * Tells whether the pager can go that way.

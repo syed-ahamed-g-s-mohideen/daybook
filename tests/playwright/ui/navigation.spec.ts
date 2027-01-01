@@ -246,3 +246,24 @@ test('nothing moves when reduced motion is asked for', { tag: '@regression' }, a
     await expect(shell.chapterTab('Money')).toHaveCSS('transition-property', 'none');
     await expect(shell.selectors.themeToggle).toHaveCSS('transition-property', 'none');
 });
+
+// Test Description: the tabs at the foot of the open book turn to each part of a chapter and mark the open one.
+test('the tabs of a chapter reach all its parts', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/money');
+
+    for (const [part, address] of [
+        ['Month', /#\/money\/month$/],
+        ['Recurring', /#\/money\/recurring$/],
+        ['Accounts', /#\/money\/accounts$/],
+        ['Ledger', /#\/money$/],
+    ] as const) {
+        const tab = shell.selectors.sectionTab(part);
+
+        await tab.click();
+        await expect(page).toHaveURL(address);
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+        await expect(tab).toBeInViewport();
+    }
+});

@@ -88,9 +88,9 @@ export class SchedulePage extends BookShell {
     async configureSchedule({ turn, remove }: ScheduleActions) {
         if (turn !== undefined) {
             const position = this.selectors.pager;
-            const before = await position.innerText();
+            const before = (await position.getAttribute('data-page'))!;
             await (turn === 'prev' ? this.selectors.prevPage : this.selectors.nextPage).click();
-            await expect(position).not.toHaveText(before);
+            await expect(position).not.toHaveAttribute('data-page', before);
         }
         if (remove !== undefined) {
             const { title, from, date } = remove;
@@ -142,7 +142,7 @@ export class SchedulePage extends BookShell {
                 await expect(this.selectors.pager).toBeHidden();
                 break;
             default:
-                await expect(this.selectors.pager).toContainText(pager);
+                await expect(this.selectors.pager).toHaveAttribute('data-page', pager);
         }
         if (entries) {
             await expect(this.selectors.agendaRows).toHaveText(
