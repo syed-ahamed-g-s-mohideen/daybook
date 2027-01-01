@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { JournalPage } from '@pw/pages/journalPage/journalPage';
 import type { Api } from '@pw/utils/api';
-import { holdRequest } from '@pw/utils/network';
+import { holdAnswer, holdRequest } from '@pw/utils/network';
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
 import { SAMPLE } from '../../sample';
@@ -148,12 +148,13 @@ test('words typed during a save follow it', { tag: '@regression' }, async ({ pag
 });
 
 // Test Description: an answer asked for before a save does not bring the old words back.
-test('a slow load does not undo a save', { tag: '@regression' }, async ({ page }) => {
+test('a slow load does not undo a save', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample(); // a save into an empty journal loads again, which would drop the slow answer
     const journal = await openJournal(page);
-    await journal.checkJournal({ text: '' }); // the first load is in
-    const held = await holdRequest(page, 'GET', '**/api/journal');
+    await journal.checkJournal({ entry: { date: YESTERDAY } }); // the first load is in
+    const held = await holdAnswer(page, '**/api/journal');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect.poll(() => held.count).toBe(1);
+    await expect.poll(() => held.isHeld).toBe(true);
 
     await journal.configureJournal({ text: 'Newer than the load' });
     await journal.checkJournal({ status: 'Saved' });
