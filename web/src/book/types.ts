@@ -54,7 +54,7 @@ export type BookData = {
 export type BookPart = Exclude<keyof BookData, 'today'>;
 export type BookParts = Record<BookPart, 'loading' | 'failed' | 'ready'>;
 
-export type SubPageKey = 'today' | 'schedule' | 'pinnedNotes' | 'notes' | 'money' | 'moneyPage' | 'journal';
+export type SubPageKey = 'today' | 'schedule' | 'notes' | 'money' | 'moneyPage' | 'journal';
 /**
  * The pages of Today, each with its own address.
  */
@@ -72,7 +72,10 @@ export const MONEY_PAGES = [
     { to: '/money/recurring', label: 'Recurring' },
     { to: '/money/accounts', label: 'Accounts' },
 ];
-export type SubPagesState = Record<SubPageKey, number>;
+/**
+ * The open page of the chapters whose pages have addresses.
+ */
+export type SubPagesState = Record<'today' | 'moneyPage', number>;
 export type ViewportMode = 'pc' | 'tablet' | 'phone';
 export type DashRange = 'month' | '3m' | 'year' | 'all' | 'custom';
 
@@ -122,6 +125,6 @@ export type SpreadProps = {
     setTodoFilter: Dispatch<SetStateAction<TodoFilter>>;
     overviewMonth: string;
     setOverviewMonth: Dispatch<SetStateAction<string>>;
-    sheet: BookSpread | null; // The open spread of a computer; a pad pages its lists itself.
+    sheet: BookSpread; // What is open: two pages of a computer, one of the pad.
     sheetCount: number; // Spreads of the open section.
 };

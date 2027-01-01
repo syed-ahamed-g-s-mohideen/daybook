@@ -27,11 +27,13 @@
     width: 34px;
 }
 
+/* Below the row of tabs, so the curl never lies over one. */
 .corner-peel-pad-bottom {
     left: 0;
     right: 0;
     bottom: 0;
     height: 34px;
+    z-index: 23;
 }
 
 .corner-peel-pad-top {
@@ -64,8 +66,7 @@
     display: none !important;
 }
 
-.corner-peel-pc-right::before,
-.corner-peel-pad-bottom::before {
+.corner-peel-pc-right::before {
     right: 0;
     clip-path: polygon(100% 0, 100% 100%, 0 100%);
     background: linear-gradient(
@@ -91,8 +92,8 @@
     filter: drop-shadow(0 0 0 rgb(15 10 5 / 0));
 }
 
-.corner-peel:not(.corner-peel-cover-only):hover::before,
-.corner-peel:not(.corner-peel-cover-only):focus-visible::before {
+.corner-peel:not(.corner-peel-cover-only, .corner-peel-pad-bottom):hover::before,
+.corner-peel:not(.corner-peel-cover-only, .corner-peel-pad-bottom):focus-visible::before {
     width: 28px;
     height: 28px;
     transition:
@@ -104,4 +105,37 @@
 
 .corner-peel-pc-left:not(.corner-peel-cover-only):hover::before {
     filter: drop-shadow(3px -3px 6px rgb(15 10 5 / 0.28));
+}
+
+/* The pad turns its whole foot, so the curl spans the page and follows its rounded corners. */
+.corner-peel-pad-bottom::before {
+    right: 0;
+    left: 0;
+    width: auto;
+    height: 0;
+    border-radius: 0 0 6px 6px;
+    /* Paper at the very edge, where the open tab joins the page. */
+    background: linear-gradient(
+        to top,
+        var(--paper-bg) 0 4px,
+        var(--paper-border) 6px,
+        var(--paper-card) 8px,
+        transparent 100%
+    );
+}
+
+.corner-peel-pad-bottom:not(.corner-peel-cover-only):focus-visible::before {
+    height: 12px;
+}
+
+/* A finger leaves its hover behind, so only a pointer that can hover lifts the page. */
+@media (hover: hover) {
+    .corner-peel-pad-bottom:not(.corner-peel-cover-only):hover::before {
+        height: 12px;
+    }
+}
+
+/* Nothing curls under a sheet that is turning. */
+.pad-shell:has(> .curl-layer > *) .corner-peel-pad-bottom::before {
+    display: none;
 }

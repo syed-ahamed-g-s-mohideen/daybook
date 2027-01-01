@@ -1,4 +1,4 @@
-import { type Chapter, pageEnd } from '../book/chapter';
+import type { Chapter } from '../book/chapter';
 import type { Figures } from './figures';
 
 /**
@@ -11,7 +11,7 @@ export function trendCard(chapter: Chapter, figures: Figures) {
     const { waitFor, fmt, currentYm } = chapter;
     const { trend, maxTrend } = figures;
     return (
-        <section className={`journal-card flex min-w-0 flex-col rounded-lg p-2.5 ${pageEnd(chapter)}`}>
+        <section className="journal-card flex min-w-0 flex-col rounded-lg p-2.5 page-end">
             <div className="mb-1.5 flex items-center justify-between">
                 <h3 className="font-serif text-[13px] font-bold">Monthly Trend</h3>
                 <span className="font-mono text-[12px] text-[var(--ink-muted)]">Last 3 mo</span>

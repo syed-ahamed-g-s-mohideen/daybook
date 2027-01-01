@@ -38,6 +38,27 @@ export async function openWorkspace(driver: WebDriver) {
 }
 
 /**
+ * Adds items to the workspace of the open page without going through the pages.
+ * @param driver - The browser.
+ * @param list - List to add to, such as "events".
+ * @param bodies - The new items.
+ * @returns Nothing, once all are saved.
+ */
+export function addItems(driver: WebDriver, list: string, bodies: object[]): Promise<void> {
+    return driver.executeScript<void>(
+        `const [list, bodies] = arguments;
+        const headers = { 'content-type': 'application/json' };
+        return bodies.reduce(
+            (before, body) =>
+                before.then(() => fetch('/api/' + list, { method: 'POST', headers, body: JSON.stringify(body) })),
+            Promise.resolve(),
+        );`,
+        list,
+        bodies,
+    );
+}
+
+/**
  * Reads today's date from the browser.
  * @param driver - The running browser.
  * @returns Date as YYYY-MM-DD in the browser's local timezone.

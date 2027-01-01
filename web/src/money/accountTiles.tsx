@@ -9,14 +9,12 @@ import { iconForAccount } from '../utils/labels';
  * @returns What it shows.
  */
 export function accountTiles(chapter: Chapter, page?: ListPage) {
-    const { data, meta, waitFor, fmt, sheet } = chapter;
+    const { data, meta, waitFor, fmt } = chapter;
     const accounts = page ? data.accounts.slice(page.from, page.to) : onFirst(chapter, 'tiles', data.accounts);
     return (
         <div
             data-test="money-accounts-grid"
-            className={`grid auto-rows-fr grid-cols-2 gap-2 pr-0.5 ${ruled(chapter, 'tiles')} ${
-                sheet ? '' : 'max-h-[108px] overflow-y-auto'
-            }`}
+            className={`grid auto-rows-fr grid-cols-2 gap-2 pr-0.5 ${ruled(chapter, 'tiles')}`}
         >
             {waitFor('accounts')}
             {accounts.map((acc) => (

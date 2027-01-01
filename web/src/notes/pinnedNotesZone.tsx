@@ -1,6 +1,5 @@
 import { type Chapter, onFirst, ruled } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
-import { InlinePager } from '../book/InlinePager';
 import type { NoteLists } from './notesLists';
 import { STICKY_COLORS } from '../utils/labels';
 import { StickyNoteCard } from './StickyNoteCard';
@@ -18,17 +17,13 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists, page?: ListP
         waitFor,
         draggedNoteId,
         setDraggedNoteId,
-        onSubPageTurn,
         onOpenModal,
         onReorderNote,
         onToggleNotePin,
         onDeleteNote,
-        sheet,
     } = chapter;
-    const { pinnedNotes, pPages, safeP, colorFor, moveNote } = lists;
-    const visiblePinned = page
-        ? pinnedNotes.slice(page.from, page.to)
-        : onFirst(chapter, 'pinned', pinnedNotes, lists.visiblePinned);
+    const { pinnedNotes, colorFor, moveNote } = lists;
+    const visiblePinned = page ? pinnedNotes.slice(page.from, page.to) : onFirst(chapter, 'pinned', pinnedNotes);
     return (
         <div
             data-test="pinned-notes-zone"
@@ -41,15 +36,6 @@ export function pinnedNotesZone(chapter: Chapter, lists: NoteLists, page?: ListP
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">Pinned Notes ({pinnedNotes.length})</h3>
                 <div className="flex items-center gap-1.5">
-                    {!sheet && (
-                        <InlinePager
-                            pageKey="pinnedNotes"
-                            safePage={safeP}
-                            pages={pPages}
-                            label="pinned notes page"
-                            onSubPageTurn={onSubPageTurn}
-                        />
-                    )}
                     {!page && (
                         <button
                             type="button"

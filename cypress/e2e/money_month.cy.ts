@@ -148,6 +148,8 @@ describe('Money: Months, Filters & Pagination', () => {
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        transactionsPage.checkLedger({ pager: '1/3' });
+        transactionsPage.checkLedger({ pager: '1/2' });
+        transactionsPage.configureLedger({ page: 'next' });
+        transactionsPage.checkLedger({ pager: '2/2' });
     });
 });

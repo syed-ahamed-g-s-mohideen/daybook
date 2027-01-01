@@ -8,6 +8,21 @@ const selectors = {
      * @returns The selector.
      */
     tab: (chapter: string) => `[data-test="pc-tab-${chapter}"]`,
+    /**
+     * Finds the tab of a chapter in the notebook.
+     * @param chapter - Name of the chapter.
+     * @returns The selector.
+     */
+    padTab: (chapter: string) => `[data-test="pad-tab-${chapter}"]`,
+    padTopTab: '.pad-top-tabs [data-test^="pad-tab-"]', // tab of a section whose first page is turned
+    padBottomTabs: '.pad-bottom-tabs [data-test^="pad-tab-"]', // tabs at the foot of the notebook
+    padPage: '#pad-live',
+    /**
+     * Finds the corner that turns the page back or on.
+     * @param dir - Which way.
+     * @returns The selector.
+     */
+    peel: (dir: 'prev' | 'next') => `[data-test="peel-${dir}"]`,
     profileTrigger: '[data-test="profile-trigger"]',
     profileMenu: '[data-test="profile-menu"]',
     profileOption: '[data-test^="profile-option-"]',

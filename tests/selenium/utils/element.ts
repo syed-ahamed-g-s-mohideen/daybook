@@ -205,6 +205,19 @@ export function withText(driver: WebDriver, css: string, text: string): Promise<
 }
 
 /**
+ * Reads one attribute of every match.
+ * @param driver - The browser.
+ * @param css - CSS selector.
+ * @param name - The attribute.
+ * @returns Its value on each match, in order.
+ */
+export async function attributesOf(driver: WebDriver, css: string, name: string): Promise<(string | null)[]> {
+    const found = await driver.findElements(By.css(css));
+
+    return Promise.all(found.map((element) => element.getAttribute(name)));
+}
+
+/**
  * Checks whether an element currently exists in the DOM.
  * @param driver - The browser.
  * @param css - CSS selector.

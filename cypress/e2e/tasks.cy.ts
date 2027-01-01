@@ -70,9 +70,15 @@ describe('Tasks', () => {
         tasksPage.checkTasks({ order: ['The twelfth'] });
         cy.viewport(390, 844);
         tasksPage.configureTasks({ filter: 'all' });
-        tasksPage.checkTasks({ count: 12 });
+        // The first page of the phone holds five open tasks and the done one, the next page the other six.
+        tasksPage.checkTasks({ count: 6, text: 'The twelfth' });
+        appPage.turnBook({ spreads: 1 });
+        tasksPage.checkTasks({ count: 6, text: 'Due 2026-01-20' });
+        appPage.turnBook({ spreads: -1 });
         tasksPage.configureTasks({ remove: ['The twelfth'] });
-        tasksPage.checkTasks({ count: 11 });
+        tasksPage.checkTasks({ count: 5 });
+        appPage.turnBook({ spreads: 1 });
+        tasksPage.checkTasks({ count: 6 });
     });
 
     /**

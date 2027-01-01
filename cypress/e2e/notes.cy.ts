@@ -138,13 +138,31 @@ describe('Chapter 04: Notes', () => {
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
         notesPage.checkZone('all', { pager: '1/2' });
 
+        // The notebook has one pager too, and writes what is left of each list on pages of its own.
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
-        notesPage.checkZone('pinned', { pager: '1/3' });
+        notesPage.checkZone('pinned', { titles: ['Pinned 1', 'Pinned 2'], pager: false });
+        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2', 'Note 3', 'Note 4'], pager: '1/3' });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('pinned', { titles: ['Pinned 3', 'Pinned 4', 'Pinned 5'] });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('all', { titles: ['Note 5'] });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
+        notesPage.checkZone('all', { pager: '1/3' });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        notesPage.checkZone('pinned', { pager: '1/5' });
+        notesPage.checkZone('pinned', { titles: ['Pinned 1'] });
+        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2'], pager: '1/5' });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('pinned', { titles: ['Pinned 2', 'Pinned 3'] });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('pinned', { titles: ['Pinned 4', 'Pinned 5'] });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('all', { titles: ['Note 3', 'Note 4'] });
+        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
+        notesPage.checkZone('all', { titles: ['Note 5'] });
     });
 
     /**

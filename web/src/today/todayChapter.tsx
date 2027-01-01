@@ -57,6 +57,7 @@ export function todayChapter(chapter: Chapter): Spread {
     const inOrder = tasksInOrder(data.todos);
     const open = inOrder.filter((todo) => !todo.done);
     const done = inOrder.filter((todo) => todo.done);
+    const columns = mode === 'pc' ? 2 : 1; // The pad reads its checklists in one column.
     const sections = {
         /**
          * More bills.
@@ -90,7 +91,7 @@ export function todayChapter(chapter: Chapter): Spread {
      */
     const checklistColumn = (page: ListPage) => (
         <div className={`space-y-2.5 ${ruled(chapter, page.key)}`}>
-            {checklistParts(data.checklists, page.key === 'leftLists' ? 0 : 1)
+            {checklistParts(data.checklists, page.key === 'leftLists' ? 0 : 1, columns)
                 .slice(page.from, page.to)
                 .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }))}
         </div>
@@ -126,13 +127,10 @@ export function todayChapter(chapter: Chapter): Spread {
             };
         }
         case 2: {
-            const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
+            const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side, columns));
             const pages = checklistPages({
                 lists: data.checklists,
-                parts: chapter.sheet && [
-                    onFirst(chapter, 'leftLists', leftParts),
-                    onFirst(chapter, 'rightLists', rightParts),
-                ],
+                parts: [onFirst(chapter, 'leftLists', leftParts), onFirst(chapter, 'rightLists', rightParts)],
                 ruled: [ruled(chapter, 'leftLists'), ruled(chapter, 'rightLists')],
                 renaming: renamingList,
                 waiting: waitFor('checklists'),
@@ -146,7 +144,7 @@ export function todayChapter(chapter: Chapter): Spread {
                         {pages.left}
                     </>
                 ),
-                right: pages.right,
+                right: mode === 'pc' ? pages.right : null,
             };
         }
     }

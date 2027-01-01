@@ -33,7 +33,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
     const handleBoardClick = () => {
         if (isFrontBoard) openFromCover(0);
         else if (padSide === 'back') flipPadOver(1);
-        else openFromCover(CHAPTERS.length - 1);
+        else openFromCover();
     };
 
     return (

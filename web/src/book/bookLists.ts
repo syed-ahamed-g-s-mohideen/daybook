@@ -1,4 +1,4 @@
-import type { BookData } from './types';
+import type { BookData, ViewportMode } from './types';
 import type { BookFilters } from '../app/useBookFilters';
 import type { Checklist, Todo } from '../../../shared/schemas';
 import type { PageList } from '../utils/bookSpreads';
@@ -12,6 +12,10 @@ import { tasksInOrder } from '../utils/tasks';
 
 // Heights in pixels of what is listed, gap included, and the room that the shortest book leaves for it.
 const PAGE = 420;
+// The same for the lists of the pad whose items differ in height.
+const PAD_PAGE = 430;
+// Room for checklists, whose cards are counted a little higher than they are.
+const PAD_CARDS = 500;
 const ITEMS_PER_CARD = 9;
 
 /**
@@ -23,11 +27,12 @@ export type ChecklistPart = { list: Checklist; from: number; to: number };
  * Splits the checklists of one column into parts that fit a page.
  * @param lists - All checklists.
  * @param side - 0 for the left column, 1 for the right.
+ * @param columns - Columns in use; the pad has one.
  * @returns The parts, in order.
  */
-export function checklistParts(lists: Checklist[], side: number): ChecklistPart[] {
+export function checklistParts(lists: Checklist[], side: number, columns: number): ChecklistPart[] {
     return lists
-        .filter((_, index) => index % 2 === side)
+        .filter((_, index) => index % columns === side)
         .flatMap((list) =>
             Array.from({ length: Math.max(1, Math.ceil(list.items.length / ITEMS_PER_CARD)) }, (_, part) => {
                 const from = part * ITEMS_PER_CARD;
@@ -61,18 +66,23 @@ function tasks(key: string, todos: Todo[], first: number): PageList {
 }
 
 /**
- * The lists of every section of the book of a computer.
- * @param source - The book and its filters.
+ * Items on the first page of a list and on a later one.
+ */
+type Rows = [first: number, rest: number];
+
+/**
+ * The lists of every section of the book.
+ * @param source - The book, its filters and the layout.
  * @returns One group of lists for each section, in book order.
  */
-export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & BookFilters) {
-    const { data, meta, ...filters } = source;
+export function bookLists(source: { data: BookData; meta: WorkspaceMeta; mode: ViewportMode } & BookFilters) {
+    const { data, meta, mode, ...filters } = source;
     const chapter = {
         data,
         meta,
         ...filters,
-        mode: 'pc' as const,
-        subPages: { today: 0, schedule: 0, pinnedNotes: 0, notes: 0, money: 0, moneyPage: 0, journal: 0 },
+        mode,
+        subPages: { today: 0, moneyPage: 0 },
         accById: new Map(data.accounts.map((account) => [account.id, account])),
         currentYm: data.today.slice(0, 7),
     };
@@ -80,7 +90,28 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
     const open = filters.todoFilter === 'Done' ? [] : inOrder.filter((todo) => !todo.done);
     const done = filters.todoFilter === 'Open' ? [] : inOrder.filter((todo) => todo.done);
     const notes = sortNotes(chapter);
-    const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side));
+    const columns = mode === 'pc' ? 2 : 1;
+    const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side, columns));
+    /**
+     * Counts a list of the pad in items instead of pixels.
+     * @param list - The list of a computer.
+     * @param phone - Items on a phone.
+     * @param tablet - Items on a tablet.
+     * @returns The list for this layout.
+     */
+    const counted = (list: PageList, phone: Rows, tablet: Rows): PageList => {
+        if (mode === 'pc') return list;
+        const [first, rest] = mode === 'phone' ? phone : tablet;
+        return { ...list, sizes: list.sizes.map(() => 1), first, rest };
+    };
+    /**
+     * Gives a list of the pad its room in pixels.
+     * @param list - The list of a computer.
+     * @param first - Room on the first page.
+     * @returns The list for this layout.
+     */
+    const measured = (list: PageList, first: number): PageList =>
+        mode === 'pc' ? list : { ...list, first, rest: PAD_PAGE };
     /**
      * Number of recurring rules of one kind.
      * @param kind - Bills or income.
@@ -96,30 +127,38 @@ export function bookLists(source: { data: BookData; meta: WorkspaceMeta } & Book
 
     return [
         [
-            even('bills', billList(data, data.today).length, 56, 340),
-            even('events', data.todayData.events.length, 40, 160),
+            counted(even('bills', billList(data, data.today).length, 56, 340), [5, 7], [6, 8]),
+            counted(even('events', data.todayData.events.length, 40, 160), [3, 8], [3, 9]),
         ],
-        [tasks('open', open, 400), tasks('done', done, 400)],
+        [measured(tasks('open', open, 400), 300), measured(tasks('done', done, 400), 200)],
         [
-            { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE },
+            mode === 'pc'
+                ? { key: 'leftLists', sizes: cards(leftParts), first: 440, rest: PAGE }
+                : { key: 'leftLists', sizes: cards(leftParts), first: PAD_CARDS, rest: PAD_CARDS },
             { key: 'rightLists', sizes: cards(rightParts), first: PAGE, rest: PAGE },
         ],
         [
-            even('accounts', data.accounts.length, 52, 104),
-            even('categories', dashboardFigures(chapter).cats.length, 36, 180),
+            counted(even('accounts', data.accounts.length, 52, 104), [3, 7], [4, 8]),
+            counted(even('categories', dashboardFigures(chapter).cats.length, 36, 180), [5, 8], [5, 9]),
         ],
         [
-            even('series', data.events.filter((event) => event.repeat !== 'none').length, 54, 460),
-            even('agenda', data.agenda.length, 42, 378, 378),
+            counted(even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460), [8, 7], [8, 14]),
+            counted(even('agenda', data.agenda.length, 42, 378, 378), [4, 7], [5, 9]),
         ],
-        [even('pinned', notes.pinnedNotes.length, 1, 4, 4), even('notes', notes.otherNotes.length, 1, 4, 4)],
         [
-            even('ledger', ledgerFigures(chapter).filtered.length, 58, 406),
-            even('tiles', data.accounts.length, 1, 6, 16),
+            counted(even('pinned', notes.pinnedNotes.length, 1, 4, 4), [1, 2], [2, 4]),
+            counted(even('notes', notes.otherNotes.length, 1, 4, 4), [2, 2], [4, 4]),
         ],
-        [even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290)],
-        [even('expense', rules('expense'), 56, 392), even('income', rules('income'), 56, 448)],
-        [even('accounts', data.accounts.length, 56, PAGE)],
-        [even('entries', earlierEntries(data.journal, data.today).length, 80, 360)],
+        [
+            counted(even('ledger', ledgerFigures(chapter).filtered.length, 58, 406), [3, 6], [4, 7]),
+            counted(even('tiles', data.accounts.length, 1, 6, 16), [4, 12], [4, 12]),
+        ],
+        [counted(even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290), [5, 7], [6, 8])],
+        [
+            counted(even('expense', rules('expense'), 56, 392), [4, 6], [5, 7]),
+            counted(even('income', rules('income'), 56, 448), [4, 6], [5, 7]),
+        ],
+        [counted(even('accounts', data.accounts.length, 56, PAGE), [5, 7], [6, 8])],
+        [counted(even('entries', earlierEntries(data.journal, data.today).length, 80, 360), [3, 4], [3, 4])],
     ];
 }

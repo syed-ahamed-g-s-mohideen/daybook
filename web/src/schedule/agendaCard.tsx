@@ -14,8 +14,6 @@ import { formatDisplayDate, formatDisplayTime } from '../utils/dates';
 export function agendaCard(chapter: Chapter, page?: ListPage) {
     const {
         data,
-        mode,
-        subPages,
         agendaFrom,
         isReady,
         waitFor,
@@ -28,11 +26,7 @@ export function agendaCard(chapter: Chapter, page?: ListPage) {
         sheet,
         sheetCount,
     } = chapter;
-    const pageSize = mode === 'tablet' ? 5 : 4;
-    const pages = sheet ? sheetCount : Math.max(1, Math.ceil(data.agenda.length / pageSize));
-    const safePage = sheet ? sheet.page : Math.min(subPages.schedule, pages - 1);
-    const padItems = data.agenda.slice(safePage * pageSize, (safePage + 1) * pageSize);
-    const pageItems = page ? data.agenda.slice(page.from, page.to) : onFirst(chapter, 'agenda', data.agenda, padItems);
+    const pageItems = page ? data.agenda.slice(page.from, page.to) : onFirst(chapter, 'agenda', data.agenda);
     const evById = new Map(data.events.map((e) => [e.id, e]));
     return (
         <section
@@ -43,11 +37,11 @@ export function agendaCard(chapter: Chapter, page?: ListPage) {
                 <h3 className="font-serif text-base font-bold">
                     {agendaFrom ? `30 Days from ${formatDisplayDate(agendaFrom)}` : 'Upcoming 30 Days'}
                 </h3>
-                {page ? null : pages > 1 ? (
+                {page ? null : sheetCount > 1 ? (
                     <InlinePager
                         pageKey="schedule"
-                        safePage={safePage}
-                        pages={pages}
+                        safePage={sheet.page}
+                        pages={sheetCount}
                         label="schedule page"
                         onSubPageTurn={onSubPageTurn}
                     />

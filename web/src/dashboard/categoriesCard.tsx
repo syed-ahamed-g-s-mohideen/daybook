@@ -13,7 +13,7 @@ import { displayLabel, iconForCategory } from '../utils/labels';
 export function categoriesCard(chapter: Chapter, figures: Figures, page?: ListPage) {
     const { meta, waitFor, fmt } = chapter;
     const { rangeLabel, cats } = figures;
-    const shown = page ? cats.slice(page.from, page.to) : onFirst(chapter, 'categories', cats, cats.slice(0, 5));
+    const shown = page ? cats.slice(page.from, page.to) : onFirst(chapter, 'categories', cats);
     return (
         <section
             data-test="dash-categories"

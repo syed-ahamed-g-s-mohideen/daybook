@@ -3,6 +3,7 @@ import journalPage from '@support/pages/journalPage/journalPage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import { NEXT_DAY, NOW, TODAY } from '@support/utils/dates';
 import { failRequest, holdFirst, holdRequest, returnToWindow } from '@support/utils/network';
+import { loadSample } from '@support/utils/api';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 import { SAMPLE } from '../../tests/sample';
 
@@ -16,13 +17,6 @@ const openJournal = () => {
     appPage.visit('/journal');
     journalPage.checkJournal({ date: '15 Jan 2026' });
     appPage.checkPage({ part: 'ready' });
-};
-
-/**
- * Loads the sample data of the fixed day.
- */
-const loadSample = () => {
-    cy.request('POST', `/api/data/sample?date=${TODAY}`);
 };
 
 /**
@@ -218,6 +212,8 @@ describe('Chapter 06: Journal', () => {
         loadSample();
         openJournal();
 
+        // The tablet writes three earlier days under today, and the rest on the next page.
+        appPage.turnBook({ spreads: 1 });
         journalPage.configureJournal({ open: '2026-01-07' });
 
         journalPage.checkJournal({ weekday: 'Wednesday', isHeadingFocused: true });

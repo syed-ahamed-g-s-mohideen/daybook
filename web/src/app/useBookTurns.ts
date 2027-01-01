@@ -1,5 +1,5 @@
-import { ADDRESSED, CHAPTERS, type CoverState, pageAt } from './chapters';
-import { spreadIndex } from '../utils/bookSpreads';
+import { ADDRESSED, CHAPTERS, type CoverState } from './chapters';
+import { SECTIONS, backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
 import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SubPageKey } from '../book/types';
@@ -7,12 +7,11 @@ import type { TurnState } from './bookView';
 import { useBookGestures } from './useBookGestures';
 import { flushActiveTurnCleanup } from '../physics/motion';
 import { flushSync } from 'react-dom';
-import { runChapterTurnAnimation, runSubPageTurnAnimation } from '../physics/pageTurns';
+import { runPadTurnAnimation, runSubPageTurnAnimation } from '../physics/pageTurns';
 import { runCoverCloseAnimation } from '../physics/pcCoverClose';
 import { runCoverOpenAnimation } from '../physics/coverOpen';
 import { runPadCoverCloseAnimation } from '../physics/padCoverClose';
 import { runPadFlipAnimation } from '../physics/padFlip';
-import { useNavigate } from 'react-router-dom';
 
 /**
  * Turns pages and covers.
@@ -20,11 +19,11 @@ import { useNavigate } from 'react-router-dom';
  * @returns Refs and turn actions.
  */
 export function useBookTurns(state: TurnState) {
-    const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setSyncRouteIdx } = state;
+    const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPlace } = state;
     const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
-    const { subPages, setSubPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
-    const { spreads, spreadNow } = state;
-    const navigate = useNavigate();
+    const { subPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
+    const { spreads, spreadNow, sheet } = state;
+    const isBack = !isPc && padSide === 'back';
 
     const stageRef = useRef<HTMLDivElement | null>(null);
     const paperShellRef = useRef<HTMLDivElement | null>(null);
@@ -47,36 +46,15 @@ export function useBookTurns(state: TurnState) {
     };
 
     /**
-     * Shows a chapter without navigating.
+     * Shows a chapter on the back of the pad, which has no addresses.
      * @param targetIdx - Chapter position.
      */
     const showChapter = (targetIdx: number) => {
         const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx));
         flushSync(() => {
             setCoverState('open');
-            if (!isPc && padSide === 'back') {
-                setPadBackIdx(clamped);
-            } else {
-                setSyncRouteIdx(clamped);
-            }
+            setPadBackIdx(clamped);
         });
-    };
-
-    /**
-     * Address of a chapter at the sub-page that is open in it.
-     * @param idx - Position of the chapter.
-     * @returns The path of the route.
-     */
-    const addressOf = (idx: number) => pageAt(idx, subPages).to;
-
-    /**
-     * Shows a chapter and gives it its address.
-     * @param idx - Position of the chapter.
-     * @param isSameTurn - Replaces the history entry.
-     */
-    const navigateSync = (idx: number, isSameTurn?: boolean) => {
-        showChapter(idx);
-        if (isPc || padSide !== 'back') void navigate(addressOf(idx), { replace: isSameTurn });
     };
 
     /**
@@ -106,6 +84,7 @@ export function useBookTurns(state: TurnState) {
     const { starts, showSpread, navigateSpread, turnToSpread } = useSpreadTurns(state, {
         paperShellRef,
         turnLayerRef,
+        padNavRef,
         nextToken: nextAnimToken,
         onTurned: keepFocus,
     });
@@ -126,6 +105,7 @@ export function useBookTurns(state: TurnState) {
             coverState,
             isBm: bookmarkedIdx === resolved,
             resolvedIdx: resolved,
+            lifted: tabsBetween(starts, spreadTo, spreads.length),
             startDeg,
             stageEl: stageRef.current,
             closedBoardEl: closedBoardRef.current,
@@ -135,21 +115,10 @@ export function useBookTurns(state: TurnState) {
             chapters: CHAPTERS,
             nextToken: nextAnimToken,
             /**
-             * Opens and navigates to the chapter.
-             * @param idx - Position of the chapter.
+             * Opens the book at the chapter, or at its last page from the back.
+             * @returns Nothing.
              */
-            navigateSync: (idx) => {
-                if (isPc) {
-                    navigateSpread(spreadTo);
-                    return;
-                }
-                flushSync(() => {
-                    setPadSide('front');
-                    setCoverState('open');
-                    setSyncRouteIdx(idx);
-                });
-                void navigate(addressOf(idx));
-            },
+            navigateSync: () => navigateSpread(spreadTo),
         });
     };
 
@@ -181,7 +150,7 @@ export function useBookTurns(state: TurnState) {
         runPadCoverCloseAnimation({
             stageEl: stageRef.current,
             which,
-            activeIdx: frontIdx,
+            lifted: tabsBetween(starts, spreadNow, spreads.length),
             chapters: CHAPTERS,
             nextToken: nextAnimToken,
             /**
@@ -202,57 +171,42 @@ export function useBookTurns(state: TurnState) {
             openFromCover(nextIdx);
             return;
         }
-        if (isPc) {
+        if (!isBack) {
             turnToSpread(starts[nextIdx]);
             return;
         }
-        if (!isPc && padSide === 'back') {
-            if (nextIdx === safeBackIdx) {
-                runPadFlipAnimation({
-                    stageEl: stageRef.current,
-                    dir: 1,
-                    bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
-                    nextToken: nextAnimToken,
-                    /**
-                     * Shows the front of the pad at the chosen chapter.
-                     */
-                    applyState: () => {
-                        flushSync(() => {
-                            setPadSide('front');
-                            setCoverState('open');
-                            void navigate(addressOf(nextIdx));
-                        });
-                    },
-                });
-                return;
-            }
-            runChapterTurnAnimation({
-                padSide: 'back',
-                activeIdx: safeBackIdx,
-                nextIdx,
-                chapters: CHAPTERS,
+        if (nextIdx === safeBackIdx) {
+            // The front opens at the page that the back shows.
+            const shown = spreads.indexOf(sheet);
+            runPadFlipAnimation({
                 stageEl: stageRef.current,
-                paperShellEl: paperShellRef.current,
-                turnLayerEl: turnLayerRef.current,
-                navEl: padNavRef.current,
+                dir: 1,
+                bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
                 nextToken: nextAnimToken,
-                navigateSync,
-                onTurned: keepFocus,
+                /**
+                 * Shows the front of the pad at the chosen chapter.
+                 * @returns Nothing.
+                 */
+                applyState: () => navigateSpread(shown),
             });
             return;
         }
-        if (nextIdx === frontIdx) return;
-        runChapterTurnAnimation({
-            padSide: 'front',
-            activeIdx: frontIdx,
-            nextIdx,
+        const step = nextIdx > safeBackIdx ? 1 : -1;
+        runPadTurnAnimation({
+            path: Array.from({ length: Math.abs(nextIdx - safeBackIdx) + 1 }, (_, i) => safeBackIdx + i * step),
+            /**
+             * Describes the sheet of one step of the turn.
+             * @param from - Where the step starts.
+             * @param to - Where it ends.
+             * @returns The sheet.
+             */
+            sheetOf: (from, to) => backSheet(from, to, CHAPTERS.length),
             chapters: CHAPTERS,
-            stageEl: stageRef.current,
             paperShellEl: paperShellRef.current,
             turnLayerEl: turnLayerRef.current,
             navEl: padNavRef.current,
             nextToken: nextAnimToken,
-            navigateSync,
+            navigateSync: showChapter,
             onTurned: keepFocus,
         });
     };
@@ -263,6 +217,7 @@ export function useBookTurns(state: TurnState) {
     const showOtherPadSide = () => {
         flushSync(() => {
             setPadSide(padSide === 'front' ? 'back' : 'front');
+            setBackPlace(null);
             if (padSide === 'front' && padTurnedCount > 0) setPadBackIdx(padTurnedCount - 1);
         });
     };
@@ -276,27 +231,31 @@ export function useBookTurns(state: TurnState) {
         runPadFlipAnimation({
             stageEl: stageRef.current,
             dir,
-            bothHaveRoll: padTurnedCount > 0 && padTurnedCount < CHAPTERS.length,
+            bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
             nextToken: nextAnimToken,
             applyState: showOtherPadSide,
         });
     };
 
     /**
-     * Turns to the next or the previous page within a chapter.
+     * Turns to the next or the previous page of a list, or to another page of a chapter.
      * @param key - Which list of pages.
      * @param delta - Pages to move.
      */
     const handleSubPageTurn = (key: SubPageKey, delta: number) => {
-        const forward = delta > 0;
-        if (isPc) {
-            // A page of Today or Money is a section of its own; any other pager moves within its section.
-            const isSection = key === ADDRESSED[frontIdx]?.key;
-            turnToSpread(isSection ? spreadIndex(spreads, frontIdx, subPages[key] + delta, 0) : spreadNow + delta);
+        // A page of Today or Money is a section of its own; any other pager moves within its section.
+        const place = ADDRESSED[displayedIdx];
+        const section = place?.key === key ? place.key : null;
+        if (!isBack) {
+            turnToSpread(section ? spreadIndex(spreads, frontIdx, subPages[section] + delta, 0) : spreadNow + delta);
             return;
         }
+        if (!delta) return;
+        const target = section
+            ? spreadIndex(spreads, displayedIdx, SECTIONS[sheet.section].sub + delta, 0)
+            : spreads.indexOf(sheet) + delta;
         runSubPageTurnAnimation({
-            forward,
+            forward: delta > 0,
             activeIdx: displayedIdx,
             chapters: CHAPTERS,
             stageEl: stageRef.current,
@@ -304,17 +263,11 @@ export function useBookTurns(state: TurnState) {
             turnLayerEl: turnLayerRef.current,
             nextToken: nextAnimToken,
             /**
-             * Shows the page turned to, and gives it its address where it has one.
+             * Shows the page turned to.
              */
             applySubPage: () => {
-                const page = Math.max(0, subPages[key] + delta);
-                flushSync(() => {
-                    setSubPages((prev) => ({ ...prev, [key]: page }));
-                });
-                // Back-of-pad pages have no address.
-                if (key === ADDRESSED[displayedIdx]?.key && padSide === 'front') {
-                    void navigate(pageAt(displayedIdx, { ...subPages, [key]: page }).to);
-                }
+                const { section: to, page } = spreads[target];
+                flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[to].sub, page }));
             },
         });
     };
@@ -346,7 +299,6 @@ export function useBookTurns(state: TurnState) {
         },
         {
             nextToken: nextAnimToken,
-            navigateSync,
             onShowChapter: showChapter,
             navigateSpread,
             onShowSpread: showSpread,
@@ -370,7 +322,7 @@ export function useBookTurns(state: TurnState) {
         stageRef.current!.querySelectorAll('#pc-left, #pc-right, #pad-live').forEach((page) => {
             page.scrollTop = 0;
         });
-    }, [displayedIdx, padSide, subPages, spreadNow]);
+    }, [displayedIdx, padSide, subPages, spreadNow, sheet.section, sheet.page]);
 
     const wasMoved = useRef(false);
     useEffect(() => {
