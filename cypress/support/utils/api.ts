@@ -1,3 +1,5 @@
+import { TODAY } from './dates';
+
 /**
  * Adds one item to the test's workspace without going through the pages.
  * @param list - List to add to, such as "todos".
@@ -28,4 +30,11 @@ export function keepBills(names: string[]) {
             cy.request('DELETE', `/api/recurring/${id}`);
         });
     });
+}
+
+/**
+ * Fills the test's workspace with the sample data of the fixed day.
+ */
+export function loadSample() {
+    cy.request('POST', `/api/data/sample?date=${TODAY}`);
 }

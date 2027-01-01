@@ -21,7 +21,6 @@ export type SpreadContext = Pick<
         today: string;
         refresh: (refusal?: string) => Promise<void>;
         showAgendaFrom: (from: string) => void;
-        showFirstPage: () => void;
         setOpenProfileDd: Dispatch<SetStateAction<boolean>>;
         setError: Dispatch<SetStateAction<string>>;
         setModalReq: Dispatch<SetStateAction<ModalRequest | null>>;
@@ -34,7 +33,7 @@ export type SpreadContext = Pick<
  */
 export function useBookSpread(context: SpreadContext) {
     const { mode, data, parts, meta, subPages, activeProfile, today, refresh, showAgendaFrom } = context;
-    const { showFirstPage, setOpenProfileDd, setError, setModalReq, runAction } = context;
+    const { setOpenProfileDd, setError, setModalReq, runAction } = context;
     const { handleLoadSample, handleMarkBillPaid, handleReorderNote } = context;
     const { tabIndex: displayedIdx, onSubPageTurn: handleSubPageTurn } = context;
     const { selectedAccount, setSelectedAccount, dashRange, setDashRange, dashFrom, setDashFrom } = context;
@@ -71,7 +70,6 @@ export function useBookSpread(context: SpreadContext) {
         onChangeAgendaFrom: (iso) => {
             const from = iso === today ? '' : iso;
             setAgendaFrom(from);
-            showFirstPage();
             showAgendaFrom(from);
         },
         /**
@@ -149,7 +147,6 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyMonth: (ym) => {
             setMoneyMonth(ym);
-            showFirstPage();
         },
         moneyKind,
         /**
@@ -158,7 +155,6 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyKind: (k) => {
             setMoneyKind(k);
-            showFirstPage();
         },
         moneyCategory,
         /**
@@ -167,7 +163,6 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeMoneyCategory: (c) => {
             setMoneyCategory(c);
-            showFirstPage();
         },
         noteSearch,
         /**
@@ -176,7 +171,6 @@ export function useBookSpread(context: SpreadContext) {
          */
         onChangeNoteSearch: (q) => {
             setNoteSearch(q);
-            showFirstPage();
         },
     });
 }

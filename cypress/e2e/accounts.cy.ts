@@ -169,13 +169,16 @@ describe('Accounts', () => {
      * Test Description: Refuses a delete far down a long list on a phone, with the reason in view.
      */
     it('Brings the reason of a refusal into view', TEST_TAG_REGRESSION, () => {
-        Array.from({ length: 20 }, (_, index) => seedAccount(`Account ${index + 1}`));
+        Array.from({ length: 11 }, (_, index) => seedAccount(`Account ${index + 1}`));
         seedAccount('Used').then(({ id: accountId }) => {
             seed('transactions', { date: TODAY, kind: 'expense', amount: 100, category: 'food', note: '', accountId });
         });
+        Array.from({ length: 9 }, (_, index) => seedAccount(`Account ${index + 12}`));
         cy.viewport(375, 800);
 
         appPage.visit('/money/accounts');
+        // Used is the last account of the second page.
+        appPage.turnBook({ spreads: 1 });
         accountsPage.deleteAccount('Used', { isDeleted: false });
 
         appPage.checkPage({ error: 'This account has payments. Remove them first.', isErrorInView: true });

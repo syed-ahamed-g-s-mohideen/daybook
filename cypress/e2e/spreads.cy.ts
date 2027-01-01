@@ -1,9 +1,9 @@
 import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
 import checklistsPage from '@support/pages/checklistsPage/checklistsPage';
+import journalPage from '@support/pages/journalPage/journalPage';
 import recurringPage from '@support/pages/recurringPage/recurringPage';
 import todayPage from '@support/pages/todayPage/todayPage';
-import transactionsPage from '@support/pages/transactionsPage/transactionsPage';
-import { seed, seedAccount } from '@support/utils/api';
+import { loadSample, seed, seedAccount } from '@support/utils/api';
 import { TODAY } from '@support/utils/dates';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
@@ -98,9 +98,9 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
-     * Test Description: The notebook keeps every checklist on one page, in the order they were made.
+     * Test Description: The notebook writes the checklists in one column, in the order they were made.
      */
-    it('Keeps whole checklists on the notebook', TEST_TAG_REGRESSION, () => {
+    it('Writes the checklists of the notebook in the order they were made', TEST_TAG_REGRESSION, () => {
         cy.viewport(390, 844);
         ['Alpha', 'Beta', 'Gamma'].forEach((name) => seed('checklists', { name, items: [] }));
 
@@ -145,6 +145,7 @@ describe('Long lists beside the sample book', () => {
                 seed('events', { title: `Event ${hour}`, start: TODAY, time, repeat: 'none' });
             });
             appPage.visit('/schedule');
+            appPage.checkPage({ part: 'ready' });
             appPage.checkPad({ topTab: false, bottomTabs: ['schedule', ...later], edges: 3 });
 
             appPage.turnBook({ spreads: 1 });
@@ -167,33 +168,45 @@ describe('Long lists beside the sample book', () => {
      * Test Description: The back of the notebook turns its own pages and leaves the front where it was.
      */
     it('Turns the pages on the back of the notebook by themselves', TEST_TAG_REGRESSION, () => {
+        const next = { pager: { list: 'moneyPage', dir: 'next' as const } };
+
         cy.viewport(390, 844);
         appPage.visit('/money/month');
         appPage.turnBook({ flip: 'right' });
         appPage.checkBook({ padBack: 'Money' });
 
-        appPage.turnBook({ pager: { list: 'moneyPage', dir: 'next' } });
+        appPage.turnBook(next);
         appPage.checkPad({ heading: 'Due in January' });
-        appPage.turnBook({ pager: { list: 'moneyPage', dir: 'next' } });
+        appPage.turnBook(next);
         appPage.checkPad({ heading: 'Recurring' });
-
-        appPage.turnBook({ bringFront: true });
+        appPage.turnBook({ flip: 'right' });
         cy.location('hash').should('eq', '#/money/month');
         appPage.checkPad({ topTab: 'money', heading: 'Due in January' });
+
+        // "Open on Front" takes the page of the back to the front.
+        appPage.turnBook({ flip: 'right' }, next, next, { bringFront: true });
+        cy.location('hash').should('eq', '#/money/recurring');
+        appPage.checkPad({ topTab: 'money', heading: 'Recurring' });
     });
 
     /**
-     * Test Description: A filter on the back of the notebook starts the list at its first page.
+     * Test Description: On the back a day is picked on the page itself, and another list is paged by its arrows.
      */
-    it('Starts a filtered list at its first page on the back of the notebook', TEST_TAG_REGRESSION, () => {
+    it('Writes a day and pages the notes on the back of the notebook', TEST_TAG_REGRESSION, () => {
         cy.viewport(390, 844);
+        loadSample();
         appPage.visit('/journal');
-        appPage.turnBook({ flip: 'right' });
-        appPage.checkBook({ padBack: 'Money' });
+        // The back holds the journal once its first page has been turned.
+        appPage.turnBook({ spreads: 1 }, { flip: 'right' });
+        appPage.checkBook({ padBack: 'Journal' });
 
-        transactionsPage.configureLedger({ page: 'next' });
-        transactionsPage.checkLedger({ pager: '2/' });
-        transactionsPage.configureLedger({ month: 'all' });
-        transactionsPage.checkLedger({ pager: '1/' });
+        journalPage.configureJournal({ open: '2026-01-13' });
+        journalPage.checkJournal({ weekday: 'Tuesday' });
+
+        appPage.goTo('notes', 'pad');
+        appPage.turnBook({ pager: { list: 'notes', dir: 'next' } });
+        appPage.checkPad({ heading: 'Notes, continued' });
+        appPage.turnBook({ pager: { list: 'notes', dir: 'prev' } });
+        appPage.checkPad({ heading: 'Pinned Notes' });
     });
 });

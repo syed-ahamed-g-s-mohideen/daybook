@@ -23,7 +23,7 @@ const selectors = {
      */
     currentTab: (name: string) => `[data-test$="-tab-${name}"][aria-current="page"]`,
     currentPcTab: 'nav.diary-tabs-col [aria-current="page"]',
-    currentPadTab: 'nav.pad-bottom-tabs [aria-current="page"]',
+    currentPadTab: 'nav.pad-bottom-tabs [aria-current="page"], .pad-top-tabs [aria-current="page"]',
     /**
      * Finds a control by its data-test name.
      * @param test - Its data-test name.

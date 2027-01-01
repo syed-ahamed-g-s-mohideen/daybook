@@ -126,7 +126,7 @@ export class BookShell {
             if (peel === 'prev') await this.selectors.peelPrev.click();
             if (peel === 'next') await this.selectors.peelNext.click();
             if (spreads !== undefined) await this.turnSpreads(spreads);
-            if (padPages !== undefined && this.isPad()) await this.turnSpreads(padPages);
+            if (padPages !== undefined) await this.turnSpreads(padPages, { isPadOnly: true });
         }
     }
 
@@ -169,10 +169,15 @@ export class BookShell {
     async checkPad({ topTab, bottomTabs, heading, edges }: PadExpected) {
         const { padTopTab, padBottomTabs, padShell } = this.selectors;
 
-        if (topTab === false) await expect(padTopTab).toBeHidden();
-        else if (topTab !== undefined) {
-            await expect(padTopTab).toBeVisible();
-            await expect(padTopTab).toHaveText(new RegExp(topTab));
+        switch (topTab) {
+            case undefined:
+                break;
+            case false:
+                await expect(padTopTab).toBeHidden();
+                break;
+            default:
+                await expect(padTopTab).toBeVisible();
+                await expect(padTopTab).toHaveText(new RegExp(topTab));
         }
         if (bottomTabs !== undefined) {
             await expect(padBottomTabs.filter({ visible: true })).toHaveText(asTexts(bottomTabs));
@@ -319,21 +324,21 @@ export class BookShell {
     }
 
     /**
-     * Tells which book the window shows.
-     * @returns True for the notebook of a phone or a tablet.
-     */
-    private isPad() {
-        return (this.page.viewportSize()?.width ?? 1280) < 1024;
-    }
-
-    /**
-     * Turns the open book by its corners, and waits for each page to change.
+     * Turns the open book by its corners, once the lists have loaded, and waits for each page to change.
      * @param count - How many spreads or pages, back when negative.
+     * @param options - Which book.
+     * @param options.isPadOnly - Leaves the book of a computer as it is.
      */
-    private async turnSpreads(count: number) {
-        const shown = this.isPad() ? this.selectors.padPage : this.selectors.spreadNumber;
+    private async turnSpreads(count: number, { isPadOnly = false }: { isPadOnly?: boolean } = {}) {
+        const isPad = (this.page.viewportSize()?.width ?? 1280) < 1024;
+
+        if (isPadOnly && !isPad) return;
+
+        const shown = isPad ? this.selectors.padPage : this.selectors.spreadNumber;
         const corner = count < 0 ? this.selectors.peelPrev : this.selectors.peelNext;
 
+        // A list that is still loading has one page only, so the book would turn past it.
+        await expect(this.selectors.loadingList).toHaveCount(0);
         for (let turn = 0; turn < Math.abs(count); turn += 1) {
             const before = await shown.innerText();
 

@@ -295,12 +295,12 @@ skipped. It does not run them.
 | Rules between pages and blank pages (Cypress)                           | `spreads.cy.ts`: Rules off a list until its last page and leaves the odd page blank                     |
 | Tabs stay with first pages (Cypress)                                    | `spreads.cy.ts`: Keeps each tab with the first page of its chapter                                      |
 | A long list of income goes on over the leaf                             | `spreads.cy.ts`: Writes a long list of income on the next spread                                        |
-| The notebook keeps whole checklists                                     | `spreads.cy.ts`: Keeps whole checklists on the notebook                                                 |
+| The notebook writes checklists in one column                            | `spreads.cy.ts`: Writes the checklists of the notebook in the order they were made                      |
 | Money pages of the notebook have addresses                              | `spreads.cy.ts`: Gives the pages of Money their addresses on the notebook                               |
 | The phone turns page by page and the tab moves to the top               | `spreads.cy.ts`: Turns through the pages of a section on a phone                                        |
 | The tablet turns page by page and the tab moves to the top              | `spreads.cy.ts`: Turns through the pages of a section on a tablet                                       |
 | The back of the notebook turns its own pages                            | `spreads.cy.ts`: Turns the pages on the back of the notebook by themselves                              |
-| A filter on the back starts the list at its first page                  | `spreads.cy.ts`: Starts a filtered list at its first page on the back of the notebook                   |
+| A day and the notes can be used on the back                             | `spreads.cy.ts`: Writes a day and pages the notes on the back of the notebook                           |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |

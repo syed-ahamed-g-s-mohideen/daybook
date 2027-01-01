@@ -143,7 +143,10 @@ class AppPage {
             if (dragShut) this.dragCoverShut();
             if (drag !== undefined) this.dragCorner(drag);
             if (spreads !== undefined) this.turnSpreads(spreads);
-            if (pager !== undefined) cy.get(selectors.pagerArrow(pager.list, pager.dir)).click();
+            if (pager !== undefined) {
+                // Scrolled to the middle, so that the rolled page at the top does not lie over the arrow.
+                cy.get(selectors.pagerArrow(pager.list, pager.dir)).click({ scrollBehavior: 'center' });
+            }
         }
     }
 
@@ -192,12 +195,14 @@ class AppPage {
     }
 
     /**
-     * Turns the open book by its corners, and waits for each page to change.
+     * Turns the open book by its corners, once the lists have loaded, and waits for each page to change.
      * @param count - How many spreads or pages, back when negative.
      */
     private turnSpreads(count: number) {
         const corner = selectors.peel(count < 0 ? 'prev' : 'next');
 
+        // A list that is still loading has one page only, so the book would turn past it.
+        cy.get(selectors.part('loading')).should('not.exist');
         cy.get(selectors.deviceFrame)
             .invoke('attr', 'data-mode')
             .then((mode) => {

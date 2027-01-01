@@ -256,13 +256,6 @@ export function BookShell({
         today,
         refresh,
         showAgendaFrom,
-        /**
-         * Goes back to the first page of what is open.
-         */
-        showFirstPage: () => {
-            if (isBack) setBackPlace((place) => place && { ...place, page: 0 });
-            else setSheetPage(0);
-        },
         setOpenProfileDd,
         setError,
         setModalReq,

@@ -36,7 +36,10 @@ function list(key: string, count: number, first: number, rest: number): PageList
  * @returns The spreads.
  */
 function bookWith(filled: Record<number, PageList[]> = {}) {
-    return buildBook(SECTIONS.map((_, section) => filled[section] ?? []));
+    return buildBook(
+        SECTIONS.map((_, section) => filled[section] ?? []),
+        2,
+    );
 }
 
 describe('cutList', () => {
@@ -67,7 +70,7 @@ describe('cutList', () => {
 describe('sectionSpreads', () => {
     // Test Description: what is left fills the left page and then the right, list after list.
     it('lays the rest of each list out in turn', () => {
-        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)]);
+        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2);
 
         expect(spreads.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -82,7 +85,7 @@ describe('sectionSpreads', () => {
 
     // Test Description: a section whose lists fit has one spread and nothing beyond it.
     it('has one spread when everything fits', () => {
-        expect(sectionSpreads(0, [list('a', 2, 2, 2)])).toHaveLength(1);
+        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2)).toHaveLength(1);
     });
 });
 
@@ -105,7 +108,7 @@ describe('the book', () => {
     // Test Description: a list goes on until the spread that holds its last item.
     it('tells where a list goes on', () => {
         expect(book.slice(4, 8).map((spread) => isContinued(spread, 'a'))).toEqual([true, true, true, false]);
-        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)]);
+        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2);
         expect([isContinued(head, 'a'), isContinued(head, 'b')]).toEqual([true, true]);
         expect([isContinued(second, 'a'), isContinued(second, 'b')]).toEqual([false, false]);
     });

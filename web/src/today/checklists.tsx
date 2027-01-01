@@ -75,14 +75,14 @@ function ChecklistCard({
     list,
     onSave,
     onRename,
-    from = 0,
-    to = list.items.length,
+    from,
+    to,
 }: {
     list: Checklist;
     onSave: SaveChange;
     onRename: (list: Checklist) => void;
-    from?: number;
-    to?: number;
+    from: number;
+    to: number;
 }) {
     const { isLocked, save } = useLock(`checklist ${list.id}`, onSave);
     const done = list.items.filter((item) => item.done).length;

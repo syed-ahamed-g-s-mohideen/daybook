@@ -79,7 +79,7 @@ export function cutList(sizes: number[], first: number, rest: number): Slice[] {
  * @param leaves - Pages in a spread.
  * @returns At least one spread.
  */
-export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2 = 2): BookSpread[] {
+export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2): BookSpread[] {
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
     const later: ListPage[] = [];
@@ -103,7 +103,7 @@ export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2
  * @param leaves - Pages in a spread.
  * @returns Every spread in turn.
  */
-export function buildBook(sections: PageList[][], leaves: 1 | 2 = 2): BookSpread[] {
+export function buildBook(sections: PageList[][], leaves: 1 | 2): BookSpread[] {
     return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves));
 }
 

@@ -176,6 +176,8 @@ export function useBookTurns(state: TurnState) {
             return;
         }
         if (nextIdx === safeBackIdx) {
+            // The front opens at the page that the back shows.
+            const shown = spreads.indexOf(sheet);
             runPadFlipAnimation({
                 stageEl: stageRef.current,
                 dir: 1,
@@ -185,7 +187,7 @@ export function useBookTurns(state: TurnState) {
                  * Shows the front of the pad at the chosen chapter.
                  * @returns Nothing.
                  */
-                applyState: () => navigateSpread(starts[nextIdx]),
+                applyState: () => navigateSpread(shown),
             });
             return;
         }
