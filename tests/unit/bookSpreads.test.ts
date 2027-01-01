@@ -43,6 +43,7 @@ function bookWith(filled: Record<number, PageList[]> = {}) {
     return buildBook(
         SECTIONS.map((_, section) => filled[section] ?? []),
         2,
+        [],
     );
 }
 
@@ -74,7 +75,7 @@ describe('cutList', () => {
 describe('sectionSpreads', () => {
     // Test Description: what is left fills the left page and then the right, list after list.
     it('lays the rest of each list out in turn', () => {
-        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2);
+        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2, null);
 
         expect(spreads.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -89,7 +90,7 @@ describe('sectionSpreads', () => {
 
     // Test Description: a section whose lists fit has one spread and nothing beyond it.
     it('has one spread when everything fits', () => {
-        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2)).toHaveLength(1);
+        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2, null)).toHaveLength(1);
     });
 });
 
@@ -112,7 +113,7 @@ describe('the book', () => {
     // Test Description: a list goes on until the spread that holds its last item.
     it('tells where a list goes on', () => {
         expect(book.slice(4, 8).map((spread) => isContinued(spread, 'a'))).toEqual([true, true, true, false]);
-        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2);
+        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2, null);
         expect([isContinued(head, 'a'), isContinued(head, 'b')]).toEqual([true, true]);
         expect([isContinued(second, 'a'), isContinued(second, 'b')]).toEqual([false, false]);
     });
@@ -158,7 +159,7 @@ describe('the leaves of a turn', () => {
 describe('the pages of the pad', () => {
     // Test Description: with one page to a turn, what is left of each list takes a page each.
     it('gives every slice a page of its own', () => {
-        const pages = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 1);
+        const pages = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 1, null);
 
         expect(pages.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -167,7 +168,7 @@ describe('the pages of the pad', () => {
             [{ key: 'b', from: 2, to: 4 }, null],
         ]);
         expect(pages.map(({ page }) => page)).toEqual([0, 1, 2, 3]);
-        expect(buildBook([[list('a', 3, 1, 1)], []], 1).map((page) => page.section)).toEqual([0, 0, 0, 1]);
+        expect(buildBook([[list('a', 3, 1, 1)], []], 1, []).map((page) => page.section)).toEqual([0, 0, 0, 1]);
     });
 
     // Test Description: the tabs that a turn takes with it are those of the first pages it turns, either way.
@@ -262,6 +263,7 @@ describe('the place of the ribbon', () => {
         const book = buildBook(
             SECTIONS.map((_, section) => (section === 4 ? [{ key: 'a', sizes: [2, 2, 2], first: 2, rest: 2 }] : [])),
             2,
+            [],
         );
         const index = book.findIndex((spread) => spread.section === 4 && spread.page === 1);
         const { chapter, sub, page } = markAt(book, index);
@@ -282,7 +284,7 @@ describe('a section whose lists flow', () => {
     const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
 
     it('keeps two short lists side by side on the first spread', () => {
-        const [spread, ...more] = sectionSpreads(toDo, [list('open', 2), list('done', 1)], 2);
+        const [spread, ...more] = sectionSpreads(toDo, [list('open', 2), list('done', 1)], 2, null);
 
         expect(more).toEqual([]);
         expect(spread).toMatchObject({ first: { open: { from: 0, to: 2 }, done: { from: 0, to: 1 } }, left: null });
@@ -292,7 +294,7 @@ describe('a section whose lists flow', () => {
         [2 as const, ['open 0-2 | open 2-5', 'open 5-7 | done 0-3', 'done 3-4 | -']],
         [1 as const, ['open 0-2 | -', 'open 2-5 | -', 'open 5-7 | -', 'done 0-3 | -', 'done 3-4 | -']],
     ])('shows all of one before any of the next, %i pages to a spread', (leaves, expected) => {
-        const spreads = sectionSpreads(toDo, [list('open', 7), list('done', 4)], leaves);
+        const spreads = sectionSpreads(toDo, [list('open', 7), list('done', 4)], leaves, null);
         const written = spreads.map(({ left, right }) =>
             [left, right].map((page) => (page ? `${page.key} ${page.from}-${page.to}` : '-')).join(' | '),
         );
@@ -355,6 +357,7 @@ describe('pagingOf', () => {
         const open = buildBook(
             SECTIONS.map(() => []),
             2,
+            [],
         );
 
         expect(pagingOf(open, open[0])).toMatchObject({ page: 0, pages: 1 });

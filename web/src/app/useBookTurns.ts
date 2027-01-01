@@ -302,7 +302,7 @@ export function useBookTurns(state: TurnState) {
         }
         // The tab of the part that is open goes back to the part's first page, as on the front.
         if (!delta) {
-            if (section) setBackPlace({ idx: displayedIdx, sub: SECTIONS[sheet.section].sub, page: 0 });
+            setBackPlace({ idx: displayedIdx, sub: SECTIONS[sheet.section].sub, page: 0 });
             return;
         }
         const target = section

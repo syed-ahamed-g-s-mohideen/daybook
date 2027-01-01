@@ -39,8 +39,8 @@ export function App() {
             setProblem(error instanceof ApiError && error.status === 401 ? '' : error.message);
             setAccount(null);
         });
+        // Heard for as long as the page lives, as the app does.
         window.addEventListener(SIGNED_OUT, leave);
-        return () => window.removeEventListener(SIGNED_OUT, leave);
     }, []);
 
     if (account === undefined) {

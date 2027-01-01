@@ -8,6 +8,7 @@ import { TODAY } from '@support/utils/dates';
 import { refuseWebGl } from '@support/utils/graphics';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@support/utils/tags';
 
+const TREND = 'Monthly Trend';
 const SPREADS = 29; // open pairs of pages in the sample book on its test date
 const CHAPTERS: ChapterName[] = ['today', 'dashboard', 'schedule', 'notes', 'money', 'journal'];
 /**
@@ -42,6 +43,14 @@ describe('The book by spreads', () => {
      */
     it('Turns pages where WebGL is not to be had', TEST_TAG_REGRESSION, () => {
         refuseWebGl();
+        // A corner held half over: the page is printed meanwhile, and there is nothing to draw it with.
+        const held = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
+        cy.get('[data-test="peel-next"]').trigger('pointerdown', { ...held, clientX: 1200, force: true });
+        cy.window().trigger('pointermove', { ...held, clientX: 900 });
+        cy.get('@getContext').should('have.been.calledWith', 'webgl2');
+        cy.window().trigger('pointermove', { ...held, clientX: 1200 });
+        cy.window().trigger('pointerup', { ...held, clientX: 1200 });
+        appPage.checkBook({ pages: numbers(1) });
 
         appPage.turnBook({ spreads: 1 });
         appPage.checkBook({ pages: numbers(2) });
@@ -255,5 +264,88 @@ describe('Long lists beside the sample book', () => {
 
         cy.get('#pad-live [data-test="account-form"] [data-test="cancel"]').click();
         cy.get('#pad-live [data-test="account-row"]').should('contain.text', 'Petty cash');
+    });
+
+    /**
+     * Test Description: A note added on the back of the notebook is turned to there.
+     */
+    it('Turns to what is added on the back of the notebook', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        loadSample();
+        appPage.visit('/notes');
+        appPage.turnBook({ spreads: 1 }, { flip: 'right' });
+        appPage.checkBook({ padBack: 'Notes' });
+
+        cy.get('#pad-live [data-test="open-note-modal"]').click();
+        cy.get('[data-test="note-title"]').type('Written on the back');
+        cy.get('[data-test="modal-submit"]').click();
+
+        cy.get('#pad-live').should('contain.text', 'Written on the back');
+        appPage.checkBook({ padBack: 'Notes' });
+    });
+
+    /**
+     * Test Description: On the back, the tab of the open part goes to that part's first page.
+     */
+    it('Goes back to the first page of a part from its tab on the back', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        appPage.visit('/money');
+        appPage.turnBook({ spreads: 1 }, { flip: 'right' });
+        cy.get('[data-test="pad-back-next"]').click();
+
+        cy.get('#pad-live [aria-current="page"][data-test^="section-"]').click();
+
+        cy.get('[data-test="pad-back-pages"]').should('contain.text', '1 of ');
+    });
+
+    /**
+     * Test Description: The notebook writes the trend after a list of accounts too long to share its page.
+     */
+    it('Writes the trend after a long list of accounts on the notebook', TEST_TAG_REGRESSION, () => {
+        Cypress._.times(12, (index) => seedAccount(`Account ${index + 1}`));
+        cy.viewport(390, 844);
+        appPage.visit('/dashboard');
+        cy.get('#pad-live').should('not.contain.text', TREND);
+
+        // Three accounts on the first page, seven on the next, and the trend after the last two.
+        appPage.turnBook({ spreads: 2 });
+
+        cy.get('#pad-live').should('contain.text', TREND);
+    });
+
+    /**
+     * Test Description: The tab of the open part, and a short pull on the first page, leave the notebook open.
+     */
+    it('Keeps the notebook open on a pull that is let go early', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        appPage.visit();
+        appPage.turnBook({ open: 'front' });
+        const pull = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientX: 200 };
+
+        cy.get('[data-test="peel-prev"]').trigger('pointerdown', { ...pull, clientY: 150, force: true });
+        cy.window().trigger('pointermove', { ...pull, clientY: 180 });
+        cy.window().trigger('pointerup', { ...pull, clientY: 180 });
+
+        appPage.checkBook({ cover: { front: false } });
+    });
+
+    /**
+     * Test Description: The keyboard turns from the back cover to the back of the notebook and to the front again.
+     */
+    it('Turns from the back cover by the keyboard', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 844);
+        appPage.visit('/journal');
+        // The day to write on, the days before it, then the back cover.
+        appPage.turnBook({ peel: 'next' }, { peel: 'next' });
+        appPage.checkBook({ cover: { back: true } });
+
+        ['pad-cover-action', 'pad-flip-icon', 'pad-bring-front'].forEach((control) => {
+            cy.get(`[data-test="${control}"]`).filter(':visible').first().focus();
+            // The app tells a keyboard from a pointer by the key; the button is then pressed as a browser would.
+            cy.focused().trigger('keydown', { key: 'Enter' });
+            cy.focused().click();
+            cy.get('#pad-live').should('be.visible');
+            cy.focused().should('exist');
+        });
     });
 });

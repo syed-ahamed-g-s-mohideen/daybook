@@ -20,12 +20,7 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
     const isFront = which === 'front';
     // The part tabs show while the cover swings, as they will once the book lies open.
     const { subPages, partStarts } = view;
-    /**
-     * Opens the book. The tabs under the cover cannot be pressed; they are only drawn as they will lie.
-     * @returns Nothing.
-     */
-    const open = () => openFromCover();
-    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: open };
+    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: openFromCover };
     const underSide = isFront ? 'right' : 'left';
     const swingSide = isFront ? 'left' : 'right';
 

@@ -112,7 +112,7 @@ export function sectionSpreads(
     section: number,
     lists: PageList[],
     leaves: 1 | 2,
-    rightLists: string[] | null = null,
+    rightLists: string[] | null,
 ): BookSpread[] {
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
@@ -160,7 +160,7 @@ export function sectionSpreads(
  * @param rightLists - Lists of the right half of each section.
  * @returns Every spread in turn.
  */
-export function buildBook(sections: PageList[][], leaves: 1 | 2, rightLists: (string[] | null)[] = []): BookSpread[] {
+export function buildBook(sections: PageList[][], leaves: 1 | 2, rightLists: (string[] | null)[]): BookSpread[] {
     return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves, rightLists[section]));
 }
 

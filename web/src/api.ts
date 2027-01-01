@@ -22,15 +22,15 @@ export class ApiError extends Error {
 export const SIGNED_OUT = 'daybook:signed-out';
 
 // What was last made here, which the book turns to once it lists it.
-let made: string | null = null;
+let made: string | undefined;
 
 /**
  * Names what was last made in this window, once.
- * @returns Its name, or null.
+ * @returns Its name, if anything was made since the last call.
  */
-export function takeMade(): string | null {
+export function takeMade(): string | undefined {
     const id = made;
-    made = null;
+    made = undefined;
     return id;
 }
 
@@ -68,6 +68,6 @@ export async function api<T>(
         throw new ApiError(answer?.error ?? `The server could not answer (${response.status})`, response.status);
     }
     // A new record of the book, not a part added to one that was there.
-    if (method === 'POST' && /^\/[a-z]+$/.test(path)) made = (answer as { id?: string }).id ?? null;
+    if (method === 'POST' && /^\/[a-z]+$/.test(path)) made = (answer as { id?: string }).id;
     return answer;
 }
