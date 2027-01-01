@@ -37,7 +37,6 @@ type BookTurn = {
     flip?: 'left' | 'right';
     bringFront?: boolean;
     rolledPage?: boolean;
-    openTab?: boolean;
     dragShut?: boolean;
     drag?: CornerDrag;
     spreads?: number;
@@ -122,13 +121,13 @@ class AppPage {
      * Turns, opens or closes the book, one turn after the other.
      * @param turns - Each names one thing to do. `spreads` turns that many spreads of a computer, or pages of the
      * notebook, by the corners, back when negative, and waits for each. `pager` presses the arrow of a list that
-     * has one, `section` the tab of a part of the chapter, `openTab` the tab of the open chapter at the foot of the notebook.
+     * has one, `section` the tab of a part of the chapter.
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
         for (const turn of turns) {
             const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag, spreads } = turn;
-            const { pager, openTab, section } = turn;
+            const { pager, section } = turn;
 
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
@@ -140,7 +139,6 @@ class AppPage {
             if (flip !== undefined) cy.get(selectors.padFlip(flip)).click();
             if (bringFront) cy.get(selectors.padBringFront).click();
             if (rolledPage) cy.get(selectors.rolledPage).click();
-            if (openTab) cy.get(selectors.currentPadTab).click();
             if (dragShut) this.dragCoverShut();
             if (drag !== undefined) this.dragCorner(drag);
             if (spreads !== undefined) this.turnSpreads(spreads);
@@ -302,15 +300,17 @@ class AppPage {
      * @param mode - "pc" for the open spread, "pad" for the notebook.
      */
     checkChapter(name: ChapterName, label: string, mode: 'pc' | 'pad' = 'pc') {
-        const tab = mode === 'pc' ? selectors.pcTab(name) : selectors.padTab(name);
-        const current = mode === 'pc' ? selectors.currentPcTab : selectors.currentPadTab;
-        cy.get(tab).should('have.attr', 'aria-current', 'page');
-        cy.get(current).should('have.length', 1);
         if (mode === 'pc') {
+            cy.get(selectors.pcTab(name)).should('have.attr', 'aria-current', 'page');
+            cy.get(selectors.currentPcTab).should('have.length', 1);
             cy.get(selectors.pcLeft).should('have.attr', 'aria-label', `${label} left page`);
-        } else {
-            cy.get(selectors.padLive).should('be.visible').and('contain.text', label);
+            return;
         }
+        // A page of the notebook says its chapter: the tab goes over to the back with the chapter's first page.
+        cy.get(selectors.padLive)
+            .should('be.visible')
+            .and('contain.text', label)
+            .and(($page) => expect($page.attr('data-chapter')?.toLowerCase()).to.equal(name));
     }
 
     /**

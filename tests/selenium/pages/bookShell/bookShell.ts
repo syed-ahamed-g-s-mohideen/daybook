@@ -19,7 +19,7 @@ export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 /**
  * One thing done to the book: open its cover, turn by a corner, or press the tab at the top of the notebook.
  */
-type Turn = { open?: 'front'; peel?: 'prev' | 'next'; openTab?: boolean };
+type Turn = { open?: 'front'; peel?: 'prev' | 'next' };
 
 /**
  * What the notebook shows around its page.
@@ -45,17 +45,15 @@ export class BookShell {
      * @param turn - What to turn.
      * @param turn.open - The cover to open; Today is waited for.
      * @param turn.peel - The corner to turn by.
-     * @param turn.openTab - Presses the tab of the open chapter at the foot of the notebook.
      * @example await book.turnBook({ open: 'front' });
      */
-    async turnBook({ open, peel, openTab }: Turn) {
+    async turnBook({ open, peel }: Turn) {
         if (open !== undefined) {
             await click(this.driver, selectors.openCover[open]);
             await waitGone(this.driver, selectors.coverBoard); // it lies over the page until it has swung open
             await visible(this.driver, selectors.tasksCard);
         }
         if (peel !== undefined) await click(this.driver, selectors.peel(peel));
-        if (openTab) await click(this.driver, selectors.padOpenTab);
     }
 
     /**

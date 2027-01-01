@@ -86,7 +86,6 @@ test('a scrolled page keeps its place', { tag: '@regression' }, async ({ page })
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 300);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
-    await book.checkPad({ openTab: 'Today' });
     await expect(page.getByTestId('page-number')).toContainText('p. 2 of');
     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 0);
 });
@@ -177,20 +176,22 @@ for (const viewport of [PHONE, TABLET]) {
             await book.open(SCHEDULE, page.getByRole('button', { name: FIRST_EVENT, exact: true }));
             const { height } = (await book.parts.padPage.boundingBox())!;
             const pullUp = { handle: book.selectors.peelNext, right: 0, down: -0.3 * height };
-            const open = { openTab: 'Schedule', bottomTabs: ['Schedule', ...LATER_TABS], edges: 3 };
+            const first = { openTab: 'Schedule', bottomTabs: ['Schedule', ...LATER_TABS], edges: 3 };
+            // Its tab has gone to the back with the first page.
+            const turned = { bottomTabs: LATER_TABS, edges: 3 };
             const pager = book.selectors.listPager('schedule');
 
-            await book.checkPad({ ...open, heading: 'Routines & Highlights' });
+            await book.checkPad({ ...first, heading: 'Routines & Highlights' });
 
-            // Held half way, the tab of Schedule stays: the chapter is not over.
+            // Held half way, the tab of Schedule is on neither side: it goes over with its page.
             await book.move({ pull: pullUp });
-            await book.checkPad({ bottomTabs: ['Schedule', ...LATER_TABS] });
+            await book.checkPad({ bottomTabs: LATER_TABS });
             await book.move({ release: true });
-            await book.checkPad({ ...open, heading: 'Upcoming 30 Days' });
+            await book.checkPad({ ...turned, heading: 'Upcoming 30 Days' });
             await expect(page).toHaveURL(/#\/schedule$/);
 
             await book.move({ pull: pullUp, release: true });
-            await book.checkPad({ ...open, heading: 'Schedule, continued' });
+            await book.checkPad({ ...turned, heading: 'Schedule, continued' });
             await expect(pager).toHaveAttribute('data-page', /^2\//);
 
             // A taller page holds more, so the agenda runs to two pages or to three.
@@ -198,22 +199,24 @@ for (const viewport of [PHONE, TABLET]) {
             for (let next = 3; next <= pages; next += 1) await book.move({ pull: pullUp, release: true });
             await expect(pager).toHaveAttribute('data-page', `${pages}/${pages}`);
 
-            // The last page takes its tab with it.
-            await book.move({ pull: pullUp });
-            await book.checkPad({ bottomTabs: LATER_TABS });
-            await book.move({ release: true });
+            await book.move({ pull: pullUp, release: true });
             await book.checkChapter('Notes');
 
             await book.move({
                 pull: { handle: book.parts.rolledPage, right: 0, down: 0.3 * height },
                 release: true,
             });
-            await book.checkPad(open);
+            await book.checkPad(turned);
             await expect(pager).toHaveAttribute('data-page', `${pages}/${pages}`);
 
-            await book.chapterTab('Schedule').click();
-            await book.move();
-            await book.checkPad({ ...open, heading: 'Routines & Highlights' });
+            // Pulled down page by page, the first page brings its tab back.
+            for (let page = pages; page >= 1; page -= 1) {
+                await book.move({
+                    pull: { handle: book.parts.rolledPage, right: 0, down: 0.3 * height },
+                    release: true,
+                });
+            }
+            await book.checkPad({ ...first, heading: 'Routines & Highlights' });
         });
 
         // Test Description: the tab of the open chapter pulls its page over, and the rolled page brings it back.
@@ -226,7 +229,7 @@ for (const viewport of [PHONE, TABLET]) {
                 pull: { handle: book.chapterTab('Schedule'), right: 0, down: -0.4 * height },
                 release: true,
             });
-            await book.checkPad({ openTab: 'Schedule', heading: 'Upcoming 30 Days' });
+            await book.checkPad({ bottomTabs: LATER_TABS, heading: 'Upcoming 30 Days' });
 
             await book.move({
                 pull: { handle: book.parts.rolledPage, right: 0, down: 0.3 * height },
@@ -261,7 +264,6 @@ for (const viewport of [PHONE, TABLET]) {
                     await book.checkPad({ openTab: 'Today', heading: 'Overview & Bills' });
 
                     await book.move({ pull: { handle: book.selectors.peelNext, ...swipe }, release: true });
-                    await book.checkPad({ openTab: 'Today' });
                     await expect(page.getByTestId('page-number')).toContainText('p. 2 of');
                     await expect(book.parts.padPage).toHaveJSProperty('scrollTop', 0);
                 },

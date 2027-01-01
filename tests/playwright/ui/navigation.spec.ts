@@ -73,6 +73,9 @@ test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ pag
     await expect(page).toHaveURL(/#\/notes$/);
 });
 
+// The tabs that stand at the foot once the first page of Today has gone over.
+const AFTER_TODAY = ['Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'];
+
 // Test Description: on the notebook of a phone, corner peels turn page by page, on into the next chapter and back.
 test('corner peels turn pages forward and backward', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
@@ -82,7 +85,7 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
 
     await shell.turnBook({ peel: 'next' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ openTab: 'Today', heading: 'Today, continued' });
+    await shell.checkPad({ bottomTabs: AFTER_TODAY, heading: 'Today, continued' });
 
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
@@ -92,7 +95,7 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
     await shell.goTo('Dashboard');
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ openTab: 'Today' });
+    await shell.checkPad({ bottomTabs: AFTER_TODAY });
     await expect(page).toHaveURL(/#\/checklists$/);
 
     await shell.turnBook({ peel: 'next' });

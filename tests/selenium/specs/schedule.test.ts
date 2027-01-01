@@ -58,14 +58,11 @@ describe('Schedule and book shell', () => {
         await book.goTo('schedule', 'pad');
         await book.checkPad({ openTab: 'schedule', bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
 
+        // The tab of Schedule goes over to the back with its first page, and comes back with it.
         await book.turnBook({ peel: 'next' });
-        await book.checkPad({
-            openTab: 'schedule',
-            bottomTabs: ['schedule', 'notes', 'money', 'journal'],
-            heading: 'Upcoming 30 Days',
-        });
+        await book.checkPad({ bottomTabs: ['notes', 'money', 'journal'], heading: 'Upcoming 30 Days' });
 
-        await book.turnBook({ openTab: true });
+        await book.turnBook({ peel: 'prev' });
         await book.checkPad({ openTab: 'schedule', heading: 'Routines & Highlights' });
     });
 

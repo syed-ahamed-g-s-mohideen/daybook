@@ -268,6 +268,11 @@ export class BookShell {
      * @example await shell.checkChapter('Notes');
      */
     async checkChapter(name: string) {
+        // A page of the notebook says its chapter: the tab goes over to the back with the chapter's first page.
+        if ((this.page.viewportSize()?.width ?? 1280) < 1024) {
+            await expect(this.page.locator('#pad-live')).toHaveAttribute('data-chapter', name);
+            return;
+        }
         await expect(this.chapterTab(name)).toHaveAttribute('aria-current', 'page');
     }
 
