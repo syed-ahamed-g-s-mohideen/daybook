@@ -272,6 +272,12 @@ describe('the place of the ribbon', () => {
 
 describe('a section whose lists flow', () => {
     const toDo = SECTIONS.findIndex((place) => place.chapter === 0 && place.sub === 1);
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
     const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
 
     it('keeps two short lists side by side on the first spread', () => {
