@@ -79,10 +79,6 @@ type PadRows = { row: number | number[]; around: Around };
 // Notes are cards of one height, side by side on a tablet.
 const NOTE = 130;
 
-// Heights of a row with money on a phone, on one line and on two.
-const ONE_LINE = 54;
-const TWO_LINES = 84;
-
 /**
  * The lists of every section of the book.
  * @param source - The book, its filters and the layout.
@@ -185,10 +181,11 @@ export function bookLists(
      * Height of a row that ends with an amount, on a phone.
      * @param cents - The amount.
      * @param room - Letters that fit behind the name on a phone 390 pixels wide.
+     * @param wrapped - Height of one that takes a second line.
      * @returns The height.
      */
-    const withAmount = (cents: number, room: number) =>
-        formatMoney(cents, data.settings.currency).length > room + extra ? TWO_LINES : ONE_LINE;
+    const withAmount = (cents: number, room: number, wrapped = 84) =>
+        formatMoney(cents, data.settings.currency).length > room + extra ? wrapped : 54;
     /**
      * Heights of the recurring rules of one kind on a phone, where a rule that runs has a button to stop it.
      * @param kind - Bills or income.
@@ -205,14 +202,15 @@ export function bookLists(
      */
     const entryRow = (entry: Transaction) => {
         const label = displayLabel(entry.category);
-        return (entry.note || label).length + label.length > 20 + extra ? TWO_LINES : 59;
+        return (entry.note || label).length + label.length > 20 + extra ? 84 : 59;
     };
 
     // A tablet has two columns on the first page, where a bill takes two lines, and one on a later page.
+    const dueBills = billList(data, data.today);
     const inColumn = ((padHeight - 368) * 54) / 87;
     const bills = rows(
-        even('bills', billList(data, data.today).length, 56, 340),
-        { row: 87, around: [355, 247] },
+        even('bills', dueBills.length, 56, 340),
+        { row: dueBills.map(({ amount }) => withAmount(amount, 3.5, 87)), around: [355, 247] },
         { row: 54, around: [padHeight - inColumn, 253] },
     );
 
