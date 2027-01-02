@@ -403,6 +403,11 @@ skipped. It does not run them.
 | Nothing can be scrolled while the notebook is in the air                | `motion/notebookUse.spec.ts`: a notebook in the air adds nothing to scroll to                           |
 | The curl of the notebook stays on the edge of its page                  | `motion/notebook.spec.ts`: the curl of the foot stays on the edge of the page                           |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
+| Lists fill the pages of the notebook on a small phone                   | `motion/fullPages.spec.ts`: every page of the notebook is filled on a small phone                       |
+| Lists fill the pages of the notebook on a phone                         | `motion/fullPages.spec.ts`: every page of the notebook is filled on a phone                             |
+| Lists fill the pages of the notebook on a tall phone                    | `motion/fullPages.spec.ts`: every page of the notebook is filled on a tall phone                        |
+| Lists fill the pages of the notebook on a tablet                        | `motion/fullPages.spec.ts`: every page of the notebook is filled on a tablet                            |
+| Lists fill the pages of the notebook on a large tablet                  | `motion/fullPages.spec.ts`: every page of the notebook is filled on a large tablet                      |
 | With less motion the diary opens, turns and shuts at once               | `motion/lessMotion.spec.ts`: the diary opens, turns and shuts at once with less motion                  |
 | With less motion the notebook does too, on both sides                   | `motion/lessMotion.spec.ts`: the notebook opens, turns and shuts at once with less motion               |
 | A pulled cover opens without a swing with less motion                   | `motion/lessMotion.spec.ts`: a pulled cover opens without a swing with less motion                      |
