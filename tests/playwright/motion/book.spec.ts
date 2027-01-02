@@ -234,3 +234,15 @@ test('pulling a tab at the foot turns to that part', { tag: '@regression' }, asy
     await expect(passed).toBeVisible();
     await expect(book.selectors.sectionTab('Recurring')).toHaveAttribute('aria-current', 'page');
 });
+
+// Test Description: a shut book opens a copy of itself unseen while it rests, which a key press takes away.
+test('the shut book rehearses its cover until it is used', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    await book.open('./', book.selectors.closedCoverFront);
+    await expect(book.parts.rehearsal).toBeAttached();
+
+    await page.keyboard.press('Shift');
+
+    await expect(book.parts.rehearsal).toHaveCount(0);
+    await expect(book.selectors.closedCoverFront).toBeVisible();
+});

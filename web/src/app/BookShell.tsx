@@ -36,6 +36,7 @@ import { useBookTurns } from './useBookTurns';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { watchPages } from '../physics/drape';
 import { useBookFit } from './fitPage';
+import { rehearseCover } from '../physics/coverOpen';
 import { warmLeafScene } from '../physics/leafScene';
 import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
@@ -235,6 +236,11 @@ export function BookShell({
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
 
     useEffect(warmLeafScene, []);
+
+    useEffect(
+        () => (isPc && coverState !== 'open' ? rehearseCover(stageRef.current!) : undefined),
+        [isPc, coverState, stageRef],
+    );
 
     useBookFit(stageRef, setMode, setPadHeight);
 

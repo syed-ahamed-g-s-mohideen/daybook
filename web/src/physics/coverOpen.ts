@@ -24,6 +24,92 @@ function poseCover(wrap: HTMLElement, isFront: boolean, absDeg: number): void {
     );
 }
 
+// Angles a rehearsal stops at: either side of edge-on, where other faces come into sight, and in between.
+const REHEARSED = [5, 20, 45, 70, 85, 89, 91, 95, 110, 135, 160, 179];
+
+// What means somebody is using the page, and the rehearsal is in the way.
+const INPUTS = ['pointerdown', 'keydown', 'click'];
+
+let isRehearsed = false;
+
+/**
+ * Makes the copy of a shut book that a rehearsal opens. It holds only what a swing brings into sight, and nothing
+ * in it is to be found by name, read out or pressed.
+ * @param book - The shut book.
+ * @returns The copy, lying where the book lies.
+ */
+function understudy(book: HTMLElement): HTMLElement {
+    const copy = book.cloneNode(true) as HTMLElement;
+    copy.classList.add('closed-book-rehearsal');
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    // The front and the ribbon are in sight already.
+    copy.querySelector('.closed-face-front')!.replaceChildren();
+    copy.querySelectorAll('.closed-ribbon, #pc-closed-spine-ribbon').forEach((element) => element.remove());
+    for (const name of ['data-test', 'aria-label', 'title']) {
+        copy.querySelectorAll(`[${name}]`).forEach((element) => element.removeAttribute(name));
+    }
+    const words = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) words.currentNode.nodeValue = '\u00a0'.repeat(words.currentNode.nodeValue!.length);
+    const { left, top, width } = book.getBoundingClientRect();
+    Object.assign(copy.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
+    return copy;
+}
+
+/**
+ * Opens a copy of the shut book, all but unseen, while nothing moves. The graphics process builds a drawing program
+ * the first time it paints something new, and stops the swing while it does, so the copy has it paint first.
+ * @param stage - What holds the book.
+ * @returns Calls the rehearsal off.
+ */
+export function rehearseCover(stage: HTMLElement): () => void {
+    if (isRehearsed || prefersReducedMotion()) return () => {};
+    let copy: HTMLElement | undefined;
+    let timer = 0;
+    let frame = 0;
+    /**
+     * Takes the copy away.
+     */
+    const stop = () => {
+        window.clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        copy?.remove();
+        INPUTS.forEach((type) => window.removeEventListener(type, stop, true));
+    };
+    /**
+     * Opens the copy one stop further.
+     * @param at - Which stop.
+     */
+    const step = (at: number) => {
+        if (at === REHEARSED.length) {
+            stop();
+            return;
+        }
+        const board = copy!.querySelector<HTMLElement>('.closed-cover-flipper')!;
+        const isFront = board.classList.contains('closed-cover-flipper-front');
+        board.style.transform = `rotateY(${isFront ? -REHEARSED[at] : REHEARSED[at]}deg)`;
+        // The book slides as it opens, and what slides is painted anew.
+        poseCover(copy!.querySelector<HTMLElement>('.closed-book-wrap')!, isFront, REHEARSED[at]);
+        // The next stop waits until this one is on the screen, however long the painting of it took.
+        frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => {
+                timer = window.setTimeout(() => step(at + 1), 60);
+            });
+        });
+    };
+    // After the book has settled on the desk.
+    timer = window.setTimeout(() => {
+        const book = stage.querySelector<HTMLElement>('.closed-book-stage');
+        if (!book) return;
+        isRehearsed = true;
+        copy = understudy(book);
+        book.after(copy);
+        step(0);
+    }, 700);
+    INPUTS.forEach((type) => window.addEventListener(type, stop, true));
+    return stop;
+}
+
 /**
  * Moves the ribbon with a swinging cover.
  * @param spRibbon - Inner spine ribbon element.
