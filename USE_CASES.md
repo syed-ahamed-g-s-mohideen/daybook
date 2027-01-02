@@ -355,6 +355,7 @@ skipped. It does not run them.
 | A shut book rehearses its cover unseen, until the page is used          | `motion/book.spec.ts`: the shut book rehearses its cover until it is used                               |
 | A rehearsal nobody interrupts goes by itself                            | `motion/book.spec.ts`: the rehearsal of a book left alone ends by itself                                |
 | Open on front during a riffle opens the chapter that was picked         | `motion/notebook.spec.ts`: open on front during a riffle opens the chapter picked                       |
+| With less motion asked for, a tab opens its chapter with no turn        | `motion/notebook.spec.ts`: a tab opens its chapter at once when less motion is asked for                |
 | The bookmark stays at a side while a page is up                         | `motion/book.spec.ts`: the bookmark stays out of the middle of a turning page                           |
 | A loose bookmark is not seen across a turning page                      | `motion/book.spec.ts`: a loose bookmark is not seen across a page held halfway                          |
 | Turning back carries the bookmark to the other side                     | `motion/book.spec.ts`: the bookmark goes to the other side when a page is turned back                   |
