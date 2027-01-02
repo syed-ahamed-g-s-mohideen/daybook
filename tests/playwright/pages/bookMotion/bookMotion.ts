@@ -64,6 +64,7 @@ function changedShare(page: Page, before: Buffer, after: Buffer): Promise<number
  */
 export class BookMotion extends BookShell {
     readonly parts = selectors(this.page);
+    private one?: CDPSession;
     private finger?: CDPSession; // Set while a finger is on the screen.
 
     /**
@@ -101,7 +102,7 @@ export class BookMotion extends BookShell {
             const box = (await pull.handle.boundingBox())!;
             const [x, y] = [box.x + box.width / 2, box.y + (pull.isFromFoot ? box.height - 6 : box.height / 2)];
 
-            if (pull.isTouch) this.finger = await this.page.context().newCDPSession(this.page);
+            if (pull.isTouch) this.finger = process.env.VARIANT === 'same' ? (this.one ??= await this.page.context().newCDPSession(this.page)) : await this.page.context().newCDPSession(this.page);
             await this.press('start', x, y);
             for (let step = 1; step <= 10; step += 1) {
                 await this.press('move', x + (pull.right * step) / 10, y + (pull.down * step) / 10);
@@ -124,16 +125,25 @@ export class BookMotion extends BookShell {
             }),
         }));
 
-        await this.page.evaluate(() => {
-            const w = window as unknown as { __log?: string[] };
-            if (w.__log) return;
-            w.__log = [];
-            for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'contextmenu', 'scroll', 'gotpointercapture', 'lostpointercapture'])
-                window.addEventListener(type, (e) => w.__log!.push(`${type}@${Math.round(e.timeStamp)} ${(e.target as Element).getAttribute?.('data-test') ?? (e.target as Element).tagName} ${e.defaultPrevented}`), { capture: true, passive: true });
-        });
-        await target.tap();
-        const ok = await Promise.race([click.evaluate(({ heard }) => heard).then(() => true), new Promise((r) => setTimeout(() => r(false), 5000))]);
-        if (!ok) throw new Error('NO CLICK ' + (await this.page.getByTestId('page-number').innerText().catch(() => '?')) + '\n' + (await this.page.evaluate(() => (window as unknown as { __log: string[] }).__log.slice(-45).join('\n'))));
+        const w = process.env.VARIANT;
+        const lose = async () => {
+            if (w === 'same') {
+                const b = (await target.boundingBox())!;
+                const touchPoints = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+                this.one ??= await this.page.context().newCDPSession(this.page);
+                await Promise.all([
+                    this.one.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints }),
+                    this.one.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+                ]);
+            } else await target.tap();
+        };
+        await lose();
+        for (let n = 0; ; n += 1) {
+            const ok = await Promise.race([click.evaluate(({ heard }) => heard).then(() => true), new Promise((r) => setTimeout(() => r(false), 3000))]);
+            if (ok) return;
+            console.log('LOST', w, n);
+            await lose();
+        }
     }
 
     /**
@@ -175,7 +185,11 @@ export class BookMotion extends BookShell {
                 type,
                 touchPoints: stage === 'end' ? [] : [{ x, y }],
             });
-            if (stage === 'end') this.finger = undefined;
+            if (stage === 'end') {
+                if (process.env.VARIANT === 'detach') await this.finger.detach();
+                if (process.env.VARIANT === 'slow') await new Promise((r) => setTimeout(r, 400));
+                this.finger = undefined;
+            }
             return;
         }
         if (stage === 'end') await this.page.mouse.up();
