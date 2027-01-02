@@ -36,13 +36,11 @@ for (const { name, width, height } of SCREENS) {
              * Taps the foot of the page.
              */
             const tapCorner = async () => {
-                await book.selectors.peelNext.tap();
-                await book.move();
+                await book.move({ tap: book.selectors.peelNext });
             };
             await book.open('./', closedCoverFront);
 
-            await book.selectors.openJournalBtn.tap();
-            await book.move();
+            await book.move({ tap: book.selectors.openJournalBtn });
             await expect(number).toContainText('p. 1 of');
             const pages = Number(/of (\d+)/.exec(await number.innerText())![1]);
             expect(pages).toBeGreaterThan(5);
@@ -57,13 +55,11 @@ for (const { name, width, height } of SCREENS) {
             await expect(closedCoverBack).toBeVisible();
             await book.checkStill();
 
-            await page.getByRole('button', { name: 'Turn Notebook Over' }).tap();
-            await book.move();
+            await book.move({ tap: page.getByRole('button', { name: 'Turn Notebook Over' }) });
             await expect(padBackBanner).toContainText('Journal');
             await book.checkStill();
 
-            await page.getByRole('button', { name: 'To front' }).tap();
-            await book.move();
+            await book.move({ tap: page.getByRole('button', { name: 'To front' }) });
             await expect(closedCoverBack).toBeVisible();
             await book.move({
                 pull: { handle: closedCoverBack, right: 0, down: 0.3 * height, isTouch: true },
@@ -82,8 +78,7 @@ test(
     async ({ page }) => {
         const book = new BookMotion(page);
         await book.open('./#/journal', book.parts.padPage);
-        await book.selectors.peelNext.tap();
-        await book.move();
+        await book.move({ tap: book.selectors.peelNext });
         const corner = (await book.selectors.peelNext.elementHandle())!;
 
         await book.move({

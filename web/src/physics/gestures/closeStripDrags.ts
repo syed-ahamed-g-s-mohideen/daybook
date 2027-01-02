@@ -1,5 +1,3 @@
-/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
-
 import type { Gesture } from './context';
 import { animateScalar, prefersReducedMotion } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';

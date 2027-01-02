@@ -1,5 +1,3 @@
-/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
-
 /**
  * Removes from a copy the names by which tests and readers find the real thing.
  * @param html - Raw snapshot HTML string.

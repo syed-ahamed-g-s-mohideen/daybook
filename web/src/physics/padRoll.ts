@@ -1,5 +1,3 @@
-/* istanbul ignore file -- draws with WebGL in a real browser; the shape of the paper is tested in utils/sheetTurn */
-
 import type { ChapterMeta, CurlSession } from './types';
 import { flushActiveTurnCleanup, registerTurnCleanup } from './motion';
 import { inStudio } from './faceShot';

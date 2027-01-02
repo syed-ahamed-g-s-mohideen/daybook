@@ -42,7 +42,7 @@ dates as `YYYY-MM-DD`. A `workspace` cookie separates data, so tests can run in 
 | End to end               | Playwright        | user journeys in Chromium, Firefox, WebKit and a phone size                                      | `npm run test:e2e`                                    |
 | Page turns               | Playwright        | drags and covers with motion on and the clock stopped                                            | `npm run test:e2e`                                    |
 | Accessibility            | axe in Playwright | WCAG 2.0, 2.1 and 2.2 AA on every page, in every theme                                           | `npm run test:e2e`                                    |
-| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src`, the page turns included                                | `npm run test:cypress`, then `npm run coverage:check` |
+| End to end with coverage | Cypress           | the same app, 100% coverage of `web/src` but for the page turns, which have floors of their own  | `npm run test:cypress`, then `npm run coverage:check` |
 | Critical paths           | Selenium          | money, recurring payments, to-do, checklists, notes, journal                                     | `npm run test:selenium`                               |
 | Load                     | k6                | latency and error rate limits on the API                                                         | `npm run test:load`                                   |
 
@@ -79,4 +79,5 @@ checkouts on your own machine.
   and refuses mutating requests whose `Origin` host does not match the `Host` header.
 - Changing the currency symbol in Settings changes how amounts are formatted; stored amounts are not converted.
 - Data is a JSON file per workspace, written atomically via a temporary file, without locking across server processes.
-- Coverage shows which lines ran, not that every behaviour is right.
+- Coverage shows which lines ran, not that every behaviour is right. The code that turns the pages by hand is not at
+  100%: `scripts/check-coverage.ts` lists each of its files with the share that CI holds it to.

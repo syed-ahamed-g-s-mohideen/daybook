@@ -79,7 +79,7 @@ class ChecklistsPage {
         tick.forEach((text) => this.setDone(name, text, { isDone: true, isSaved }));
         untick.forEach((text) => this.setDone(name, text, { isDone: false, isSaved }));
         remove.forEach((text) => {
-            cy.get(selectors.delete(text)).click();
+            this.pressDelete(text);
             if (isSaved) this.list(name).should('not.contain.text', text);
         });
         if (changes.untickAll) {
@@ -88,9 +88,7 @@ class ChecklistsPage {
         }
         if (rename !== undefined) this.renameList(name, rename, { isCancelled, isSaved });
         if (changes.isDeleted) {
-            // A list that is still saving the last change throws the click away.
-            this.list(name).find(selectors.controls).should('not.be.disabled');
-            cy.get(selectors.delete(name)).click();
+            this.pressDelete(name);
             if (isSaved) cy.get(selectors.delete(name)).should('not.exist');
         }
         if (changes.focusName) cy.get(selectors.name).focus();
@@ -170,6 +168,16 @@ class ChecklistsPage {
                 });
         }
         if (typedItem !== undefined) this.list(name).find(selectors.newItem).should('have.value', typedItem);
+    }
+
+    /**
+     * Presses the delete button of an item or a list.
+     * @param name - Its name.
+     */
+    private pressDelete(name: string) {
+        cy.get(selectors.delete(name))
+            .should('be.enabled') // a list that is still saving the change before throws the click away
+            .click();
     }
 
     /**
