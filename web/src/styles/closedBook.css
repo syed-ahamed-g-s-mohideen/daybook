@@ -30,6 +30,13 @@
     transform: translateX(50%);
 }
 
+/* How far the cover stands up. It changes on every frame of a swing, so nothing below the shaded element takes it. */
+@property --cover-turn {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
 /* The faces darken as they stand up to the light, and the cover shadows the page beneath it. */
 .closed-face-front::after,
 .closed-face-back-shell::after,
@@ -41,12 +48,15 @@
     border-radius: inherit;
     pointer-events: none;
     background: #000;
-    opacity: calc(var(--cover-turn, 0) * 0.32);
+    --cover-turn: inherit;
+    opacity: calc(var(--cover-turn) * 0.32);
+    /* A layer of its own: fading it must not redraw the face and everything written on it. */
+    will-change: opacity;
 }
 
 .closed-under-shell::after {
     background: linear-gradient(to right, #000, transparent 75%);
-    opacity: calc(var(--cover-turn, 0) * 0.5);
+    opacity: calc(var(--cover-turn) * 0.5);
 }
 
 .closed-under-shell-back::after {

@@ -160,3 +160,8 @@
     pointer-events: none;
     z-index: 20;
 }
+
+/* The corner keeps its size, so the room left clear for it does too, on a page that is shrunk to fit. */
+.pad-foot {
+    zoom: calc(1 / var(--fit, 1));
+}

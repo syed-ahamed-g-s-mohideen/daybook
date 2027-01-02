@@ -88,6 +88,8 @@ class ChecklistsPage {
         }
         if (rename !== undefined) this.renameList(name, rename, { isCancelled, isSaved });
         if (changes.isDeleted) {
+            // A list that is still saving the last change throws the click away.
+            this.list(name).find(selectors.controls).should('not.be.disabled');
             cy.get(selectors.delete(name)).click();
             if (isSaved) cy.get(selectors.delete(name)).should('not.exist');
         }

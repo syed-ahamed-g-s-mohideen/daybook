@@ -1,9 +1,8 @@
 /**
- * Takes WebGL away from the open page, as a browser without it would. Other drawing is left alone.
- * @returns The chain.
+ * Takes WebGL away from every page that loads from now on, as a browser without it would. Other drawing is left alone.
  */
 export function refuseWebGl() {
-    return cy.window().then((win) => {
+    cy.on('window:before:load', (win) => {
         const prototype = win.HTMLCanvasElement.prototype;
         const real = prototype.getContext;
         cy.stub(prototype, 'getContext')

@@ -43,7 +43,9 @@ describe('The book by spreads', () => {
      * Test Description: Turns the pages in a browser that cannot draw the sheet, without showing it.
      */
     it('Turns pages where WebGL is not to be had', TEST_TAG_REGRESSION, () => {
+        // The renderer is made ready while the book rests, so WebGL is gone from the moment the page loads.
         refuseWebGl();
+        appPage.visit();
         // A corner held half over: the page is printed meanwhile, and there is nothing to draw it with.
         const held = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
         cy.get('[data-test="peel-next"]').trigger('pointerdown', { ...held, clientX: 1200, force: true });
