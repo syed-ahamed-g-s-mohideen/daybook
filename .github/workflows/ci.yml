@@ -108,6 +108,12 @@ jobs:
           ELECTRON_EXTRA_LAUNCH_ARGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
           # Drawn in software, one turn of a page can take several seconds.
           CYPRESS_defaultCommandTimeout: 20000
+      - name: Turn the pages by hand on the same build
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --project=motion
+        env:
+          COVERAGE: 1
       - run: npm run coverage:check
       - name: Show what no test reached
         if: failure()
