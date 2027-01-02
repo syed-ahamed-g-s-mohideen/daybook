@@ -42,6 +42,10 @@ test('a first visit shows the sample data', { tag: '@smoke' }, async ({ page }) 
 
 // Test Description: what a visitor saved before is shown as it was, with no sample mixed in.
 test('leaves saved data alone', { tag: '@regression' }, async ({ page }) => {
+    // The first visit writes its book after signing in, which must be over before it is taken away.
+    const today = new TodayPage(page);
+    await today.visit();
+    await today.checkSection('tasks', { text: SAMPLE.task });
     // What an earlier version left in localStorage, on a device whose database has no book yet.
     await page.evaluate(async () => {
         const notes = [{ id: 'mine', title: 'My own note', body: '', pinned: false }];
