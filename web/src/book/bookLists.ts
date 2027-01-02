@@ -14,8 +14,6 @@ import { PAD_COUNTED_HEIGHT } from '../app/viewport';
 
 // Heights in pixels of what is listed, gap included, and the room that the shortest book leaves for it.
 const PAGE = 420;
-// The same for the lists of the pad whose items differ in height.
-const PAD_PAGE = 385;
 // Room for checklists, whose cards are counted a little higher than they are.
 const PAD_CARDS = 455;
 const ITEMS_PER_CARD = 9;
@@ -95,8 +93,8 @@ export function bookLists(
     // How much more, or less, a page of this pad holds than the one the counts were made for.
     const scale = (padHeight - 150) / (PAD_COUNTED_HEIGHT - 150);
     /**
-     * Fits a count or a height to the pad.
-     * @param room - What the counted page holds.
+     * Fits the room for checklists to the pad.
+     * @param room - Room on the counted page.
      * @returns What this one holds.
      */
     const fitted = (room: number) => Math.max(1, Math.floor(room * scale));
@@ -143,13 +141,15 @@ export function bookLists(
         return { ...list, sizes: list.sizes.map(() => 1), first, rest };
     };
     /**
-     * Gives a list of the pad its room in pixels.
-     * @param list - The list of a computer.
-     * @param first - Room on the first page.
+     * A list of tasks, where one with a date takes two lines on the pad too.
+     * @param key - Name of the list.
+     * @param todos - The tasks.
      * @returns The list for this layout.
      */
-    const measured = (list: PageList, first: number): PageList =>
-        mode === 'pc' ? list : { ...list, first: fitted(first), rest: fitted(PAD_PAGE) };
+    const taskRows = (key: string, todos: Todo[]): PageList => {
+        const row = todos.map(({ due }) => (due ? 53 : 45));
+        return rows(tasks(key, todos, 400), { row, around: [285, 250] }, { row, around: [290, 255] });
+    };
     /**
      * Names the items of a list, so that the page of any one can be found.
      * @param list - The list.
@@ -207,8 +207,8 @@ export function bookLists(
         ],
         // A list that the filter leaves out takes no page.
         [
-            ...(filters.todoFilter === 'Done' ? [] : [named(measured(tasks('open', open, 400), 300), open)]),
-            ...(filters.todoFilter === 'Open' ? [] : [named(measured(tasks('done', done, 400), 200), done)]),
+            ...(filters.todoFilter === 'Done' ? [] : [named(taskRows('open', open), open)]),
+            ...(filters.todoFilter === 'Open' ? [] : [named(taskRows('done', done), done)]),
         ],
         [
             named(
