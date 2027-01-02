@@ -23,7 +23,22 @@ for (const { name, width, height } of SCREENS) {
             const book = new BookMotion(page);
             const { closedCoverFront, closedCoverBack, padBackBanner } = book.selectors;
             const number = page.getByTestId('page-number');
-            const swipeUp = { right: 0, down: -0.4 * height, isTouch: true };
+            /**
+             * Pulls the foot of the page up with a finger.
+             * @returns Once the page lies on the back.
+             */
+            const pullUp = () =>
+                book.move({
+                    pull: { handle: book.selectors.peelNext, right: 0, down: -0.4 * height, isTouch: true },
+                    release: true,
+                });
+            /**
+             * Taps the foot of the page.
+             */
+            const tapCorner = async () => {
+                await book.selectors.peelNext.tap();
+                await book.move();
+            };
             await book.open('./', closedCoverFront);
 
             await book.selectors.openJournalBtn.tap();
@@ -35,12 +50,7 @@ for (const { name, width, height } of SCREENS) {
                 await expect(number).toHaveText(`p. ${open} of ${pages}`);
                 await book.checkStill();
                 // Most pages go by a tap on the corner, which is quick; some, and always the last, are pulled up.
-                if (open % 6 === 1 || open === pages) {
-                    await book.move({ pull: { handle: book.selectors.peelNext, ...swipeUp }, release: true });
-                } else {
-                    await book.selectors.peelNext.tap();
-                    await book.move();
-                }
+                await (open % 6 === 1 || open === pages ? pullUp() : tapCorner());
             }
             await expect(closedCoverBack).toBeVisible();
             await book.checkStill();
