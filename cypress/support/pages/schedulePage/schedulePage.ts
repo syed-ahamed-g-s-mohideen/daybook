@@ -124,7 +124,7 @@ class SchedulePage {
                 cy.get(selectors.pager).should('not.exist');
                 break;
             default:
-                cy.get(selectors.pager).should('contain.text', pager);
+                cy.get(selectors.pager).should('have.attr', 'data-page', pager);
         }
         if (entries) {
             cy.get(selectors.agendaRow).should('have.length', entries.length);

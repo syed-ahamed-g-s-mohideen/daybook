@@ -1,9 +1,11 @@
 import type { BookView } from './bookView';
+import { ClosedPageLayers } from './PageLayers';
 import { PcSideTabs } from './PcSideTabs';
+import { PcFootTabs } from './PcFootTabs';
 import { closedRibbon } from './closedRibbon';
 import { pcCoverBack } from './pcCoverBack';
 import { pcCoverFront } from './pcCoverFront';
-import { pcHalfPageStackShadow } from '../foldGeometry';
+import { pcHalfPageSheets } from '../foldGeometry';
 import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
 
 /**
@@ -16,15 +18,22 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
     const { frontIdx, openFromCover, closedBoardRef, spreadNow, spreadCount, chapterStarts } = view;
     const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: openFromCover };
     const isFront = which === 'front';
+    // The part tabs show while the cover swings, as they will once the book lies open.
+    const { subPages, partStarts } = view;
+    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: openFromCover };
     const underSide = isFront ? 'right' : 'left';
     const swingSide = isFront ? 'left' : 'right';
 
     return (
-        <main className={`closed-book-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`}>
+        // Its own elements each time: what an animation wrote on the open book's or the other cover's stays behind.
+        <main
+            key={which}
+            className={`closed-book-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`}
+        >
             <div className="closed-book-wrap">
                 <div
                     className="relative flex min-w-0 flex-1"
-                    style={{ perspective: '2200px', perspectiveOrigin: isFront ? '0% 50%' : '100% 50%' }}
+                    style={{ perspective: '4200px', perspectiveOrigin: isFront ? '0% 50%' : '100% 50%' }}
                 >
                     <div
                         className={`closed-paper-block ${isFront ? 'closed-paper-block-right' : 'closed-paper-block-left'}`}
@@ -42,13 +51,15 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                             <div
                                 id="pc-closed-under"
                                 className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}`}
-                                style={{
-                                    boxShadow: pcHalfPageStackShadow(underSide, spreadNow, spreadCount),
-                                }}
                             >
                                 {isFront ? renderPcRightHalf(view, false) : renderPcLeftHalf(view, false)}
                             </div>
+                            <ClosedPageLayers
+                                side={underSide}
+                                sheets={pcHalfPageSheets(underSide, spreadNow, spreadCount)}
+                            />
                             <PcSideTabs side={underSide} {...tabs} />
+                            <PcFootTabs side={underSide} {...foot} />
                         </div>
                     </div>
 
@@ -80,15 +91,17 @@ export function renderPcClosedStage(view: BookView, which: 'front' | 'back') {
                                 <div
                                     id="pc-closed-back-page"
                                     className={`flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}`}
-                                    style={{
-                                        boxShadow: pcHalfPageStackShadow(swingSide, spreadNow, spreadCount),
-                                    }}
                                 >
                                     {isFront ? renderPcLeftHalf(view, false) : renderPcRightHalf(view, false)}
                                 </div>
+                                <ClosedPageLayers
+                                    side={swingSide}
+                                    sheets={pcHalfPageSheets(swingSide, spreadNow, spreadCount)}
+                                />
                                 <div id="pc-closed-swing-tabs">
                                     <PcSideTabs side={swingSide} {...tabs} />
                                 </div>
+                                <PcFootTabs side={swingSide} {...foot} />
                             </div>
                         </div>
                     </div>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import * as schemas from '../shared/schemas';
+import { loginInput, signedIn, signupInput } from '../shared/account';
 
 const amount = z.number().int();
 const failure = z.strictObject({ error: z.string() });
@@ -214,7 +215,35 @@ export function openApi() {
         get: { parameters, responses: { ...answer(200, 'The result', schema), ...bad } },
     });
 
+    const wrong = answer(401, 'Not signed in', failure);
+    const open = {
+        '/api/auth/signup': {
+            post: {
+                security: [],
+                requestBody: json(signupInput),
+                responses: {
+                    ...answer(201, 'Signed up and signed in', signedIn),
+                    ...bad,
+                    ...answer(409, 'The name or email is taken', failure),
+                },
+            },
+        },
+        '/api/auth/login': {
+            post: {
+                security: [],
+                requestBody: json(loginInput),
+                responses: {
+                    ...answer(200, 'Signed in', signedIn),
+                    ...bad,
+                    ...answer(401, 'Wrong username or password', failure),
+                },
+            },
+        },
+        '/api/auth/logout': { post: { security: [], responses: { ...answer(204, 'Signed out'), ...bad } } },
+    };
+
     const paths = {
+        '/api/auth/me': { get: { responses: { ...answer(200, 'Who is signed in', signedIn), ...bad } } },
         ...(Object.fromEntries(collections) as Record<string, Path>),
         ...items,
         ...journal,
@@ -249,6 +278,15 @@ export function openApi() {
         '/api/openapi.json': read([], description),
     } as Record<string, Path>;
 
+    // Everything but signing in needs a session, and the description of the API itself.
+    for (const [address, path] of Object.entries(paths)) {
+        if (address === '/api/openapi.json') continue;
+        for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+            Object.assign(path[method]?.responses ?? {}, wrong);
+        }
+    }
+    Object.assign(paths, open as Record<string, Path>);
+
     // Every request belongs to a workspace, and a change that another site sends is refused.
     for (const path of Object.values(paths)) {
         path.parameters = [
@@ -264,7 +302,16 @@ export function openApi() {
     return {
         openapi: '3.1.0',
         info: { title: 'Daybook API', version: '1.0.0' },
+        security: [{ session: [] }],
         components: {
+            securitySchemes: {
+                session: {
+                    type: 'apiKey',
+                    in: 'cookie',
+                    name: 'session',
+                    description: 'Set by signing in. The demo, which runs in the browser, sends it as a bearer token.',
+                },
+            },
             parameters: {
                 workspace: {
                     name: 'workspace',

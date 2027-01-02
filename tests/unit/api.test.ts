@@ -1,12 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../server/app';
 import { fileStore } from '../../server/fileStore';
 import { openApi } from '../../server/openapi';
 import { browserStore, memoryStore } from '../../server/store';
 import * as schemas from '../../shared/schemas';
-import { client, tempFolder } from './helpers';
+import { client, signedInApp, tempFolder } from './helpers';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -505,7 +504,7 @@ describe('/api/data', () => {
         'fills in sample data that is valid around %s',
         async (date) => {
             const store = memoryStore();
-            const { send } = client(createApp(store));
+            const { send } = client(signedInApp(store));
 
             expect((await send('POST', `/data/sample?date=${date}`)).status).toBe(204);
 
@@ -554,7 +553,7 @@ describe('/api/data', () => {
 
     it('clears everything', async () => {
         const store = memoryStore();
-        const { send } = client(createApp(store));
+        const { send } = client(signedInApp(store));
         await send('POST', '/data/sample?date=2026-03-15');
 
         expect((await send('DELETE', '/data')).status).toBe(204);
@@ -668,7 +667,7 @@ describe('workspaces', () => {
     const note = { title: 'Mine', body: '', pinned: false };
 
     it('keeps what each cookie adds to itself', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         await client(app, 'alpha').add('notes', note);
 
         expect((await client(app, 'alpha').send('GET', '/notes')).body).toMatchObject([note]);
@@ -677,7 +676,7 @@ describe('workspaces', () => {
     });
 
     it('goes by the workspace that the page names, and not by the cookie', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         const headers = { Cookie: 'workspace=beta', 'X-Workspace': 'alpha' };
         await app.request('/api/notes', { method: 'POST', headers, body: JSON.stringify(note) });
 
@@ -686,7 +685,7 @@ describe('workspaces', () => {
     });
 
     it('uses the default workspace without a cookie', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         await client(app).add('notes', note);
 
         expect((await client(app, 'default').send('GET', '/notes')).body).toMatchObject([note]);
@@ -695,7 +694,7 @@ describe('workspaces', () => {
     it.each(['', 'UPPER', 'a_b', '..%2Fescaped', '..%5Cescaped', 'a'.repeat(65)])(
         'refuses the name %j',
         async (name) => {
-            const answer = await client(createApp(memoryStore()), name).send('GET', '/notes');
+            const answer = await client(signedInApp(memoryStore()), name).send('GET', '/notes');
 
             expect(answer).toEqual({ status: 400, body: { error: 'workspace: is not a valid name' } });
         },
@@ -703,7 +702,7 @@ describe('workspaces', () => {
 
     it('cannot be used to write outside the data folder', async () => {
         const folder = tempFolder();
-        const app = createApp(fileStore(join(folder.path, 'data')));
+        const app = signedInApp(fileStore(join(folder.path, 'data')));
 
         for (const name of ['..%2Fescaped', '../escaped', '%2E%2E%2Fescaped']) {
             expect((await client(app, name).send('POST', '/notes', note)).status).toBe(400);
@@ -752,7 +751,7 @@ describe('when something breaks', () => {
     it('answers 500 without saying why, and logs the cause', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         const failure = new Error('disk is full');
-        const app = createApp({
+        const app = signedInApp({
             /**
              * Fails, as a disk without room does.
              */
@@ -782,7 +781,7 @@ describe('when something breaks', () => {
              */
             setItem: () => {},
         };
-        const app = createApp(browserStore(damaged));
+        const app = signedInApp(browserStore(damaged));
 
         expect(await client(app).send('GET', '/notes')).toEqual({ status: 500, body: broken });
     });
@@ -909,7 +908,7 @@ describe('cross-origin protection', () => {
     const note = JSON.stringify({ title: 'Safe', body: '', pinned: false });
 
     it('refuses a mutating request from another origin and changes nothing', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         const res = await app.request('http://localhost:4310/api/notes', {
             method: 'POST',
             headers: { host: 'localhost:4310', origin: 'https://evil.example', 'content-type': 'application/json' },
@@ -927,7 +926,7 @@ describe('cross-origin protection', () => {
         ['PATCH', '/notes/any'],
         ['DELETE', '/data'],
     ])('refuses %s from another origin', async (method, path) => {
-        const res = await createApp(memoryStore()).request(`http://localhost:4310/api${path}`, {
+        const res = await signedInApp(memoryStore()).request(`http://localhost:4310/api${path}`, {
             method,
             headers: { host: 'localhost:4310', origin: 'https://evil.example' },
         });
@@ -936,7 +935,7 @@ describe('cross-origin protection', () => {
     });
 
     it('refuses a mutating request with a malformed Origin header', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         const res = await app.request('http://localhost:4310/api/notes', {
             method: 'POST',
             headers: { host: 'localhost:4310', origin: 'not-a-valid-origin', 'content-type': 'application/json' },
@@ -947,7 +946,7 @@ describe('cross-origin protection', () => {
     });
 
     it('accepts a mutating request with a matching Origin host or no Origin header', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         const sameOrigin = await app.request('http://localhost:4310/api/notes', {
             method: 'POST',
             headers: { host: 'localhost:4310', origin: 'http://localhost:4310', 'content-type': 'application/json' },
@@ -964,7 +963,7 @@ describe('cross-origin protection', () => {
     });
 
     it('still allows read requests with another Origin header', async () => {
-        const app = createApp(memoryStore());
+        const app = signedInApp(memoryStore());
         const res = await app.request('http://localhost:4310/api/notes', {
             headers: { host: 'localhost:4310', origin: 'https://other.example' },
         });

@@ -225,10 +225,11 @@ describe('Navigation & Book Shell', () => {
 
         appPage.turnBook({ open: 'front' });
         appPage.checkChapter('today', 'Today', 'pad');
-        appPage.turnBook({ peel: 'next' });
-        appPage.checkChapter('today', 'To-do', 'pad');
-        appPage.turnBook({ peel: 'next' });
-        appPage.checkChapter('today', 'Checklists', 'pad');
+        // Today turns through its overview, the open tasks, the done ones and the checklists, a page at a time.
+        ["On Today's Schedule", 'Open', 'Done', 'Checklists'].forEach((heading) => {
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkPad({ heading });
+        });
         appPage.turnBook({ peel: 'next' });
         appPage.checkChapter('dashboard', 'Dashboard', 'pad');
         appPage.turnBook({ peel: 'prev' });
@@ -236,11 +237,12 @@ describe('Navigation & Book Shell', () => {
 
         appPage.goTo('notes', 'pad');
         appPage.checkChapter('notes', 'Pinned Notes', 'pad');
+        // The rolled page goes back one page: the second of Schedule.
         appPage.turnBook({ rolledPage: true });
-        appPage.checkChapter('schedule', 'Routines & Highlights', 'pad');
+        appPage.checkChapter('schedule', 'Upcoming 30 Days', 'pad');
 
         appPage.turnBook({ flip: 'right' });
-        appPage.checkBook({ padBack: 'Dashboard' });
+        appPage.checkBook({ padBack: 'Schedule' });
         appPage.goTo('today', 'pad');
         appPage.checkBook({ padBack: 'Today' });
         appPage.turnBook({ rolledPage: true });
@@ -283,7 +285,10 @@ describe('Navigation & Book Shell', () => {
             appPage.checkBook({ padBack: 'Dashboard' });
             appPage.turnBook({ peel: 'next' });
             appPage.checkBook({ padBack: 'Today' });
+            // A tab pressed on the back stays on the back.
             appPage.goTo('today', 'pad');
+            appPage.checkBook({ padBack: 'Today' });
+            appPage.turnBook({ bringFront: true });
             appPage.checkBook({ padBack: false });
             appPage.checkChapter('today', 'Today', 'pad');
 
@@ -295,10 +300,15 @@ describe('Navigation & Book Shell', () => {
 
             appPage.goTo('money', 'pad');
             appPage.checkChapter('money', 'Accounts & Month', 'pad');
-            ['Due in January', 'Recurring', 'Your accounts'].forEach((label) => {
-                appPage.turnBook({ peel: 'next' });
-                appPage.checkChapter('money', label, 'pad');
-            });
+            ['Ledger', 'Due in January', 'Year 2026', 'Going out', 'Coming in', 'New account', 'Your accounts'].forEach(
+                (label) => {
+                    appPage.turnBook({ peel: 'next' });
+                    appPage.checkChapter('money', label, 'pad');
+                },
+            );
+            // The day to write on, then the days before it.
+            appPage.turnBook({ peel: 'next' });
+            appPage.checkChapter('journal', 'Thursday', 'pad');
             appPage.turnBook({ peel: 'next' });
             appPage.checkChapter('journal', 'Earlier days', 'pad');
             appPage.turnBook({ peel: 'next' });
@@ -345,5 +355,31 @@ describe('Navigation & Book Shell', () => {
         cy.reload();
         appPage.turnBook({ ribbon: 'closed' });
         appPage.checkChapter('notes', 'Notes');
+    });
+
+    /**
+     * Test Description: The tabs at the foot of the open book turn to each part of Today and of Money.
+     */
+    it('Turns to the parts of a chapter by the tabs at its foot', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        for (const [section, hash] of [
+            ['checklists', '#/checklists'],
+            ['to-do', '#/tasks'],
+            ['overview', '#/'],
+        ]) {
+            appPage.turnBook({ section });
+            cy.location('hash').should('eq', hash);
+        }
+
+        appPage.goTo('money');
+        for (const [section, hash] of [
+            ['accounts', '#/money/accounts'],
+            ['month', '#/money/month'],
+            ['recurring', '#/money/recurring'],
+            ['ledger', '#/money'],
+        ]) {
+            appPage.turnBook({ section });
+            cy.location('hash').should('eq', hash);
+        }
     });
 });

@@ -1,4 +1,4 @@
-import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import { type Chapter, type Spread, addButton, laterSpread } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { accountTiles } from './accountTiles';
 import { ledgerCard } from './ledgerCard';
@@ -18,15 +18,6 @@ import { recurringPages } from './recurringPages';
 export function moneyChapter(chapter: Chapter): Spread {
     const { data, meta, subPages, onSubPageTurn, onOpenModal, onMarkBillPaid, onSave, waitFor } = chapter;
     const { overviewMonth, setOverviewMonth, editingAccount, setEditingAccount, sheet, sheetCount } = chapter;
-    const moneyPager = (
-        <InlinePager
-            pageKey="moneyPage"
-            safePage={subPages.moneyPage}
-            pages={MONEY_PAGES.length}
-            label="page of Money"
-            onSubPageTurn={onSubPageTurn}
-        />
-    );
     const newRecurring = (
         <button
             type="button"
@@ -90,21 +81,22 @@ export function moneyChapter(chapter: Chapter): Spread {
                     editing: editingAccount,
                     waiting: waitFor('settings', 'accounts'),
                     onEdit: setEditingAccount,
+                    isOnePage: chapter.mode !== 'pc',
                     onSave,
                 }),
         }[label]!;
-        const later = laterSpread(chapter, label, moneyPager, (page) => pages(page).left);
+        const add = label === 'Recurring' ? newRecurring : undefined;
+        const later = laterSpread(chapter, label, null, (page) => pages(page).left, add);
         if (later) return later;
         const spread = pages();
 
         return {
             left: (
                 <>
-                    <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                    <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
                         <h2 className="truncate font-serif text-base font-bold tracking-tight">{label}</h2>
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {label === 'Recurring' && newRecurring}
-                            {moneyPager}
                         </div>
                     </div>
                     {spread.left}
@@ -126,6 +118,7 @@ export function moneyChapter(chapter: Chapter): Spread {
         />,
         (page) =>
             page.key === 'tiles' ? accountTiles(chapter, page) : ledgerCard(chapter, ledgerFigures(chapter), page),
+        addButton('money-new-tx', '+ Transaction', () => onOpenModal({ type: 'tx' })),
     );
-    return later ?? ledgerPages(chapter, moneyPager, newRecurring);
+    return later ?? ledgerPages(chapter, newRecurring);
 }

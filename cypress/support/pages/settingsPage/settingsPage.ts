@@ -2,7 +2,7 @@ import modalPage from '../modalPage/modalPage';
 import type { EntryOptions, ProfileForm } from '../../../../tests/forms';
 import selectors from './selectors';
 
-export type BookTheme = 'forest' | 'espresso' | 'midnight';
+export type BookTheme = 'forest' | 'espresso' | 'midnight' | 'oxblood';
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
 /**

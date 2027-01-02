@@ -7,6 +7,20 @@ import { rollPadPage } from './padCoverClose';
 import { scrollCopies, stripSnapshotIds } from './pageCopies';
 
 /**
+ * Keeps the book in the middle of the desk and shades it while its cover swings. A shut book is
+ * half as wide as an open one, so it slides along as the cover goes over.
+ * @param wrap - What holds the closed book.
+ * @param isFront - Front or back cover.
+ * @param absDeg - Opening angle.
+ */
+function poseCover(wrap: HTMLElement, isFront: boolean, absDeg: number): void {
+    const u = Math.max(0, Math.min(1, absDeg / 180));
+    const shut = 1 - u * u * (3 - 2 * u);
+    wrap.style.transform = `translateX(${((isFront ? -50 : 50) * shut).toFixed(3)}%)`;
+    wrap.style.setProperty('--cover-turn', Math.sin(u * Math.PI).toFixed(3));
+}
+
+/**
  * Moves the ribbon with a swinging cover.
  * @param spRibbon - Inner spine ribbon element.
  * @param tailVis - Optional closed ribbon tail element.
@@ -25,6 +39,8 @@ export function syncPcCoverRibbon(
 ): void {
     if (tipEl) tipEl.style.opacity = absDeg > 6 ? '0' : '';
     if (!spRibbon) return;
+    const wrap = spRibbon.closest<HTMLElement>('.closed-book-wrap');
+    if (wrap) poseCover(wrap, isFront, absDeg);
     spRibbon.className = `${isBm ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric pointer-events-none`;
     if (isBm) {
         spRibbon.style.bottom = '-22px';
@@ -47,12 +63,7 @@ export function syncPcCoverRibbon(
         spRibbon.style.opacity = '1';
         if (tailVis) tailVis.style.opacity = '0';
     } else {
-        spRibbon.style.top = '14px';
-        spRibbon.style.bottom = '';
-        spRibbon.style.left = isFront ? '0' : 'auto';
-        spRibbon.style.right = isFront ? 'auto' : '0';
-        spRibbon.style.transform = `translate3d(${isFront ? '-50%' : '50%'}, 0, 2.5px)`;
-        spRibbon.style.opacity = absDeg < 158 ? '0' : Math.min(1, (absDeg - 158) / 18).toFixed(3);
+        spRibbon.style.opacity = '0';
         if (tailVis) {
             const retract = Math.max(0, Math.min(1, absDeg / 65));
             tailVis.style.opacity = (1 - retract).toFixed(3);
@@ -99,7 +110,7 @@ export function animatePcCoverSwing(opts: {
     animateScalar(
         fromDeg,
         toDeg,
-        Math.round(440 * rem),
+        Math.round(720 * rem),
         checkToken,
         (deg) => {
             boardEl.style.transform = `rotateY(${deg.toFixed(2)}deg)`;
@@ -276,8 +287,11 @@ export function runCoverOpenAnimation(opts: {
         });
         return;
     }
+    // The back cover of the pad stays until the last page has come down on it.
+    const board = stageEl?.querySelector('[data-test="closed-cover-back"]')?.outerHTML ?? '';
     navigateSync(resolvedIdx);
     if (!isPc && coverState === 'back' && !prefersReducedMotion()) {
-        rollPadPage({ stageEl, lifted, chapters, forward: false, checkToken: checkTok });
+        const under = { html: stripSnapshotIds(board), isPage: false };
+        rollPadPage({ stageEl, lifted, chapters, forward: false, checkToken: checkTok, under });
     }
 }

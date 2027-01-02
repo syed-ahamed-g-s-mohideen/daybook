@@ -13,9 +13,11 @@ export function bindPadCoverDrag(gesture: Gesture): void {
     if (!isPc && coverState === 'front') {
         const padFrontBoard = stageEl.querySelector<HTMLElement>('[data-test="closed-cover-front"]');
         if (padFrontBoard) {
-            listen(padFrontBoard, (startEv) => {
+            // The leather round the board pulls it open as well.
+            listen(padFrontBoard.closest('.book-cover'), (startEv) => {
                 if (startEv.button !== 0 || prefersReducedMotion()) return;
-                if ((startEv.target as HTMLElement | null)?.closest('[data-test="theme-toggle"]')) return;
+                // Other controls of the pad keep their own drags and clicks.
+                if ((startEv.target as HTMLElement | null)?.closest('button:not([data-cover-action])')) return;
                 startEv.preventDefault();
                 const startY = startEv.clientY;
                 let moved = false;

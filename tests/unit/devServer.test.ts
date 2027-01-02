@@ -5,10 +5,11 @@ import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../../server/node';
 import { memoryStore } from '../../server/store';
+import { SESSION, signedInAccounts } from './helpers';
 
 // The way the README starts the app: Vite serves the page and passes on what goes to the API.
 describe('the development server', () => {
-    const api = startServer(memoryStore(), 'missing', 0);
+    const api = startServer(memoryStore(), signedInAccounts().accounts, 'missing', 0);
     let web: ViteDevServer;
     let url = '';
 
@@ -34,7 +35,7 @@ describe('the development server', () => {
     ])('%s', async (_, origin, status) => {
         const response = await fetch(`${url}/api/todos`, {
             method: 'POST',
-            headers: { Origin: origin(), 'Content-Type': 'application/json' },
+            headers: { Origin: origin(), 'Content-Type': 'application/json', Cookie: `session=${SESSION}` },
             body: JSON.stringify({ title: 'Try it out', priority: 'normal', done: false }),
         });
 

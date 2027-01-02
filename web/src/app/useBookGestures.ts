@@ -9,9 +9,9 @@ import { bindInteractiveBookGestures } from '../physics/gestures/bindGestures';
  */
 type Position = Pick<
     GestureOptions,
-    'isPc' | 'coverState' | 'padSide' | 'activeIdx' | 'spread' | 'spreads' | 'starts' | 'padTurnedCount'
+    'isPc' | 'coverState' | 'padSide' | 'activeIdx' | 'spread' | 'spreads' | 'starts' | 'partStarts' | 'padTurnedCount'
 > &
-    Pick<GestureOptions, 'bookmarkedIdx' | 'profileName' | 'profileIcon' | 'themeLabel' | 'themeIcon'>;
+    Pick<GestureOptions, 'markedSpread' | 'profileName' | 'profileIcon' | 'themeLabel' | 'themeIcon'>;
 
 /**
  * The elements of the book.
@@ -40,9 +40,10 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
         book.current = moves;
     });
 
-    const { isPc, coverState, padSide, activeIdx, spread, spreads, padTurnedCount, bookmarkedIdx } = position;
+    const { isPc, coverState, padSide, activeIdx, spread, spreads, padTurnedCount, markedSpread } = position;
     const { profileName, profileIcon, themeLabel, themeIcon } = position;
     const starts = position.starts.join();
+    const partStarts = JSON.stringify(position.partStarts);
     const { stageRef, paperShellRef, turnLayerRef, padNavRef } = elements;
     const { closedBoardRef, closedSpRibbonRef, closedTailVisRef } = elements;
     useEffect(
@@ -62,8 +63,9 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
                 spread,
                 spreads,
                 starts: starts.split(',').map(Number),
+                partStarts: JSON.parse(partStarts) as Record<string, number[]>,
                 padTurnedCount,
-                bookmarkedIdx,
+                markedSpread,
                 chapters: CHAPTERS,
                 book,
                 profileName,
@@ -86,8 +88,9 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
             spread,
             spreads,
             starts,
+            partStarts,
             padTurnedCount,
-            bookmarkedIdx,
+            markedSpread,
             profileName,
             profileIcon,
             themeLabel,

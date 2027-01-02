@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    freeEdge,
-    leafProgress,
-    type Motion,
-    shadeAt,
-    stepSpring,
-    stripAngles,
-    willTurn,
-} from '../../web/src/utils/sheetTurn';
+import { leafProgress, type Motion, paperRow, rowProgress, stepSpring, willTurn } from '../../web/src/utils/sheetTurn';
 
 /**
  * Runs a spring for a time in equal frames.
@@ -37,29 +29,56 @@ describe('stepSpring', () => {
     });
 });
 
-describe('stripAngles', () => {
-    // Test Description: the sheet lies flat on the page before the turn and after it.
-    it('is flat at both ends', () => {
-        expect(stripAngles(0, 4)).toEqual([0, 0, 0, 0]);
-        expect(stripAngles(1, 4)).toEqual([180, 180, 180, 180]);
+describe('rowProgress', () => {
+    // Test Description: the corner that is taken hold of is ahead of the far one while the page is up.
+    it('sends the held corner first', () => {
+        expect(rowProgress(0.5, 1)).toBeGreaterThan(0.5);
+        expect(rowProgress(0.5, 0)).toBeLessThan(0.5);
+        expect(rowProgress(0.5, 0.5)).toBeCloseTo(0.5);
     });
 
-    // Test Description: halfway, the free edge hangs behind the spine side, so the paper is bent.
-    it('bends in the middle of a turn', () => {
-        const angles = stripAngles(0.5, 10);
-
-        expect(angles[0] - angles[9]).toBeGreaterThan(30);
-        expect(angles).toEqual([...angles].sort((first, second) => second - first));
-    });
-
-    // Test Description: a pointer pulled too far cannot push the sheet through the book.
-    it('stays between the two pages', () => {
-        for (const progress of [-1, 0.02, 0.98, 2]) {
-            for (const angle of stripAngles(progress, 8)) {
-                expect(angle).toBeGreaterThanOrEqual(0);
-                expect(angle).toBeLessThanOrEqual(180);
-            }
+    // Test Description: the page lies square before it is lifted and after it is put down.
+    it('is square at both ends', () => {
+        for (const down of [0, 0.5, 1]) {
+            expect(rowProgress(0, down)).toBe(0);
+            expect(rowProgress(1, down)).toBeCloseTo(1);
         }
+    });
+
+    // Test Description: a pointer pulled too far cannot turn a page further than flat.
+    it('stays between the two sides', () => {
+        expect(rowProgress(-1, 1)).toBe(0);
+        expect(rowProgress(2, 0)).toBeCloseTo(1);
+    });
+});
+
+describe('paperRow', () => {
+    // Test Description: a page that is not turning lies flat, on its own side and then on the other.
+    it('lies flat on either side', () => {
+        const [start, end] = [paperRow(0, 400, 20).at(-1)!, paperRow(1, 400, 20).at(-1)!];
+
+        expect(start[0]).toBeCloseTo(400);
+        expect(start[1]).toBeCloseTo(0);
+        expect(end[0]).toBeCloseTo(-400);
+        expect(end[1]).toBeCloseTo(0);
+    });
+
+    // Test Description: paper bends and does not stretch.
+    it('keeps its length however it bends', () => {
+        const joints = paperRow(0.5, 400, 20);
+        const length = joints
+            .slice(1)
+            .reduce((sum, [across, up], i) => sum + Math.hypot(across - joints[i][0], up - joints[i][1]), 0);
+
+        expect(length).toBeCloseTo(400);
+    });
+
+    // Test Description: halfway over, the free edge hangs back behind the spine, so that the sheet is seen curved.
+    it('trails its free edge', () => {
+        const joints = paperRow(0.5, 400, 20);
+
+        expect(joints.at(-1)![2]).toBeLessThan(joints[1][2]);
+        expect(joints.at(-1)![0]).toBeGreaterThan(0);
     });
 });
 
@@ -79,23 +98,6 @@ describe('leafProgress', () => {
     // Test Description: a single leaf follows the pointer as it is.
     it('leaves a single leaf alone', () => {
         expect(leafProgress(0.4, 0, 1)).toBeCloseTo(0.4);
-    });
-});
-
-describe('freeEdge', () => {
-    // Test Description: the outer edge starts a page width from the spine and lands a page width past it.
-    it('crosses from one side of the spine to the other', () => {
-        expect(freeEdge(stripAngles(0, 5), 100)).toBeCloseTo(500);
-        expect(freeEdge(stripAngles(1, 5), 100)).toBeCloseTo(-500);
-    });
-});
-
-describe('shadeAt', () => {
-    // Test Description: flat paper has no shade and upright paper has the most.
-    it('darkens paper that stands up', () => {
-        expect(shadeAt(0)).toBe(0);
-        expect(shadeAt(180)).toBeCloseTo(0);
-        expect(shadeAt(90)).toBeGreaterThan(shadeAt(45));
     });
 });
 

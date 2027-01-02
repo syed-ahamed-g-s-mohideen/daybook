@@ -1,4 +1,5 @@
-import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import { type Chapter, type Spread, addButton, laterSpread } from '../book/chapter';
+import { STICKY_COLORS } from '../utils/labels';
 import { InlinePager } from '../book/InlinePager';
 import { allNotesZone } from './allNotesZone';
 import { notesLists } from './notesLists';
@@ -24,6 +25,9 @@ export function notesChapter(chapter: Chapter): Spread {
             onSubPageTurn={onSubPageTurn}
         />,
         (page) => (page.key === 'pinned' ? pinnedNotesZone(chapter, lists, page) : allNotesZone(chapter, lists, page)),
+        addButton('open-note-modal', '+ Stick Note', () =>
+            chapter.onOpenModal({ type: 'note', colorIdx: chapter.data.notes.length % STICKY_COLORS.length }),
+        ),
     );
     return later ?? { left: pinnedNotesZone(chapter, lists), right: allNotesZone(chapter, lists) };
 }

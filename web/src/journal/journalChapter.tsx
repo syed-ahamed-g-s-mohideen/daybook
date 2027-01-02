@@ -7,7 +7,7 @@ import { formatDisplayDate, weekdayName } from '../utils/dates';
 import { dayPage } from './dayPage';
 
 /**
- * The days before today, each opening on the writing page.
+ * The days before today, each opening on the writing page, which the book turns back to.
  * @param chapter - The book and what the pages need of it.
  * @param entries - The ones on this page.
  * @returns What it shows.
@@ -21,7 +21,7 @@ function entryList(chapter: Chapter, entries: JournalEntry[]) {
      */
     const open = (date: string) => {
         journal.open(date);
-        onSubPageTurn('journal', -sheet.page);
+        onSubPageTurn('journal', -(sheet.page + sheet.skipped));
     };
 
     return (

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ADDRESSED, CHAPTERS, pageAt } from './chapters';
 import { SECTIONS, chapterStarts, padSheet, pagesPassed } from '../utils/bookSpreads';
 import type { RefObject } from 'react';
@@ -66,6 +67,20 @@ export function useSpreadTurns(
     };
 
     /**
+     * Lays a closed book open at a spread, so that its cover lifts off the page that it opens to.
+     * @param index - Position in the book.
+     */
+    const layOpenAt = (index: number) => {
+        const clamped = Math.max(0, Math.min(spreads.length - 1, index));
+        const { chapter, pages } = placeAt(clamped);
+        flushSync(() => {
+            setSyncRouteIdx(chapter);
+            setSubPages(pages);
+            setSheetPage(spreads[clamped].page);
+        });
+    };
+
+    /**
      * Opens a spread and gives it the address of its section.
      * @param index - Position in the book.
      * @param isSameTurn - Replaces the history entry.
@@ -77,6 +92,9 @@ export function useSpreadTurns(
         if (to !== window.location.hash.slice(1)) void navigate(to, { replace: isSameTurn });
     };
 
+    // Whether the pages of a long jump are still going by, short of where it ends.
+    const isRiffling = useRef(false);
+
     /**
      * Turns to a spread.
      * @param index - Position in the book.
@@ -84,6 +102,9 @@ export function useSpreadTurns(
     const turnToSpread = (index: number) => {
         setOpenProfileDd(false);
         if (index === spreadNow) return;
+        // A corner pressed while pages riffle would turn from whichever one is passing, and strand the book there.
+        const isStep = Math.abs(index - spreadNow) === 1;
+        if (isRiffling.current && isStep && turnLayerRef.current?.childElementCount) return;
         if (!isPc) {
             const address = window.location.hash;
             runPadTurnAnimation({
@@ -103,9 +124,11 @@ export function useSpreadTurns(
                 /**
                  * Opens a page. Only the first new address of a turn adds to the history.
                  * @param page - The page.
-                 * @returns Nothing.
                  */
-                navigateSync: (page) => navigateSpread(page, window.location.hash !== address),
+                navigateSync: (page) => {
+                    isRiffling.current = page !== index;
+                    navigateSpread(page, window.location.hash !== address);
+                },
                 onTurned,
             });
             return;
@@ -113,8 +136,6 @@ export function useSpreadTurns(
         runSpreadTurnAnimation({
             from: spreadNow,
             to: index,
-            total: spreads.length,
-            starts,
             paperShellEl: paperShellRef.current,
             turnLayerEl: turnLayerRef.current,
             nextToken,
@@ -123,5 +144,5 @@ export function useSpreadTurns(
         });
     };
 
-    return { starts, showSpread, navigateSpread, turnToSpread };
+    return { starts, showSpread, layOpenAt, navigateSpread, turnToSpread };
 }

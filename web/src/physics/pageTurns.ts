@@ -13,8 +13,6 @@ import { takePage } from './pageCopies';
  * @param opts - The turn.
  * @param opts.from - Open spread.
  * @param opts.to - Spread to go to.
- * @param opts.total - Number of spreads.
- * @param opts.starts - First spread of each chapter.
  * @param opts.paperShellEl - The paper of the book.
  * @param opts.turnLayerEl - Layer for moving copies.
  * @param opts.nextToken - Claims the book.
@@ -24,15 +22,13 @@ import { takePage } from './pageCopies';
 export function runSpreadTurnAnimation(opts: {
     from: number;
     to: number;
-    total: number;
-    starts: number[];
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     nextToken: () => () => boolean;
     navigateSpread: (index: number) => void;
     onTurned: () => void;
 }): void {
-    const { from, to, total, starts, paperShellEl, turnLayerEl, nextToken, navigateSpread, onTurned } = opts;
+    const { from, to, paperShellEl, turnLayerEl, nextToken, navigateSpread, onTurned } = opts;
     if (prefersReducedMotion() || !paperShellEl || !turnLayerEl) {
         navigateSpread(to);
         onTurned();
@@ -48,13 +44,11 @@ export function runSpreadTurnAnimation(opts: {
         after: takeSpread(paperShellEl),
         from,
         to,
-        total,
-        starts,
     });
     springSheet(sheet, {
-        from: { position: 0, velocity: 1.4 },
+        from: { position: 0, velocity: 0.9 },
         to: 1,
-        stiffness: 11,
+        stiffness: 6.5,
         checkToken: checkTok,
         /**
          * Shows the new spread.
@@ -106,7 +100,7 @@ export function runPadTurnAnimation(opts: {
     const runStep = (stepIdx: number) => {
         if (!checkTok()) return;
         const isLast = stepIdx === totalSteps - 1;
-        const duration = totalSteps === 1 ? 380 : isLast ? 300 : 140;
+        const duration = totalSteps === 1 ? 620 : isLast ? 460 : 200;
         const easeMode: 'out' | 'riffle' = isLast ? 'out' : 'riffle';
         const { forward, lifted, topIdx, fromHasRoll, toHasRoll } = sheetOf(path[stepIdx], path[stepIdx + 1]);
 
@@ -119,6 +113,7 @@ export function runPadTurnAnimation(opts: {
             shellEl: paperShellEl,
             navEl,
             curlingHtml: forward ? outgoingHtml : incomingHtml,
+            under: forward ? undefined : { html: outgoingHtml, isPage: true },
             liftedIndices: lifted,
             topCurlingIdx: topIdx,
             chapters,
@@ -129,20 +124,24 @@ export function runPadTurnAnimation(opts: {
         const startPt: [number, number] = forward ? [W * 0.5, H - 4] : [W * 0.5, -H * 0.96];
         const ctrlPt: [number, number] = [W * 0.5, H * 0.08];
         const endPt: [number, number] = forward ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-        animateCornerArc(
-            padRoll.session,
-            startPt,
-            ctrlPt,
-            endPt,
-            duration,
-            checkTok,
-            () => {
-                padRoll.cleanup();
-                if (isLast) onTurned();
-                else runStep(stepIdx + 1);
-            },
-            easeMode,
-        );
+        padRoll.setProgress(forward ? 0 : 1);
+        void padRoll.ready.then(() => {
+            if (!checkTok()) return;
+            animateCornerArc(
+                padRoll.session,
+                startPt,
+                ctrlPt,
+                endPt,
+                duration,
+                checkTok,
+                () => {
+                    padRoll.cleanup();
+                    if (isLast) onTurned();
+                    else runStep(stepIdx + 1);
+                },
+                easeMode,
+            );
+        });
     };
 
     runStep(0);
@@ -185,6 +184,7 @@ export function runSubPageTurnAnimation(opts: {
         shellEl: paperShellEl,
         navEl: null,
         curlingHtml: forward ? oldPadHtml : newPadHtml,
+        under: forward ? undefined : { html: oldPadHtml, isPage: true },
         liftedIndices: [],
         topCurlingIdx: activeIdx,
         chapters,
@@ -193,5 +193,9 @@ export function runSubPageTurnAnimation(opts: {
     const startPt: [number, number] = forward ? [W * 0.5, H - 4] : [W * 0.5, -H * 0.96];
     const ctrlPt: [number, number] = [W * 0.5, H * 0.08];
     const endPt: [number, number] = forward ? [W * 0.5, -H * 1.02] : [W * 0.5, H];
-    animateCornerArc(padRoll.session, startPt, ctrlPt, endPt, 340, checkTok, () => padRoll.cleanup(), 'out');
+    padRoll.setProgress(forward ? 0 : 1);
+    void padRoll.ready.then(() => {
+        if (!checkTok()) return;
+        animateCornerArc(padRoll.session, startPt, ctrlPt, endPt, 520, checkTok, () => padRoll.cleanup(), 'out');
+    });
 }

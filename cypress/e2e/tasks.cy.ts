@@ -55,30 +55,30 @@ describe('Tasks', () => {
 
         appPage.visit('/tasks');
         appPage.checkChapter('today', 'Today');
-        tasksPage.checkTasks({ count: 7, text: ['Late, due 2026-01-10', 'Due 2026-01-15'] });
-        appPage.turnBook({ spreads: 1 });
-        tasksPage.checkTasks({ count: 5, text: 'Due 2026-01-21' });
+        // A computer holds all twelve on one spread.
+        tasksPage.checkTasks({ count: 12, text: ['Late, due 2026-01-10', 'Due 2026-01-15', 'Due 2026-01-21'] });
 
-        // The ticked task leaves this spread for the list of done ones.
+        // The ticked task goes on to the list of done ones, after the open ones.
         tasksPage.configureTasks({ tick: ['The twelfth'], isSaved: false });
-        tasksPage.checkTasks({ count: 4 });
-        appPage.turnBook({ spreads: -1 });
         tasksPage.configureTasks({ filter: 'done' });
         tasksPage.checkTasks({ order: ['The twelfth'], dues: ['Due 2026-01-21'] });
 
         cy.viewport(768, 1024);
+        appPage.checkBook({ mode: 'tablet' });
         tasksPage.checkTasks({ order: ['The twelfth'] });
         cy.viewport(390, 844);
+        appPage.checkBook({ mode: 'phone' });
         tasksPage.configureTasks({ filter: 'all' });
-        // The first page of the phone holds five open tasks and the done one, the next page the other six.
-        tasksPage.checkTasks({ count: 6, text: 'The twelfth' });
+        // The phone writes the open tasks six to a page, and the done ones on a page after them.
+        tasksPage.checkTasks({ count: 6, text: 'Due 2026-01-15' });
         appPage.turnBook({ spreads: 1 });
-        tasksPage.checkTasks({ count: 6, text: 'Due 2026-01-20' });
-        appPage.turnBook({ spreads: -1 });
+        tasksPage.checkTasks({ count: 5, text: 'Due 2026-01-20' });
+        appPage.turnBook({ spreads: 1 });
+        tasksPage.checkTasks({ order: ['The twelfth'] });
         tasksPage.configureTasks({ remove: ['The twelfth'] });
+        tasksPage.checkTasks({ count: 0 });
+        appPage.turnBook({ spreads: -1 });
         tasksPage.checkTasks({ count: 5 });
-        appPage.turnBook({ spreads: 1 });
-        tasksPage.checkTasks({ count: 6 });
     });
 
     /**

@@ -131,34 +131,38 @@ test('a null removes an optional field', { tag: '@regression' }, async ({ api })
 });
 
 // Test Description: a write during another upload is not lost.
-test('a slow upload does not lose another write', { tag: '@regression' }, async ({ api, workspace, baseURL }) => {
-    const body = JSON.stringify({ title: 'Slow', body: '', pinned: false });
-    const headers = {
-        cookie: `workspace=${workspace}`,
-        'content-type': 'application/json',
-        'content-length': Buffer.byteLength(body),
-        // The server answers "continue" as it starts on the request, before the body is sent.
-        expect: '100-continue',
-    };
-    const slow = request(`${baseURL}/api/notes`, { method: 'POST', headers });
-    const answered = new Promise<{ status: number; type?: string; text: string }>((resolve, reject) => {
-        slow.on('error', reject);
-        slow.on('response', (response) => {
-            let text = '';
-            response.on('data', (chunk) => (text += chunk));
-            response.on('end', () =>
-                resolve({ status: response.statusCode!, type: response.headers['content-type'], text }),
-            );
+test(
+    'a slow upload does not lose another write',
+    { tag: '@regression' },
+    async ({ api, workspace, session, baseURL }) => {
+        const body = JSON.stringify({ title: 'Slow', body: '', pinned: false });
+        const headers = {
+            cookie: [`workspace=${workspace}`, ...session.map(({ name, value }) => `${name}=${value}`)].join('; '),
+            'content-type': 'application/json',
+            'content-length': Buffer.byteLength(body),
+            // The server answers "continue" as it starts on the request, before the body is sent.
+            expect: '100-continue',
+        };
+        const slow = request(`${baseURL}/api/notes`, { method: 'POST', headers });
+        const answered = new Promise<{ status: number; type?: string; text: string }>((resolve, reject) => {
+            slow.on('error', reject);
+            slow.on('response', (response) => {
+                let text = '';
+                response.on('data', (chunk) => (text += chunk));
+                response.on('end', () =>
+                    resolve({ status: response.statusCode!, type: response.headers['content-type'], text }),
+                );
+            });
         });
-    });
-    await once(slow, 'continue');
-    slow.write(body.slice(0, 1));
+        await once(slow, 'continue');
+        slow.write(body.slice(0, 1));
 
-    await api.add('notes', { title: 'Fast', body: '', pinned: false });
-    slow.end(body.slice(1));
-    const { status, type, text } = await answered;
+        await api.add('notes', { title: 'Fast', body: '', pinned: false });
+        slow.end(body.slice(1));
+        const { status, type, text } = await answered;
 
-    expect(status).toBe(201);
-    verifyContract('POST', '/api/notes', status, type, text);
-    expect((await api.list('notes')).map((note) => note.title)).toEqual(['Fast', 'Slow']);
-});
+        expect(status).toBe(201);
+        verifyContract('POST', '/api/notes', status, type, text);
+        expect((await api.list('notes')).map((note) => note.title)).toEqual(['Fast', 'Slow']);
+    },
+);

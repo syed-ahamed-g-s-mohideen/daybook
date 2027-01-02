@@ -20,20 +20,108 @@ test('a page turns only when it is pulled far enough', { tag: '@regression' }, a
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.12 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 23-24 of 60' });
+    await book.checkBook({ pages: 'p. 23-24 of 58' });
     await expect(page).toHaveURL(/#\/schedule$/);
 
     await book.move({ pull: { handle: book.selectors.peelNext, right: -0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Schedule');
-    await book.checkBook({ pages: 'p. 25-26 of 60' });
+    await book.checkBook({ pages: 'p. 25-26 of 58' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
-    await book.checkBook({ pages: 'p. 23-24 of 60' });
+    await book.checkBook({ pages: 'p. 23-24 of 58' });
 
     await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.2 * width, down: 0 }, release: true });
     await book.checkChapter('Dashboard');
-    await book.checkBook({ pages: 'p. 21-22 of 60' });
+    await book.checkBook({ pages: 'p. 21-22 of 58' });
     await expect(page).toHaveURL(/#\/dashboard$/);
+});
+
+// Test Description: while a page is up, the bookmark of the marked page leaves the spine and hangs at a side.
+test('the bookmark stays out of the middle of a turning page', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+    const { width } = (await book.parts.spread.boundingBox())!;
+    await book.selectors.spineRibbon.click();
+    await book.move();
+
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -0.5 * width, down: 0 } });
+
+    const [laid, tail] = [
+        book.parts.turningRibbons.and(page.locator('[data-place="laid"]')),
+        book.parts.turningRibbons.and(page.locator('[data-place="before"]')),
+    ];
+    await expect(laid).toHaveCSS('opacity', '0');
+    await expect(tail).toHaveCSS('opacity', '1');
+    await expect(tail).toHaveAttribute('style', /left: 48%/);
+    await book.move({ release: true });
+    await book.checkBook({ hangs: 'before' });
+});
+
+// Test Description: a bookmark that marks no page hangs in the middle, so it is out of sight while a page is up.
+test('a loose bookmark is not seen across a page held halfway', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+    // A click marks the open page, and another takes the mark away.
+    for (let click = 0; click < 2; click += 1) {
+        await book.selectors.spineRibbon.click();
+        await book.move();
+    }
+    const { width } = (await book.parts.spread.boundingBox())!;
+
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -0.5 * width, down: 0 } });
+
+    await expect(book.parts.turningRibbons).toHaveCSS('opacity', /^0(\.[0-2]\d*)?$/);
+    await book.move({ release: true });
+    await book.checkBook({ hangs: 'loose' });
+});
+
+// Test Description: turning back from the marked page, the bookmark goes to the side of the later pages.
+test('the bookmark goes to the other side when a page is turned back', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+    const { width } = (await book.parts.spread.boundingBox())!;
+    await book.selectors.spineRibbon.click();
+    await book.move();
+
+    await book.move({ pull: { handle: book.selectors.peelPrev, right: 0.5 * width, down: 0 } });
+
+    const tail = book.parts.turningRibbons.and(page.locator('[data-place="after"]'));
+    await expect(tail).toHaveAttribute('style', /left: 52%/);
+    await expect(tail).toHaveCSS('opacity', '1');
+    await book.move({ release: true });
+    await book.checkBook({ hangs: 'after' });
+});
+
+// Test Description: taking hold of a page lifts that page and nothing else: not the fold, not the other page.
+test('taking hold of a page leaves the rest of the book as it was', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+
+    await book.checkSteadyUnderHold();
+});
+
+// Test Description: a ribbon that hangs from the foot is pulled up, and one that rests at the head is pulled down.
+test('pulling the bookmark marks the open page', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Schedule');
+    await book.open(path, ready(page));
+    const { spineRibbon } = book.selectors;
+
+    await book.move({ pull: { handle: spineRibbon, right: 0, down: -120 }, release: true });
+    await book.checkBook({ bookmark: 'Schedule', hangs: 'laid' });
+
+    await spineRibbon.click();
+    await book.move();
+    await book.checkBook({ hangs: 'loose' });
+    const spread = (await book.parts.spread.boundingBox())!;
+    expect((await spineRibbon.boundingBox())!.y).toBeCloseTo(spread.y, 0);
+
+    await book.move({ pull: { handle: spineRibbon, right: 0, down: 120 }, release: true });
+    await book.checkBook({ bookmark: 'Schedule', hangs: 'laid' });
 });
 
 // Test Description: a far tab turns five leaves at most, with the tabs of the chapters that are passed.
@@ -126,4 +214,23 @@ test('the book fills the height of the screen', { tag: '@regression' }, async ({
     const { y, height } = (await book.parts.spread.boundingBox())!;
     expect(height).toBeGreaterThan(1000);
     expect(y + height).toBeLessThan(1080);
+});
+
+// Test Description: a part tab at the foot is pulled like a chapter tab, and crosses to the left page once passed.
+test('pulling a tab at the foot turns to that part', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Money');
+    await book.open(path, ready(page));
+    const { width } = (await book.parts.spread.boundingBox())!;
+    const passed = page.locator('[data-side="left"]').and(book.selectors.sectionTab('Ledger'));
+    await expect(passed).toHaveCount(0);
+
+    await book.move({
+        pull: { handle: book.selectors.sectionTab('Recurring'), right: -0.5 * width, down: 0 },
+        release: true,
+    });
+
+    await expect(page).toHaveURL(/#\/money\/recurring$/);
+    await expect(passed).toBeVisible();
+    await expect(book.selectors.sectionTab('Recurring')).toHaveAttribute('aria-current', 'page');
 });

@@ -26,7 +26,7 @@
 .spine-ribbon-laid {
     position: absolute;
     top: 0;
-    bottom: -36px;
+    bottom: 0; /* Nothing of it hangs below the pages. */
     left: 50%;
     width: 13px;
     transform: translateX(-50%);
@@ -51,33 +51,77 @@
     cursor: grabbing;
 }
 
-.spine-ribbon-pull {
+/*
+ * The end of the ribbon below a page that is not marked. It lies under the top page, so that only what is below
+ * the paper is seen. Its foot stays put, so it never adds a scrollbar.
+ */
+.spine-ribbon-tail {
     position: absolute;
-    top: 0;
-    left: 50%;
+    bottom: -28px;
+    height: 44px;
     width: 13px;
-    height: 28px;
     transform: translateX(-50%);
-    z-index: 33;
-    clip-path: polygon(8% 0, 92% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
-    filter: drop-shadow(0 2px 4px rgb(15 10 5 / 0.25));
+    z-index: -1;
+    clip-path: polygon(8% 0, 92% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+    filter: drop-shadow(0 3px 5px rgb(15 10 5 / 0.3));
     border: 0;
     padding: 0;
     cursor: grab;
     touch-action: none;
-    opacity: 0.86;
     transition:
+        left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.18s ease;
+        filter 0.18s ease;
 }
 
-.spine-ribbon-pull:hover {
-    height: 42px;
-    opacity: 1;
+/* A ribbon that marks no page rests at the head of the spine, where it is sewn in. */
+.spine-ribbon-tail[data-place='loose'] {
+    top: 0;
+    bottom: auto;
+    height: 64px;
+    z-index: 33;
 }
 
-.spine-ribbon-pull:active {
+.spine-ribbon-tail[data-place='loose']:hover {
+    height: 76px;
+}
+
+.spine-ribbon-tail:hover {
+    filter: brightness(1.12) drop-shadow(0 4px 7px rgb(15 10 5 / 0.36));
+}
+
+.spine-ribbon-tail:active {
     cursor: grabbing;
+}
+
+/* The loose end swings for a moment each time a page has landed. */
+@keyframes ribbon-sway {
+    20% {
+        transform: translateX(-50%) rotate(5deg);
+    }
+    45% {
+        transform: translateX(-50%) rotate(-3.5deg);
+    }
+    70% {
+        transform: translateX(-50%) rotate(1.8deg);
+    }
+}
+
+.pc-book-shell:not(.is-turning) > .spine-ribbon-tail {
+    transform-origin: top center;
+    animation: ribbon-sway 0.9s ease-in-out;
+}
+
+/* The stub that a swinging cover carries. */
+.spine-ribbon-pull {
+    position: absolute;
+    width: 13px;
+    height: 28px;
+    z-index: 33;
+    clip-path: polygon(8% 0, 92% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
+    border: 0;
+    padding: 0;
+    opacity: 0;
 }
 
 .closed-ribbon-visual {

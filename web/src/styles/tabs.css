@@ -112,19 +112,6 @@
         5px -2px 5px -3px rgb(28 25 23 / 0.14);
 }
 
-.side-bookmark-right.active::before {
-    content: '';
-    position: absolute;
-    left: -10px;
-    top: 0;
-    bottom: 0;
-    width: 14px;
-    background-color: var(--paper-bg);
-    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
-    pointer-events: none;
-}
-
 .side-bookmark-left.is-top-left {
     z-index: 28 !important;
     background-color: var(--paper-left);
@@ -136,19 +123,6 @@
     box-shadow:
         -5px 4px 7px -3px rgb(28 25 23 / 0.24),
         -5px -2px 5px -3px rgb(28 25 23 / 0.14);
-}
-
-.side-bookmark-left.is-top-left::before {
-    content: '';
-    position: absolute;
-    right: -10px;
-    top: 0;
-    bottom: 0;
-    width: 14px;
-    background-color: var(--paper-left);
-    background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-    background-size: 18px 18px;
-    pointer-events: none;
 }
 
 /* The chapter that is open, where its tab is not on the page beside it. */
@@ -295,31 +269,237 @@
     pointer-events: none;
 }
 
-/* The tab of a section whose first page has been turned stands at the top of the pad, on the right. */
-.pad-top-tabs {
-    position: absolute;
-    right: 18px;
-    bottom: calc(100% + 12px);
-    z-index: 45;
+/* Index tabs are cut from coloured card, one colour to a chapter. The open chapter's is the deeper. */
+.side-bookmark,
+.bottom-bookmark {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 24%, var(--paper-bg));
+    background-color: var(--tab-face);
 }
 
-.top-bookmark {
+.side-bookmark:hover,
+.bottom-bookmark:hover {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 34%, var(--paper-bg));
+    background-color: var(--tab-face);
+}
+
+.side-bookmark-right.active,
+.side-bookmark-left.is-top-left,
+.side-bookmark.is-current,
+.bottom-bookmark.active,
+.bottom-bookmark.active::before {
+    --tab-face: color-mix(in srgb, var(--tab-ink) 40%, var(--paper-bg));
+    background-color: var(--tab-face);
+}
+
+/* The named parts of a chapter, and the words that say a list goes on. */
+.section-tabs {
     display: flex;
-    align-items: center;
-    gap: 0.35rem;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.section-tab {
     min-height: 28px;
-    padding: 4px 10px 5px;
-    border-radius: 9px 9px 0 0;
-    background-color: var(--paper-bg);
-    border: 1px solid var(--paper-border);
-    border-top: 3px solid var(--tab-ink);
+    padding: 2px 9px;
+    border: 1px solid color-mix(in srgb, var(--tab-ink) 45%, var(--paper-border));
+    border-radius: 8px 8px 3px 3px;
+    background: color-mix(in srgb, var(--tab-ink) 10%, var(--paper-bg));
+    color: var(--ink);
     font-size: 0.75rem;
     font-weight: 700;
-    line-height: 1.1;
-    color: var(--ink);
     cursor: pointer;
+}
+
+.section-tab:hover {
+    background: color-mix(in srgb, var(--tab-ink) 24%, var(--paper-bg));
+}
+
+.section-tab[aria-current='page'] {
+    background: color-mix(in srgb, var(--tab-ink) 40%, var(--paper-bg));
+    box-shadow: inset 0 -3px 0 var(--tab-ink);
+}
+
+/*
+ * On the open book the parts are index tabs cut into the foot, which cross to the left page as it is turned. They come
+ * out from under the paper; the rows of two chapters lie over each other, the open one's on top.
+ */
+.section-tabs-foot {
+    position: absolute;
+    top: calc(100% - 22px); /* Their foot stays within the shortest window that the book fits. */
+    left: 40px;
+    z-index: -1;
+    font-family: 'Kalam', cursive;
+}
+
+.section-tabs-foot-right {
+    left: calc(50% + 40px);
+}
+
+.section-tabs-foot .section-tab {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 88px;
+    height: 38px;
+    padding: 18px 4px 2px;
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: color-mix(in srgb, var(--tab-ink) 22%, var(--paper-bg));
+    box-shadow: 0 3px 6px -2px rgb(15 10 5 / 0.45);
+    font-size: 0.8rem;
+    white-space: nowrap;
     touch-action: none;
     user-select: none;
+    transition: height 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.section-tabs-foot .section-tab:hover {
+    height: 41px;
+}
+
+.section-tabs-foot .section-tab[aria-current='page'] {
+    height: 43px;
+    background: color-mix(in srgb, var(--tab-ink) 42%, var(--paper-bg));
+    box-shadow:
+        inset 0 -4px 0 var(--tab-ink),
+        0 3px 6px -2px rgb(15 10 5 / 0.45);
+}
+
+/* Another chapter's part: only its end shows, in the chapter's colour. */
+.section-tabs-foot .section-tab.is-stub {
+    z-index: 1;
+    height: 28px;
+    background: color-mix(in srgb, var(--tab-ink) 55%, var(--paper-bg));
+}
+
+.section-tabs-foot .section-tab.is-stub:hover {
+    height: 34px;
+}
+
+.section-tabs-foot .section-tab.is-hidden-slot {
+    visibility: hidden;
+}
+
+.overleaf-link {
+    min-height: 24px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-style: italic;
+    font-weight: 700;
+    color: var(--ink-muted);
     white-space: nowrap;
-    box-shadow: 0 -3px 6px -2px rgb(28 25 23 / 0.22);
+}
+
+.overleaf-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+/* Under a swinging cover each side is a box of its own, so the right row starts where the left one does. */
+.closed-under-shell > div,
+.closed-face-back-shell > div {
+    isolation: isolate;
+}
+
+:is(.closed-under-shell, .closed-face-back-shell) .section-tabs-foot {
+    left: 40px;
+}
+
+/* On the pad the parts of a chapter are folder tabs standing on a rule under its heading. */
+#pad-live .section-tabs,
+.pad-shell .section-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 2px;
+    border-bottom: 2px solid color-mix(in srgb, var(--tab-ink) 60%, var(--paper-border));
+    padding-inline: 4px;
+}
+
+.pad-shell .section-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 30px;
+    padding: 3px 4px;
+    border-bottom: 0;
+    border-radius: 10px 12px 0 0;
+    touch-action: none;
+}
+
+.pad-shell .section-tab[aria-current='page'] {
+    min-height: 36px;
+    box-shadow:
+        inset 0 3px 0 var(--tab-ink),
+        0 -2px 5px -3px rgb(28 25 23 / 0.35);
+}
+
+/* On a phone the tabs at the foot show their signs only, so that all six fit; their names stay for screen readers. */
+@media (max-width: 639px) {
+    .pad-bottom-tabs {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .bottom-bookmark > .truncate {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .bottom-bookmark .tab-icon {
+        font-size: 1.15rem;
+        line-height: 1.3;
+    }
+}
+
+/* Turns the notebook over. Filled, so that it reads as something to press. */
+.pad-flip-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 3px 9px;
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* Steps through the pages of the chapter on the back of the pad. */
+.pad-back-step {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    background: var(--paper-card);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pad-back-step[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+}
+
+/* The narrowest phones need the buttons closer together to keep them beside the name. */
+@media (max-width: 379px) {
+    /* Still wide enough to be pressed. */
+    #pad-live .book-dd-trigger {
+        justify-content: center;
+        min-width: 28px;
+        padding-inline: 0.2rem;
+        gap: 0.15rem;
+    }
+
+    .pad-flip-button {
+        gap: 2px;
+        padding-inline: 5px;
+    }
 }

@@ -59,18 +59,18 @@ export type SubPageKey = 'today' | 'schedule' | 'notes' | 'money' | 'moneyPage' 
  * The pages of Today, each with its own address.
  */
 export const TODAY_PAGES = [
-    { to: '/', label: 'Today' },
-    { to: '/tasks', label: 'To-do' },
-    { to: '/checklists', label: 'Checklists' },
+    { to: '/', label: 'Today', tab: 'Overview' },
+    { to: '/tasks', label: 'To-do', tab: 'To-do' },
+    { to: '/checklists', label: 'Checklists', tab: 'Checklists' },
 ];
 /**
  * The pages of Money, each with its own address.
  */
 export const MONEY_PAGES = [
-    { to: '/money', label: 'Money' },
-    { to: '/money/month', label: 'Month' },
-    { to: '/money/recurring', label: 'Recurring' },
-    { to: '/money/accounts', label: 'Accounts' },
+    { to: '/money', label: 'Money', tab: 'Ledger' },
+    { to: '/money/month', label: 'Month', tab: 'Month' },
+    { to: '/money/recurring', label: 'Recurring', tab: 'Recurring' },
+    { to: '/money/accounts', label: 'Accounts', tab: 'Accounts' },
 ];
 /**
  * The open page of the chapters whose pages have addresses.
@@ -125,6 +125,6 @@ export type SpreadProps = {
     setTodoFilter: Dispatch<SetStateAction<TodoFilter>>;
     overviewMonth: string;
     setOverviewMonth: Dispatch<SetStateAction<string>>;
-    sheet: BookSpread; // What is open: two pages of a computer, one of the pad.
+    sheet: BookSpread & { skipped: number }; // What is open, and the pages of its section before the half it is in.
     sheetCount: number; // Spreads of the open section.
 };

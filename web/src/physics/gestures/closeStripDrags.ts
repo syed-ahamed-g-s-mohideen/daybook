@@ -20,8 +20,8 @@ export function bindCloseStripDrags(gesture: Gesture): void {
         profileIcon,
         themeLabel,
         themeIcon,
-        activeIdx,
-        bookmarkedIdx,
+        markedSpread,
+        spread,
         suppressNextClick,
     } = gesture;
 
@@ -68,7 +68,7 @@ export function bindCloseStripDrags(gesture: Gesture): void {
                             profileIcon,
                             themeLabel,
                             themeIcon,
-                            isBm: bookmarkedIdx === activeIdx,
+                            isBm: markedSpread === spread,
                         });
                     }
                     if (!moved || !closeSess) return;

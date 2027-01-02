@@ -13,6 +13,21 @@ const THEMES = [
     { theme: 'forest', picked: '', colorScheme: 'light' },
     { theme: 'espresso', picked: 'espresso', colorScheme: 'light' },
     { theme: 'midnight', picked: '', colorScheme: 'dark' },
+    { theme: 'oxblood', picked: 'oxblood', colorScheme: 'light' },
+    { theme: 'navy', picked: 'navy', colorScheme: 'light' },
+    { theme: 'saddle', picked: 'saddle', colorScheme: 'light' },
+    { theme: 'linen', picked: 'linen', colorScheme: 'light' },
+    { theme: 'kraft', picked: 'kraft', colorScheme: 'light' },
+    { theme: 'sage', picked: 'sage', colorScheme: 'light' },
+    { theme: 'blush', picked: 'blush', colorScheme: 'light' },
+    { theme: 'denim', picked: 'denim', colorScheme: 'light' },
+    { theme: 'marble', picked: 'marble', colorScheme: 'light' },
+    { theme: 'mustard', picked: 'mustard', colorScheme: 'light' },
+    { theme: 'onyx', picked: 'onyx', colorScheme: 'dark' },
+    { theme: 'indigo', picked: 'indigo', colorScheme: 'dark' },
+    { theme: 'moss', picked: 'moss', colorScheme: 'dark' },
+    { theme: 'merlot', picked: 'merlot', colorScheme: 'dark' },
+    { theme: 'slate', picked: 'slate', colorScheme: 'dark' },
 ] as const;
 
 const SCREENS = [
@@ -111,6 +126,7 @@ for (const { theme, picked, colorScheme } of THEMES) {
             await page.setViewportSize({ width: 375, height: 800 });
             await api.loadSample();
             await page.goto(ROUTES[0].path);
+            await new BookShell(page).reveal(ROUTES[0].ready(page));
             await expect(ROUTES[0].ready(page).first()).toBeVisible();
 
             await verifyAccessible(page);

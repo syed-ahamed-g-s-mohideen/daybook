@@ -1,3 +1,4 @@
+import type { SubPageKey } from '../book/types';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { BookSpread } from '../utils/bookSpreads';
 import type { ChapterMeta } from '../physics/types';
@@ -14,22 +15,29 @@ import { useBookTurns } from './useBookTurns';
 export type BookView = ReturnType<typeof useBookTurns> &
     ReturnType<typeof headerParts> & {
         isPhone: boolean;
+        padHeight: number;
+        backPages: number; // Pages of the chapter that the back of the pad shows.
+        backPage: number; // The open one of them, from 0.
         coverState: CoverState;
         padSide: 'front' | 'back';
         frontIdx: number;
         safeBackIdx: number;
         padTurnedCount: number;
-        bookmarkedIdx: number | null;
+        markedSpread: number | null;
+        markedChapter: number | null;
         saveBookmark: (next: number | null) => void;
         cycleTheme: () => void;
         curThemeObj: { label: string; icon: string };
         activeProfile: Profile;
         activeCh: ChapterMeta;
         spread: Spread;
+        subPages: SubPagesState; // The part that each chapter with parts is open at.
+        onSubPageTurn: (key: SubPageKey, delta: number) => void;
         sheet: BookSpread; // What is open.
         spreadNow: number; // Open spread of the book, or page of the front of the pad.
         spreadCount: number;
         chapterStarts: number[];
+        partStarts: Record<keyof SubPagesState, number[]>; // First spread of each part.
         errorBanner: ReactNode;
     };
 
@@ -55,7 +63,7 @@ export type TurnState = {
     safeBackIdx: number;
     displayedIdx: number;
     padTurnedCount: number;
-    bookmarkedIdx: number | null;
+    markedSpread: number | null;
     saveBookmark: (next: number | null) => void;
     subPages: SubPagesState;
     setSubPages: Dispatch<SetStateAction<SubPagesState>>;

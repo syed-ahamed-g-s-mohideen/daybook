@@ -37,13 +37,13 @@ type BookTurn = {
     flip?: 'left' | 'right';
     bringFront?: boolean;
     rolledPage?: boolean;
-    topTab?: boolean;
     dragShut?: boolean;
     drag?: CornerDrag;
     spreads?: number;
     pager?: { list: string; dir: 'prev' | 'next' };
+    section?: string;
 };
-type PadExpectations = { topTab?: ChapterName | false; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
+type PadExpectations = { openTab?: ChapterName; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
 type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
 type KeyboardStep = { focus?: string; keys?: ('DOWN' | 'UP' | 'HOME' | 'END' | 'ESC' | 'SPACE')[]; type?: string };
 type VisitOptions = { isDarkDevice?: boolean; isWaiting?: boolean };
@@ -102,7 +102,12 @@ class AppPage {
                 query.includes('prefers-color-scheme') ? ({ matches: isDarkDevice } as MediaQueryList) : ask(query);
         });
         cy.visit(path ? `/#${path}` : '/');
-        if (path && isWaiting) cy.get(selectors.currentTab(chapterOf(path))).should('exist');
+        if (path && isWaiting) {
+            // A page of the notebook says its chapter: its tab goes over to the back with the chapter's first page.
+            const chapter = chapterOf(path);
+            const label = `${chapter[0].toUpperCase()}${chapter.slice(1)}`;
+            cy.get(`${selectors.currentTab(chapter)}, #pad-live[data-chapter="${label}"]`).should('exist');
+        }
     }
 
     /**
@@ -121,13 +126,13 @@ class AppPage {
      * Turns, opens or closes the book, one turn after the other.
      * @param turns - Each names one thing to do. `spreads` turns that many spreads of a computer, or pages of the
      * notebook, by the corners, back when negative, and waits for each. `pager` presses the arrow of a list that
-     * has one, `topTab` the tab at the top of the notebook.
+     * has one, `section` the tab of a part of the chapter.
      * @example appPage.turnBook({ ribbon: 'spine' }, { close: 'front' });
      */
     turnBook(...turns: BookTurn[]) {
         for (const turn of turns) {
             const { open, board, close, ribbon, peel, flip, bringFront, rolledPage, dragShut, drag, spreads } = turn;
-            const { pager, topTab } = turn;
+            const { pager, section } = turn;
 
             if (open !== undefined)
                 cy.get(open === 'pad' ? selectors.padCoverAction : selectors.coverAction(open)).click();
@@ -139,7 +144,6 @@ class AppPage {
             if (flip !== undefined) cy.get(selectors.padFlip(flip)).click();
             if (bringFront) cy.get(selectors.padBringFront).click();
             if (rolledPage) cy.get(selectors.rolledPage).click();
-            if (topTab) cy.get(selectors.padTopTab).click();
             if (dragShut) this.dragCoverShut();
             if (drag !== undefined) this.dragCorner(drag);
             if (spreads !== undefined) this.turnSpreads(spreads);
@@ -147,6 +151,7 @@ class AppPage {
                 // Scrolled to the middle, so that the rolled page at the top does not lie over the arrow.
                 cy.get(selectors.pagerArrow(pager.list, pager.dir)).click({ scrollBehavior: 'center' });
             }
+            if (section !== undefined) cy.get(selectors.sectionTab(section)).click({ scrollBehavior: 'center' });
         }
     }
 
@@ -222,21 +227,15 @@ class AppPage {
     /**
      * Checks the tabs, the heading and the page edges of the notebook.
      * @param expected - Only what is given is checked.
-     * @param expected.topTab - Chapter whose tab stands at the top, or false for none.
+     * @param expected.openTab - Chapter whose tab at the foot is marked as the open one.
      * @param expected.bottomTabs - Chapters with a tab at the foot.
      * @param expected.heading - Heading on the open page.
      * @param expected.edges - Page edges that show below the page.
-     * @example appPage.checkPad({ topTab: 'schedule', bottomTabs: ['notes', 'money', 'journal'] });
+     * @example appPage.checkPad({ openTab: 'schedule', bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
      */
-    checkPad({ topTab, bottomTabs, heading, edges }: PadExpectations) {
-        switch (topTab) {
-            case undefined:
-                break;
-            case false:
-                cy.get(selectors.padTopTab).should('not.exist');
-                break;
-            default:
-                cy.get(selectors.padTopTab).should('have.attr', 'data-test', `pad-tab-${topTab}`);
+    checkPad({ openTab, bottomTabs, heading, edges }: PadExpectations) {
+        if (openTab !== undefined) {
+            cy.get(selectors.currentPadTab).should('have.attr', 'data-test', `pad-tab-${openTab}`);
         }
         if (bottomTabs !== undefined) {
             cy.get(selectors.padBottomTabs).should(($tabs) => {
@@ -306,15 +305,17 @@ class AppPage {
      * @param mode - "pc" for the open spread, "pad" for the notebook.
      */
     checkChapter(name: ChapterName, label: string, mode: 'pc' | 'pad' = 'pc') {
-        const tab = mode === 'pc' ? selectors.pcTab(name) : selectors.padTab(name);
-        const current = mode === 'pc' ? selectors.currentPcTab : selectors.currentPadTab;
-        cy.get(tab).should('have.attr', 'aria-current', 'page');
-        cy.get(current).should('have.length', 1);
         if (mode === 'pc') {
+            cy.get(selectors.pcTab(name)).should('have.attr', 'aria-current', 'page');
+            cy.get(selectors.currentPcTab).should('have.length', 1);
             cy.get(selectors.pcLeft).should('have.attr', 'aria-label', `${label} left page`);
-        } else {
-            cy.get(selectors.padLive).should('be.visible').and('contain.text', label);
+            return;
         }
+        // A page of the notebook says its chapter: the tab goes over to the back with the chapter's first page.
+        cy.get(selectors.padLive)
+            .should('be.visible')
+            .and('contain.text', label)
+            .and(($page) => expect($page.attr('data-chapter')?.toLowerCase()).to.equal(name));
     }
 
     /**

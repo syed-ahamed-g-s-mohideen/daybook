@@ -7,6 +7,7 @@ const URL = process.env.BASE_URL!;
 const WAIT = 10_000;
 let driver: WebDriver;
 
+import { signIn } from '../utils/browser';
 /**
  * Locates an element by its test name.
  * @param name - Value of the data-test attribute.
@@ -131,6 +132,7 @@ for (let round = 1; round <= Number(process.env.REPEAT ?? 1); round += 1) {
             // A cookie can only be added for the site that is open.
             await driver.get(`${URL}/api/settings`);
             await driver.manage().addCookie({ name: 'workspace', value: `compare-${randomUUID()}` });
+            await signIn(driver);
         });
 
         afterEach(() => driver.quit());

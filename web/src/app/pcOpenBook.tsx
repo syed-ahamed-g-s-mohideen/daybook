@@ -1,7 +1,10 @@
 import type { BookView } from './bookView';
+import { PageStack } from './PageLayers';
 import { PcSideTabs } from './PcSideTabs';
-import { pcHalfPageStackShadow } from '../foldGeometry';
+import { pcHalfPageSheets } from '../foldGeometry';
+import { RIBBON_AT, ribbonPlace } from '../utils/bookSpreads';
 import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
+import { PcFootTabs } from './PcFootTabs';
 
 /**
  * The open hardcover: two pages, their tabs, the ribbon and the corners.
@@ -11,7 +14,7 @@ import { renderPcLeftHalf, renderPcRightHalf } from './pcHalves';
 export function pcOpenBook(view: BookView) {
     const {
         frontIdx,
-        bookmarkedIdx,
+        markedSpread,
         saveBookmark,
         closeToCover,
         selectChapter,
@@ -22,11 +25,15 @@ export function pcOpenBook(view: BookView) {
         spreadCount,
         chapterStarts,
         turnToSpread,
+        subPages,
+        partStarts,
     } = view;
     const canPrev = spreadNow > 0;
     const canNext = spreadNow < spreadCount - 1;
     const tabs = { highlightIdx: frontIdx, spread: spreadNow, starts: chapterStarts, onSelectTab: selectChapter };
-    const isLaidBookmark = bookmarkedIdx === frontIdx;
+    const foot = { openIdx: frontIdx, subPages, spread: spreadNow, starts: partStarts, onSelect: turnToSpread };
+    const place = ribbonPlace(markedSpread, spreadNow);
+    const isLaidBookmark = place === 'laid';
 
     return (
         <main className="book-cover rounded-3xl px-12 py-3.5 book-depth">
@@ -61,11 +68,21 @@ export function pcOpenBook(view: BookView) {
                     <PcSideTabs side="right" {...tabs} />
 
                     <div className="center-spine-line" aria-hidden />
+                    <div className="page-block" aria-hidden>
+                        {(['left', 'right'] as const).map((side) => (
+                            <PageStack key={side} side={side} sheets={pcHalfPageSheets(side, spreadNow, spreadCount)} />
+                        ))}
+                    </div>
+
+                    <PcFootTabs side="left" {...foot} />
+                    <PcFootTabs side="right" {...foot} />
 
                     <button
                         type="button"
                         data-test="spine-ribbon"
-                        className={`${isLaidBookmark ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric`}
+                        data-place={place}
+                        style={{ left: `${RIBBON_AT[place]}%` }}
+                        className={`${isLaidBookmark ? 'spine-ribbon-laid' : 'spine-ribbon-tail'} silk-ribbon-fabric`}
                         aria-label={
                             isLaidBookmark
                                 ? `Bookmarked on ${activeCh.label} — click to remove bookmark`
@@ -74,10 +91,10 @@ export function pcOpenBook(view: BookView) {
                         title={
                             isLaidBookmark
                                 ? `Bookmarked: ${activeCh.label} (click to remove)`
-                                : `Click or pull down to bookmark ${activeCh.label}`
+                                : `Click or pull ${place === 'loose' ? 'down' : 'up'} to bookmark this page of ${activeCh.label}`
                         }
                         onClick={() => {
-                            saveBookmark(isLaidBookmark ? null : frontIdx);
+                            saveBookmark(isLaidBookmark ? null : spreadNow);
                         }}
                     />
 
@@ -85,9 +102,6 @@ export function pcOpenBook(view: BookView) {
                         id="pc-left"
                         aria-label={`${activeCh.label} left page`}
                         className="paper-sheet-left flex min-w-0 flex-col overflow-y-auto rounded-l-lg p-5 xl:p-6"
-                        style={{
-                            boxShadow: pcHalfPageStackShadow('left', spreadNow, spreadCount),
-                        }}
                     >
                         {renderPcLeftHalf(view, true)}
                     </section>
@@ -96,9 +110,6 @@ export function pcOpenBook(view: BookView) {
                         id="pc-right"
                         aria-label={`${activeCh.label} right page`}
                         className="paper-sheet-right flex min-w-0 flex-col overflow-y-auto rounded-r-lg p-5 xl:p-6"
-                        style={{
-                            boxShadow: pcHalfPageStackShadow('right', spreadNow, spreadCount),
-                        }}
                     >
                         {renderPcRightHalf(view, true)}
                     </section>

@@ -35,7 +35,10 @@ export class MonthPage extends BookShell {
      * @example await monthPage.configureMonth({ step: ['Next'], pay: ['Rent'] });
      */
     async configureMonth({ step = [], pay = [] }: { step?: ('Previous' | 'Next')[]; pay?: string[] }) {
-        for (const direction of step) await this.selectors.step(direction).click();
+        for (const direction of step) {
+            await this.reveal(this.selectors.step(direction));
+            await this.selectors.step(direction).click();
+        }
         for (const text of pay) {
             const due = this.selectors.due(text);
             await due.getByRole('button', { name: /^Mark Paid/ }).click();
@@ -54,15 +57,20 @@ export class MonthPage extends BookShell {
      * @example await monthPage.checkMonth({ totals: { 'to-pay': '₹16,199.00' } });
      */
     async checkMonth({ month, totals, due, year, yearRows }: MonthExpectations) {
-        if (month !== undefined) await expect(this.selectors.month).toHaveValue(month);
+        if (month !== undefined) {
+            await this.reveal(this.selectors.month);
+            await expect(this.selectors.month).toHaveValue(month);
+        }
         for (const [name, amount] of Object.entries(totals ?? {})) {
             await expect(this.selectors.total(name)).toHaveText(amount);
         }
+        if (month !== undefined || totals || due) await this.reveal(this.selectors.month);
         if (due) {
             await expect(this.selectors.dueRows).toHaveText(
                 due.map(({ text, paid }) => `${text}${paid ? 'PAID ✓' : 'Mark Paid'}`),
             );
         }
+        if (year !== undefined || yearRows) await this.reveal(this.selectors.year);
         if (year !== undefined) {
             await expect(this.selectors.year).toContainText(`Year ${year}`);
             await expect(this.selectors.yearRows).toHaveCount(12);

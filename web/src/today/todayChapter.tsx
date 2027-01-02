@@ -1,5 +1,4 @@
-import { type Chapter, type Spread, laterSpread, onFirst, ruled } from '../book/chapter';
-import { InlinePager } from '../book/InlinePager';
+import { type Chapter, type Spread, addButton, laterSpread, onFirst, ruled } from '../book/chapter';
 import type { ListPage } from '../utils/bookSpreads';
 import { TODAY_PAGES } from '../book/types';
 import type { Todo } from '../../../shared/schemas';
@@ -20,27 +19,17 @@ import { tasksInOrder } from '../utils/tasks';
  * @returns What it shows.
  */
 export function todayChapter(chapter: Chapter): Spread {
-    const { data, mode, subPages, onSubPageTurn, onToggleTask, onOpenModal, onDeleteTask } = chapter;
+    const { data, mode, subPages, onToggleTask, onOpenModal, onDeleteTask } = chapter;
     const { todoFilter, waitFor, renamingList, setRenamingList, onSave } = chapter;
 
-    const todayPager = (
-        <InlinePager
-            pageKey="today"
-            safePage={subPages.today}
-            pages={TODAY_PAGES.length}
-            label="page of Today"
-            onSubPageTurn={onSubPageTurn}
-        />
-    );
     /**
      * Heading of a page of today.
      * @param title - Its words.
      * @returns The heading.
      */
     const todayHead = (title: string) => (
-        <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h2 className="truncate font-serif text-base font-bold tracking-tight">{title}</h2>
-            {todayPager}
         </div>
     );
     const taskActions = {
@@ -96,19 +85,41 @@ export function todayChapter(chapter: Chapter): Spread {
                 .map((part) => checklistCard(part, { onSave, onRename: setRenamingList }))}
         </div>
     );
-    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, todayPager, (page) => (
+    /**
+     * The card on one page of a list.
+     * @param page - Its part.
+     * @returns What the page holds.
+     */
+    const listOn = (page: ListPage) => (
         <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
             {(sections[page.key as keyof typeof sections] ?? checklistColumn)(page)}
         </div>
-    ));
+    );
+    // To-do lists that run over one page flow from its first page, which keeps the heading and the filter.
+    const { sheet } = chapter;
+    if (subPages.today === 1 && sheet.page === 0 && sheet.left) {
+        return {
+            left: (
+                <>
+                    {todayHead('To-do')}
+                    {todoFilterBar(chapter)}
+                    {listOn(sheet.left)}
+                </>
+            ),
+            right: sheet.right ? listOn(sheet.right) : <div data-test="blank-page" className="flex-1" aria-hidden />,
+        };
+    }
+    const add =
+        subPages.today === 1 ? addButton('open-task-modal', '+ Task', () => onOpenModal({ type: 'task' })) : null;
+    const later = laterSpread(chapter, TODAY_PAGES[subPages.today].label, null, listOn, add);
     if (later) return later;
 
     switch (subPages.today) {
         case 1: {
             const pages = todoPages({
                 todos: data.todos,
-                open: onFirst(chapter, 'open', open),
-                done: onFirst(chapter, 'done', done),
+                open: todoFilter === 'Done' ? [] : onFirst(chapter, 'open', open),
+                done: todoFilter === 'Open' ? [] : onFirst(chapter, 'done', done),
                 ruled: { open: ruled(chapter, 'open'), done: ruled(chapter, 'done') },
                 today: data.today,
                 filter: todoFilter,

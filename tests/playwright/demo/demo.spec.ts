@@ -1,6 +1,7 @@
 import { AccountsPage } from '@pw/pages/accountsPage/accountsPage';
 import { JournalPage } from '@pw/pages/journalPage/journalPage';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
+import { SignInPage } from '@pw/pages/signInPage/signInPage';
 import { TasksPage } from '@pw/pages/tasksPage/tasksPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
@@ -13,11 +14,15 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 let apiRequests: string[];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
     apiRequests = [];
     page.on('request', (request) => {
         if (new URL(request.url()).pathname.startsWith('/api')) apiRequests.push(request.url());
     });
+    // The demo keeps its accounts in the browser, so each first visit signs in on the page.
+    const signIn = new SignInPage(page);
+    await signIn.open();
+    await signIn.signInAsAdmin();
 });
 
 test.afterEach(() => {
@@ -37,10 +42,22 @@ test('a first visit shows the sample data', { tag: '@smoke' }, async ({ page }) 
 
 // Test Description: what a visitor saved before is shown as it was, with no sample mixed in.
 test('leaves saved data alone', { tag: '@regression' }, async ({ page }) => {
-    await page.addInitScript(() => {
+    // What an earlier version left in localStorage, on a device whose database has no book yet.
+    await page.evaluate(async () => {
         const notes = [{ id: 'mine', title: 'My own note', body: '', pinned: false }];
+        const opening = indexedDB.open('daybook');
+        await new Promise((resolve) => opening.addEventListener('success', resolve));
+        const database = opening.result;
+
+        await new Promise((resolve) => {
+            const removal = database.transaction('data', 'readwrite');
+            removal.objectStore('data').delete('daybook:default');
+            removal.oncomplete = resolve;
+        });
+        database.close();
         localStorage.setItem('daybook:default', JSON.stringify({ notes }));
     });
+    await page.reload();
     const notes = new NotesPage(page);
 
     await notes.visit('/notes');

@@ -1,4 +1,4 @@
-import { type Chapter, type Spread, laterSpread } from '../book/chapter';
+import { type Chapter, type Spread, addButton, laterSpread } from '../book/chapter';
 import { InlinePager } from '../book/InlinePager';
 import { agendaCard } from './agendaCard';
 import { seriesCard } from './seriesCard';
@@ -22,6 +22,7 @@ export function scheduleChapter(chapter: Chapter): Spread {
             onSubPageTurn={onSubPageTurn}
         />,
         (page) => (page.key === 'series' ? seriesCard(chapter, page) : agendaCard(chapter, page)),
+        addButton('schedule-new-event', '+ New Event', () => onOpenModal({ type: 'ev' })),
     );
     if (later) return later;
     return {

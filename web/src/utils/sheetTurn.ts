@@ -7,11 +7,6 @@ export type Motion = {
 };
 
 /**
- * How far behind the spine side the free edge hangs, in degrees, when the sheet stands upright.
- */
-const BEND_DEGREES = 56;
-
-/**
  * Moves a value towards its target on a critically damped spring. The result depends on the time that passed and
  * not on how often the screen draws.
  * @param motion - Position and velocity before the step.
@@ -68,42 +63,64 @@ export function bundleLeaf(start: number, from: number, to: number): number {
 export function leafProgress(progress: number, leaf: number, leaves: number): number {
     const turned = Math.max(0, Math.min(1, progress));
     const lead = (leaves - 1) / 2 - leaf;
-    return Math.max(0, Math.min(1, turned + 0.055 * lead * Math.sin(Math.PI * turned)));
+    return Math.max(0, Math.min(1, turned + 0.022 * lead * Math.sin(Math.PI * turned)));
 }
 
 /**
- * How far each strip of a turning sheet has swung about the spine, from the spine to the free edge. The sheet
- * arches in the middle of a turn and lies flat at both ends of it.
- * @param progress - 0 before the turn, 1 once the sheet has landed.
- * @param strips - Number of strips the sheet is made of.
- * @returns Angle of each strip in degrees, between 0 and 180.
+ * How far the free edge of a page trails behind its root halfway over, in radians.
  */
-export function stripAngles(progress: number, strips: number): number[] {
+const TRAIL = 0.9;
+
+/**
+ * How much sooner the foot of a page goes than its head, as a share of the turn.
+ */
+const CORNER_LEAD = 0.13;
+
+/**
+ * Progress of one row of a turning page: the corner that is held runs ahead of the rest.
+ * @param progress - Progress of the page.
+ * @param down - How far down the page the row is, 0 at the head and 1 at the foot.
+ * @param lead - How much sooner the held corner goes, as a share of the turn.
+ * @returns Progress of the row.
+ */
+export function rowProgress(progress: number, down: number, lead = CORNER_LEAD): number {
     const turned = Math.max(0, Math.min(1, progress));
-    const bend = BEND_DEGREES * Math.sin(Math.PI * turned);
-    return Array.from({ length: strips }, (_, index) => {
-        const along = (index + 0.5) / strips;
-        return Math.max(0, Math.min(180, turned * 180 + bend * (0.5 - along)));
-    });
+    return Math.max(0, Math.min(1, turned + lead * Math.sin(Math.PI * turned) * (down - 0.5)));
 }
 
 /**
- * Where the free edge of the sheet is seen, measured from the spine.
- * @param angles - Angle of each strip in degrees.
- * @param stripWidth - Width of one strip.
- * @returns Distance towards the side the sheet started on. It is negative once the edge has passed the spine.
+ * Angle of the paper above the side it starts on, at a distance from the spine. The root goes first and the free edge
+ * trails it, so that the sheet bends while it is up and lies flat at both ends.
+ * @param progress - Progress of the row.
+ * @param along - Distance from the spine, 0 to 1 of the width.
+ * @returns Radians, 0 to pi.
  */
-export function freeEdge(angles: number[], stripWidth: number): number {
-    return angles.reduce((edge, angle) => edge + stripWidth * Math.cos((angle * Math.PI) / 180), 0);
+export function paperAngle(progress: number, along: number): number {
+    const lift = Math.sin(Math.PI * progress);
+    const angle = Math.PI * progress + 0.3 * lift * (1 - along) ** 3 - TRAIL * lift * along ** 1.6;
+    return Math.max(0, Math.min(Math.PI, angle));
 }
 
 /**
- * How dark the paper is where it stands at an angle to the reader.
- * @param angle - Angle of the paper in degrees.
- * @returns Opacity of the shade, 0 where the paper lies flat.
+ * The cut through one row of a turning page, from the spine to the free edge. The paper keeps its length however it
+ * bends.
+ * @param progress - Progress of the row.
+ * @param width - Length of the paper.
+ * @param columns - Number of pieces it is cut into.
+ * @returns For each joint its distance across from the spine, its height and the angle there.
  */
-export function shadeAt(angle: number): number {
-    return 0.2 * Math.sin((angle * Math.PI) / 180);
+export function paperRow(progress: number, width: number, columns: number): [number, number, number][] {
+    const step = width / columns;
+    let across = 0;
+    let up = 0;
+    const joints: [number, number, number][] = [[0, 0, paperAngle(progress, 0)]];
+    for (let column = 1; column <= columns; column++) {
+        const middle = paperAngle(progress, (column - 0.5) / columns);
+        across += Math.cos(middle) * step;
+        up += Math.sin(middle) * step;
+        joints.push([across, up, paperAngle(progress, column / columns)]);
+    }
+    return joints;
 }
 
 /**

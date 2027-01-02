@@ -90,7 +90,7 @@ const LISTS = [
     { name: 'accounts', path: '/dashboard', address: '/api/accounts', empty: 'No accounts yet' },
     { name: 'coming events', path: '/schedule', address: '/api/agenda', empty: 'No upcoming events' },
     { name: 'repeating events', path: '/schedule', address: '/api/events', empty: 'No recurring events' },
-    { name: 'notes', path: '/notes', address: '/api/notes', empty: 'All your notes are pinned' },
+    { name: 'notes', path: '/notes', address: '/api/notes', empty: 'No notes yet' },
     { name: 'ledger', path: '/money', address: '/api/transactions', empty: 'No entries' },
 ];
 

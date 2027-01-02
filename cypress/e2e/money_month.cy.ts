@@ -144,7 +144,9 @@ describe('Money: Months, Filters & Pagination', () => {
 
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
-        transactionsPage.checkLedger({ pager: '1/2' });
+        // The notebook writes the ledger on the page after the filters, and a tablet holds all eight there.
+        appPage.turnBook({ spreads: 1 });
+        transactionsPage.checkLedger({ text: ['Meal 1', 'Meal 8'] });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });

@@ -1,4 +1,4 @@
-import { ADDRESSED, CHAPTERS, type CoverState } from './chapters';
+import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState } from './chapters';
 import { SECTIONS, backSheet, spreadIndex, tabsBetween } from '../utils/bookSpreads';
 import { useSpreadTurns } from './useSpreadTurns';
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -20,7 +20,7 @@ import { runPadFlipAnimation } from '../physics/padFlip';
  */
 export function useBookTurns(state: TurnState) {
     const { isPc, coverState, setCoverState, padSide, setPadSide, setPadBackIdx, setBackPlace } = state;
-    const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, bookmarkedIdx, saveBookmark } = state;
+    const { frontIdx, safeBackIdx, displayedIdx, padTurnedCount, markedSpread, saveBookmark } = state;
     const { subPages, setOpenProfileDd, activeProfile, curThemeObj } = state;
     const { spreads, spreadNow, sheet } = state;
     const isBack = !isPc && padSide === 'back';
@@ -75,13 +75,19 @@ export function useBookTurns(state: TurnState) {
      */
     const keepFocus = () => {
         if (!isKeyboardUsedRef.current || !document.activeElement!.matches('body, .is-hidden-slot')) return;
-        // The cover button comes first on a closed book.
-        const next = ['[data-cover-action]:not(.curl-layer *)', '[data-tab][aria-current="page"]'];
+        // The cover button comes first on a closed book. The open chapter has a tab only on its first page, so the
+        // turn-over button and the corners stand in for it.
+        const next = [
+            '[data-cover-action]:not(.curl-layer *)',
+            '[data-tab][aria-current="page"]',
+            '[data-test="pad-flip-icon"]',
+            '.corner-peel',
+        ];
         const found = next.map((selector) => stageRef.current!.querySelector<HTMLElement>(selector));
-        found.find(Boolean)!.focus({ preventScroll: true });
+        found.find(Boolean)?.focus({ preventScroll: true });
     };
 
-    const { starts, showSpread, navigateSpread, turnToSpread } = useSpreadTurns(state, {
+    const { starts, showSpread, layOpenAt, navigateSpread, turnToSpread } = useSpreadTurns(state, {
         paperShellRef,
         turnLayerRef,
         padNavRef,
@@ -93,17 +99,22 @@ export function useBookTurns(state: TurnState) {
      * Opens the closed book.
      * @param targetIdx - Chapter to open at.
      * @param startDeg - Angle at which a drag left the cover.
+     * @param toSpread - Page to open at, when it is not the first of the chapter.
      */
-    const openFromCover = (targetIdx?: number, startDeg = 0) => {
+    const openFromCover = (targetIdx?: number, startDeg = 0, toSpread?: number) => {
         const fallback = coverState === 'front' ? 0 : CHAPTERS.length - 1;
         const resolved = Math.max(0, Math.min(CHAPTERS.length - 1, targetIdx ?? fallback));
         setOpenProfileDd(false);
         const isLastSpread = targetIdx === undefined && coverState === 'back';
-        const spreadTo = isLastSpread ? spreads.length - 1 : starts[resolved];
+        const spreadTo = toSpread ?? (isLastSpread ? spreads.length - 1 : starts[resolved]);
+        if (isPc && coverState !== 'open') {
+            flushActiveTurnCleanup();
+            layOpenAt(spreadTo);
+        }
         runCoverOpenAnimation({
             isPc,
             coverState,
-            isBm: bookmarkedIdx === resolved,
+            isBm: markedSpread === spreadTo,
             resolvedIdx: resolved,
             lifted: tabsBetween(starts, spreadTo, spreads.length),
             startDeg,
@@ -137,7 +148,7 @@ export function useBookTurns(state: TurnState) {
                 profileIcon: activeProfile.icon,
                 themeLabel: curThemeObj.label,
                 themeIcon: curThemeObj.icon,
-                isBm: bookmarkedIdx === frontIdx,
+                isBm: markedSpread === spreadNow,
                 nextToken: nextAnimToken,
                 /**
                  * Draws the closed book once the cover is down.
@@ -167,7 +178,8 @@ export function useBookTurns(state: TurnState) {
      */
     const selectChapter = (nextIdx: number) => {
         setOpenProfileDd(false);
-        if (coverState !== 'open') {
+        // The back of a shut book is still the back: its tabs turn its pages.
+        if (coverState !== 'open' && !isBack) {
             openFromCover(nextIdx);
             return;
         }
@@ -175,20 +187,9 @@ export function useBookTurns(state: TurnState) {
             turnToSpread(starts[nextIdx]);
             return;
         }
+        // The tab of the chapter that the back shows goes to its first page. A tab never turns the pad over.
         if (nextIdx === safeBackIdx) {
-            // The front opens at the page that the back shows.
-            const shown = spreads.indexOf(sheet);
-            runPadFlipAnimation({
-                stageEl: stageRef.current,
-                dir: 1,
-                bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
-                nextToken: nextAnimToken,
-                /**
-                 * Shows the front of the pad at the chosen chapter.
-                 * @returns Nothing.
-                 */
-                applyState: () => navigateSpread(shown),
-            });
+            setBackPlace(null);
             return;
         }
         const step = nextIdx > safeBackIdx ? 1 : -1;
@@ -223,6 +224,26 @@ export function useBookTurns(state: TurnState) {
     };
 
     /**
+     * Turns the pad over to its front, open at the page that the back shows.
+     */
+    const bringToFront = () => {
+        const shown = spreads.indexOf(sheet);
+        setOpenProfileDd(false);
+        runPadFlipAnimation({
+            stageEl: stageRef.current,
+            dir: 1,
+            bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
+            nextToken: nextAnimToken,
+            /**
+             * Shows the front of the pad at that page.
+             * @returns Nothing.
+             */
+            applyState: () => navigateSpread(shown),
+            onTurned: keepFocus,
+        });
+    };
+
+    /**
      * Flips the pad over.
      * @param dir - Which way it turns, 1 or -1.
      */
@@ -234,8 +255,39 @@ export function useBookTurns(state: TurnState) {
             bothHaveRoll: coverState === 'open' && padTurnedCount > 0,
             nextToken: nextAnimToken,
             applyState: showOtherPadSide,
+            onTurned: keepFocus,
         });
     };
+
+    /**
+     * Turns the back of the pad to another page of its chapter.
+     * @param target - Position of the page in the book.
+     * @param forward - Whether it comes after the open one.
+     */
+    const turnBackTo = (target: number, forward: boolean) => {
+        const { section, page } = spreads[target];
+        runSubPageTurnAnimation({
+            forward,
+            activeIdx: displayedIdx,
+            chapters: CHAPTERS,
+            stageEl: stageRef.current,
+            paperShellEl: paperShellRef.current,
+            turnLayerEl: turnLayerRef.current,
+            nextToken: nextAnimToken,
+            /**
+             * Shows the page turned to.
+             * @returns Nothing.
+             */
+            applySubPage: () => flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[section].sub, page })),
+        });
+    };
+
+    /**
+     * Steps through the chapter on the back, whose corners go to other chapters.
+     * @param delta - Pages to move.
+     * @returns Nothing.
+     */
+    const turnBackPage = (delta: number) => turnBackTo(spreads.indexOf(sheet) + delta, delta > 0);
 
     /**
      * Turns to the next or the previous page of a list, or to another page of a chapter.
@@ -250,26 +302,15 @@ export function useBookTurns(state: TurnState) {
             turnToSpread(section ? spreadIndex(spreads, frontIdx, subPages[section] + delta, 0) : spreadNow + delta);
             return;
         }
-        if (!delta) return;
+        // The tab of the part that is open goes back to the part's first page, as on the front.
+        if (!delta) {
+            setBackPlace({ idx: displayedIdx, sub: SECTIONS[sheet.section].sub, page: 0 });
+            return;
+        }
         const target = section
             ? spreadIndex(spreads, displayedIdx, SECTIONS[sheet.section].sub + delta, 0)
             : spreads.indexOf(sheet) + delta;
-        runSubPageTurnAnimation({
-            forward: delta > 0,
-            activeIdx: displayedIdx,
-            chapters: CHAPTERS,
-            stageEl: stageRef.current,
-            paperShellEl: paperShellRef.current,
-            turnLayerEl: turnLayerRef.current,
-            nextToken: nextAnimToken,
-            /**
-             * Shows the page turned to.
-             */
-            applySubPage: () => {
-                const { section: to, page } = spreads[target];
-                flushSync(() => setBackPlace({ idx: displayedIdx, sub: SECTIONS[to].sub, page }));
-            },
-        });
+        turnBackTo(target, delta > 0);
     };
 
     useBookGestures(
@@ -281,8 +322,9 @@ export function useBookTurns(state: TurnState) {
             spread: spreadNow,
             spreads: spreads.length,
             starts,
+            partStarts: partStartsOf(spreads),
             padTurnedCount,
-            bookmarkedIdx,
+            markedSpread,
             profileName: activeProfile.name,
             profileIcon: activeProfile.icon,
             themeLabel: curThemeObj.label,
@@ -302,6 +344,7 @@ export function useBookTurns(state: TurnState) {
             onShowChapter: showChapter,
             navigateSpread,
             onShowSpread: showSpread,
+            onLayOpenAt: layOpenAt,
             onOpenCover: openFromCover,
             /**
              * Closes or opens the book where a drag left it.
@@ -344,6 +387,8 @@ export function useBookTurns(state: TurnState) {
         selectChapter,
         turnToSpread,
         flipPadOver,
+        bringToFront,
+        turnBackPage,
         handleSubPageTurn,
     };
 }

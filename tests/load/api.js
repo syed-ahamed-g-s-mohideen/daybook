@@ -36,11 +36,21 @@ export const options = {
     },
 };
 
+// The Admin signs in once, and every virtual user sends that session.
+function signIn() {
+    const answer = http.post(`${BASE_URL}/api/auth/login`, JSON.stringify({ username: 'Admin', password: 'Admin' }), {
+        headers: { 'Content-Type': 'application/json' },
+    });
+    if (answer.status !== 200) throw new Error(`sign in failed: ${answer.status}`);
+    return answer.cookies.session[0].value;
+}
+
 export function setup() {
+    const session = signIn();
     const runId = Date.now().toString(36);
     const heavyWorkspace = `load-heavy-${runId}`;
     const headers = { 'Content-Type': 'application/json' };
-    const cookies = { workspace: heavyWorkspace };
+    const cookies = { workspace: heavyWorkspace, session };
     const today = new Date().toISOString().slice(0, 10);
     const year = today.slice(0, 4);
 
@@ -85,15 +95,15 @@ export function setup() {
         );
     }
 
-    return { runId, heavyWorkspace, year, today };
+    return { runId, heavyWorkspace, year, today, session };
 }
 
 /**
  * One person records money and a task, reads them back and clears the workspace.
  * @param data - Setup output with run id.
  */
-export function writeCycle({ runId }) {
-    const cookies = { workspace: `load-${runId}-${__VU}` };
+export function writeCycle({ runId, session }) {
+    const cookies = { workspace: `load-${runId}-${__VU}`, session };
     const params = (name) => ({ cookies, headers: { 'Content-Type': 'application/json' }, tags: { name } });
     const get = (path, name) => http.get(`${BASE_URL}/api${path}`, params(name));
     const post = (path, body) => http.post(`${BASE_URL}/api${path}`, JSON.stringify(body), params(`POST ${path}`));
@@ -138,8 +148,8 @@ export function writeCycle({ runId }) {
  * Measures summaries over a large workspace.
  * @param data - Setup output with heavy workspace id and current year/date.
  */
-export function heavyReads({ heavyWorkspace, year, today }) {
-    const cookies = { workspace: heavyWorkspace };
+export function heavyReads({ heavyWorkspace, year, today, session }) {
+    const cookies = { workspace: heavyWorkspace, session };
     const params = (name) => ({ cookies, tags: { name } });
 
     check(http.get(`${BASE_URL}/api/accounts`, params('GET /accounts (heavy)')), {
@@ -159,8 +169,8 @@ export function heavyReads({ heavyWorkspace, year, today }) {
  * Removes what was put into the heavy workspace.
  * @param data - Setup output with heavy workspace id.
  */
-export function teardown({ heavyWorkspace }) {
-    http.del(`${BASE_URL}/api/data`, null, { cookies: { workspace: heavyWorkspace } });
+export function teardown({ heavyWorkspace, session }) {
+    http.del(`${BASE_URL}/api/data`, null, { cookies: { workspace: heavyWorkspace, session } });
 }
 
 /**

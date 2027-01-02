@@ -5,6 +5,22 @@ What a person does across the 6-chapter Open-Book & Modal app (`Today`, `Dashboa
 stands for each chapter in turn. `npm run check:use-cases` checks that every test in this list exists and is not
 skipped. It does not run them.
 
+## Sign in and sign up
+
+| Case                                                       | Test                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| The listed account opens the sample book, and can sign out | `ui/signin.spec.ts`: the listed account opens the sample book                              |
+| A wrong password is refused                                | `ui/signin.spec.ts`: a wrong password is refused                                           |
+| Password rules are ticked off as they are met              | `ui/signin.spec.ts`: the password rules are ticked off as they are met                     |
+| A new account has an empty book without reset or sample    | `ui/signin.spec.ts`: a new account starts with an empty book                               |
+| Signing up on a phone keeps a profile for that account     | `signin.cy.ts`: Signs up on a phone, one page at a time, and keeps a profile of its own    |
+| An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                           |
+| A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                   |
+| A failed sign out keeps the session and says so            | `signin.cy.ts`: Stays signed in when signing out fails                                     |
+| A colour chosen on the sign-in page is kept by the book    | `signin.cy.ts`: Chooses a colour on a page of the sign-in book, which the book keeps       |
+| The shut book signs out from its cover                     | `signin.cy.ts`: Signs out from the cover of the shut book, and says so when that fails     |
+| No account can reach the books of another                  | `unit/accounts.test.ts`: gives a new account an empty book that no other account can reach |
+
 ## Today
 
 | Case                                                             | Test                                                                                           |
@@ -301,8 +317,12 @@ skipped. It does not run them.
 | The tablet turns page by page and the tab moves to the top              | `spreads.cy.ts`: Turns through the pages of a section on a tablet                                       |
 | The back of the notebook turns its own pages                            | `spreads.cy.ts`: Turns the pages on the back of the notebook by themselves                              |
 | A day and the notes can be used on the back                             | `spreads.cy.ts`: Writes a day and pages the notes on the back of the notebook                           |
+| A tab on the back of the notebook does not turn it over                 | `spreads.cy.ts`: Stays on the back of the notebook when a tab there is pressed                          |
+| An account is changed on the page it was picked from                    | `spreads.cy.ts`: Changes an account on the page of the notebook it was picked from                      |
 | The longest names fit the pages of <page>                               | `ui/limits.spec.ts`: <page> fits them on the pages of the book                                          |
 | Bookmark ribbon reopens the bookmarked chapter                          | `ui/navigation.spec.ts`: bookmark ribbon reopens the bookmarked chapter                                 |
+| The writing and rules follow the curve of the page                      | `ui/navigation.spec.ts`: rows follow the curve of the page                                              |
+| The ribbon marks a page and hangs towards it                            | `ui/navigation.spec.ts`: the ribbon marks a page and hangs towards it                                   |
 | Tablet and phone spiral pad covers, back-side flips, and resize         | `navigation.cy.ts`: Operates tablet and phone spiral pad covers, back-side flips, and responsive resize |
 | Chapter tabs work from the keyboard                                     | `ui/navigation.spec.ts`: chapter tabs work from the keyboard                                            |
 | A task can be added with the keyboard alone                             | `keyboard.cy.ts`: Adds a task with the keyboard alone                                                   |
@@ -320,6 +340,11 @@ skipped. It does not run them.
 | Nothing behind the closed cover can be reached (phone)                  | `a11y/accessibility.spec.ts`: the closed cover is accessible on a phone                                 |
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
+| The bookmark stays at a side while a page is up                         | `motion/book.spec.ts`: the bookmark stays out of the middle of a turning page                           |
+| A loose bookmark is not seen across a turning page                      | `motion/book.spec.ts`: a loose bookmark is not seen across a page held halfway                          |
+| Turning back carries the bookmark to the other side                     | `motion/book.spec.ts`: the bookmark goes to the other side when a page is turned back                   |
+| Taking hold of a page moves only its corner                             | `motion/book.spec.ts`: taking hold of a page leaves the rest of the book as it was                      |
+| Pulling the bookmark up or down marks the page                          | `motion/book.spec.ts`: pulling the bookmark marks the open page                                         |
 | A far turn takes a few leaves and their tabs                            | `motion/book.spec.ts`: a far turn takes a few leaves and their tabs                                     |
 | A leaf within a long list has no tab                                    | `motion/book.spec.ts`: a leaf within a long list has no tab                                             |
 | Back returns from a turn over many pages at once                        | `motion/book.spec.ts`: one press of Back undoes a turn over many pages                                  |
@@ -336,6 +361,7 @@ skipped. It does not run them.
 | The rolled page works from the keyboard                                 | `motion/notebook.spec.ts`: the rolled page works from the keyboard                                      |
 | Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
 | The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |
+| The rim pulls the closed notebook open                                  | `motion/notebook.spec.ts`: the rim pulls the notebook open                                              |
 | A finger scrolls the page and turns it only from its foot               | `motion/notebook.spec.ts`: a swipe scrolls the page, and one from its foot turns it                     |
 | The curl of the notebook stays on the edge of its page                  | `motion/notebook.spec.ts`: the curl of the foot stays on the edge of the page                           |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |

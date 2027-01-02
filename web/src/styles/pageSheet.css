@@ -1,109 +1,44 @@
 /* The bent sheet that turns on the open book, and the bend of the pages that lie still. */
-.sheet-scene {
-    position: absolute;
-    inset: 0;
-    z-index: 40;
-    perspective: 4600px;
-    transform-style: preserve-3d;
-}
-
-/* A sheet that comes towards the reader reaches past the book. It may be painted there, but must not scroll the page. */
+/* A lifted page reaches past the book. It may be painted there, but must not scroll the page. */
 @supports (overflow-clip-margin: 1px) {
     .curl-pc-layer {
         overflow: clip;
-        overflow-clip-margin: 36px;
+        overflow-clip-margin: 240px;
     }
 }
 
-.sheet-strip {
+/* The spine is above the flat pages and under a lifted one. */
+.curl-pc-layer > .center-spine-line {
+    z-index: 2;
+}
+
+/* A ribbon in the gutter is whole or faded away: a lifting page never covers half of it. */
+.curl-pc-layer > .spine-ribbon-laid,
+.curl-pc-layer > .spine-ribbon-tail[data-place='loose'] {
+    z-index: 31;
+}
+
+/* The leaves that are turning, drawn over the pages and past the edges of the book. */
+.leaf-canvas {
     position: absolute;
+    z-index: 30;
+    pointer-events: none;
+}
+
+/* Where faces are printed: laid out like the book, out of sight. */
+.face-studio {
+    position: absolute;
+    left: -20000px;
     top: 0;
-    transform-style: preserve-3d;
-    will-change: transform;
 }
 
-.sheet-strip-right {
-    transform-origin: left center;
-}
-
-.sheet-strip-left {
-    transform-origin: right center;
-}
-
-/* A pixel more than the strip, so that no seam shows between two of them. */
-.sheet-face {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: -1px;
-    overflow: hidden;
-}
-
-.sheet-tab {
-    position: absolute;
-    inset: 0;
-}
-
-.sheet-face-front,
-.sheet-face-back {
-    backface-visibility: hidden;
-}
-
-.sheet-face-back {
-    transform: rotateY(180deg);
-}
-
-/* Its own stacking group, under the shades: otherwise what is printed on it takes a drawing layer in every strip. */
+/* A copy of a page, in its own stacking group. */
 .sheet-page {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: 0;
     isolation: isolate;
-}
-
-.sheet-shade {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    opacity: 0;
-    will-change: opacity;
-}
-
-.sheet-shade-start {
-    background: linear-gradient(to right, rgb(20 12 4), transparent);
-}
-
-.sheet-shade-end {
-    background: linear-gradient(to left, rgb(20 12 4), transparent);
-}
-
-/* The shadow that the lifted sheet casts on the page it passes over. */
-.sheet-cast-area {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    overflow: hidden;
-}
-
-.sheet-cast {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 90px;
-    opacity: 0;
-    will-change: transform, opacity;
-}
-
-.sheet-cast-right {
-    left: 0;
-    background: linear-gradient(to right, rgb(20 12 4 / 0.3), transparent);
-}
-
-.sheet-cast-left {
-    right: 0;
-    background: linear-gradient(to left, rgb(20 12 4 / 0.3), transparent);
 }
 
 .page-bend {
@@ -118,22 +53,36 @@
     width: 50%;
 }
 
+.page-bend-whole {
+    width: 100%;
+}
+
 .sheet-page > .page-bend {
     left: 0;
     right: 0;
 }
 
-/* Dark where the paper falls into the spine, light on the crest of the bend, a little darker at the outer edge. */
+/* Across a page: dark in the fold, light on the crest, shaded in the hollow and light again on the lifted edge. */
 .page-bend-left {
     left: 0;
     background: linear-gradient(
         to left,
-        rgb(50 34 16 / 0.2),
-        rgb(50 34 16 / 0.07) 6%,
-        rgb(255 255 255 / 0.11) 19%,
-        transparent 38%,
-        transparent 88%,
-        rgb(50 34 16 / 0.05)
+        rgb(50 34 16 / 0.34) 0%,
+        rgb(50 34 16 / 0.22) 1.5%,
+        rgb(50 34 16 / 0.12) 4%,
+        rgb(50 34 16 / 0.045) 7.5%,
+        rgb(50 34 16 / 0) 11%,
+        rgb(255 255 255 / 0.18) 15%,
+        rgb(255 255 255 / 0.36) 21%,
+        rgb(255 255 255 / 0.24) 28%,
+        rgb(255 255 255 / 0) 40%,
+        rgb(50 34 16 / 0.018) 55%,
+        rgb(50 34 16 / 0.05) 70%,
+        rgb(50 34 16 / 0.068) 80%,
+        rgb(50 34 16 / 0.025) 88%,
+        rgb(255 255 255 / 0.14) 94%,
+        rgb(255 255 255 / 0.06) 97.5%,
+        rgb(50 34 16 / 0.09) 100%
     );
 }
 
@@ -141,42 +90,160 @@
     right: 0;
     background: linear-gradient(
         to right,
-        rgb(50 34 16 / 0.2),
-        rgb(50 34 16 / 0.07) 6%,
-        rgb(255 255 255 / 0.11) 19%,
-        transparent 38%,
-        transparent 88%,
-        rgb(50 34 16 / 0.05)
+        rgb(50 34 16 / 0.34) 0%,
+        rgb(50 34 16 / 0.22) 1.5%,
+        rgb(50 34 16 / 0.12) 4%,
+        rgb(50 34 16 / 0.045) 7.5%,
+        rgb(50 34 16 / 0) 11%,
+        rgb(255 255 255 / 0.18) 15%,
+        rgb(255 255 255 / 0.36) 21%,
+        rgb(255 255 255 / 0.24) 28%,
+        rgb(255 255 255 / 0) 40%,
+        rgb(50 34 16 / 0.018) 55%,
+        rgb(50 34 16 / 0.05) 70%,
+        rgb(50 34 16 / 0.068) 80%,
+        rgb(50 34 16 / 0.025) 88%,
+        rgb(255 255 255 / 0.14) 94%,
+        rgb(255 255 255 / 0.06) 97.5%,
+        rgb(50 34 16 / 0.09) 100%
     );
 }
 
-:root[data-theme='midnight'] .page-bend-left {
+:root[data-scheme='dark'] .page-bend-left {
     background: linear-gradient(
         to left,
-        rgb(0 0 0 / 0.4),
-        rgb(0 0 0 / 0.14) 6%,
-        rgb(255 255 255 / 0.04) 19%,
-        transparent 38%
+        rgb(0 0 0 / 0.62) 0%,
+        rgb(0 0 0 / 0.4) 1.5%,
+        rgb(0 0 0 / 0.22) 4%,
+        rgb(0 0 0 / 0.08) 7.5%,
+        rgb(0 0 0 / 0) 11%,
+        rgb(255 255 255 / 0.05) 15%,
+        rgb(255 255 255 / 0.1) 21%,
+        rgb(255 255 255 / 0.065) 28%,
+        rgb(255 255 255 / 0) 42%,
+        rgb(0 0 0 / 0.06) 58%,
+        rgb(0 0 0 / 0.14) 72%,
+        rgb(0 0 0 / 0.18) 80%,
+        rgb(0 0 0 / 0.06) 88%,
+        rgb(255 255 255 / 0.055) 94%,
+        rgb(255 255 255 / 0.02) 97.5%,
+        rgb(0 0 0 / 0.2) 100%
     );
 }
 
-:root[data-theme='midnight'] .page-bend-right {
+:root[data-scheme='dark'] .page-bend-right {
     background: linear-gradient(
         to right,
-        rgb(0 0 0 / 0.4),
-        rgb(0 0 0 / 0.14) 6%,
-        rgb(255 255 255 / 0.04) 19%,
-        transparent 38%
+        rgb(0 0 0 / 0.62) 0%,
+        rgb(0 0 0 / 0.4) 1.5%,
+        rgb(0 0 0 / 0.22) 4%,
+        rgb(0 0 0 / 0.08) 7.5%,
+        rgb(0 0 0 / 0) 11%,
+        rgb(255 255 255 / 0.05) 15%,
+        rgb(255 255 255 / 0.1) 21%,
+        rgb(255 255 255 / 0.065) 28%,
+        rgb(255 255 255 / 0) 42%,
+        rgb(0 0 0 / 0.06) 58%,
+        rgb(0 0 0 / 0.14) 72%,
+        rgb(0 0 0 / 0.18) 80%,
+        rgb(0 0 0 / 0.06) 88%,
+        rgb(255 255 255 / 0.055) 94%,
+        rgb(255 255 255 / 0.02) 97.5%,
+        rgb(0 0 0 / 0.2) 100%
     );
 }
 
-/* The top and bottom of a page dip into the spine, so the open book shows two curved sheets. */
-.pc-book-shell .paper-sheet-left {
-    border-top-right-radius: 46px 11px;
-    border-bottom-right-radius: 46px 11px;
+/* The outline of an open page, drawn from the curve in utils/pageCurve. */
+:is(
+    .pc-book-shell .paper-sheet-left,
+    .sheet-page.paper-sheet-left,
+    #pc-closed-under.paper-sheet-left,
+    #pc-closed-back-page.paper-sheet-left,
+    .pc-close-page.paper-sheet-left,
+    .page-bend-left
+) {
+    clip-path: var(--outline-left);
 }
 
-.pc-book-shell .paper-sheet-right {
-    border-top-left-radius: 46px 11px;
-    border-bottom-left-radius: 46px 11px;
+:is(
+    .pc-book-shell .paper-sheet-right,
+    .sheet-page.paper-sheet-right,
+    #pc-closed-under.paper-sheet-right,
+    #pc-closed-back-page.paper-sheet-right,
+    .pc-close-page.paper-sheet-right,
+    .page-bend-right
+) {
+    clip-path: var(--outline-right);
+}
+
+/* The dots of the paper follow the curve. */
+:is(
+    .pc-book-shell .paper-sheet-left,
+    .sheet-page.paper-sheet-left,
+    #pc-closed-under.paper-sheet-left,
+    #pc-closed-back-page.paper-sheet-left,
+    .pc-close-page.paper-sheet-left
+) {
+    background-image: var(--spine-left), var(--dots-left);
+    background-size:
+        100% 100%,
+        100% 18px;
+    background-repeat: repeat;
+}
+
+:is(
+    .pc-book-shell .paper-sheet-right,
+    .sheet-page.paper-sheet-right,
+    #pc-closed-under.paper-sheet-right,
+    #pc-closed-back-page.paper-sheet-right,
+    .pc-close-page.paper-sheet-right
+) {
+    background-image: var(--spine-right), var(--dots-right);
+    background-size:
+        100% 100%,
+        100% 18px;
+    background-repeat: repeat;
+}
+
+/* The block of pages: the edges of the ones beneath, and the shadow it throws on the cover. */
+.page-block {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.page-stack {
+    position: absolute;
+    top: 0;
+    bottom: -12px;
+    width: calc(50% + 12px);
+    background: var(--block) no-repeat;
+}
+
+/* The image is drawn to the size of one half; the element is wider and taller than it by its margin. */
+.page-stack-left {
+    left: -12px;
+}
+
+.page-stack-right {
+    left: 50%;
+}
+
+.page-stack-whole {
+    width: calc(100% + 12px);
+}
+
+.page-stack-whole.page-stack-right {
+    left: 0;
+}
+
+/* The fold starts where the pages dip to, not at the head of the cover. */
+:is(.pc-book-shell, .curl-pc-layer) > .center-spine-line {
+    top: 13px;
+}
+
+.ruled-field[data-lined] {
+    background-image: var(--field-lines);
+    background-size: 100% 2rem;
 }

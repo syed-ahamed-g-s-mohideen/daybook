@@ -44,6 +44,7 @@ export class TodayPage extends BookShell {
             await expect(this.selectors.emptyBanner).toBeHidden();
         }
         if (seeAllTasks) {
+            await this.reveal(this.selectors.seeAllTasks);
             await this.selectors.seeAllTasks.click();
             await expect(this.page).toHaveURL(/#\/tasks$/);
         }
@@ -58,6 +59,7 @@ export class TodayPage extends BookShell {
      * @example await today.editEvent('Dinner', { title: 'Late dinner', time: '' });
      */
     async editEvent(title: string, config: EventForm, { submit = {} }: EntryOptions = {}) {
+        await this.reveal(this.selectors.editEvent(title));
         await this.selectors.editEvent(title).click();
         await this.modal.checkDialog({ heading: 'Edit Event' });
         await this.modal.checkEventForm({ title });
@@ -70,6 +72,7 @@ export class TodayPage extends BookShell {
      * @param title - Name of the event.
      */
     async deleteEvent(title: string) {
+        await this.reveal(this.selectors.deleteEvent(title));
         await this.selectors.deleteEvent(title).click();
         await expect(this.selectors.deleteEvent(title)).toHaveCount(0);
     }
@@ -83,6 +86,7 @@ export class TodayPage extends BookShell {
      * @example await today.checkEvent({ title: 'Stand-up', time: '09:30', repeat: 'daily' });
      */
     async checkEvent({ title, time, repeat }: TodayEvent) {
+        await this.reveal(this.selectors.eventRow(title));
         const often = repeat === 'none' ? '' : optionLabel(repeat);
 
         await expect(this.selectors.eventRow(title)).toHaveText(`${shownTime(time)}${title}${often}`);
@@ -133,6 +137,7 @@ export class TodayPage extends BookShell {
             schedule: this.selectors.eventRows,
         };
 
+        await this.reveal(cards[section]);
         if (count !== undefined) await expect(rows[section]).toHaveCount(count);
         if (paidCount !== undefined) await expect(this.selectors.stampPaid).toHaveCount(paidCount);
         for (const item of [text ?? []].flat()) await expect(cards[section]).toContainText(item);

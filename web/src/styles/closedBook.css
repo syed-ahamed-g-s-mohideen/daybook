@@ -21,6 +21,38 @@
     height: calc(var(--book-height) + 28px); /* The cover overhangs the pages by 14px. */
 }
 
+/* A shut book lies in the middle of the desk. */
+.closed-book-stage-front > .closed-book-wrap {
+    transform: translateX(-50%);
+}
+
+.closed-book-stage-back > .closed-book-wrap {
+    transform: translateX(50%);
+}
+
+/* The faces darken as they stand up to the light, and the cover shadows the page beneath it. */
+.closed-face-front::after,
+.closed-face-back-shell::after,
+.closed-under-shell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border-radius: inherit;
+    pointer-events: none;
+    background: #000;
+    opacity: calc(var(--cover-turn, 0) * 0.32);
+}
+
+.closed-under-shell::after {
+    background: linear-gradient(to right, #000, transparent 75%);
+    opacity: calc(var(--cover-turn, 0) * 0.5);
+}
+
+.closed-under-shell-back::after {
+    background: linear-gradient(to left, #000, transparent 75%);
+}
+
 .closed-cover-flipper {
     position: relative;
     flex: 1;
@@ -276,4 +308,51 @@
     border-radius: 6px 0 0 6px;
     border-left: 1px solid var(--page-edge-line);
     box-shadow: -4px 6px 14px -4px rgb(15 23 42 / 0.32);
+}
+
+/* Brass guards on the outer corners and an elastic strap, as a journal that is carried about has. */
+.closed-cover-front::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+        linear-gradient(225deg, #e3c27c 0 22px, #a07c36 34px, rgb(0 0 0 / 0.28) 36px, transparent 37px) top right / 64px
+            64px no-repeat,
+        linear-gradient(315deg, #a07c36 0 22px, #8a6a2c 34px, rgb(0 0 0 / 0.28) 36px, transparent 37px) bottom right /
+            64px 64px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.14) 35%, rgb(0 0 0 / 0.38)) right 20px top / 12px
+            100% no-repeat;
+}
+
+/* The name is pressed in foil, which catches the light across its middle. */
+.cover-title {
+    background: linear-gradient(
+        180deg,
+        var(--cover-emboss) 30%,
+        color-mix(in srgb, var(--cover-emboss) 45%, #e0a93f) 66%,
+        var(--cover-emboss)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.35));
+}
+
+/* A printer's star breaks the rule under the name. */
+.cover-rule {
+    position: relative;
+    height: 1px;
+    background: linear-gradient(90deg, var(--cover-stitch) 0 38%, transparent 38% 62%, var(--cover-stitch) 62% 100%);
+}
+
+.cover-rule::after {
+    content: '✦';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8rem;
+    color: var(--cover-emboss-muted);
 }

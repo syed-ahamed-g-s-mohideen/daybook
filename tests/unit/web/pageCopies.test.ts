@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('copies of pages', () => {
     it('leaves out the names that tests look for', () => {
-        expect(stripSnapshotIds('<div id="a" data-test="b" data-scroll="1">x</div>')).toBe(
+        expect(stripSnapshotIds('<div id="a" data-test="b" aria-label="c" data-scroll="1">x</div>')).toBe(
             '<div data-scroll="1">x</div>',
         );
     });

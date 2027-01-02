@@ -43,6 +43,9 @@ export function PcSideTabs({
                         type="button"
                         data-tab={idx}
                         data-tab-side={side}
+                        data-leaf={`tab-${idx}`}
+                        data-side={side}
+                        data-start={starts[idx]}
                         data-test={visible ? `pc-tab-${ch.label.toLowerCase()}` : undefined}
                         aria-current={isCurrent ? 'page' : undefined}
                         aria-hidden={!visible}

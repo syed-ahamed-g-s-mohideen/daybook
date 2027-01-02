@@ -15,8 +15,9 @@
     pointer-events: none;
 }
 
+/* The pages are the paper, and the cover shows past their curves. */
 .pc-book-shell {
-    background: var(--paper-bg);
+    background: transparent;
 }
 
 .pad-shell {

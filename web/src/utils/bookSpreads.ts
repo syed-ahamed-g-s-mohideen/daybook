@@ -7,7 +7,7 @@
  */
 export const SECTIONS = [
     { chapter: 0, sub: 0 }, // Today
-    { chapter: 0, sub: 1 }, // To-do
+    { chapter: 0, sub: 1, isFlow: true }, // To-do: once it runs over, one list after the other
     { chapter: 0, sub: 2 }, // Checklists
     { chapter: 1, sub: 0 }, // Dashboard
     { chapter: 2, sub: 0 }, // Schedule
@@ -27,6 +27,7 @@ export type PageList = {
     sizes: number[];
     first: number; // Room on the first spread.
     rest: number; // Room on a later page.
+    ids?: string[]; // Names of the items, in the order they are listed.
 };
 
 /**
@@ -46,6 +47,7 @@ export type BookSpread = {
     section: number;
     page: number; // Counted within the section.
     first: Record<string, Slice>; // Filled on the first spread only.
+    half?: 'left' | 'right'; // Which half of the first spread a page of the pad shows; absent when it shows both.
     left: ListPage | null;
     right: ListPage | null;
     totals: Record<string, number>; // Items in each list of the section.
@@ -73,26 +75,80 @@ export function cutList(sizes: number[], first: number, rest: number): Slice[] {
 }
 
 /**
- * Lays out one section: its first spread, then what is left of each list, page after page.
+ * Lays lists one after the other, each starting on a fresh page: all of the first, then all of the next. Only the
+ * very first page keeps room for the section's heading.
+ * @param section - Position of the section.
+ * @param lists - Its lists, in reading order.
+ * @param leaves - Pages in a spread.
+ * @param totals - Items in each list.
+ * @returns The spreads.
+ */
+function flowSpreads(section: number, lists: PageList[], leaves: 1 | 2, totals: Record<string, number>): BookSpread[] {
+    const pages: ListPage[] = lists.flatMap((list, index) =>
+        cutList(list.sizes, index ? list.rest : list.first, list.rest).map((slice) => ({ key: list.key, ...slice })),
+    );
+
+    return Array.from({ length: Math.ceil(pages.length / leaves) }, (_, page) => ({
+        section,
+        page,
+        first: {},
+        left: pages[page * leaves],
+        right: leaves === 2 ? (pages[page * leaves + 1] ?? null) : null,
+        totals,
+    }));
+}
+
+/**
+ * Lays out one section: its first spread, then what is left of each list, page after page. A page of the pad takes
+ * one half of the first spread, and each half is followed by what is left of its own lists, so that a list is never
+ * interrupted by the other half.
  * @param section - Position of the section.
  * @param lists - Its lists.
  * @param leaves - Pages in a spread.
+ * @param rightLists - Lists of the right half, for a section that a page of the pad cannot hold whole; else null.
  * @returns At least one spread.
  */
-export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2): BookSpread[] {
+export function sectionSpreads(
+    section: number,
+    lists: PageList[],
+    leaves: 1 | 2,
+    rightLists: string[] | null,
+): BookSpread[] {
     const first: Record<string, Slice> = {};
     const totals: Record<string, number> = {};
     const later: ListPage[] = [];
+    const isOver = lists.some((list) => cutList(list.sizes, list.first, list.rest).length > 1);
+    if ((SECTIONS[section] as { isFlow?: boolean }).isFlow && isOver) {
+        const counts = Object.fromEntries(lists.map((list) => [list.key, list.sizes.length]));
+        return flowSpreads(section, lists, leaves, counts);
+    }
     for (const list of lists) {
         const [head, ...tail] = cutList(list.sizes, list.first, list.rest);
         first[list.key] = head;
         totals[list.key] = list.sizes.length;
         later.push(...tail.map((slice) => ({ key: list.key, ...slice })));
     }
-    const spreads: BookSpread[] = [{ section, page: 0, first, left: null, right: null, totals }];
+    const spreads: BookSpread[] = [];
+    /**
+     * Adds a page or a spread at the end of the section.
+     * @param content - What lies on it.
+     * @returns Nothing.
+     */
+    const add = (content: Pick<BookSpread, 'first' | 'left' | 'right' | 'half'>) =>
+        spreads.push({ section, page: spreads.length, totals, ...content });
+
+    if (leaves === 1 && rightLists) {
+        for (const half of ['left', 'right'] as const) {
+            add({ first, left: null, right: null, half });
+            for (const page of later.filter(({ key }) => rightLists.includes(key) === (half === 'right')))
+                add({ first: {}, left: page, right: null });
+        }
+        return spreads;
+    }
+    add({ first, left: null, right: null });
     for (let index = 0; index < later.length; index += leaves) {
         const [left, right = null] = later.slice(index, index + leaves);
-        spreads.push({ section, page: spreads.length, first: {}, left, right, totals });
+        add({ first: {}, left, right });
     }
     return spreads;
 }
@@ -101,10 +157,11 @@ export function sectionSpreads(section: number, lists: PageList[], leaves: 1 | 2
  * Joins the sections into the book.
  * @param sections - The lists of each section, in book order.
  * @param leaves - Pages in a spread.
+ * @param rightLists - Lists of the right half of each section.
  * @returns Every spread in turn.
  */
-export function buildBook(sections: PageList[][], leaves: 1 | 2): BookSpread[] {
-    return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves));
+export function buildBook(sections: PageList[][], leaves: 1 | 2, rightLists: (string[] | null)[]): BookSpread[] {
+    return sections.flatMap((lists, section) => sectionSpreads(section, lists, leaves, rightLists[section]));
 }
 
 /**
@@ -120,6 +177,42 @@ export function spreadIndex(book: BookSpread[], chapter: number, sub: number, pa
     const start = book.findIndex((spread) => spread.section === section);
     const length = book.filter((spread) => spread.section === section).length;
     return start + Math.max(0, Math.min(page, length - 1));
+}
+
+/**
+ * Names the page at a position, so that it is found again when earlier lists grow.
+ * @param book - The spreads.
+ * @param index - Position in the book.
+ * @returns Its chapter, the page of the chapter and the spread within its section.
+ */
+export function markAt(book: BookSpread[], index: number): { chapter: number; sub: number; page: number } {
+    const { section, page } = book[index];
+    const { chapter, sub } = SECTIONS[section];
+    return { chapter, sub, page };
+}
+
+/**
+ * How the ribbon hangs: down the spine of the marked page, else out of the foot on the side of that page.
+ * One that marks no page rests at the head of the spine.
+ */
+export type RibbonPlace = 'laid' | 'before' | 'after' | 'loose';
+
+/**
+ * Where across the book the ribbon hangs, in percent of its width.
+ */
+// Either side of the spine, short of where the tabs at the foot begin.
+export const RIBBON_AT: Record<RibbonPlace, number> = { laid: 50, before: 48, after: 52, loose: 50 };
+
+/**
+ * Places the ribbon.
+ * @param mark - Position of the marked page, or null.
+ * @param open - Position of the open page.
+ * @returns How it hangs.
+ */
+export function ribbonPlace(mark: number | null, open: number): RibbonPlace {
+    if (mark === null) return 'loose';
+    if (mark === open) return 'laid';
+    return mark < open ? 'before' : 'after';
 }
 
 /**
@@ -246,10 +339,11 @@ export function padSheet(starts: number[], from: number, to: number): PadSheet {
  * @returns The sheet.
  */
 export function backSheet(from: number, to: number, chapters: number): PadSheet {
-    const [low, high] = [Math.min(from, to), Math.max(from, to)];
+    const high = Math.max(from, to);
     return {
         forward: to < from,
-        lifted: Array.from({ length: high - low }, (_, index) => low + 1 + index),
+        // Every turned chapter keeps its tab on the back, so none goes with the sheet.
+        lifted: [],
         topIdx: high,
         fromHasRoll: from < chapters - 1,
         toHasRoll: to < chapters - 1,
@@ -264,4 +358,25 @@ export function backSheet(from: number, to: number, chapters: number): PadSheet 
  */
 export function footEdges(page: number, pages: number): number {
     return Math.max(0, Math.min(3, pages - 1 - page));
+}
+
+/**
+ * Where a page stands for those that turn by it: a pager of the pad moves within its own half, from where that half
+ * begins to where the next does, and the arrows of the back go through the whole chapter.
+ * @param spreads - The book.
+ * @param sheet - The open spread.
+ * @returns The page and the count of each.
+ */
+export function pagingOf(spreads: BookSpread[], sheet: BookSpread) {
+    const section = spreads.filter((spread) => spread.section === sheet.section);
+    const halfStart = section.slice(0, sheet.page + 1).findLast(({ half }) => half)?.page ?? 0;
+    const nextHalf = section.find(({ half, page }) => half && page > sheet.page)?.page ?? section.length;
+    const chapter = spreads.filter((spread) => SECTIONS[spread.section].chapter === SECTIONS[sheet.section].chapter);
+
+    return {
+        page: sheet.page - halfStart,
+        pages: nextHalf - halfStart,
+        chapterPage: chapter.indexOf(sheet),
+        chapterPages: chapter.length,
+    };
 }

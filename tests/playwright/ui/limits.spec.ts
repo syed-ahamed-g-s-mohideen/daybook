@@ -10,6 +10,7 @@ import {
     verifyRowButtonsBesideText,
     verifyShortWordsUnbroken,
 } from '@pw/utils/layout';
+import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { ROUTES } from '@pw/utils/routes';
 import { TODAY } from '@pw/utils/testData';
 import { expect, test } from '@pw/fixtures/test';
@@ -81,6 +82,7 @@ for (const route of ROUTES) {
     test(`${route.name} holds the longest names and amounts`, { tag: '@regression' }, async ({ page, api }) => {
         await seedLongest(api);
         await page.goto(route.path);
+        await new BookShell(page).reveal(readyFor(page));
         await expect(readyFor(page)).toBeVisible();
         await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
@@ -96,6 +98,7 @@ for (const route of ROUTES) {
         await page.setViewportSize({ width: 1280, height: 720 });
         await seedLongest(api);
         await page.goto(route.path);
+        await new BookShell(page).reveal(readyFor(page));
         await expect(readyFor(page)).toBeVisible();
 
         await verifyPagesFit(page);
@@ -108,6 +111,7 @@ for (const route of ROUTES) {
         await page.setViewportSize({ width: 375, height: 800 });
         await seedLongest(api);
         await page.goto(route.path);
+        await new BookShell(page).reveal(readyFor(page));
         await expect(readyFor(page)).toBeVisible();
         await expect(page.locator('[data-test="error"]')).toBeHidden();
         await expect(page.locator('main h1')).toBeVisible();
@@ -130,6 +134,7 @@ for (const route of ROUTES) {
             await page.setViewportSize({ width: 375, height: 800 });
             await api.loadSample();
             await page.goto(route.path);
+            await new BookShell(page).reveal(route.ready(page));
             await expect(route.ready(page).first()).toBeVisible();
 
             await verifyShortWordsUnbroken(page);

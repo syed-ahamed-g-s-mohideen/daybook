@@ -5,6 +5,7 @@ import {
     BOOKMARK_KEY,
     LAST_PAGE_KEY,
     loadBookmark,
+    storeBookmark,
     loadTheme,
     reopenLastPage,
     THEME_KEY,
@@ -72,21 +73,27 @@ describe('the theme', () => {
 });
 
 describe('the ribbon bookmark', () => {
-    it('lies on Today at first, and nowhere once it was taken out', () => {
-        expect(loadBookmark()).toBe(0);
+    it('lies on the first page at first, and nowhere once it was taken out', () => {
+        expect(loadBookmark()).toEqual({ chapter: 0, sub: 0, page: 0 });
 
-        localStorage.setItem(BOOKMARK_KEY, 'none');
+        storeBookmark(null);
         expect(loadBookmark()).toBeNull();
     });
 
-    it('reads an address, the number that was stored before it, and falls back to Today', () => {
-        for (const [stored, idx] of [
+    it('keeps the page it was laid in', () => {
+        storeBookmark({ chapter: 4, sub: 2, page: 1 });
+
+        expect(loadBookmark()).toEqual({ chapter: 4, sub: 2, page: 1 });
+    });
+
+    it('reads what was stored before pages were marked, and falls back to the first page', () => {
+        for (const [stored, chapter] of [
             ['/notes', 3],
             ['3', 3],
             ['/nowhere', 0],
         ] as const) {
             localStorage.setItem(BOOKMARK_KEY, stored);
-            expect(loadBookmark()).toBe(idx);
+            expect(loadBookmark()).toEqual({ chapter, sub: 0, page: 0 });
         }
     });
 });

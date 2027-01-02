@@ -10,6 +10,20 @@ import type { Data } from '../shared/schemas';
 import { openApi } from './openapi';
 import { sampleData } from './sample';
 import type { Store } from './store';
+import type { Account, Accounts } from './accounts';
+import { loginInput, signupInput } from '../shared/account';
+import {
+    addAccount,
+    cookieSessions,
+    describeAccount,
+    digest,
+    ensureOwner,
+    hashPassword,
+    randomHex,
+    SESSION_SECONDS,
+    type Sessions,
+    storageName,
+} from './auth';
 
 type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'transactions' | 'recurring';
 
@@ -25,7 +39,7 @@ class Refusal extends Error {
      * @param message - Reason shown to the person.
      */
     constructor(
-        readonly status: 400 | 403 | 404 | 409,
+        readonly status: 400 | 401 | 403 | 404 | 409,
         message: string,
     ) {
         super(message);
@@ -159,10 +173,12 @@ const originHost = (value: string) => {
 /**
  * Builds the API. It runs the same way on a server and inside a browser.
  * @param store - Where data is kept.
+ * @param accounts - Who may sign in.
+ * @param sessions - How a session travels.
  * @returns The app.
  */
-export function createApp(store: Store) {
-    const app = new Hono<{ Variables: { workspace: string } }>().basePath('/api');
+export function createApp(store: Store, accounts: Accounts, sessions: Sessions = cookieSessions) {
+    const app = new Hono<{ Variables: { workspace: string; account: Account } }>().basePath('/api');
 
     app.onError((error, c) => {
         if (error instanceof Refusal) return c.json({ error: error.message }, error.status);
@@ -187,12 +203,88 @@ export function createApp(store: Store) {
         await next();
     });
 
+    app.get('/openapi.json', (c) => c.json(openApi()));
+
+    /**
+     * Finds who sent a request.
+     * @param c - The request.
+     * @returns The account whose session came with it.
+     */
+    const sender = async (c: Context) => {
+        const token = sessions.read(c);
+
+        return token ? accounts.owner(await digest(token), Date.now()) : undefined;
+    };
+
+    /**
+     * Signs an account in.
+     * @param c - The request.
+     * @param account - The account.
+     */
+    const startSession = async (c: Context, account: Account) => {
+        const token = randomHex();
+
+        accounts.open(await digest(token), account.id, Date.now() + SESSION_SECONDS * 1000);
+        sessions.open(c, token);
+    };
+
+    app.post('/auth/signup', async (c) => {
+        const { username, email, password } = check(signupInput, await sentJson(c));
+
+        await ensureOwner(accounts);
+        const account = await addAccount(accounts, { username, email, password });
+        if (account === 'username') throw new Refusal(409, 'username: is taken');
+        if (account === 'email') throw new Refusal(409, 'email: already has an account');
+
+        await startSession(c, account);
+        return c.json(describeAccount(account), 201);
+    });
+
+    app.post('/auth/login', async (c) => {
+        const { username, password } = check(loginInput, await sentJson(c));
+
+        await ensureOwner(accounts);
+        const account = accounts.find('username', username);
+        // The hash is made for an unknown name too, so that the time taken does not tell which names exist.
+        const hash = await hashPassword(password, account?.salt ?? '');
+        if (!account || hash !== account.hash) throw new Refusal(401, 'Wrong username or password');
+
+        await startSession(c, account);
+        return c.json(describeAccount(account));
+    });
+
+    app.post('/auth/logout', async (c) => {
+        const token = sessions.read(c);
+
+        if (token) accounts.close(await digest(token));
+        sessions.close(c);
+        return c.body(null, 204);
+    });
+
+    // Everything below needs a session.
+    app.use(async (c, next) => {
+        const account = await sender(c);
+
+        if (!account) throw new Refusal(401, 'Sign in to open your book');
+        c.set('account', account);
+        await next();
+    });
+
+    app.get('/auth/me', (c) => c.json(describeAccount(c.get('account'))));
+
+    /**
+     * Names where the request's workspace is kept.
+     * @param c - The request.
+     * @returns The name in the store.
+     */
+    const bookName = (c: Context) => storageName(c.get('account') as Account, c.get('workspace') as string);
+
     /**
      * Reads the data of the workspace that asks.
      * @param c - The request.
      * @returns Its data.
      */
-    const read = (c: Context) => store.read(c.get('workspace') as string);
+    const read = (c: Context) => store.read(bookName(c));
 
     /**
      * Saves the data of the workspace that asks.
@@ -200,10 +292,8 @@ export function createApp(store: Store) {
      * @param data - What to keep.
      */
     const write = (c: Context, data: Data) => {
-        store.write(c.get('workspace') as string, data);
+        store.write(bookName(c), data);
     };
-
-    app.get('/openapi.json', (c) => c.json(openApi()));
 
     app.get('/settings', (c) => c.json(read(c).settings));
     app.put('/settings', async (c) => {
@@ -397,6 +487,9 @@ export function createApp(store: Store) {
             z.object({ date: schemas.date, replace: z.enum(['true']).optional() }),
             c.req.query(),
         );
+        if (!describeAccount(c.get('account')).isOwner) {
+            throw new Refusal(403, 'Sample data belongs to the Admin book');
+        }
         const current = read(c);
         if (!isEmpty(current) && replace !== 'true') {
             throw new Refusal(409, 'This workspace already has data');

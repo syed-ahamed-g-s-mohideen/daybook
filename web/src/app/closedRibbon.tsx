@@ -8,10 +8,10 @@ import { CHAPTERS } from './chapters';
  * @returns What it shows.
  */
 export function closedRibbon(view: BookView, which: 'front' | 'back') {
-    const { bookmarkedIdx, frontIdx, openFromCover, closedTailVisRef, closedSpRibbonRef } = view;
+    const { markedSpread, markedChapter, spreadNow, openFromCover, closedTailVisRef, closedSpRibbonRef } = view;
     const isFront = which === 'front';
-    const bmCh = bookmarkedIdx !== null ? CHAPTERS[bookmarkedIdx] : null;
-    const isBmOnPreview = bookmarkedIdx === frontIdx;
+    const bmCh = markedChapter !== null ? CHAPTERS[markedChapter] : null;
+    const isBmOnPreview = markedSpread === spreadNow;
 
     return (
         <>
@@ -24,7 +24,7 @@ export function closedRibbon(view: BookView, which: 'front' | 'back') {
                         style={isFront ? { left: '28px' } : { right: '28px' }}
                         aria-label={`Pull crimson silk bookmark ribbon to open ${bmCh.label}`}
                         title={`Pull or click silk bookmark to open ${bmCh.label}`}
-                        onClick={() => openFromCover(bookmarkedIdx!)}
+                        onClick={() => openFromCover(markedChapter!, 0, markedSpread!)}
                     />
                     {!isBmOnPreview && (
                         <span

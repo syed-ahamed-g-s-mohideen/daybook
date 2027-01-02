@@ -1,7 +1,7 @@
 import type { BookView } from './bookView';
 import { footEdges } from '../utils/bookSpreads';
 import { padBackPage, padFrontPage } from './padPages';
-import { padTabs, padTopTab } from './padTabs';
+import { padTabs } from './padTabs';
 import { renderPadClosedBoard } from './padClosedBoard';
 
 /**
@@ -12,6 +12,7 @@ import { renderPadClosedBoard } from './padClosedBoard';
 export function renderSpiralPad(view: BookView) {
     const {
         isPhone,
+        padHeight,
         padSide,
         coverState,
         safeBackIdx,
@@ -30,8 +31,13 @@ export function renderSpiralPad(view: BookView) {
     const isFrontOpen = padSide === 'front' && coverState === 'open';
     const isMidBook = coverState === 'open' && padTurnedCount > 0;
     const hasRolledTop = isMidBook || (padSide === 'front' && coverState === 'back');
-    const padCanPullDown = padSide === 'front' ? coverState === 'open' || coverState === 'back' : isMidBook;
-    const padCanPullUp = padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0;
+    // On the back a corner shows only where there is a chapter that it turns to.
+    const padCanPullDown =
+        padSide === 'front'
+            ? coverState === 'open' || coverState === 'back'
+            : isMidBook && safeBackIdx + 1 < padTurnedCount;
+    const padCanPullUp =
+        padSide === 'front' ? coverState === 'front' || coverState === 'open' : padTurnedCount > 0 && safeBackIdx > 0;
     const showingBoard = padSide === 'front' ? coverState !== 'open' : padTurnedCount === 0;
     const underClosedFront = padSide === 'front' && coverState === 'front';
 
@@ -57,7 +63,7 @@ export function renderSpiralPad(view: BookView) {
                         type="button"
                         data-peel={hasRolledTop ? 'prev' : undefined}
                         data-test="rolled-page"
-                        disabled={!hasRolledTop}
+                        disabled={!padCanPullDown}
                         aria-label="Pull rolled page down"
                         aria-hidden={!hasRolledTop}
                         className={`turned-back-wrap block w-auto ${hasRolledTop ? '' : 'pointer-events-none'}`}
@@ -99,11 +105,11 @@ export function renderSpiralPad(view: BookView) {
                         <div className="flex flex-col">
                             <div
                                 ref={paperShellRef}
-                                className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex h-[640px] min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:h-[660px] sm:rounded-t-2xl`}
+                                className={`pad-shell ${showingBoard ? 'pad-shell-board' : ''} relative flex min-w-0 flex-col overflow-visible rounded-t-xl rounded-b-md sm:rounded-t-2xl`}
+                                style={{ height: padHeight }}
                                 data-edges={isFrontOpen ? footEdges(spreadNow, spreadCount) : undefined}
                             >
                                 {hasRolledTop && !showingBoard && <div className="pad-top-curl-shadow" aria-hidden />}
-                                {padTopTab(view)}
 
                                 {padSide === 'front'
                                     ? coverState === 'front'

@@ -37,8 +37,12 @@ export class JournalPage extends BookShell {
         const { open, days, today, mood, text, leave, retry } = config;
 
         if (open !== undefined) {
+            await this.reveal(this.selectors.entry(open));
             await this.selectors.entry(open).click();
             await expect(this.selectors.date).toHaveText(shownDate(open));
+        }
+        if ([days, today, mood, text, leave].some((wanted) => wanted !== undefined)) {
+            await this.reveal(this.selectors.text);
         }
         if (days !== undefined) await this.turnDays(days);
         if (today !== undefined) {
@@ -128,6 +132,7 @@ export class JournalPage extends BookShell {
      * @param dates - Each as YYYY-MM-DD, newest first.
      */
     private async checkListed(dates: string[]) {
+        await this.reveal(this.selectors.entries);
         await expect(this.selectors.entries).toHaveCount(dates.length);
         for (const [index, date] of dates.entries()) {
             await expect(this.selectors.entries.nth(index)).toHaveAttribute('data-test', `entry-${date}`);
@@ -142,6 +147,7 @@ export class JournalPage extends BookShell {
      * @param expected.mood - Mood it names.
      */
     private async checkEntry({ date, text, mood }: NonNullable<JournalExpected['entry']>) {
+        await this.reveal(this.selectors.entry(date));
         const row = this.selectors.entry(date);
 
         await expect(row).toContainText(shownDate(date));

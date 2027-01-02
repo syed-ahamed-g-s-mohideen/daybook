@@ -124,8 +124,8 @@ function ChecklistCard({
                                     }
                                     className="h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
                                 />
-                                <span className={`min-w-0 break-words ${item.done ? 'line-through opacity-50' : ''}`}>
-                                    {item.text}
+                                <span className="min-w-0 break-words">
+                                    <span className={`pen-strike ${item.done ? 'is-struck' : ''}`}>{item.text}</span>
                                 </span>
                             </label>
                             <button

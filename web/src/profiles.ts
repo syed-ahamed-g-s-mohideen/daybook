@@ -1,4 +1,5 @@
 import type { Account } from '../../shared/schemas';
+import { scoped, signedInAs } from './scope';
 
 export type Profile = { id: string; name: string; icon: string };
 
@@ -15,13 +16,13 @@ const PROFILES_KEY = 'daybook:profiles';
  * @param workspace - Id of the profile.
  * @returns The key.
  */
-const metaKey = (workspace: string) => `daybook:meta:${workspace}`;
+const metaKey = (workspace: string) => scoped(`daybook:meta:${workspace}`);
 /**
  * Where the order was kept before.
  * @param workspace - Id of the profile.
  * @returns The key.
  */
-const oldOrderKey = (workspace: string) => `daybook:note-order:${workspace}`;
+const oldOrderKey = (workspace: string) => scoped(`daybook:note-order:${workspace}`);
 
 export const PROFILE_ICONS = ['📔', '💼', '🏡', '✈️', '🎯', '💰', '📚', '🏋️', '🎨', '🌱', '🚀', '❤️'];
 export const ACCOUNT_ICON_CHOICES = ['🏛️', '💵', '💳', '📱', '🏦', '🪙', '💼', '💰', '🛍️', '✈️', '🏡', '📊'];
@@ -49,16 +50,29 @@ export const BASE_ACCOUNT_ICONS: Record<Account['type'], string> = {
     savings: '🏦',
 };
 
-// Another window may have changed the shared cookie.
-let workspaceHere: string | undefined;
+// Another window may have changed the shared cookie. Each account has its own.
+const workspaceHere = new Map<string, string>();
+
+/**
+ * Name of the cookie that remembers the open profile of the signed-in account.
+ * @returns The name.
+ */
+const workspaceCookie = () => {
+    const { isOwner, username } = signedInAs();
+    return isOwner ? 'workspace' : `workspace-${username.toLowerCase()}`;
+};
 
 /**
  * This window's workspace.
  * @returns Its id.
  */
 export function readWorkspace(): string {
-    const match = /(?:^|;\s*)workspace=([^;]+)/.exec(document.cookie);
-    return (workspaceHere ??= match ? decodeURIComponent(match[1]) : 'default');
+    const name = workspaceCookie();
+    // A user name holds only letters, numbers, - and _, so the name is safe in a pattern.
+    const match = new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(document.cookie);
+    const here = workspaceHere.get(name) ?? (match ? decodeURIComponent(match[1]) : 'default');
+    workspaceHere.set(name, here);
+    return here;
 }
 
 /**
@@ -66,8 +80,8 @@ export function readWorkspace(): string {
  * @param id - Valid workspace id.
  */
 export function writeWorkspace(id: string): void {
-    workspaceHere = id;
-    document.cookie = `workspace=${encodeURIComponent(id)}; path=/; SameSite=Lax; Max-Age=${365 * 24 * 60 * 60}`;
+    workspaceHere.set(workspaceCookie(), id);
+    document.cookie = `${workspaceCookie()}=${encodeURIComponent(id)}; path=/; SameSite=Lax; Max-Age=${365 * 24 * 60 * 60}`;
 }
 
 /**
@@ -76,7 +90,7 @@ export function writeWorkspace(id: string): void {
  * @returns Non-empty list of profiles.
  */
 export function loadProfiles(current: string): Profile[] {
-    const raw = localStorage.getItem(PROFILES_KEY);
+    const raw = localStorage.getItem(scoped(PROFILES_KEY));
     const parsed = raw
         ? (JSON.parse(raw) as { id: string; name: string; icon?: string }[])
         : [{ id: current, name: 'Personal Journal', icon: '📔' }];
@@ -95,7 +109,7 @@ export function loadProfiles(current: string): Profile[] {
  * @param profiles - Profiles to persist.
  */
 export function saveProfiles(profiles: Profile[]): void {
-    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+    localStorage.setItem(scoped(PROFILES_KEY), JSON.stringify(profiles));
 }
 
 /**

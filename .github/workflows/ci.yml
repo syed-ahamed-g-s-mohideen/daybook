@@ -94,7 +94,7 @@ jobs:
     name: Cypress with front end coverage
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -103,6 +103,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:cypress
+        env:
+          # The runner has no graphics card; the curved page is drawn in software, so that it is tested too.
+          ELECTRON_EXTRA_LAUNCH_ARGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+          # Drawn in software, one turn of a page can take several seconds.
+          CYPRESS_defaultCommandTimeout: 20000
       - run: npm run coverage:check
       - name: Show what no test reached
         if: failure()

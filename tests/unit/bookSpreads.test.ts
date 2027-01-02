@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
+    RIBBON_AT,
+    SECTIONS,
     backSheet,
     buildBook,
     chapterStarts,
     cutList,
     footEdges,
     isContinued,
-    pageLabel,
-    type PageList,
+    markAt,
     padSheet,
+    pagingOf,
+    pageLabel,
     pagesPassed,
-    SECTIONS,
+    ribbonPlace,
     sectionSpreads,
     spreadIndex,
-    tabsBetween,
     tabState,
+    tabsBetween,
+    type PageList,
 } from '../../web/src/utils/bookSpreads';
 import { bundleLeaf, bundleSize } from '../../web/src/utils/sheetTurn';
 
@@ -39,6 +43,7 @@ function bookWith(filled: Record<number, PageList[]> = {}) {
     return buildBook(
         SECTIONS.map((_, section) => filled[section] ?? []),
         2,
+        [],
     );
 }
 
@@ -70,7 +75,7 @@ describe('cutList', () => {
 describe('sectionSpreads', () => {
     // Test Description: what is left fills the left page and then the right, list after list.
     it('lays the rest of each list out in turn', () => {
-        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2);
+        const spreads = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 2, null);
 
         expect(spreads.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -85,7 +90,7 @@ describe('sectionSpreads', () => {
 
     // Test Description: a section whose lists fit has one spread and nothing beyond it.
     it('has one spread when everything fits', () => {
-        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2)).toHaveLength(1);
+        expect(sectionSpreads(0, [list('a', 2, 2, 2)], 2, null)).toHaveLength(1);
     });
 });
 
@@ -108,7 +113,7 @@ describe('the book', () => {
     // Test Description: a list goes on until the spread that holds its last item.
     it('tells where a list goes on', () => {
         expect(book.slice(4, 8).map((spread) => isContinued(spread, 'a'))).toEqual([true, true, true, false]);
-        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2);
+        const [head, second] = sectionSpreads(0, [list('a', 3, 2, 2), list('b', 3, 2, 2)], 2, null);
         expect([isContinued(head, 'a'), isContinued(head, 'b')]).toEqual([true, true]);
         expect([isContinued(second, 'a'), isContinued(second, 'b')]).toEqual([false, false]);
     });
@@ -154,7 +159,7 @@ describe('the leaves of a turn', () => {
 describe('the pages of the pad', () => {
     // Test Description: with one page to a turn, what is left of each list takes a page each.
     it('gives every slice a page of its own', () => {
-        const pages = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 1);
+        const pages = sectionSpreads(4, [list('a', 5, 2, 2), list('b', 4, 2, 2)], 1, null);
 
         expect(pages.map(({ left, right }) => [left, right])).toEqual([
             [null, null],
@@ -163,7 +168,7 @@ describe('the pages of the pad', () => {
             [{ key: 'b', from: 2, to: 4 }, null],
         ]);
         expect(pages.map(({ page }) => page)).toEqual([0, 1, 2, 3]);
-        expect(buildBook([[list('a', 3, 1, 1)], []], 1).map((page) => page.section)).toEqual([0, 0, 0, 1]);
+        expect(buildBook([[list('a', 3, 1, 1)], []], 1, []).map((page) => page.section)).toEqual([0, 0, 0, 1]);
     });
 
     // Test Description: the tabs that a turn takes with it are those of the first pages it turns, either way.
@@ -218,14 +223,14 @@ describe('the pages of the pad', () => {
     it('describes the sheet between two chapters of the back', () => {
         expect(backSheet(2, 1, 6)).toEqual({
             forward: true,
-            lifted: [2],
+            lifted: [],
             topIdx: 2,
             fromHasRoll: true,
             toHasRoll: true,
         });
         expect(backSheet(3, 5, 6)).toEqual({
             forward: false,
-            lifted: [4, 5],
+            lifted: [],
             topIdx: 5,
             fromHasRoll: true,
             toHasRoll: false,
@@ -237,5 +242,124 @@ describe('the pages of the pad', () => {
     it('counts the edges below the open page', () => {
         expect([footEdges(0, 20), footEdges(17, 20), footEdges(18, 20), footEdges(19, 20)]).toEqual([3, 2, 1, 0]);
         expect([footEdges(0, 1), footEdges(5, 2)]).toEqual([0, 0]);
+    });
+});
+
+describe('the place of the ribbon', () => {
+    // Test Description: the ribbon lies down the marked page, and hangs on that page's side of any other.
+    it('hangs towards the marked page', () => {
+        expect([ribbonPlace(null, 3), ribbonPlace(3, 3), ribbonPlace(1, 3), ribbonPlace(5, 3)]).toEqual([
+            'loose',
+            'laid',
+            'before',
+            'after',
+        ]);
+        expect(RIBBON_AT.before).toBeLessThan(RIBBON_AT.laid);
+        expect(RIBBON_AT.after).toBeGreaterThan(RIBBON_AT.laid);
+    });
+
+    // Test Description: a page is named by its section and its place within it, so that it is found again.
+    it('names a page so that it is found again', () => {
+        const book = buildBook(
+            SECTIONS.map((_, section) => (section === 4 ? [{ key: 'a', sizes: [2, 2, 2], first: 2, rest: 2 }] : [])),
+            2,
+            [],
+        );
+        const index = book.findIndex((spread) => spread.section === 4 && spread.page === 1);
+        const { chapter, sub, page } = markAt(book, index);
+
+        expect([chapter, sub, page]).toEqual([2, 0, 1]);
+        expect(spreadIndex(book, chapter, sub, page)).toBe(index);
+    });
+});
+
+describe('a section whose lists flow', () => {
+    const toDo = SECTIONS.findIndex((place) => place.chapter === 0 && place.sub === 1);
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+
+    it('keeps two short lists side by side on the first spread', () => {
+        const [spread, ...more] = sectionSpreads(toDo, [list('open', 2), list('done', 1)], 2, null);
+
+        expect(more).toEqual([]);
+        expect(spread).toMatchObject({ first: { open: { from: 0, to: 2 }, done: { from: 0, to: 1 } }, left: null });
+    });
+
+    it.each([
+        [2 as const, ['open 0-2 | open 2-5', 'open 5-7 | done 0-3', 'done 3-4 | -']],
+        [1 as const, ['open 0-2 | -', 'open 2-5 | -', 'open 5-7 | -', 'done 0-3 | -', 'done 3-4 | -']],
+    ])('shows all of one before any of the next, %i pages to a spread', (leaves, expected) => {
+        const spreads = sectionSpreads(toDo, [list('open', 7), list('done', 4)], leaves, null);
+        const written = spreads.map(({ left, right }) =>
+            [left, right].map((page) => (page ? `${page.key} ${page.from}-${page.to}` : '-')).join(' | '),
+        );
+
+        expect(written).toEqual(expected);
+        expect(spreads.map((spread) => spread.page)).toEqual(spreads.map((_, index) => index));
+        expect(spreads[0].totals).toEqual({ open: 7, done: 4 });
+    });
+});
+
+describe('a section that a page of the pad cannot hold whole', () => {
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+
+    it('follows each half with what is left of its own list', () => {
+        const spreads = sectionSpreads(5, [list('pinned', 6), list('notes', 3)], 1, ['notes']);
+        const written = spreads.map(({ half, left }) => half ?? `${left!.key} ${left!.from}-${left!.to}`);
+
+        expect(written).toEqual(['left', 'pinned 2-5', 'pinned 5-6', 'right', 'notes 2-3']);
+        expect(spreads.map(({ page }) => page)).toEqual([0, 1, 2, 3, 4]);
+    });
+
+    it('stays one page where nothing is named for a right half', () => {
+        expect(sectionSpreads(2, [list('leftLists', 1)], 1, null)).toHaveLength(1);
+    });
+});
+
+describe('pagingOf', () => {
+    /**
+     * A list of items of one height, two to its first page and three to a later one.
+     * @param key - Name of the list.
+     * @param count - Number of items.
+     * @returns The list.
+     */
+    const list = (key: string, count: number) => ({ key, sizes: Array<number>(count).fill(10), first: 20, rest: 30 });
+    const notes = SECTIONS.findIndex((place) => place.chapter === 3);
+    const book = buildBook(
+        SECTIONS.map((_, section) => (section === notes ? [list('pinned', 6), list('notes', 3)] : [])),
+        1,
+        SECTIONS.map((_, section) => (section === notes ? ['notes'] : null)),
+    );
+    const pages = book.filter((spread) => spread.section === notes);
+
+    it('lets a pager move within its half, and the arrows of the back through the chapter', () => {
+        expect(pages.map((sheet) => pagingOf(book, sheet))).toEqual([
+            { page: 0, pages: 3, chapterPage: 0, chapterPages: 5 },
+            { page: 1, pages: 3, chapterPage: 1, chapterPages: 5 },
+            { page: 2, pages: 3, chapterPage: 2, chapterPages: 5 },
+            { page: 0, pages: 2, chapterPage: 3, chapterPages: 5 },
+            { page: 1, pages: 2, chapterPage: 4, chapterPages: 5 },
+        ]);
+    });
+
+    it('counts a section without halves from its first page', () => {
+        const open = buildBook(
+            SECTIONS.map(() => []),
+            2,
+            [],
+        );
+
+        expect(pagingOf(open, open[0])).toMatchObject({ page: 0, pages: 1 });
     });
 });

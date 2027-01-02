@@ -166,7 +166,7 @@
     top: 0;
     left: 0;
     right: 0;
-    bottom: -30px;
+    bottom: -33px;
     z-index: 32;
     perspective: 1800px;
     pointer-events: none;
@@ -198,6 +198,11 @@
 
 .pad-cover-hinge-front {
     transform: translateZ(4px);
+}
+
+/* The stage already reaches past the pad as far as the resting cover does, so the copy does not again. */
+.pad-cover-hinge-front .pad-front-cover-overhang {
+    bottom: 0;
 }
 
 .pad-cover-hinge-back {
@@ -349,4 +354,9 @@
 
 .bar {
     transition: width 0.4s ease-out;
+}
+
+/* The closed pad is pulled open by its rim too, so a finger on it must not scroll. */
+.book-cover:has(.pad-cover-face) {
+    touch-action: none;
 }

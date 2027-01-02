@@ -23,7 +23,7 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         appPage.turnBook({ close: 'front' });
         appPage.checkBook({ cover: { front: true } });
         settingsPage.configureSettings({ theme: 'next' });
-        settingsPage.checkTheme('forest', 'Forest');
+        settingsPage.checkTheme('oxblood', 'Oxblood');
     });
 
     /**
@@ -94,8 +94,8 @@ describe('Settings: Theme, Currency & Workspace Data', () => {
         settingsPage.checkTheme('midnight', 'Midnight');
 
         settingsPage.configureSettings({ theme: 'next' });
-        settingsPage.checkTheme('forest', 'Forest');
+        settingsPage.checkTheme('oxblood', 'Oxblood');
         appPage.visit('/', { isDarkDevice: true });
-        settingsPage.checkTheme('forest', 'Forest');
+        settingsPage.checkTheme('oxblood', 'Oxblood');
     });
 });

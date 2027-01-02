@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
+import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { tabTo } from '@pw/utils/keyboard';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
@@ -26,6 +27,7 @@ test('the chapter tabs reach all six chapters', { tag: '@smoke' }, async ({ page
 
     for (const { name, ready } of ROUTES.filter((route) => !route.chapter)) {
         await shell.goTo(name);
+        await shell.reveal(ready(page));
         await expect(ready(page).first()).toBeVisible();
         await shell.checkChapter(name);
     }
@@ -39,6 +41,7 @@ for (const route of ROUTES) {
         await page.goto(route.path);
 
         await shell.checkBook({ cover: { front: false } });
+        await shell.reveal(route.ready(page));
         await expect(route.ready(page).first()).toBeVisible();
         await shell.checkChapter(route.chapter ?? route.name);
         await expect(page).toHaveTitle(`${route.name} · Daybook`);
@@ -70,6 +73,9 @@ test('chapter tabs work from the keyboard', { tag: '@regression' }, async ({ pag
     await expect(page).toHaveURL(/#\/notes$/);
 });
 
+// The tabs that stand at the foot once the first page of Today has gone over.
+const AFTER_TODAY = ['Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'];
+
 // Test Description: on the notebook of a phone, corner peels turn page by page, on into the next chapter and back.
 test('corner peels turn pages forward and backward', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
@@ -79,22 +85,25 @@ test('corner peels turn pages forward and backward', { tag: '@regression' }, asy
 
     await shell.turnBook({ peel: 'next' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: 'Today', heading: 'Today, continued' });
+    await shell.checkPad({ bottomTabs: AFTER_TODAY, heading: 'Today, continued' });
 
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: false });
+    await shell.checkPad({ openTab: 'Today' });
 
     // The page before Dashboard is the last one of Today's checklists.
     await shell.goTo('Dashboard');
     await shell.turnBook({ peel: 'prev' });
     await shell.checkChapter('Today');
-    await shell.checkPad({ topTab: 'Today' });
+    await shell.checkPad({ bottomTabs: AFTER_TODAY });
     await expect(page).toHaveURL(/#\/checklists$/);
 
     await shell.turnBook({ peel: 'next' });
     await shell.checkChapter('Dashboard');
-    await shell.checkPad({ topTab: false });
+    await shell.checkPad({
+        openTab: 'Dashboard',
+        bottomTabs: ['Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'],
+    });
 });
 
 // Test Description: the keyboard skips tabs under the cover.
@@ -132,34 +141,89 @@ test('a hovered bookmark needs no scrollbar', { tag: '@regression' }, async ({ p
     const shell = new BookShell(page);
     const { spineRibbon } = shell.selectors;
     await page.setViewportSize({ width: 1463, height: 736 });
+    /**
+     * Hovers the ribbon, and measures how far the page then reaches below the window.
+     * @returns Pixels, none or less when there is no scrollbar.
+     */
+    const overflowWhenHovered = async () => {
+        await spineRibbon.hover();
+        await spineRibbon.evaluate((ribbon) =>
+            Promise.all(ribbon.getAnimations().map((animation) => animation.finished)),
+        );
+        return page.evaluate(() => document.body.scrollHeight - window.innerHeight);
+    };
     await page.goto('./#/schedule');
+    await shell.checkBook({ hangs: 'before' });
+    expect(await overflowWhenHovered()).toBeLessThanOrEqual(0);
+
     await shell.turnBook({ ribbon: 'spine' });
-    await shell.checkBook({ bookmark: 'Schedule' });
+    await shell.checkBook({ bookmark: 'Schedule', hangs: 'laid' });
+    expect(await overflowWhenHovered()).toBeLessThanOrEqual(0);
+});
 
-    await spineRibbon.hover();
-    await spineRibbon.evaluate((ribbon) => Promise.all(ribbon.getAnimations().map((animation) => animation.finished)));
+// Test Description: what is written follows the curve of the page, also after a turn and an edit.
+test('rows follow the curve of the page', { tag: '@regression' }, async ({ page, api }) => {
+    // The curve belongs to the hardcover, which a phone is not wide enough to show.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/today');
+    await shell.checkBook({ curved: 'bill-row' });
 
-    expect(await page.evaluate(() => document.body.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await shell.turnBook({ spreads: 1 });
+    await shell.checkBook({ curved: 'bill-row' });
+
+    await new RecurringPage(page).configureBills({ pay: ['Gym membership'] });
+    await shell.checkBook({ curved: 'bill-row' });
+});
+
+// Test Description: the ribbon marks one page, hangs towards it from every other, and reopens it from the cover.
+test('the ribbon marks a page and hangs towards it', { tag: '@regression' }, async ({ page, api }) => {
+    // The ribbon belongs to the hardcover, which a phone is not wide enough to show.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/today');
+    await shell.checkBook({ hangs: 'laid' });
+
+    await shell.turnBook({ spreads: 1 });
+    await shell.checkBook({ hangs: 'before' });
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ bookmark: 'Today', hangs: 'laid' });
+    await shell.turnBook({ spreads: -1 });
+    await shell.checkBook({ hangs: 'after' });
+
+    await shell.turnBook({ close: 'front' });
+    await shell.turnBook({ ribbon: 'closed' });
+    await shell.checkBook({ hangs: 'laid' });
+
+    await shell.turnBook({ ribbon: 'spine' });
+    await shell.checkBook({ hangs: 'loose' });
 });
 
 // Test Description: the page under the cover is the one that opens.
 test('nothing on the page moves when the cover has opened', { tag: '@regression' }, async ({ page }) => {
     const { closedCoverFront, openJournalBtn, themeToggle } = new BookShell(page).selectors;
     /**
-     * Finds where a text starts.
+     * Finds where a text starts on its page. The shut book lies in the middle of the desk, so only the place on the
+     * page can be compared.
      * @param text - The element.
-     * @returns Its left edge in pixels.
+     * @param paper - The page that holds it.
+     * @returns The distance between their left edges in pixels.
      */
-    const leftOf = async (text: Locator) => (await text.boundingBox())!.x;
+    const placeOn = async (text: Locator, paper: string) =>
+        (await text.boundingBox())!.x - (await page.locator(paper).boundingBox())!.x;
     await page.setViewportSize({ width: 1440, height: 813 });
     await page.goto('./');
     await expect(closedCoverFront).toBeVisible();
-    const before = await leftOf(page.locator('#pc-closed-under').getByText('Forest', { exact: true }));
+    const under = page.locator('#pc-closed-under').getByText('Forest', { exact: true });
+    const before = await placeOn(under, '#pc-closed-under');
 
     await openJournalBtn.click();
     await expect(closedCoverFront).toBeHidden();
 
-    expect(Math.abs((await leftOf(themeToggle.getByText('Forest', { exact: true }))) - before)).toBeLessThan(1);
+    const after = await placeOn(themeToggle.getByText('Forest', { exact: true }), '#pc-right');
+    expect(Math.abs(after - before)).toBeLessThan(1);
 });
 
 // Test Description: the ribbon bookmarks a place to return to.
@@ -189,4 +253,25 @@ test('nothing moves when reduced motion is asked for', { tag: '@regression' }, a
 
     await expect(shell.chapterTab('Money')).toHaveCSS('transition-property', 'none');
     await expect(shell.selectors.themeToggle).toHaveCSS('transition-property', 'none');
+});
+
+// Test Description: the tabs at the foot of the open book turn to each part of a chapter and mark the open one.
+test('the tabs of a chapter reach all its parts', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./#/money');
+
+    for (const [part, address] of [
+        ['Month', /#\/money\/month$/],
+        ['Recurring', /#\/money\/recurring$/],
+        ['Accounts', /#\/money\/accounts$/],
+        ['Ledger', /#\/money$/],
+    ] as const) {
+        const tab = shell.selectors.sectionTab(part);
+
+        await tab.click();
+        await expect(page).toHaveURL(address);
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+        await expect(tab).toBeInViewport();
+    }
 });

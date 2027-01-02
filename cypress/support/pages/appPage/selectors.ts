@@ -23,7 +23,7 @@ const selectors = {
      */
     currentTab: (name: string) => `[data-test$="-tab-${name}"][aria-current="page"]`,
     currentPcTab: 'nav.diary-tabs-col [aria-current="page"]',
-    currentPadTab: 'nav.pad-bottom-tabs [aria-current="page"], .pad-top-tabs [aria-current="page"]',
+    currentPadTab: 'nav.pad-bottom-tabs [aria-current="page"]',
     /**
      * Finds a control by its data-test name.
      * @param test - Its data-test name.
@@ -85,6 +85,12 @@ const selectors = {
      * @returns The selector.
      */
     pagerArrow: (list: string, dir: 'prev' | 'next') => `[data-test="subpage-${dir}-${list}"]`,
+    /**
+     * Finds the tab of a part of a chapter.
+     * @param name - Name on the tab, in small letters.
+     * @returns The selector.
+     */
+    sectionTab: (name: string) => `[data-test="section-${name}"]`,
     pcShell: '#pc-shell',
     spreadNumber: '#pc-shell [data-test="page-number"]',
     blankPage: '#pc-right [data-test="blank-page"]',
@@ -104,7 +110,6 @@ const selectors = {
     padFlip: (side: 'left' | 'right') => `[data-test="pad-flip-${side}"]`,
     padBackBanner: '[data-test="pad-back-banner"]',
     padBringFront: '[data-test="pad-bring-front"]',
-    padTopTab: '.pad-top-tabs [data-test^="pad-tab-"]', // tab of a section whose first page is turned
     padBottomTabs: '.pad-bottom-tabs [data-test^="pad-tab-"]', // tabs at the foot of the notebook
     padShell: '.pad-shell', // paper of the notebook, with the edges of the pages under it
 };

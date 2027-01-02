@@ -46,6 +46,7 @@ export class RecurringPage extends BookShell {
      * @example await recurringPage.addBill({ title: 'Rent', amount: '15000' }, { from: 'money' });
      */
     async addBill(config: BillForm, { from = 'today', submit = {} }: EntryOptions & { from?: BillOrigin } = {}) {
+        await this.reveal(this.selectors.openFrom[from]);
         await this.selectors.openFrom[from].click();
         await this.modal.configureBill(config);
         if (submit) await this.modal.submit(submit);
@@ -56,6 +57,7 @@ export class RecurringPage extends BookShell {
      * @param name - Name of the payment.
      */
     async openBill(name: string) {
+        await this.reveal(this.selectors.action('Edit', name));
         await this.selectors.action('Edit', name).click();
         await this.modal.checkDialog({ heading: 'Edit Recurring Payment' });
         await this.modal.checkBillForm({ title: name });
@@ -86,16 +88,19 @@ export class RecurringPage extends BookShell {
      */
     async configureBills({ pay = [], stop = [], remove = [], times = 1 }: BillActions) {
         for (const name of pay) {
+            await this.reveal(this.selectors.pay(name));
             const button = this.selectors.pay(name);
             if (times === 2) await button.dblclick();
             else await button.click();
         }
         for (const name of stop) {
             const listed = this.selectors.listed(name);
+            await this.reveal(listed);
             await listed.locator(this.selectors.stop).click();
             await expect(listed.locator(this.selectors.stop)).toBeHidden();
         }
         for (const name of remove) {
+            await this.reveal(this.selectors.action('Delete', name));
             await this.selectors.action('Delete', name).click();
             await expect(this.selectors.action('Delete', name)).toHaveCount(0);
         }
@@ -114,6 +119,7 @@ export class RecurringPage extends BookShell {
      * @example await recurring.checkBill('Rent', { due: '2026-06-05', isPaid: true });
      */
     async checkBill(name: string, { amount, due, every, isPaid, canPay }: BillRowExpectations) {
+        await this.reveal(this.selectors.row(name));
         if (every !== undefined && due === undefined) throw new Error('Give a due date with the frequency');
 
         const row = this.selectors.row(name);
@@ -147,6 +153,7 @@ export class RecurringPage extends BookShell {
         name: string,
         { schedule, amount, canStop }: { schedule?: string; amount?: string; canStop?: boolean },
     ) {
+        await this.reveal(this.selectors.group(kind));
         const payment = this.selectors.group(kind).locator(this.selectors.listed(name));
 
         await expect(payment).toHaveCount(1);
@@ -166,6 +173,7 @@ export class RecurringPage extends BookShell {
      * @param expected.cost - Shown `perYear` and `perMonth`.
      */
     async checkBills({ count, paidCount, text, cost }: BillsExpectations) {
+        await this.reveal(this.selectors.billsCard);
         if (cost !== undefined)
             await expect(this.selectors.cost).toHaveText(
                 `Recurring payments cost ${cost.perYear} in 2026, ${cost.perMonth} a month on average.`,

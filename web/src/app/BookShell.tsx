@@ -1,26 +1,29 @@
 import {
-    BOOKMARK_KEY,
     type BookTheme,
     LAST_PAGE_KEY,
-    THEME_CYCLE,
+    THEMES,
     THEME_KEY,
+    applyTheme,
     loadBookmark,
+    storeBookmark,
     loadTheme,
 } from './settings';
+import { scoped } from '../scope';
 import { BookModal } from '../modal/BookModal';
 import type { BookView } from './bookView';
 import { ErrorBanner } from './ErrorBanner';
-import { ADDRESSED, CHAPTERS, type CoverState, pageAt, placeOf } from './chapters';
+import { useTurnToNew } from './useTurnToNew';
+import { ADDRESSED, CHAPTERS, partStartsOf, type CoverState, pageAt, placeOf } from './chapters';
 import { ConfirmDialog, type Question } from '../ConfirmDialog';
 import type { ModalRequest } from '../modal/types';
 import { type Profile, type WorkspaceMeta, loadWorkspaceMeta, saveWorkspaceMeta } from '../profiles';
 import type { SubPagesState, ViewportMode } from '../book/types';
-import { detectViewportMode, needsAccounts } from './viewport';
+import { detectViewportMode, padPageHeight, needsAccounts } from './viewport';
 import type { BackPlace } from './bookView';
 import { headerParts } from './headerParts';
 import { localDate } from '../../../shared/dates';
-import { buildBook, chapterStarts, spreadIndex, SECTIONS } from '../utils/bookSpreads';
-import { bookLists } from '../book/bookLists';
+import { buildBook, chapterStarts, markAt, pagingOf, spreadIndex, SECTIONS } from '../utils/bookSpreads';
+import { bookLists, rightLists } from '../book/bookLists';
 import { useBookFilters } from './useBookFilters';
 import { pcOpenBook } from './pcOpenBook';
 import { renderPcClosedStage } from './pcClosedStage';
@@ -30,7 +33,9 @@ import { useDayPage } from '../journal/useDayPage';
 import { useBookActions } from './useBookActions';
 import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { watchPages } from '../physics/drape';
+import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
 
 /**
@@ -57,7 +62,7 @@ export function BookShell({
 
     const [mode, setMode] = useState<ViewportMode>(detectViewportMode);
     const [theme, setTheme] = useState<BookTheme>(loadTheme);
-    const [bookmarkedIdx, setBookmarkedIdx] = useState<number | null>(loadBookmark);
+    const [mark, setMark] = useState(loadBookmark);
     const [coverState, setCoverState] = useState<CoverState>(() =>
         window.location.hash === '' || window.location.hash === '#' ? 'front' : 'open',
     );
@@ -80,6 +85,7 @@ export function BookShell({
         ...placeOf(location.pathname).sub,
     }));
 
+    const [padHeight, setPadHeight] = useState(padPageHeight);
     const isPc = mode === 'pc';
     const isPhone = mode === 'phone';
     const [syncRouteIdx, setSyncRouteIdx] = useState(() => placeOf(location.pathname).idx);
@@ -99,11 +105,13 @@ export function BookShell({
     }
     const frontIdx = syncRouteIdx;
     const activeProfile = profiles.find((p) => p.id === workspace)!;
-    const curThemeObj = THEME_CYCLE.find((t) => t.id === theme)!;
+    const curThemeObj = THEMES.find((t) => t.id === theme)!;
 
     // The book is one run of spreads, and the open place is one of them. A spread of the pad is one page.
     const filters = useBookFilters(today);
-    const spreads = buildBook(bookLists({ data, meta, mode, ...filters }), isPc ? 2 : 1);
+    const lists = bookLists({ data, meta, mode, padHeight, ...filters });
+    const rights = rightLists(filters.todoFilter);
+    const spreads = buildBook(lists, isPc ? 2 : 1, rights);
     /**
      * Finds a page of a chapter.
      * @param idx - Position of the chapter.
@@ -117,6 +125,8 @@ export function BookShell({
     const spreadNow = spreadOf(frontIdx, sheetPage);
     const isBack = !isPc && padSide === 'back';
     const starts = chapterStarts(spreads);
+    const partStarts = partStartsOf(spreads);
+    const markedSpread = mark ? spreadIndex(spreads, mark.chapter, mark.sub, mark.page) : null;
     // On the back of the pad lie the chapters whose first page has been turned.
     const turned = starts.filter((start) => start < spreadNow).length;
     const padTurnedCount = { front: 0, open: turned, back: CHAPTERS.length }[coverState];
@@ -128,15 +138,17 @@ export function BookShell({
     const key = ADDRESSED[displayedIdx]?.key;
     const shownSubPages = isBack && key ? { ...subPages, [key]: SECTIONS[sheet.section].sub } : subPages;
     const pageLabel = pageAt(displayedIdx, shownSubPages).label;
-    const sheetCount = spreads.filter((spread) => spread.section === sheet.section).length;
-    const nextThemeObj = THEME_CYCLE[(THEME_CYCLE.indexOf(curThemeObj) + 1) % THEME_CYCLE.length];
+    const paging = pagingOf(spreads, sheet);
+    const nextThemeObj = THEMES[(THEMES.indexOf(curThemeObj) + 1) % THEMES.length];
 
     useEffect(() => {
         /**
          * Follows the width of the window.
-         * @returns Nothing.
          */
-        const onResize = () => setMode(detectViewportMode());
+        const onResize = () => {
+            setMode(detectViewportMode());
+            setPadHeight(padPageHeight());
+        };
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
     }, []);
@@ -156,7 +168,7 @@ export function BookShell({
     }, []);
 
     useEffect(() => {
-        document.documentElement.dataset.theme = theme;
+        applyTheme(theme);
     }, [theme]);
 
     useEffect(() => {
@@ -164,7 +176,7 @@ export function BookShell({
     }, [pageLabel, coverState]);
 
     useEffect(() => {
-        if (coverState === 'open') sessionStorage.setItem(LAST_PAGE_KEY, location.pathname);
+        if (coverState === 'open') sessionStorage.setItem(scoped(LAST_PAGE_KEY), location.pathname);
     }, [coverState, location.pathname]);
 
     /**
@@ -180,21 +192,29 @@ export function BookShell({
     };
 
     /**
-     * Takes the next colour theme.
+     * Takes a colour theme, and keeps it for the next visit.
+     * @param next - The theme.
      */
-    const cycleTheme = () => {
-        const next = nextThemeObj.id;
+    const chooseTheme = (next: BookTheme) => {
         setTheme(next);
         localStorage.setItem(THEME_KEY, next);
     };
 
     /**
-     * Lays the ribbon in a chapter, or lifts it.
-     * @param next - The chapter, or null.
+     * Takes the next colour theme.
+     */
+    const cycleTheme = () => {
+        chooseTheme(nextThemeObj.id);
+    };
+
+    /**
+     * Lays the ribbon in a page, or lifts it.
+     * @param next - Position of the page in the book, or null.
      */
     const saveBookmark = (next: number | null) => {
-        setBookmarkedIdx(next);
-        localStorage.setItem(BOOKMARK_KEY, next === null ? 'none' : CHAPTERS[next].to);
+        const marked = next === null ? null : markAt(spreads, next);
+        setMark(marked);
+        storeBookmark(marked);
     };
 
     const turns = useBookTurns({
@@ -214,7 +234,7 @@ export function BookShell({
         safeBackIdx,
         displayedIdx,
         padTurnedCount,
-        bookmarkedIdx,
+        markedSpread,
         saveBookmark,
         subPages,
         setSubPages,
@@ -223,6 +243,15 @@ export function BookShell({
         curThemeObj,
     });
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
+
+    // The pages of the hardcover are curved, and what they hold is laid on the curve.
+    useLayoutEffect(() => {
+        if (!isPc) return undefined;
+        return watchPages(stageRef.current!, () => {
+            const shell = stageRef.current?.querySelector<HTMLElement>('.pc-book-shell');
+            if (shell) printAhead(shell);
+        });
+    }, [isPc, coverState, stageRef]);
 
     // The page can be scrolled away from a failure.
     useEffect(() => {
@@ -242,8 +271,8 @@ export function BookShell({
     const spread = useBookSpread({
         ...actions,
         ...filters,
-        sheet,
-        sheetCount,
+        sheet: { ...sheet, page: paging.page, skipped: sheet.page - paging.page },
+        sheetCount: paging.pages,
         tabIndex: displayedIdx,
         mode,
         data,
@@ -261,13 +290,21 @@ export function BookShell({
         setModalReq,
     });
 
+    const isLoaded = Object.values(parts).every((part) => part === 'ready');
+    const { turnToSpread, turnBackPage } = turns;
+    const place = { spreads, sheet, lists, rightLists: rights, isBack, turnToSpread, turnBackPage };
+    useTurnToNew(data, isLoaded, place);
+
     const view: BookView = {
         ...turns,
+        subPages: shownSubPages,
+        onSubPageTurn: handleSubPageTurn,
         ...headerParts({
             ...actions,
             cycleTheme,
             curThemeObj,
             nextThemeObj,
+            chooseTheme,
             profiles,
             workspace,
             data,
@@ -278,12 +315,16 @@ export function BookShell({
             activeProfile,
         }),
         isPhone,
+        padHeight,
+        backPages: paging.chapterPages,
+        backPage: paging.chapterPage,
         coverState,
         padSide,
         frontIdx,
         safeBackIdx,
         padTurnedCount,
-        bookmarkedIdx,
+        markedSpread,
+        markedChapter: mark?.chapter ?? null,
         saveBookmark,
         cycleTheme,
         curThemeObj,
@@ -294,6 +335,7 @@ export function BookShell({
         spreadNow,
         spreadCount: spreads.length,
         chapterStarts: starts,
+        partStarts,
         errorBanner: error ? <ErrorBanner ref={errorRef} error={error} onRetry={() => void refresh()} /> : null,
     };
 
@@ -312,6 +354,7 @@ export function BookShell({
                 isKeyboardUsedRef.current = false;
             }}
             data-theme={theme}
+            data-scheme={curThemeObj.scheme}
             className="desk-surface min-h-screen px-2 py-3 sm:px-5 sm:py-6"
             onClick={() => {
                 if (openProfileDd) setOpenProfileDd(false);

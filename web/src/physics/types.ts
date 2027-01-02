@@ -24,8 +24,12 @@ export type BookMoves = {
     nextToken: () => () => boolean;
     onShowChapter: (idx: number) => void; // Back of the pad.
     navigateSpread: (index: number) => void;
+    onLayOpenAt: (index: number) => void;
+    /**
+     * Shows a spread with the book open.
+     */
     onShowSpread: (index: number) => void; // No new address while held.
-    onOpenCover: (targetIdx?: number, startDeg?: number) => void;
+    onOpenCover: (targetIdx?: number, startDeg?: number, toSpread?: number) => void;
     onCoverState: (state: 'front' | 'open' | 'back') => void;
     onCloseCover: (which: 'front' | 'back') => void;
     onTurnPadOver: () => void;

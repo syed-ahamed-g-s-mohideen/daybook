@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN } from '../../admin';
 
 // The same ten journeys in each tool, without page objects or API shortcuts.
 /**
@@ -40,9 +41,10 @@ async function addNote(page: Page, title: string) {
     await expect(byTest(page, 'sticky-note').filter({ hasText: title })).toBeVisible();
 }
 
-test.beforeEach(({ context }) =>
-    context.addCookies([{ name: 'workspace', value: `compare-${randomUUID()}`, domain: 'localhost', path: '/' }]),
-);
+test.beforeEach(async ({ context }) => {
+    await context.addCookies([{ name: 'workspace', value: `compare-${randomUUID()}`, domain: 'localhost', path: '/' }]);
+    await context.request.post('/api/auth/login', { data: ADMIN });
+});
 
 test('a task can be added', async ({ page }) => {
     await page.goto('/#/tasks');

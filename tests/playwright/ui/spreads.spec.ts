@@ -2,7 +2,7 @@ import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { verifyNoClosingRule, verifyPagesFit } from '@pw/utils/layout';
 import { expect, test } from '@pw/fixtures/test';
 
-const SPREADS = 30; // open pairs of pages in the sample book on its test date
+const SPREADS = 29; // open pairs of pages in the sample book on its test date
 const CHAPTERS = ['Today', 'Dashboard', 'Schedule', 'Notes', 'Money', 'Journal'];
 /**
  * Writes the page numbers of one spread.
@@ -19,6 +19,8 @@ test.beforeEach(async ({ page, api }) => {
 
 // Test Description: corner by corner, every spread is new, numbered and shows all it holds, up to the back cover.
 test('every spread of the book is a new pair of pages that fits', { tag: '@regression' }, async ({ page }) => {
+    // Every spread is turned and measured, and WebKit paints the bent pages in software.
+    test.slow();
     const book = new BookShell(page);
     await page.goto('./#/');
     const lefts: string[] = [];
@@ -64,7 +66,7 @@ test('a list is ruled off until its last page', { tag: '@regression' }, async ({
     await expect(book.selectors.leftPage).toContainText('Money, continued');
 
     await page.goto('./#/journal');
-    await book.checkBook({ pages: numbers(28), goesOn: true });
+    await book.checkBook({ pages: numbers(27), goesOn: true });
     await book.turnBook({ spreads: 2 });
     await book.checkBook({ pages: numbers(SPREADS), goesOn: false });
     await expect(book.selectors.leftPage).toContainText('Journal, continued');
@@ -110,10 +112,10 @@ test('a tab and an address open a first page', { tag: '@regression' }, async ({ 
 
     await page.goto('./#/money/recurring');
     await book.checkChapter('Money');
-    await book.checkBook({ pages: numbers(24) });
+    await book.checkBook({ pages: numbers(23) });
 
     await book.turnBook({ spreads: 1 });
     await book.chapterTab('Money').click();
     await book.checkChapter('Money');
-    await book.checkBook({ pages: numbers(19) });
+    await book.checkBook({ pages: numbers(18) });
 });

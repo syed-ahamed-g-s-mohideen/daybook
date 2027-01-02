@@ -40,7 +40,7 @@ for (const { currency, shown } of FORMATS) {
     });
 }
 
-// Test Description: the theme button cycles through Forest, Espresso, and Midnight themes.
+// Test Description: the theme button steps on through the themes, and the one picked is kept.
 test('the theme toggle cycles book themes', { tag: '@regression' }, async ({ page, api }) => {
     await api.loadSample();
     const settings = new SettingsPage(page);
@@ -54,7 +54,7 @@ test('the theme toggle cycles book themes', { tag: '@regression' }, async ({ pag
     await settings.configureSettings({ theme: 'next' });
     await settings.checkTheme('midnight', 'Midnight');
     await settings.configureSettings({ theme: 'next' });
-    await settings.checkTheme('forest', 'Forest');
+    await settings.checkTheme('oxblood', 'Oxblood');
 });
 
 // Test Description: Reset keeps the chosen currency.

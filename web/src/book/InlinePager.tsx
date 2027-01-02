@@ -1,14 +1,14 @@
 import type { SubPageKey } from './types';
 
 /**
- * Pager that turns a sub-page.
+ * Says in words that a list goes on, or began on an earlier page, and turns there.
  * @param props - Position and turn action.
- * @param props.pageKey - Which list of pages.
+ * @param props.pageKey - Which list.
  * @param props.safePage - Page shown, from 0.
  * @param props.pages - How many there are.
- * @param props.label - Spoken name of the pager.
+ * @param props.label - Spoken name of what turns.
  * @param props.onSubPageTurn - Turns a page on or back.
- * @returns The pager, if needed.
+ * @returns The links, if the list takes more than one page.
  */
 export function InlinePager({
     pageKey,
@@ -27,31 +27,31 @@ export function InlinePager({
     return (
         <div
             data-test={`pager-${pageKey}`}
-            className="mr-2 inline-flex shrink-0 items-center gap-1 ink-box px-1 py-0.5"
+            data-page={`${safePage + 1}/${pages}`}
+            className="mr-2 inline-flex shrink-0 items-center gap-2"
         >
-            <button
-                type="button"
-                data-test={`subpage-prev-${pageKey}`}
-                disabled={safePage === 0}
-                aria-label={`Previous ${label}`}
-                className="min-h-6 min-w-6 cursor-pointer rounded text-[12px] font-bold disabled:opacity-35"
-                onClick={() => onSubPageTurn(pageKey, -1)}
-            >
-                ‹
-            </button>
-            <span className="font-mono text-[12px] font-semibold text-[var(--ink-muted)]">
-                {safePage + 1}/{pages}
-            </span>
-            <button
-                type="button"
-                data-test={`subpage-next-${pageKey}`}
-                disabled={safePage + 1 >= pages}
-                aria-label={`Next ${label}`}
-                className="min-h-6 min-w-6 cursor-pointer rounded text-[12px] font-bold disabled:opacity-35"
-                onClick={() => onSubPageTurn(pageKey, 1)}
-            >
-                ›
-            </button>
+            {safePage > 0 && (
+                <button
+                    type="button"
+                    data-test={`subpage-prev-${pageKey}`}
+                    aria-label={`‹ Earlier: previous ${label}`}
+                    className="overleaf-link"
+                    onClick={() => onSubPageTurn(pageKey, -1)}
+                >
+                    ‹ Earlier
+                </button>
+            )}
+            {safePage + 1 < pages && (
+                <button
+                    type="button"
+                    data-test={`subpage-next-${pageKey}`}
+                    aria-label={`More overleaf: next ${label}`}
+                    className="overleaf-link"
+                    onClick={() => onSubPageTurn(pageKey, 1)}
+                >
+                    More overleaf ›
+                </button>
+            )}
         </div>
     );
 }

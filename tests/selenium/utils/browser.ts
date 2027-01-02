@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Builder, type WebDriver } from 'selenium-webdriver';
 import { Options as ChromeOptions } from 'selenium-webdriver/chrome.js';
 import { Options as FirefoxOptions } from 'selenium-webdriver/firefox.js';
+import { ADMIN } from '../../admin';
 
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4340';
 
@@ -27,13 +28,30 @@ export function startBrowser(): Promise<WebDriver> {
 }
 
 /**
- * Opens the app in a workspace that no other test uses.
+ * Signs the Admin in on the site that is open, which sets the session cookie.
+ * @param driver - The browser.
+ * @returns Nothing, once signed in.
+ */
+export function signIn(driver: WebDriver): Promise<void> {
+    return driver.executeScript<void>(
+        `return fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(arguments[0]),
+        }).then((answer) => { if (!answer.ok) throw new Error('sign in failed: ' + answer.status); });`,
+        ADMIN,
+    );
+}
+
+/**
+ * Opens the app signed in, in a workspace that no other test uses.
  * @param driver - The browser.
  */
 export async function openWorkspace(driver: WebDriver) {
     // A cookie can only be added for the site that is open.
     await driver.get(BASE_URL);
     await driver.manage().addCookie({ name: 'workspace', value: `selenium-${randomUUID()}` });
+    await signIn(driver);
     await driver.navigate().refresh();
 }
 

@@ -47,6 +47,7 @@ export class SchedulePage extends BookShell {
      * @example await schedulePage.addEvent({ title: 'Swimming', repeat: 'weekly' });
      */
     async addEvent(config: EventForm, { from = 'schedule', submit = {} }: EventOrigin = {}) {
+        await this.reveal(from === 'today' ? this.selectors.newEventFromToday : this.selectors.newEventBtn);
         await (from === 'today' ? this.selectors.newEventFromToday : this.selectors.newEventBtn).click();
         await this.modal.configureEvent(config);
         if (submit) await this.modal.submit(submit);
@@ -58,6 +59,7 @@ export class SchedulePage extends BookShell {
      * @param from - List of series or of coming dates.
      */
     async openEvent(title: string, from: 'series' | 'agenda') {
+        await this.reveal(this.selectors.edit[from](title));
         await this.selectors.edit[from](title).first().click();
         await this.modal.checkDialog({ heading: 'Edit Event' });
         await this.modal.checkEventForm({ title });
@@ -88,14 +90,15 @@ export class SchedulePage extends BookShell {
     async configureSchedule({ turn, remove }: ScheduleActions) {
         if (turn !== undefined) {
             const position = this.selectors.pager;
-            const before = await position.innerText();
+            const before = (await position.getAttribute('data-page'))!;
             await (turn === 'prev' ? this.selectors.prevPage : this.selectors.nextPage).click();
-            await expect(position).not.toHaveText(before);
+            await expect(position).not.toHaveAttribute('data-page', before);
         }
         if (remove !== undefined) {
             const { title, from, date } = remove;
             const rows = from === 'agenda' ? this.selectors.agendaRow(title) : this.selectors.seriesRow(title);
             const row = date === undefined ? rows.first() : rows.filter({ hasText: date });
+            await this.reveal(row);
             await row.getByRole('button', { name: `Delete ${title}`, exact: true }).click();
             await expect(this.selectors.remove.series(title)).toHaveCount(0);
             await expect(this.selectors.remove.agenda(title)).toHaveCount(0);
@@ -111,6 +114,7 @@ export class SchedulePage extends BookShell {
      * @example await schedule.checkSeries({ series: [{ title: 'Swimming', time: '07:15', repeat: 'weekly' }] });
      */
     async checkSeries({ count, text, series }: SeriesExpectations) {
+        await this.reveal(this.selectors.seriesCard);
         if (count !== undefined) await expect(this.selectors.seriesRows).toHaveCount(count);
         for (const item of [text ?? []].flat()) await expect(this.selectors.seriesCard).toContainText(item);
         for (const { title, time, repeat, until } of series ?? []) {
@@ -133,6 +137,7 @@ export class SchedulePage extends BookShell {
      * @example await schedule.checkAgenda({ dates: { title: 'Swimming', on: ['2026-06-10', '2026-06-17'] } });
      */
     async checkAgenda({ count, text, pager, entries, dates }: AgendaExpectations) {
+        await this.reveal(this.selectors.agendaCard);
         if (count !== undefined) await expect(this.selectors.agendaRows).toHaveCount(count);
         for (const item of [text ?? []].flat()) await expect(this.selectors.agendaCard).toContainText(item);
         switch (pager) {
@@ -142,7 +147,7 @@ export class SchedulePage extends BookShell {
                 await expect(this.selectors.pager).toBeHidden();
                 break;
             default:
-                await expect(this.selectors.pager).toContainText(pager);
+                await expect(this.selectors.pager).toHaveAttribute('data-page', pager);
         }
         if (entries) {
             await expect(this.selectors.agendaRows).toHaveText(

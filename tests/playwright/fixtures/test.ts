@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { test as base } from '@playwright/test';
+import { type Cookie, test as base } from '@playwright/test';
 import { Api } from '@pw/utils/api';
 import { NOW } from '@pw/utils/testData';
+import { ADMIN } from '../../admin';
 
 type Fixtures = {
     workspace: string; // data set this test owns
@@ -9,21 +10,44 @@ type Fixtures = {
     otherApi: Api; // a second, separate workspace
 };
 
+type WorkerFixtures = { session: Cookie[] }; // the Admin, signed in once for each worker
+
 /**
- * Makes the browser state that selects a workspace.
+ * Makes the browser state that selects a workspace and carries the session.
  * @param workspace - Id of the workspace.
- * @returns State with the workspace cookie.
+ * @param session - Cookies of the signed-in Admin.
+ * @returns State with both cookies.
  */
-const cookieFor = (workspace: string) => {
+const cookieFor = (workspace: string, session: Cookie[]) => {
     const cookie = { name: 'workspace', value: workspace, domain: 'localhost', path: '/' };
 
     return {
-        cookies: [{ ...cookie, expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const }],
+        cookies: [{ ...cookie, expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const }, ...session],
         origins: [],
     };
 };
 
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures, WorkerFixtures>({
+    // The demo has no server to sign in to; its tests sign in on the page.
+    session: [
+        /**
+         * Signs the Admin in once, so that each test need not.
+         * @param fixtures - Fixtures of the worker.
+         * @param fixtures.playwright - Makes request contexts.
+         * @param use - Hands the cookies to the tests.
+         * @param info - Names the project that runs.
+         */
+        async ({ playwright }, use, info) => {
+            const request = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
+            const answer = info.project.name === 'demo' ? null : await request.post('/api/auth/login', { data: ADMIN });
+            const { cookies } = await request.storageState();
+
+            if (answer && !answer.ok()) throw new Error(`The Admin could not sign in: ${answer.status()}`);
+            await use(cookies);
+            await request.dispose();
+        },
+        { scope: 'worker' },
+    ],
     /**
      * Gives each test a workspace of its own.
      * @param fixtures - No other fixture is needed.
@@ -36,10 +60,11 @@ export const test = base.extend<Fixtures>({
      * Starts the page and the request fixture in the workspace of the test.
      * @param fixtures - Fixtures of the test.
      * @param fixtures.workspace - Its workspace.
+     * @param fixtures.session - The signed-in Admin.
      * @param use - Hands the value to the test.
      * @returns Resolves after the test.
      */
-    storageState: async ({ workspace }, use) => use(cookieFor(workspace)),
+    storageState: async ({ workspace, session }, use) => use(cookieFor(workspace, session)),
     /**
      * Freezes the date of the page.
      * @param fixtures - Fixtures of the test.
@@ -64,12 +89,13 @@ export const test = base.extend<Fixtures>({
      * @param fixtures.playwright - Makes request contexts.
      * @param fixtures.baseURL - Address of the app.
      * @param fixtures.workspace - Workspace of the test.
+     * @param fixtures.session - The signed-in Admin.
      * @param use - Hands the API to the test.
      */
-    otherApi: async ({ playwright, baseURL, workspace }, use) => {
+    otherApi: async ({ playwright, baseURL, workspace, session }, use) => {
         const request = await playwright.request.newContext({
             baseURL,
-            storageState: cookieFor(`${workspace.slice(0, 56)}-other`),
+            storageState: cookieFor(`${workspace.slice(0, 56)}-other`, session),
         });
 
         await use(new Api(request));

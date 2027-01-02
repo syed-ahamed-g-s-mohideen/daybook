@@ -23,6 +23,8 @@ export type BookTurn = {
 export type BookExpected = {
     cover?: { front?: boolean };
     bookmark?: string;
+    hangs?: 'laid' | 'before' | 'after' | 'loose';
+    curved?: string;
     pages?: string;
     blankPage?: boolean;
     goesOn?: boolean;
@@ -34,7 +36,7 @@ export type BookExpected = {
 /**
  * What the notebook shows around its page.
  */
-export type PadExpected = { topTab?: string | false; bottomTabs?: string[]; heading?: string; edges?: number };
+export type PadExpected = { openTab?: string; bottomTabs?: string[]; heading?: string; edges?: number };
 
 /**
  * What the header of the book offers.
@@ -99,11 +101,82 @@ export class BookShell {
     }
 
     /**
+     * A page of the notebook holds one half of what a spread of a computer shows, and what runs over from it. Where
+     * what is wanted is not on the open page, looks back to where the chapter starts and then on through it.
+     * @param target - What is wanted.
+     */
+    async reveal(target: Locator) {
+        // A computer shows both halves.
+        if ((this.page.viewportSize()?.width ?? 1280) >= 1024) return;
+        const live = this.page.locator('#pad-live');
+        await expect(this.page.locator('#pad-live, [data-test^="closed-cover-"]').first()).toBeVisible();
+        if (!(await live.count())) return;
+        await expect(live.getByTestId('part-loading')).toHaveCount(0);
+
+        /**
+         * Waits a moment for what is wanted.
+         * @returns True once it is in sight.
+         */
+        const isSeen = () =>
+            target
+                .first()
+                .waitFor({ state: 'visible', timeout: 700 })
+                .then(
+                    () => true,
+                    () => false,
+                );
+        if (await isSeen()) return;
+
+        // The front of the pad turns by its corners, its back by the arrows of its banner.
+        const isBack = await this.selectors.padBackBanner.isVisible();
+        const corners = isBack ? ['pad-back-prev', 'pad-back-next'] : ['peel-prev', 'peel-next'];
+        /**
+         * Turns one page.
+         * @param corner - What turns it.
+         */
+        const turn = async (corner: string) => {
+            const number = await live.innerText();
+
+            await this.page.locator(`[data-test="${corner}"]`).click();
+            await expect(live).not.toHaveText(number, { useInnerText: true });
+        };
+        /**
+         * Whether the chapter begins with the open page.
+         * @returns True on its first page.
+         */
+        const isStart = async () =>
+            isBack
+                ? await this.page.getByTestId('pad-back-prev').isDisabled()
+                : (await live.getAttribute('data-half')) === 'left';
+
+        for (let turns = 0; turns < 6 && !(await isStart()); turns += 1) {
+            await turn(corners[0]);
+            if (await isSeen()) return;
+        }
+        /**
+         * Whether the book ends with the open page, past which there is only its cover.
+         * @returns True on its last page.
+         */
+        const isEnd = async () => {
+            if (isBack) return this.page.getByTestId('pad-back-next').isDisabled();
+            const [, open, pages] = /(\d+) of (\d+)/.exec(await live.getByTestId('page-number').innerText())!;
+            return open === pages;
+        };
+
+        for (let turns = 0; turns < 8 && !(await isEnd()); turns += 1) {
+            await turn(corners[1]);
+            if (await isSeen()) return;
+        }
+    }
+
+    /**
      * Opens a chapter by its tab, flipping the pad if needed.
      * @param name - Chapter label.
      */
     async goTo(name: string) {
         const tab = this.chapterTab(name);
+        // The tabs are looked for once the book is there.
+        await expect(this.page.locator('#pad-live, #pc-shell, [data-test^="closed-cover-"]').first()).toBeVisible();
 
         if (!(await tab.isVisible())) await this.selectors.padFlip.click();
         await tab.click();
@@ -136,7 +209,9 @@ export class BookShell {
      * @param expected.cover - Which closed cover to check.
      * @param expected.cover.front - Whether the closed front cover is shown.
      * @param expected.bookmark - Chapter that the spine ribbon says is bookmarked.
+     * @param expected.hangs - How the ribbon hangs: down the marked page, or from the foot towards it.
      * @param expected.pages - Page numbers, such as 'p. 3-4 of 50'.
+     * @param expected.curved - Test name of rows whose writing and rules must follow the curve of the page.
      * @param expected.blankPage - Whether the right page is left blank.
      * @param expected.goesOn - Whether a list is ruled off to go on over the leaf.
      * @param expected.leftTabs - Chapters with a tab on the left.
@@ -144,7 +219,7 @@ export class BookShell {
      * @param expected.joinedTabs - Chapters whose tab is part of a page in sight.
      * @example await shell.checkBook({ cover: { front: false }, bookmark: 'Notes' });
      */
-    async checkBook({ cover, bookmark, ...open }: BookExpected) {
+    async checkBook({ cover, bookmark, hangs, curved, ...open }: BookExpected) {
         if (cover?.front !== undefined) {
             await expect(this.selectors.closedCoverFront).toBeVisible({ visible: cover.front });
         }
@@ -154,31 +229,30 @@ export class BookShell {
                 new RegExp(`Bookmarked on ${bookmark}`),
             );
         }
+        if (hangs !== undefined) await expect(this.selectors.spineRibbon).toHaveAttribute('data-place', hangs);
+        if (curved !== undefined) {
+            const rows = this.page.locator(`#pc-shell section [data-test="${curved}"]`);
+            await expect(rows.first()).toHaveAttribute('data-ruled', '');
+            await expect
+                .poll(() => rows.evaluateAll((found) => found.filter((row) => !row.querySelector('[data-draped]'))))
+                .toHaveLength(0);
+        }
         await this.checkSpread(open);
     }
 
     /**
      * Checks the tabs, the heading and the page edges of the notebook.
      * @param expected - Only what is given is checked.
-     * @param expected.topTab - Chapter whose tab stands at the top, or false for none in sight.
+     * @param expected.openTab - Chapter whose tab at the foot is marked as the open one.
      * @param expected.bottomTabs - Chapters with a tab in sight at the foot.
      * @param expected.heading - Heading on the open page.
      * @param expected.edges - Page edges that show below the page.
-     * @example await shell.checkPad({ topTab: 'Schedule', bottomTabs: ['Notes', 'Money', 'Journal'] });
+     * @example await shell.checkPad({ openTab: 'Schedule', bottomTabs: ['Schedule', 'Notes', 'Money', 'Journal'] });
      */
-    async checkPad({ topTab, bottomTabs, heading, edges }: PadExpected) {
-        const { padTopTab, padBottomTabs, padShell } = this.selectors;
+    async checkPad({ openTab, bottomTabs, heading, edges }: PadExpected) {
+        const { padOpenTab, padBottomTabs, padShell } = this.selectors;
 
-        switch (topTab) {
-            case undefined:
-                break;
-            case false:
-                await expect(padTopTab).toBeHidden();
-                break;
-            default:
-                await expect(padTopTab).toBeVisible();
-                await expect(padTopTab).toHaveText(new RegExp(topTab));
-        }
+        if (openTab !== undefined) await expect(padOpenTab).toHaveText(new RegExp(openTab));
         if (bottomTabs !== undefined) {
             await expect(padBottomTabs.filter({ visible: true })).toHaveText(asTexts(bottomTabs));
         }
@@ -194,6 +268,11 @@ export class BookShell {
      * @example await shell.checkChapter('Notes');
      */
     async checkChapter(name: string) {
+        // A page of the notebook says its chapter: the tab goes over to the back with the chapter's first page.
+        if ((this.page.viewportSize()?.width ?? 1280) < 1024) {
+            await expect(this.page.locator('#pad-live')).toHaveAttribute('data-chapter', name);
+            return;
+        }
         await expect(this.chapterTab(name)).toHaveAttribute('aria-current', 'page');
     }
 
@@ -232,9 +311,9 @@ export class BookShell {
          * @param button - The button.
          */
         const turn = async (button: Locator) => {
-            const before = await position.innerText();
+            const before = (await position.getAttribute('data-page'))!;
             await button.click();
-            await expect(position).not.toHaveText(before);
+            await expect(position).not.toHaveAttribute('data-page', before);
         };
         /**
          * Tells whether the pager can go that way.

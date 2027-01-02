@@ -20,7 +20,7 @@ export function billsCardOf(chapter: Chapter, page?: ListPage) {
     return (
         <section
             data-test="bills-card"
-            className={`journal-card flex min-h-0 flex-1 flex-col rounded-xl p-3 ${ruled(chapter, 'bills')}`}
+            className={`journal-card flex flex-1 flex-col lg:min-h-0 rounded-xl p-3 ${ruled(chapter, 'bills')}`}
         >
             <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-1.5">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -52,7 +52,10 @@ export function billsCardOf(chapter: Chapter, page?: ListPage) {
                     </button>
                 )}
             </div>
-            <div className="page-rows min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+            {/* A page of the notebook shows every row it holds; only the book of a computer lets the card scroll. */}
+            <div
+                className={`page-rows flex-1 space-y-1.5 pr-0.5 ${chapter.mode === 'pc' ? 'min-h-0 overflow-y-auto' : ''}`}
+            >
                 {waitFor('recurring', 'transactions') ? (
                     waitFor('recurring', 'transactions')
                 ) : bills.length > 0 ? (

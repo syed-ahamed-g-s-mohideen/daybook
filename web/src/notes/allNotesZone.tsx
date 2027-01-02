@@ -27,6 +27,8 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
         sheetCount,
     } = chapter;
     const { q, otherNotes, colorFor, moveNote } = lists;
+    // A later left page is headed "Notes, continued" already, and needs the room for its cards.
+    const isRunningOn = page !== undefined && page === chapter.sheet.left;
     const visibleOther = page ? otherNotes.slice(page.from, page.to) : onFirst(chapter, 'notes', otherNotes);
     return (
         <div
@@ -37,31 +39,33 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
                 if (draggedNoteId) onReorderNote(draggedNoteId, null, false);
             }}
         >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-serif text-base font-bold">All Notes ({otherNotes.length})</h3>
-                <div className="flex items-center gap-1.5">
-                    {!page && (
-                        <input
-                            type="search"
-                            data-test="note-search"
-                            aria-label="Search notes"
-                            placeholder="Search notes…"
-                            value={noteSearch}
-                            onChange={(e) => onChangeNoteSearch(e.target.value)}
-                            className="w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
-                        />
-                    )}
-                    {!page && (
-                        <InlinePager
-                            pageKey="notes"
-                            safePage={sheet.page}
-                            pages={sheetCount}
-                            label="notes page"
-                            onSubPageTurn={onSubPageTurn}
-                        />
-                    )}
+            {!isRunningOn && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-serif text-base font-bold">All Notes ({otherNotes.length})</h3>
+                    <div className="flex items-center gap-1.5">
+                        {!page && (
+                            <input
+                                type="search"
+                                data-test="note-search"
+                                aria-label="Search notes"
+                                placeholder="Search notes…"
+                                value={noteSearch}
+                                onChange={(e) => onChangeNoteSearch(e.target.value)}
+                                className="min-h-6 w-28 ink-field px-2 py-0.5 text-xs text-[var(--ink)] sm:w-36"
+                            />
+                        )}
+                        {!page && (
+                            <InlinePager
+                                pageKey="notes"
+                                safePage={sheet.page}
+                                pages={sheetCount}
+                                label="notes page"
+                                onSubPageTurn={onSubPageTurn}
+                            />
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
             {waitFor('notes') ? (
                 waitFor('notes')
             ) : visibleOther.length > 0 ? (
@@ -84,7 +88,11 @@ export function allNotesZone(chapter: Chapter, lists: NoteLists, page?: ListPage
                 </div>
             ) : (
                 <p className="ink-box p-5 text-center text-xs text-[var(--ink-muted)]">
-                    {q ? 'No matching notes found.' : 'All your notes are pinned — click + Stick Note to add more.'}
+                    {q
+                        ? 'No matching notes found.'
+                        : lists.pinnedNotes.length
+                          ? 'All your notes are pinned — click + Stick Note to add more.'
+                          : 'No notes yet — click + Stick Note to write one.'}
                 </p>
             )}
         </div>

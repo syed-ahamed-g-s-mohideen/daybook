@@ -2,6 +2,7 @@
 
 import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
 import { copyTabs } from './pcSheet';
+import { coverText } from '../app/coverText';
 import { scrollCopies, takePage } from './pageCopies';
 import { syncPcCoverRibbon } from './coverOpen';
 
@@ -51,12 +52,17 @@ export function createPcCloseCoverSession(opts: {
     stage.className = `closed-book-stage pc-close-stage ${isFront ? 'closed-book-stage-front' : 'closed-book-stage-back'}`;
     stage.innerHTML = `
         <div class="closed-book-wrap">
-            <div class="relative flex min-w-0 flex-1" style="perspective: 2200px; perspective-origin: ${isFront ? '0% 50%' : '100% 50%'};">
+            <div class="relative flex min-w-0 flex-1" style="perspective: 4200px; perspective-origin: ${isFront ? '0% 50%' : '100% 50%'};">
                 <div class="closed-paper-block ${isFront ? 'closed-paper-block-right' : 'closed-paper-block-left'}" aria-hidden="true"></div>
                 <div class="pc-close-ribbon ${isBm ? 'spine-ribbon-laid' : 'spine-ribbon-pull'} silk-ribbon-fabric pointer-events-none" aria-hidden="true"></div>
+                ${
+                    paperShellEl.querySelector('.silk-ribbon-fabric') && !isBm
+                        ? `<span class="closed-ribbon-visual silk-ribbon-fabric" style="${isFront ? 'left' : 'right'}: 34px; opacity: 0;" aria-hidden="true"></span>`
+                        : ''
+                }
                 <div class="closed-under-shell ${isFront ? 'closed-under-shell-front' : 'closed-under-shell-back'}">
                     <div class="relative h-full w-full">
-                        <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
+                        <div class="pc-close-page flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-right rounded-r-lg' : 'paper-sheet-left rounded-l-lg'}" style="box-shadow: ${stackOf(underSide)};">
                             ${isFront ? rightHtml : leftHtml}
                         </div>
                         ${copyTabs(paperShellEl, underSide)}
@@ -71,14 +77,15 @@ export function createPcCloseCoverSession(opts: {
                                     ? `
                                 <div class="cover-spine-ridge cover-spine-ridge-left" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Est. 2026 · Hardcover</span>
-                                    <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
+                                    <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">${coverText().edition}</span>
+                                    <span class="flex items-center gap-1.5"><span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span><span class="cover-action-btn !px-3 !py-1 !text-xs">Sign out</span></span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border font-serif text-2xl font-bold shadow-inner" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.08); color: var(--cover-emboss)">D</div>
-                                    <h2 class="font-serif text-4xl font-bold tracking-tight" style="color: var(--cover-emboss)">Daybook</h2>
-                                    <p class="mt-2 font-mono text-xs uppercase tracking-[0.24em]" style="color: var(--cover-emboss-muted)">Ledger · Schedule · Sticky Notes</p>
-                                    <div class="mx-auto my-6 h-px w-24" style="background: var(--cover-stitch)"></div>
+                                    <h2 class="font-serif text-5xl font-bold tracking-tight cover-title">Daybook</h2>
+                                    <p class="mt-2 font-mono text-xs uppercase tracking-[0.24em]" style="color: var(--cover-emboss-muted)">${coverText().line}</p>
+                                    <div class="mx-auto my-6 w-40 cover-rule"></div>
+                                    <p class="mb-2 font-serif text-lg" style="color: var(--cover-emboss-muted)">${coverText().owner}</p>
                                     <div class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold" style="border-color: var(--cover-stitch); background: rgba(0,0,0,0.14); color: var(--cover-emboss)">
                                         <span data-profile="icon"></span><span data-profile="name"></span>
                                     </div>
@@ -87,20 +94,20 @@ export function createPcCloseCoverSession(opts: {
                                     </div>
                                 </div>
                                 <div class="relative z-10 flex items-center justify-between font-mono text-[12px]" style="color: var(--cover-emboss-muted)">
-                                    <span>5 Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
-                                    <span>Drag right edge or click cover</span>
+                                    <span>${paperShellEl.querySelectorAll('[data-tab-side="right"]').length} Chapters · ${Number(paperShellEl.dataset.pages)} Pages</span>
+                                    <span>${coverText().hint}</span>
                                 </div>
                             `
                                     : `
                                 <div class="cover-spine-ridge cover-spine-ridge-right" aria-hidden="true"></div>
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span>
+                                    <span class="flex items-center gap-1.5"><span class="cover-action-btn !px-3 !py-1 !text-xs">${themeIcon} ${themeLabel}</span><span class="cover-action-btn !px-3 !py-1 !text-xs">Sign out</span></span>
                                     <span class="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]" style="color: var(--cover-emboss-muted)">Back Cover</span>
                                 </div>
                                 <div class="cover-emboss-frame relative z-10 my-auto text-center">
                                     <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border font-serif text-xl font-bold" style="border-color: var(--cover-stitch); background: rgba(255,255,255,0.06); color: var(--cover-emboss)">D</div>
                                     <p class="font-serif text-2xl font-bold tracking-tight" style="color: var(--cover-emboss)" data-profile="name"></p>
-                                    <p class="mt-1.5 font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--cover-emboss-muted)">End of Chapters · 2026</p>
+                                    <p class="mt-1.5 font-mono text-xs uppercase tracking-[0.2em]" style="color: var(--cover-emboss-muted)">${coverText().end}</p>
                                     <div class="mt-7">
                                         <span class="cover-action-btn"><span>←</span><span>Reopen Journal</span></span>
                                     </div>
@@ -115,7 +122,7 @@ export function createPcCloseCoverSession(opts: {
                     </div>
                     <div class="closed-face-back-shell ${isFront ? 'closed-face-back-shell-front' : 'closed-face-back-shell-back'}">
                         <div class="relative h-full w-full">
-                            <div class="flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${stackOf(swingSide)};">
+                            <div class="pc-close-page flex h-full w-full flex-col overflow-hidden p-5 xl:p-6 ${isFront ? 'paper-sheet-left rounded-l-lg' : 'paper-sheet-right rounded-r-lg'}" style="box-shadow: ${stackOf(swingSide)};">
                                 ${isFront ? leftHtml : rightHtml}
                             </div>
                             ${copyTabs(paperShellEl, swingSide)}
@@ -136,6 +143,7 @@ export function createPcCloseCoverSession(opts: {
     scrollCopies(stage);
     const flap = stage.querySelector<HTMLElement>('.closed-cover-flipper')!;
     const ribbonEl = stage.querySelector<HTMLElement>('.pc-close-ribbon');
+    const tailEl = stage.querySelector<HTMLElement>('.closed-ribbon-visual');
 
     /**
      * Draws the cover as far closed as asked.
@@ -145,7 +153,7 @@ export function createPcCloseCoverSession(opts: {
         const p = Math.max(0, Math.min(1, rawP));
         const deg = openDeg * (1 - p);
         flap.style.transform = `rotateY(${deg.toFixed(2)}deg)`;
-        syncPcCoverRibbon(ribbonEl, null, null, isFront, isBm, Math.abs(deg));
+        syncPcCoverRibbon(ribbonEl, tailEl, null, isFront, isBm, Math.abs(deg));
     };
 
     const cleanup = registerTurnCleanup(() => {
@@ -213,7 +221,7 @@ export function runCoverCloseAnimation(opts: {
     animateScalar(
         startProgress,
         1,
-        Math.round(440 * rem),
+        Math.round(720 * rem),
         checkTok,
         (p) => sess.update(p),
         () => {

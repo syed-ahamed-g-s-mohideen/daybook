@@ -2,7 +2,7 @@
 .turned-back-wrap {
     position: relative;
     width: calc(100% - 28px);
-    height: 26px;
+    height: 36px;
     margin: 0 14px -12px 14px;
     z-index: 22;
     cursor: grab;
@@ -52,7 +52,7 @@
         box-shadow 0.2s ease;
 }
 
-:root[data-theme='midnight'] .turned-back-page {
+:root[data-scheme='dark'] .turned-back-page {
     background-image:
         linear-gradient(
             to bottom,

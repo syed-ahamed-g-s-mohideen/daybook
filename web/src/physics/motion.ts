@@ -134,7 +134,7 @@ export function springSheet(
         return;
     }
     let motion = opts.from;
-    let last = performance.now();
+    let last = 0;
     /**
      * Draws one frame of the move.
      * @param now - Frame time.
@@ -152,7 +152,11 @@ export function springSheet(
             });
     };
     sheet.turnTo(motion.position);
-    requestAnimationFrame(tick);
+    // The move starts once the sheet can be seen, or nothing of its start would be.
+    void sheet.ready.then(() => {
+        last = performance.now();
+        requestAnimationFrame(tick);
+    });
 }
 
 /**
@@ -199,12 +203,15 @@ export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
         release: (onSettle: (turns: boolean) => () => void) => {
             cancelAnimationFrame(frame);
             frame = 0;
-            const turns = willTurn(motion);
+            // Where the pointer left it decides, not where the sheet that trails it has got to. A sheet still on its way
+            // to where the pointer was before it came back has no momentum to count.
+            const isFollowing = Math.sign(target - motion.position) === Math.sign(motion.velocity);
+            const turns = willTurn({ position: target, velocity: isFollowing ? motion.velocity : 0 });
             const settle = onSettle(turns);
             springSheet(sheet, {
                 from: motion,
                 to: turns ? 1 : 0,
-                stiffness: 13,
+                stiffness: 8,
                 checkToken,
                 onDone: settle,
             });

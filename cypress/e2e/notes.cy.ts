@@ -122,47 +122,47 @@ describe('Chapter 04: Notes', () => {
      * Test Description: Both note lists paginate on each viewport.
      */
     it('Paginates pinned and unpinned sticky notes across viewports', TEST_TAG_REGRESSION, () => {
-        for (let i = 1; i <= 5; i++) {
-            seed('notes', { title: `Pinned ${i}`, body: `Body ${i}`, pinned: true });
-            seed('notes', { title: `Note ${i}`, body: `Text ${i}`, pinned: false });
+        for (let i = 1; i <= 10; i++) {
+            seed('notes', { title: `Pinned ${i}.`, body: `Body ${i}`, pinned: true });
+            seed('notes', { title: `Note ${i}.`, body: `Text ${i}`, pinned: false });
         }
+        /**
+         * Titles of one list, by their numbers.
+         * @param list - "Pinned" or "Note".
+         * @param from - First number.
+         * @param to - Last number.
+         * @returns The titles.
+         */
+        const titles = (list: string, from: number, to: number) =>
+            Cypress._.range(from, to + 1).map((i) => `${list} ${i}.`);
 
         appPage.visit('/notes');
         // A computer has one run of spreads for both areas, with one pager.
-        notesPage.checkZone('pinned', { titles: ['Pinned 1', 'Pinned 2', 'Pinned 3', 'Pinned 4'], pager: false });
-        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2', 'Note 3', 'Note 4'], pager: '1/2' });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 6), pager: false });
+        notesPage.checkZone('all', { titles: titles('Note', 1, 6), pager: '1/2' });
 
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('pinned', { titles: ['Pinned 5'] });
-        notesPage.checkZone('all', { titles: ['Note 5'], pager: '2/2' });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 7, 10) });
+        notesPage.checkZone('all', { titles: titles('Note', 7, 10), pager: '2/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
         notesPage.checkZone('all', { pager: '1/2' });
 
-        // The notebook has one pager too, and writes what is left of each list on pages of its own.
+        // The notebook writes the pinned notes on their own pages, and the others on the pages after them.
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
-        notesPage.checkZone('pinned', { titles: ['Pinned 1', 'Pinned 2'], pager: false });
-        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2', 'Note 3', 'Note 4'], pager: '1/3' });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 8) });
+        appPage.turnBook({ spreads: 2 });
+        notesPage.checkZone('all', { titles: titles('Note', 1, 8), pager: '1/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('pinned', { titles: ['Pinned 3', 'Pinned 4', 'Pinned 5'] });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('all', { titles: ['Note 5'] });
+        notesPage.checkZone('all', { titles: titles('Note', 9, 10), pager: '2/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
-        notesPage.checkZone('all', { pager: '1/3' });
+        appPage.turnBook({ spreads: -2 });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        notesPage.checkZone('pinned', { titles: ['Pinned 1'] });
-        notesPage.checkZone('all', { titles: ['Note 1', 'Note 2'], pager: '1/5' });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('pinned', { titles: ['Pinned 2', 'Pinned 3'] });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('pinned', { titles: ['Pinned 4', 'Pinned 5'] });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('all', { titles: ['Note 3', 'Note 4'] });
-        notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('all', { titles: ['Note 5'] });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 3) });
+        appPage.turnBook({ spreads: 3 });
+        notesPage.checkZone('all', { titles: titles('Note', 1, 3), pager: '1/3' });
     });
 
     /**

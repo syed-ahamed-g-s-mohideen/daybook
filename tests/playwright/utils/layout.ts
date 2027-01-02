@@ -1,6 +1,22 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
+ * Measures with the writing lying flat, as it is laid out before the curve of the page moves it.
+ * @param page - The page.
+ * @param measure - What to measure.
+ * @returns What was measured.
+ */
+const measureFlat = async <T>(page: Page, measure: () => Promise<T>): Promise<T> => {
+    const flat = await page.addStyleTag({
+        content: '[data-draped] { translate: none !important; rotate: none !important; }',
+    });
+    const measured = await measure();
+    await flat.evaluate((style: Element) => style.remove());
+
+    return measured;
+};
+
+/**
  * Checks that the page does not scroll sideways.
  * @param page - The page.
  */
@@ -20,23 +36,25 @@ export const verifyNoSidewaysScroll = async (page: Page) => {
  * @param page - The page.
  */
 export const verifyNothingOutsideCards = async (page: Page) => {
-    const { outside, checked } = await page.evaluate(() => {
-        const cards = 'section, article, [data-test$="-row"]';
-        const inCards = [...document.querySelectorAll('main section *')]
-            // Ellipses and scrolling tables are wider by design.
-            .filter((element) => !element.closest('.overflow-x-auto, .truncate, .sr-only'))
-            .map((element) => ({ element, card: element.parentElement!.closest(cards)! }));
+    const { outside, checked } = await measureFlat(page, () =>
+        page.evaluate(() => {
+            const cards = 'section, article, [data-test$="-row"]';
+            const inCards = [...document.querySelectorAll('main section *')]
+                // Ellipses and scrolling tables are wider by design.
+                .filter((element) => !element.closest('.overflow-x-auto, .truncate, .sr-only'))
+                .map((element) => ({ element, card: element.parentElement!.closest(cards)! }));
 
-        return {
-            outside: inCards
-                .filter(
-                    ({ element, card }) =>
-                        element.getBoundingClientRect().right > card.getBoundingClientRect().right + 1,
-                )
-                .map(({ element, card }) => `${element.outerHTML.slice(0, 160)} in ${card.outerHTML.slice(0, 80)}`),
-            checked: inCards.length,
-        };
-    });
+            return {
+                outside: inCards
+                    .filter(
+                        ({ element, card }) =>
+                            element.getBoundingClientRect().right > card.getBoundingClientRect().right + 1,
+                    )
+                    .map(({ element, card }) => `${element.outerHTML.slice(0, 160)} in ${card.outerHTML.slice(0, 80)}`),
+                checked: inCards.length,
+            };
+        }),
+    );
 
     expect(outside, 'elements wider than their card').toEqual([]);
     expect(checked, 'elements checked').toBeGreaterThan(0);
@@ -232,25 +250,57 @@ export const verifyNoClosingRule = async (page: Page) => {
  * @param page - Page that shows the open book.
  */
 export const verifyPagesFit = async (page: Page) => {
-    const { hidden, checked } = await page.evaluate(() => {
-        const parts = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right, :is(#pc-left, #pc-right) *')];
+    // One visit to the page: first as the curve leaves it, then with the writing lying flat.
+    const { cut, off, hidden, checked } = await page.evaluate(() => {
+        const parts = [...document.querySelectorAll<HTMLElement>(':is(#pc-left, #pc-right) *')];
         // The tails of handwritten headings reach a little below their line, dots end a long name, and a long note
         // is cut to a few lines under a button that shows the rest.
-        const boxes = parts.filter(
-            (part) =>
-                part.clientHeight > 12 &&
-                !part.closest('h2, h3, .truncate, .sr-only') &&
-                getComputedStyle(part).webkitLineClamp === 'none',
-        );
+        /**
+         * Tells whether an element has to show all it holds.
+         * @param part - The element.
+         * @returns True when it does.
+         */
+        const isBox = (part: HTMLElement) =>
+            part.clientHeight > 12 &&
+            !part.closest('h2, h3, .truncate, .sr-only') &&
+            getComputedStyle(part).webkitLineClamp === 'none';
+        /**
+         * Names an element that holds more than it shows.
+         * @param part - The element.
+         * @returns How much more, and what it is.
+         */
+        const describe = (part: HTMLElement) =>
+            `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`;
 
-        return {
-            hidden: boxes
-                .filter((part) => part.scrollHeight > part.clientHeight + 6)
-                .map((part) => `${part.scrollHeight - part.clientHeight} px of ${part.outerHTML.slice(0, 160)}`),
-            checked: boxes.length,
-        };
+        const curved = parts
+            .filter((part) => part.scrollHeight > part.clientHeight + 3 && isBox(part))
+            .filter((part) => getComputedStyle(part).overflowY !== 'visible')
+            .map(describe);
+        const pushed = parts
+            .filter((part) => {
+                if (!part.hasAttribute('data-draped')) return false;
+                const box = part.getBoundingClientRect();
+                const sheet = part.closest('#pc-left, #pc-right')!.getBoundingClientRect();
+
+                return (
+                    box.height > 0 &&
+                    (box.bottom > sheet.bottom + 1 || box.left < sheet.left - 1 || box.right > sheet.right + 1)
+                );
+            })
+            .map((part) => part.outerHTML.slice(0, 160));
+
+        const flat = document.head.appendChild(document.createElement('style'));
+        flat.textContent = '[data-draped] { translate: none !important; rotate: none !important; }';
+        const sheets = [...document.querySelectorAll<HTMLElement>('#pc-left, #pc-right')];
+        const boxes = [...sheets, ...parts].filter(isBox);
+        const scrolled = boxes.filter((part) => part.scrollHeight > part.clientHeight + 6).map(describe);
+        flat.remove();
+
+        return { cut: curved, off: pushed, hidden: scrolled, checked: boxes.length };
     });
 
+    expect(cut, 'writing that the curve cuts off').toEqual([]);
+    expect(off, 'writing that the curve pushes off its page').toEqual([]);
     expect(hidden, 'parts of a page that scroll or are cut off').toEqual([]);
     expect(checked, 'elements checked').toBeGreaterThan(0);
 };

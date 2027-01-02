@@ -56,17 +56,14 @@ describe('Schedule and book shell', () => {
         await browser().navigate().refresh();
         await book.turnBook({ open: 'front' });
         await book.goTo('schedule', 'pad');
-        await book.checkPad({ topTab: false, bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
+        await book.checkPad({ openTab: 'schedule', bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
 
+        // The tab of Schedule goes over to the back with its first page, and comes back with it.
         await book.turnBook({ peel: 'next' });
-        await book.checkPad({
-            topTab: 'schedule',
-            bottomTabs: ['notes', 'money', 'journal'],
-            heading: 'Schedule, continued',
-        });
+        await book.checkPad({ bottomTabs: ['notes', 'money', 'journal'], heading: 'Upcoming 30 Days' });
 
-        await book.turnBook({ topTab: true });
-        await book.checkPad({ topTab: false, heading: 'Routines & Highlights' });
+        await book.turnBook({ peel: 'prev' });
+        await book.checkPad({ openTab: 'schedule', heading: 'Routines & Highlights' });
     });
 
     // Test Description: the cover opens, and journals stay separate.

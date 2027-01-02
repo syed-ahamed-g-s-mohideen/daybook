@@ -1,12 +1,16 @@
-/* Modal */
+/* A dialog is a slip of paper: it drops in a little askew and settles square. */
 @keyframes modalPop {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.97);
+        transform: translateY(-22px) rotate(-1.6deg) scale(1.02);
+    }
+    55% {
+        opacity: 1;
+        transform: translateY(3px) rotate(0.5deg);
     }
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: none;
     }
 }
 
@@ -15,7 +19,7 @@
     color: var(--ink);
     border: 1.5px solid var(--paper-border);
     box-shadow: 0 28px 60px -15px rgb(15 23 42 / 0.45);
-    animation: modalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: modalPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal-panel.is-editing {

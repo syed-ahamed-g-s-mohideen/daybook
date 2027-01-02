@@ -1,13 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeDevice } from './helpers';
+import { fakeDevice, SESSION } from './helpers';
+import { ACCOUNTS_KEY } from '../../server/accounts';
+import { digest } from '../../server/auth';
 
 const KEY = 'daybook:default';
 const local = new Map<string, string>();
 let device: ReturnType<typeof fakeDevice>;
 
-beforeEach(() => {
+beforeEach(async () => {
     local.clear();
     device = fakeDevice();
+    // The Admin is signed in, so that each test is about the data.
+    const admin = { id: 1, username: 'Admin', email: 'admin@example.com', salt: '', hash: '' };
+    const sessions = { [await digest(SESSION)]: { account: 1, expires: Number.MAX_SAFE_INTEGER } };
+    device.saved.set(ACCOUNTS_KEY, JSON.stringify({ accounts: [admin], sessions }));
+    local.set('daybook:session', SESSION);
     vi.resetModules();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 0, 15, 12));
@@ -20,6 +27,14 @@ beforeEach(() => {
          * @returns Its text, or null.
          */
         getItem: (key: string) => local.get(key) ?? null,
+        /**
+         * Writes an entry of the old storage.
+         * @param key - Entry name.
+         * @param value - Its text.
+         */
+        setItem: (key: string, value: string) => {
+            local.set(key, value);
+        },
         /**
          * Removes an entry of the old storage.
          * @param key - Entry name.
@@ -80,7 +95,7 @@ describe('the demo transport', () => {
 
         expect((await send('/api/notes')).body).toEqual([note]);
         expect((await send('/api/todos')).body).toEqual([]);
-        expect(local.size).toBe(0);
+        expect([...local.keys()]).toEqual(['daybook:session']);
         expect(JSON.parse(device.saved.get(KEY)!).notes).toEqual([note]);
     });
 
@@ -105,7 +120,7 @@ describe('the demo transport', () => {
         const send = await openPage();
 
         expect((await send('/api/openapi.json')).status).toBe(200);
-        expect(device.saved.size).toBe(0);
+        expect([...device.saved.keys()]).toEqual([ACCOUNTS_KEY]);
     });
 
     it.each(['open', 'write'] as const)('says so when the database refuses to %s', async (step) => {
@@ -172,6 +187,23 @@ describe('the demo transport', () => {
 
         expect((await later('/api/todos')).body).toEqual([]);
         expect((await later('/api/notes')).body).toEqual([]);
+    });
+
+    it('signs a new account in and gives it an empty book of its own', async () => {
+        const send = await openPage();
+        const account = { username: 'Reader', email: 'reader@example.com', password: 'Passw0rd!' };
+
+        await send('/api/notes', { method: 'POST', body: JSON.stringify({ title: 'Mine', body: '', pinned: false }) });
+        const added = await send('/api/auth/signup', { method: 'POST', body: JSON.stringify(account) });
+
+        expect(added).toEqual({ status: 201, body: { username: 'Reader', isOwner: false } });
+        expect((await send('/api/auth/me')).body).toEqual({ username: 'Reader', isOwner: false });
+        expect((await send('/api/notes')).body).toEqual([]);
+        expect((await send('/api/todos')).body).toEqual([]);
+
+        expect((await send('/api/auth/logout', { method: 'POST' })).status).toBe(204);
+        expect(local.has('daybook:session')).toBe(false);
+        expect((await send('/api/notes')).status).toBe(401);
     });
 
     it('keeps separate workspaces isolated and starts new ones empty', async () => {
