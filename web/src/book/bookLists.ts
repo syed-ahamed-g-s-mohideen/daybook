@@ -205,8 +205,8 @@ export function bookLists(
         return (entry.note || label).length + label.length > 20 + extra ? 84 : 59;
     };
 
-    // A tablet has two columns on the first page, where a bill takes two lines, and one on a later page.
     const dueBills = billList(data, data.today);
+    // A tablet has two columns on the first page, where a bill takes two lines, and one on a later page.
     const inColumn = ((padHeight - 368) * 54) / 87;
     const bills = rows(
         even('bills', dueBills.length, 56, 340),
@@ -246,7 +246,7 @@ export function bookLists(
         [
             rows(
                 even('accounts', data.accounts.length, 52, 104),
-                { row: 52, around: [397, 270] },
+                { row: 52, around: [397, 250] },
                 { row: 52, around: [290, 275] },
             ),
             rows(
