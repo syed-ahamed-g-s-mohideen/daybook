@@ -393,6 +393,13 @@ skipped. It does not run them.
 | Nothing can be scrolled while the notebook is in the air                | `motion/notebookUse.spec.ts`: a notebook in the air adds nothing to scroll to                           |
 | The curl of the notebook stays on the edge of its page                  | `motion/notebook.spec.ts`: the curl of the foot stays on the edge of the page                           |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
+| With less motion the diary opens, turns and shuts at once               | `motion/lessMotion.spec.ts`: the diary opens, turns and shuts at once with less motion                  |
+| With less motion the notebook does too, on both sides                   | `motion/lessMotion.spec.ts`: the notebook opens, turns and shuts at once with less motion               |
+| A pulled cover opens without a swing with less motion                   | `motion/lessMotion.spec.ts`: a pulled cover opens without a swing with less motion                      |
+| Less motion asked for while a page is held lands it                     | `motion/lessMotion.spec.ts`: a held page lands at once when less motion is asked for meanwhile          |
+| The same for a page of the notebook                                     | `motion/lessMotion.spec.ts`: a held notebook page lands at once too                                     |
+| A cover pulled off the edge of the book opens by itself                 | `motion/lessMotion.spec.ts`: a cover pulled past the edge of the book opens by itself                   |
+| The right button of the mouse moves no paper                            | `motion/lessMotion.spec.ts`: the right button of the mouse moves no paper                               |
 
 ## Two windows and API rules
 
