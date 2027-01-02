@@ -304,3 +304,40 @@ export const verifyPagesFit = async (page: Page) => {
     expect(hidden, 'parts of a page that scroll or are cut off').toEqual([]);
     expect(checked, 'elements checked').toBeGreaterThan(0);
 };
+
+/**
+ * Checks that the open page of the notebook is well used: a list that goes on overleaf leaves no room for one more row,
+ * and nothing was made much smaller to fit.
+ * @param page - Page that shows the open notebook.
+ */
+export const verifyPadPageFull = async (page: Page) => {
+    const { chapter, zoom, loose } = await page.evaluate(() => {
+        const sheet = document.querySelector<HTMLElement>('#pad-live')!;
+        const body = sheet.querySelector<HTMLElement>('.pad-body')!;
+        const feet = [...sheet.querySelectorAll('.pad-foot')].map((foot) => foot.getBoundingClientRect().height);
+        const end = sheet.getBoundingClientRect().bottom - Math.max(...feet);
+        const written = [...body.querySelectorAll('*')]
+            .filter((part) => !part.children.length && !part.closest('.pad-foot') && part.getClientRects().length)
+            .map((part) => part.getBoundingClientRect().bottom);
+        const free = end - Math.max(...written);
+        // Checklists are cards of very different heights, and one that is next may well not fit.
+        const lists = [...sheet.querySelectorAll('.is-continued')].filter(
+            (list) => !list.querySelector('[data-test="checklist"]'),
+        );
+        const tallest = lists.flatMap((list) =>
+            [...(list.querySelector('.page-rows, .auto-rows-fr') ?? list).children].map(
+                (row) => row.getBoundingClientRect().height,
+            ),
+        );
+
+        return {
+            chapter: sheet.innerText.slice(0, 120),
+            zoom: Number(body.style.zoom || 1),
+            loose: lists.length ? Math.round(free - Math.max(...tallest)) : 0,
+        };
+    });
+
+    // The margins of the card and a row that may take a second line.
+    expect(loose, `room left under a list that goes on, beyond one more row, on: ${chapter}`).toBeLessThan(50);
+    expect(zoom, `size of the writing on: ${chapter}`).toBeGreaterThanOrEqual(0.85);
+};

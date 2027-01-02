@@ -1,20 +1,20 @@
 import type { BookData, ViewportMode } from './types';
 import type { BookFilters } from '../app/useBookFilters';
-import type { Checklist, Todo } from '../../../shared/schemas';
+import type { Checklist, Todo, Transaction } from '../../../shared/schemas';
 import type { PageList } from '../utils/bookSpreads';
 import type { WorkspaceMeta } from '../profiles';
 import { billList, monthSummary } from '../../../shared/budget';
 import { dashboardFigures } from '../dashboard/figures';
 import { earlierEntries } from '../utils/entries';
+import { formatMoney } from '../../../shared/money';
 import { ledgerFigures } from '../money/ledgerFigures';
 import { sortNotes } from '../notes/notesLists';
+import { displayLabel } from '../utils/labels';
 import { tasksInOrder } from '../utils/tasks';
 import { PAD_COUNTED_HEIGHT } from '../app/viewport';
 
 // Heights in pixels of what is listed, gap included, and the room that the shortest book leaves for it.
 const PAGE = 420;
-// The same for the lists of the pad whose items differ in height.
-const PAD_PAGE = 385;
 // Room for checklists, whose cards are counted a little higher than they are.
 const PAD_CARDS = 455;
 const ITEMS_PER_CARD = 9;
@@ -67,9 +67,17 @@ function tasks(key: string, todos: Todo[], first: number): PageList {
 }
 
 /**
- * Items on the first page of a list and on a later one.
+ * What stands on a page of the pad besides the rows of a list, in pixels: on the first page and on a later one.
  */
-type Rows = [first: number, rest: number];
+type Around = [first: number, rest: number];
+
+/**
+ * A list on the pad: the height of a row, gap included, or of each row, and what stands around them.
+ */
+type PadRows = { row: number | number[]; around: Around };
+
+// Notes are cards of one height, side by side on a tablet.
+const NOTE = 130;
 
 /**
  * The lists of every section of the book.
@@ -83,8 +91,8 @@ export function bookLists(
     // How much more, or less, a page of this pad holds than the one the counts were made for.
     const scale = (padHeight - 150) / (PAD_COUNTED_HEIGHT - 150);
     /**
-     * Fits a count or a height to the pad.
-     * @param room - What the counted page holds.
+     * Fits the room for checklists to the pad.
+     * @param room - Room on the counted page.
      * @returns What this one holds.
      */
     const fitted = (room: number) => Math.max(1, Math.floor(room * scale));
@@ -104,25 +112,42 @@ export function bookLists(
     const columns = mode === 'pc' ? 2 : 1;
     const [leftParts, rightParts] = [0, 1].map((side) => checklistParts(data.checklists, side, columns));
     /**
-     * Counts a list of the pad in items instead of pixels. A count may be a fraction, so that a page a little taller takes one more.
+     * Gives a list of the pad the height of its rows there, and the room that the page leaves for them.
      * @param list - The list of a computer.
-     * @param phone - Items on a phone.
-     * @param tablet - Items on a tablet.
+     * @param phone - Its rows on a phone.
+     * @param tablet - Its rows on a tablet.
      * @returns The list for this layout.
      */
-    const counted = (list: PageList, phone: Rows, tablet: Rows): PageList => {
+    const rows = (list: PageList, phone: PadRows, tablet: PadRows): PageList => {
         if (mode === 'pc') return list;
-        const [first, rest] = mode === 'phone' ? phone : tablet;
-        return { ...list, sizes: list.sizes.map(() => 1), first: fitted(first), rest: fitted(rest) };
+        const { row, around } = mode === 'phone' ? phone : tablet;
+        const [first, rest] = around.map((taken) => Math.max(0, padHeight - taken));
+        return { ...list, sizes: typeof row === 'number' ? list.sizes.map(() => row) : row, first, rest };
     };
     /**
-     * Gives a list of the pad its room in pixels.
+     * The same for cards side by side, which end with a whole row of them.
      * @param list - The list of a computer.
-     * @param first - Room on the first page.
+     * @param height - Height of a row of cards.
+     * @param phone - What stands around them on a phone, and how many are side by side.
+     * @param tablet - The same on a tablet.
      * @returns The list for this layout.
      */
-    const measured = (list: PageList, first: number): PageList =>
-        mode === 'pc' ? list : { ...list, first: fitted(first), rest: fitted(PAD_PAGE) };
+    const grid = (list: PageList, height: number, phone: [Around, number], tablet: [Around, number]): PageList => {
+        if (mode === 'pc') return list;
+        const [around, across] = mode === 'phone' ? phone : tablet;
+        const [first, rest] = around.map((taken) => Math.max(1, Math.floor((padHeight - taken) / height)) * across);
+        return { ...list, sizes: list.sizes.map(() => 1), first, rest };
+    };
+    /**
+     * A list of tasks, where one with a date takes two lines on the pad too.
+     * @param key - Name of the list.
+     * @param todos - The tasks.
+     * @returns The list for this layout.
+     */
+    const taskRows = (key: string, todos: Todo[]): PageList => {
+        const row = todos.map(({ due }) => (due ? 53 : 45));
+        return rows(tasks(key, todos, 400), { row, around: [285, 250] }, { row, around: [290, 255] });
+    };
     /**
      * Names the items of a list, so that the page of any one can be found.
      * @param list - The list.
@@ -150,18 +175,61 @@ export function bookLists(
      */
     const cards = (parts: ChecklistPart[]) => parts.map(({ from, to }) => 160 + 30 * (to - from));
 
+    // Letters that a row has room for, beyond those on a phone 390 pixels wide. A longer row takes a second line.
+    const extra = (window.innerWidth - 390) / 7;
+    /**
+     * Height of a row that ends with an amount, on a phone.
+     * @param cents - The amount.
+     * @param room - Letters that fit behind the name on a phone 390 pixels wide.
+     * @param wrapped - Height of one that takes a second line.
+     * @returns The height.
+     */
+    const withAmount = (cents: number, room: number, wrapped = 84) =>
+        formatMoney(cents, data.settings.currency).length > room + extra ? wrapped : 54;
+    /**
+     * Heights of the recurring rules of one kind on a phone, where a rule that runs has a button to stop it.
+     * @param kind - Bills or income.
+     * @returns Their heights.
+     */
+    const ruleRows = (kind: 'expense' | 'income') =>
+        recurring(kind).map(({ amount, start, end }) =>
+            withAmount(amount, start <= data.today && (!end || end > data.today) ? 1 : 8),
+        );
+    /**
+     * Height of an entry of the ledger on a phone, where the name and the category share a line.
+     * @param entry - The entry.
+     * @returns The height.
+     */
+    const entryRow = (entry: Transaction) => {
+        const label = displayLabel(entry.category);
+        return (entry.note || label).length + label.length > 20 + extra ? 84 : 59;
+    };
+
+    const dueBills = billList(data, data.today);
+    // A tablet has two columns on the first page, where a bill takes two lines, and one on a later page.
+    const inColumn = ((padHeight - 368) * 54) / 87;
+    const bills = rows(
+        even('bills', dueBills.length, 56, 340),
+        { row: dueBills.map(({ amount }) => withAmount(amount, 3.5, 87)), around: [355, 247] },
+        { row: 54, around: [padHeight - inColumn, 253] },
+    );
+
     // A taller phone takes more cards, but two long ones never fit one of its pages.
     const cardRoom = mode === 'phone' ? Math.min(fitted(PAD_CARDS), 540) : fitted(PAD_CARDS);
 
     return [
         [
-            counted(even('bills', billList(data, data.today).length, 56, 340), [3.3, 4.6], [4, 8]),
-            counted(even('events', data.todayData.events.length, 40, 160), [3, 8], [3, 9]),
+            bills,
+            rows(
+                even('events', data.todayData.events.length, 40, 160),
+                { row: 45, around: [350, 250] },
+                { row: 45, around: [220, 255] },
+            ),
         ],
         // A list that the filter leaves out takes no page.
         [
-            ...(filters.todoFilter === 'Done' ? [] : [named(measured(tasks('open', open, 400), 300), open)]),
-            ...(filters.todoFilter === 'Open' ? [] : [named(measured(tasks('done', done, 400), 200), done)]),
+            ...(filters.todoFilter === 'Done' ? [] : [named(taskRows('open', open), open)]),
+            ...(filters.todoFilter === 'Open' ? [] : [named(taskRows('done', done), done)]),
         ],
         [
             named(
@@ -176,35 +244,102 @@ export function bookLists(
             ),
         ],
         [
-            counted(even('accounts', data.accounts.length, 52, 104), [3, 7], [4, 8]),
-            counted(even('categories', dashboardFigures(chapter).cats.length, 36, 180), [5, 8], [5, 9]),
+            rows(
+                even('accounts', data.accounts.length, 52, 104),
+                { row: 52, around: [397, 250] },
+                { row: 52, around: [290, 275] },
+            ),
+            rows(
+                even('categories', dashboardFigures(chapter).cats.length, 36, 180),
+                { row: 32, around: [442, 210] },
+                { row: 32, around: [260, 215] },
+            ),
         ],
         [
             named(
-                counted(
+                grid(
                     even('series', data.events.filter((ev) => ev.repeat !== 'none').length, 54, 460),
-                    [8, 7],
-                    [8, 14],
+                    57,
+                    [[195, 250], 1],
+                    [[210, 255], 2],
                 ),
                 data.events.filter((ev) => ev.repeat !== 'none'),
             ),
-            named(counted(even('agenda', data.agenda.length, 42, 378, 378), [6, 7], [8, 9]), data.agenda),
+            named(
+                rows(
+                    even('agenda', data.agenda.length, 42, 378, 378),
+                    { row: 57, around: [261, 198] },
+                    { row: 45, around: [240, 210] },
+                ),
+                data.agenda,
+            ),
         ],
         [
-            named(counted(even('pinned', notes.pinnedNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]), notes.pinnedNotes),
-            named(counted(even('notes', notes.otherNotes.length, 1, 6, 6), [3, 3.7], [6, 6.7]), notes.otherNotes),
+            named(
+                grid(even('pinned', notes.pinnedNotes.length, 1, 6, 6), NOTE, [[140, 143], 1], [[146, 145], 2]),
+                notes.pinnedNotes,
+            ),
+            named(
+                grid(even('notes', notes.otherNotes.length, 1, 6, 6), NOTE, [[172, 143], 1], [[146, 145], 2]),
+                notes.otherNotes,
+            ),
         ],
         [
-            named(counted(even('ledger', ledger.length, 58, 406), [4.6, 4.6], [6, 6]), ledger),
-            counted(even('tiles', data.accounts.length, 1, 6, 16), [4, 12], [4, 12]),
+            named(
+                rows(
+                    even('ledger', ledger.length, 58, 406),
+                    {
+                        row: ledger.map(entryRow),
+                        around: [245, 248],
+                    },
+                    { row: 59, around: [217, 253] },
+                ),
+                ledger,
+            ),
+            grid(even('tiles', data.accounts.length, 1, 6, 16), 57, [[426, 205], 2], [[311, 210], 2]),
         ],
-        [counted(even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290), [4, 5], [3.9, 6])],
         [
-            named(counted(even('expense', rules('expense'), 56, 392), [3, 4], [5, 7]), recurring('expense')),
-            named(counted(even('income', rules('income'), 56, 448), [3, 4], [5, 7]), recurring('income')),
+            rows(
+                even('due', monthSummary(data, filters.overviewMonth).due.length, 56, 290),
+                { row: 54, around: [378, 250] },
+                { row: 55, around: [405, 255] },
+            ),
         ],
-        [named(counted(even('accounts', data.accounts.length, 56, PAGE), [5, 7], [6, 8]), data.accounts)],
-        [counted(even('entries', earlierEntries(data.journal, data.today).length, 80, 360), [3, 4], [3, 4])],
+        [
+            named(
+                rows(
+                    even('expense', rules('expense'), 56, 392),
+                    { row: ruleRows('expense'), around: [287, 247] },
+                    { row: 55, around: [277, 253] },
+                ),
+                recurring('expense'),
+            ),
+            named(
+                rows(
+                    even('income', rules('income'), 56, 448),
+                    { row: ruleRows('income'), around: [212, 247] },
+                    { row: 55, around: [218, 253] },
+                ),
+                recurring('income'),
+            ),
+        ],
+        [
+            named(
+                rows(
+                    even('accounts', data.accounts.length, 56, PAGE),
+                    { row: data.accounts.map(({ balance }) => withAmount(balance, 12)), around: [213, 250] },
+                    { row: 55, around: [220, 255] },
+                ),
+                data.accounts,
+            ),
+        ],
+        [
+            rows(
+                even('entries', earlierEntries(data.journal, data.today).length, 80, 360),
+                { row: 81, around: [142, 178] },
+                { row: 81, around: [146, 182] },
+            ),
+        ],
     ];
 }
 
