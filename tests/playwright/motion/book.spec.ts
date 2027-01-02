@@ -246,3 +246,14 @@ test('the shut book rehearses its cover until it is used', { tag: '@regression' 
     await expect(book.parts.rehearsal).toHaveCount(0);
     await expect(book.selectors.closedCoverFront).toBeVisible();
 });
+
+// Test Description: the copy a shut book opens unseen goes by itself once the cover has been through every stop.
+test('the rehearsal of a book left alone ends by itself', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    await book.open('./', book.selectors.closedCoverFront);
+    await expect(book.parts.rehearsal).toBeAttached();
+
+    await book.move({ wait: 10_000 });
+    await expect(book.parts.rehearsal).toHaveCount(0);
+    await expect(book.selectors.closedCoverFront).toBeVisible();
+});

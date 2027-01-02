@@ -299,6 +299,8 @@ skipped. It does not run them.
 | No page of the notebook scrolls on a tablet                             | `ui/navigation.spec.ts`: every page of the notebook lies still on a tablet                              |
 | Handwritten titles are not cut, on a page and in a form                 | `ui/navigation.spec.ts`: handwritten titles keep their tails and last letters                           |
 | No height is taken from a phone's screen behind its bars                | `unit/web/styles.test.ts`: takes no height from behind the bars of a phone                              |
+| A stall holds a movement where it is instead of skipping over it        | `unit/web/motion.test.ts`: holds a movement where it is through a stall                                 |
+| A device that draws slowly takes at most half a second longer           | `unit/web/motion.test.ts`: lets a slow device take little longer                                        |
 | The notebook is turned over from inside its back cover                  | `spreads.cy.ts`: Turns the notebook over from inside its back cover                                     |
 | Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
 | Chapter tabs reach all six chapters (Playwright)                        | `ui/navigation.spec.ts`: the chapter tabs reach all six chapters                                        |
@@ -351,6 +353,7 @@ skipped. It does not run them.
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
 | A shut book rehearses its cover unseen, until the page is used          | `motion/book.spec.ts`: the shut book rehearses its cover until it is used                               |
+| A rehearsal nobody interrupts goes by itself                            | `motion/book.spec.ts`: the rehearsal of a book left alone ends by itself                                |
 | Open on front during a riffle opens the chapter that was picked         | `motion/notebook.spec.ts`: open on front during a riffle opens the chapter picked                       |
 | The bookmark stays at a side while a page is up                         | `motion/book.spec.ts`: the bookmark stays out of the middle of a turning page                           |
 | A loose bookmark is not seen across a turning page                      | `motion/book.spec.ts`: a loose bookmark is not seen across a page held halfway                          |
