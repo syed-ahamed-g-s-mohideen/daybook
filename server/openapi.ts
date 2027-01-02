@@ -327,6 +327,13 @@ export function openApi() {
                     description: 'The same, and used before the cookie. All windows of a browser share its cookies.',
                     schema: workspaceName,
                 },
+                pageAccount: {
+                    name: 'X-Account',
+                    in: 'header',
+                    required: false,
+                    description: 'Whose book the window shows. Refused with 401 when the session is of someone else.',
+                    schema: { type: 'string' },
+                },
             },
         },
         paths,

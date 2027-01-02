@@ -1,5 +1,6 @@
 import { send } from '#transport';
 import { readWorkspace } from './profiles';
+import { signedInAs } from './scope';
 
 /**
  * A refusal or failure that the server answered with.
@@ -42,18 +43,27 @@ export function takeMade(): string | undefined {
  * @param options - How to send it.
  * @param options.workspace - Profile to send it to, the open one by default.
  * @param options.keepalive - Lets the request finish when the page closes.
+ * @param options.account - Whose book it is for, the open one by default; empty when nobody has signed in.
  * @returns The answer.
  */
 export async function api<T>(
     path: string,
     method = 'GET',
     body?: unknown,
-    { workspace = readWorkspace(), keepalive }: { workspace?: string; keepalive?: boolean } = {},
+    {
+        workspace = readWorkspace(),
+        keepalive,
+        account = signedInAs().username,
+    }: { workspace?: string; keepalive?: boolean; account?: string } = {},
 ): Promise<T> {
     const response = await send(`/api${path}`, {
         method,
         keepalive,
-        headers: { 'Content-Type': 'application/json', 'X-Workspace': encodeURIComponent(workspace) },
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Workspace': encodeURIComponent(workspace),
+            ...(account && { 'X-Account': account }),
+        },
         body: JSON.stringify(body),
     }).catch(() => {
         throw new Error('Cannot reach the server. Check your connection and try again.');
