@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from './motion';
 import { snapdom } from '@zumer/snapdom';
 import { outlineJoints, type Side } from '../utils/pageCurve';
 import { scrollCopies } from './pageCopies';
@@ -194,4 +195,34 @@ export async function printFace(book: Book, face: Face): Promise<HTMLCanvasEleme
     ink.restore();
     drawTabs(false);
     return canvas;
+}
+
+let isPrinterReady = false;
+
+/**
+ * Prints the page of the pad once while nothing moves. The first print of a visit loads what every later one uses,
+ * and a turn would otherwise wait for it.
+ * @param stage - What holds the book.
+ * @returns Calls it off.
+ */
+export function warmPrint(stage: HTMLElement): () => void {
+    if (isPrinterReady || prefersReducedMotion()) return () => {};
+    const timer = window.setTimeout(() => {
+        // A pad turned to its bare back has no page to print.
+        stage.querySelectorAll<HTMLElement>('#pad-live').forEach((page) => {
+            isPrinterReady = true;
+            const copy = page.cloneNode(true) as HTMLElement;
+            // Nothing in the copy is to be found by name, or by its words.
+            [copy, ...copy.querySelectorAll('[id], [data-test]')].forEach((element) => {
+                element.removeAttribute('id');
+                element.removeAttribute('data-test');
+            });
+            const words = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+            while (words.nextNode()) words.currentNode.nodeValue = '\u00a0'.repeat(words.currentNode.nodeValue!.length);
+            const book = { shell: page.parentElement!, half: page.offsetWidth, height: page.offsetHeight };
+            // A print that fails here fails again, and is handled, when a page turns.
+            void Promise.allSettled([inStudio(book, copy)]);
+        });
+    }, 600);
+    return () => window.clearTimeout(timer);
 }

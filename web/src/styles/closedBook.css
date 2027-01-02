@@ -366,3 +366,12 @@
     font-size: 0.8rem;
     color: var(--cover-emboss-muted);
 }
+
+/* The copy that is opened while the book rests. Fainter than this and it would not be painted at all. */
+.closed-book-rehearsal {
+    position: fixed;
+    z-index: 100;
+    margin: 0;
+    opacity: 0.01;
+    pointer-events: none;
+}

@@ -42,8 +42,15 @@ export function prefersReducedMotion(): boolean {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/* What a frame takes beyond two of a screen is a stall, not counted until so much has been held in one movement. */
+const FRAME_MS = 34;
+const HELD_MS = 500;
+/* No one frame moves further than this. */
+const STEP_MS = 100;
+
 /**
- * Eases a value over time.
+ * Eases a value over time. A stall, as while something is painted for the first time, holds the value where it is
+ * instead of skipping over it. Past half a second of that, time counts in full, so a slow device takes little longer.
  * @param fromVal - Initial value.
  * @param toVal - Target value.
  * @param durationMs - Animation duration in milliseconds.
@@ -66,7 +73,9 @@ export function animateScalar(
         onDone();
         return;
     }
-    const t0 = performance.now();
+    let last = performance.now();
+    let elapsed = 0;
+    let held = 0;
     /**
      * Draws one frame, or stops when another transition has taken over.
      * @param now - Time of the frame.
@@ -76,7 +85,12 @@ export function animateScalar(
             onCancel?.();
             return;
         }
-        const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
+        const passed = Math.max(0, now - last);
+        const skipped = Math.min(HELD_MS - held, Math.max(0, passed - FRAME_MS));
+        held += skipped;
+        elapsed += Math.min(STEP_MS, passed - skipped);
+        last = now;
+        const raw = Math.min(1, elapsed / Math.max(1, durationMs));
         const eased = 1 - Math.pow(1 - raw, 3);
         onStep(fromVal + (toVal - fromVal) * eased);
         if (raw < 1) requestAnimationFrame(tick);

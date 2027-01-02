@@ -7,7 +7,7 @@ import type { TurnState } from './bookView';
 import { useBookGestures } from './useBookGestures';
 import { flushActiveTurnCleanup } from '../physics/motion';
 import { flushSync } from 'react-dom';
-import { runPadTurnAnimation, runSubPageTurnAnimation } from '../physics/pageTurns';
+import { riffleEnd, runPadTurnAnimation, runSubPageTurnAnimation } from '../physics/pageTurns';
 import { runCoverCloseAnimation } from '../physics/pcCoverClose';
 import { runCoverOpenAnimation } from '../physics/coverOpen';
 import { runPadCoverCloseAnimation } from '../physics/padCoverClose';
@@ -227,7 +227,9 @@ export function useBookTurns(state: TurnState) {
      * Turns the pad over to its front, open at the page that the back shows.
      */
     const bringToFront = () => {
-        const shown = spreads.indexOf(sheet);
+        // Pages may still be going by towards a chapter that was picked, and that is the one to show.
+        const heading = riffleEnd();
+        const shown = heading === undefined ? spreads.indexOf(sheet) : starts[heading];
         setOpenProfileDd(false);
         runPadFlipAnimation({
             stageEl: stageRef.current,
