@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ADDRESSED, CHAPTERS, pageAt } from './chapters';
 import { SECTIONS, chapterStarts, padSheet, pagesPassed } from '../utils/bookSpreads';
 import type { RefObject } from 'react';
@@ -94,6 +94,18 @@ export function useSpreadTurns(
 
     // Whether the pages of a long jump are still going by, short of where it ends.
     const isRiffling = useRef(false);
+
+    // An address typed or gone back to ends the turn: pages still going by would write over it.
+    useEffect(() => {
+        /**
+         * Claims the book from whatever is turning.
+         */
+        const stopTurning = () => {
+            nextToken();
+        };
+        window.addEventListener('hashchange', stopTurning);
+        return () => window.removeEventListener('hashchange', stopTurning);
+    }, [nextToken]);
 
     /**
      * Turns to a spread.

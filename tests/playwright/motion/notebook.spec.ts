@@ -328,6 +328,20 @@ test('open on front during a riffle opens the chapter picked', { tag: '@regressi
     await expect(book.selectors.padBringFront).toBeHidden();
 });
 
+// Test Description: an address gone to while pages are still going by is where the book stays.
+test('an address changed during a riffle is not written over', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Today');
+    await book.open(path, ready(page));
+
+    await book.selectors.padTab('Journal').click();
+    await page.evaluate(() => (window.location.hash = '#/money'));
+    await book.move();
+
+    await expect(book.parts.padPage).toHaveAttribute('data-chapter', 'Money');
+    await expect(page).toHaveURL(/#\/money/);
+});
+
 // Test Description: a reader who asks for less motion gets the chapter picked, with no pages going by.
 test('a tab opens its chapter at once when less motion is asked for', { tag: '@regression' }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
