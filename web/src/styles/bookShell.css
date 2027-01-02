@@ -27,6 +27,18 @@
         0 3px 0 0 var(--page-edge-line);
 }
 
+/*
+ * The notebook lies still: it is as tall as what the phone shows, a page turned over in the air adds nothing to
+ * scroll to, and a finger on it moves no more than the page it pulls.
+ */
+#book-stage:has([data-mode='phone'], [data-mode='tablet']) {
+    overflow: clip;
+}
+
+html:has(#device-frame:is([data-mode='phone'], [data-mode='tablet'])) {
+    overscroll-behavior: none;
+}
+
 /* The edges of the pages that follow the open one. */
 .pad-shell[data-edges='0'] {
     box-shadow: none;

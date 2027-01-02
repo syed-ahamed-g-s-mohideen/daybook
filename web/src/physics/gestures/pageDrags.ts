@@ -55,6 +55,7 @@ export function bindPageDrags(gesture: Gesture): void {
         if (!isPc && padSide === 'back' && (targetIdx < 0 || targetIdx >= padTurnedCount)) return;
         listen(handle, (startEv) => {
             if (startEv.button !== 0 || prefersReducedMotion()) return;
+            if (!isTabGrab && (startEv.target as Element).closest('[data-tab]')) return; // It has a pull of its own.
             startEv.preventDefault();
             const pid = startEv.pointerId;
             const startX = startEv.clientX;
@@ -353,7 +354,7 @@ export function bindPageDrags(gesture: Gesture): void {
         });
     };
 
-    stageEl.querySelectorAll<HTMLElement>('[data-peel]').forEach((peel) => {
+    stageEl.querySelectorAll<HTMLElement>('[data-peel]:not([hidden])').forEach((peel) => {
         const forward = peel.dataset.peel === 'next';
         const step = forward ? 1 : -1;
         const target = isPc || padSide === 'front' ? spread + step : activeIdx - step;

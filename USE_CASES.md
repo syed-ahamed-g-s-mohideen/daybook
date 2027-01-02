@@ -295,6 +295,11 @@ skipped. It does not run them.
 | Tabs under the closed cover cannot take the focus                       | `ui/navigation.spec.ts`: tabs under the closed cover cannot take the focus                              |
 | The closed book fits the window without a scrollbar                     | `ui/navigation.spec.ts`: the closed book needs no scrollbar                                             |
 | The notebook fits the height a phone's browser shows                    | `ui/navigation.spec.ts`: the notebook fits what a phone browser shows                                   |
+| No page of the notebook scrolls on a small phone                        | `ui/navigation.spec.ts`: every page of the notebook lies still on a small phone                         |
+| No page of the notebook scrolls on a tablet                             | `ui/navigation.spec.ts`: every page of the notebook lies still on a tablet                              |
+| Handwritten titles are not cut, on a page and in a form                 | `ui/navigation.spec.ts`: handwritten titles keep their tails and last letters                           |
+| No height is taken from a phone's screen behind its bars                | `unit/web/styles.test.ts`: takes no height from behind the bars of a phone                              |
+| The notebook is turned over from inside its back cover                  | `spreads.cy.ts`: Turns the notebook over from inside its back cover                                     |
 | Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
 | Chapter tabs reach all six chapters (Playwright)                        | `ui/navigation.spec.ts`: the chapter tabs reach all six chapters                                        |
 | Preserves chapter across reload, history navigation, and unknown routes | `navigation.cy.ts`: Preserves chapter across reload, history navigation, and unknown routes             |
@@ -367,7 +372,13 @@ skipped. It does not run them.
 | Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
 | The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |
 | The rim pulls the closed notebook open                                  | `motion/notebook.spec.ts`: the rim pulls the notebook open                                              |
-| A finger scrolls the page and turns it only from its foot               | `motion/notebook.spec.ts`: a swipe scrolls the page, and one from its foot turns it                     |
+| A finger on the page moves nothing, and turns it from its foot          | `motion/notebook.spec.ts`: a swipe leaves the page where it is, and one from its foot turns it          |
+| A phone is read to its end by finger, turned over and back              | `motion/notebookUse.spec.ts`: reads to the end, turns over and comes back on a phone                    |
+| A small phone is read to its end by finger, turned over and back        | `motion/notebookUse.spec.ts`: reads to the end, turns over and comes back on a small phone              |
+| A tablet is read to its end by finger, turned over and back             | `motion/notebookUse.spec.ts`: reads to the end, turns over and comes back on a tablet                   |
+| The last page follows the finger that pulls it, and can be let go       | `motion/notebookUse.spec.ts`: the last page follows a finger and goes back when it is let go early      |
+| The bare leather where the tabs were turns the page                     | `motion/notebookUse.spec.ts`: the leather without tabs turns the page                                   |
+| Nothing can be scrolled while the notebook is in the air                | `motion/notebookUse.spec.ts`: a notebook in the air adds nothing to scroll to                           |
 | The curl of the notebook stays on the edge of its page                  | `motion/notebook.spec.ts`: the curl of the foot stays on the edge of the page                           |
 | Nothing moves when reduced motion is asked for                          | `ui/navigation.spec.ts`: nothing moves when reduced motion is asked for                                 |
 

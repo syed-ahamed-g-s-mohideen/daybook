@@ -238,29 +238,23 @@ for (const viewport of [PHONE, TABLET]) {
             await book.checkPad({ openTab: 'Schedule', heading: 'Routines & Highlights' });
         });
 
-        // Test Description: a finger on the page scrolls it; only its foot turns it.
+        // Test Description: a finger on the page moves nothing; only its foot turns it.
         test.describe('with a finger', () => {
             test.use({ hasTouch: true });
 
             test(
-                'a swipe scrolls the page, and one from its foot turns it',
+                'a swipe leaves the page where it is, and one from its foot turns it',
                 { tag: '@regression' },
                 async ({ page, api }) => {
-                    // The pages of the notebook are made to fit, so this one is given more than it holds.
                     await api.verifyCall('DELETE', '/api/data', 204);
                     await api.loadSample();
                     const book = new BookMotion(page);
                     const { path, ready } = readyOn('Today');
                     await book.open(path, ready(page));
                     const swipe = { right: 0, down: -0.35 * viewport.height, isTouch: true };
-                    await book.parts.padPage.evaluate((element) => {
-                        const more = document.createElement('div');
-                        more.style.minHeight = '900px';
-                        element.append(more);
-                    });
 
                     await book.move({ pull: { handle: book.parts.padPage, ...swipe }, release: true });
-                    await expect(book.parts.padPage).not.toHaveJSProperty('scrollTop', 0);
+                    await book.checkStill();
                     await book.checkPad({ openTab: 'Today', heading: 'Overview & Bills' });
 
                     await book.move({ pull: { handle: book.selectors.peelNext, ...swipe }, release: true });

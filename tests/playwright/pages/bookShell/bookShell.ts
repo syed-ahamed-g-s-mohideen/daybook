@@ -263,6 +263,28 @@ export class BookShell {
     }
 
     /**
+     * Checks that the notebook lies still: neither the window nor the open page has scrolled, or could.
+     * @example await shell.checkStill();
+     */
+    async checkStill() {
+        await expect
+            .poll(() =>
+                this.page.evaluate(() => {
+                    const open = document.querySelector('#pad-live');
+                    const { scrollHeight, clientHeight } = document.documentElement;
+
+                    return {
+                        windowAt: Math.round(window.scrollY),
+                        windowCanGo: scrollHeight - clientHeight,
+                        pageAt: open ? open.scrollTop : 0,
+                        pageScrolls: open ? getComputedStyle(open).overflowY : 'hidden',
+                    };
+                }),
+            )
+            .toEqual({ windowAt: 0, windowCanGo: 0, pageAt: 0, pageScrolls: 'hidden' });
+    }
+
+    /**
      * Checks which chapter is open.
      * @param name - Chapter name.
      * @example await shell.checkChapter('Notes');
