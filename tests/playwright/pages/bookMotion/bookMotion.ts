@@ -11,6 +11,12 @@ const LATER = Date.parse(NOW) + 60_000;
 const A_WHOLE_TURN = 1500;
 
 /**
+ * Milliseconds of the stopped clock between two moves of a drag, and how many moves it has.
+ */
+const BETWEEN_MOVES = 200;
+const MOVES = 10;
+
+/**
  * A drag from the middle of a handle, by the mouse or by a finger.
  */
 type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; isFromFoot?: boolean };
@@ -18,7 +24,7 @@ type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; i
 /**
  * One thing done to the moving book.
  */
-type Motion = { pull?: Pull; release?: boolean; wait?: number };
+type Motion = { tap?: Locator; pull?: Pull; release?: boolean; wait?: number };
 
 /**
  * Compares two pictures of the same size, shrunk so that only shade and place count: how the edges of letters
@@ -65,6 +71,7 @@ function changedShare(page: Page, before: Buffer, after: Buffer): Promise<number
 export class BookMotion extends BookShell {
     readonly parts = selectors(this.page);
     private finger?: CDPSession; // Set while a finger is on the screen.
+    private touchedAt = 0; // Seconds since 1970 of its last event, as the browser is told.
 
     /**
      * Opens an address and stops the clock.
@@ -86,28 +93,46 @@ export class BookMotion extends BookShell {
     }
 
     /**
-     * Drags, releases or advances the clock.
+     * Taps, drags, releases or advances the clock.
      * @param motion - Steps in order; none runs all turns to the end.
+     * @param motion.tap - Taps it with a finger, and lets the clock run until the turn has ended.
      * @param motion.pull - Drags `handle` by `right` and `down` pixels, with a finger when `isTouch`, from
      * just above its lower edge when `isFromFoot` and from its middle otherwise.
      * @param motion.release - Lets go and lets the clock run until the turn has ended.
      * @param motion.wait - Milliseconds that the clock runs on.
      * @example await book.move({ pull: { handle: book.selectors.peelNext, right: -200, down: 0 }, release: true });
      */
-    async move({ pull, release, wait }: Motion = {}) {
+    async move({ tap, pull, release, wait }: Motion = {}) {
+        if (tap) await this.tapUntilHeard(tap);
         if (pull) {
             const box = (await pull.handle.boundingBox())!;
             const [x, y] = [box.x + box.width / 2, box.y + (pull.isFromFoot ? box.height - 6 : box.height / 2)];
 
             if (pull.isTouch) this.finger = await this.page.context().newCDPSession(this.page);
             await this.press('start', x, y);
-            for (let step = 1; step <= 10; step += 1) {
-                await this.press('move', x + (pull.right * step) / 10, y + (pull.down * step) / 10);
-                await this.page.clock.runFor(200);
+            for (let step = 1; step <= MOVES; step += 1) {
+                await this.press('move', x + (pull.right * step) / MOVES, y + (pull.down * step) / MOVES);
+                await this.page.clock.runFor(BETWEEN_MOVES);
             }
         }
         if (release) await this.press('end');
         if (wait !== undefined || release || !pull) await this.page.clock.runFor(wait ?? A_WHOLE_TURN);
+    }
+
+    /**
+     * Taps something and waits for its click. The browser sends the click only after the finger is up, and the clock must
+     * not run before it: the turn would start on a clock that stands still, and never end.
+     * @param target - What to tap.
+     */
+    private async tapUntilHeard(target: Locator) {
+        const click = await this.page.evaluateHandle(() => ({
+            heard: new Promise<void>((resolve) => {
+                window.addEventListener('click', () => resolve(), { capture: true, once: true });
+            }),
+        }));
+
+        await target.tap();
+        await click.evaluate(({ heard }) => heard);
     }
 
     /**
@@ -145,8 +170,13 @@ export class BookMotion extends BookShell {
         if (this.finger) {
             const type = ({ start: 'touchStart', move: 'touchMove', end: 'touchEnd' } as const)[stage];
 
+            // Told its real times, the browser sees a quick swipe, and now and then it takes the next tap for the finger that
+            // stops a page rolling on, and sends no click. So it is told the times of the stopped clock, up to now.
+            if (stage === 'start') this.touchedAt = (Date.now() - BETWEEN_MOVES * (MOVES + 1)) / 1000;
+            else this.touchedAt += BETWEEN_MOVES / 1000;
             await this.finger.send('Input.dispatchTouchEvent', {
                 type,
+                timestamp: this.touchedAt,
                 touchPoints: stage === 'end' ? [] : [{ x, y }],
             });
             if (stage === 'end') this.finger = undefined;

@@ -9,10 +9,12 @@ type Request = { workspace: string; entry: JournalEntry; answer: () => void; fai
 
 let requests: Request[];
 let heard: (Sent | undefined)[];
+let reader: string; // who is signed in
 
 beforeEach(() => {
     requests = [];
     heard = [];
+    reader = 'Asha';
     vi.useFakeTimers();
 });
 
@@ -40,6 +42,7 @@ function saverByHand() {
                 });
             }),
         PAUSE,
+        () => reader,
     );
     saver.subscribe((sent) => heard.push(sent));
     return saver;
@@ -183,6 +186,29 @@ describe('createSaver', () => {
         expect(sentTexts()).toEqual(['On its way']);
         expect(heard).toContainEqual({ workspace: 'home', entry: { date: DAY, text: 'On its way' } });
         expect(saver.isUnsaved()).toBe(false);
+    });
+
+    // Test Description: what one person could not save is not shown to the next, nor put in that book.
+    it('keeps the words of one account from the next one', async () => {
+        const saver = saverByHand();
+        saver.edit('home', DAY, { text: 'Private' });
+        await vi.advanceTimersByTimeAsync(PAUSE);
+        requests[0].fail();
+        await settle();
+        saver.edit('home', '2026-06-09', { text: 'Not sent yet' });
+
+        reader = 'Ben';
+        await vi.advanceTimersByTimeAsync(PAUSE);
+        await saver.flush();
+
+        expect(saver.read('home', DAY)).toBeUndefined();
+        expect(saver.failed('home')).toEqual([]);
+        expect(saver.isUnsaved()).toBe(false);
+        expect(sentTexts()).toEqual(['Private']);
+
+        reader = 'Asha';
+        void saver.flush();
+        expect(sentTexts()).toEqual(['Private', 'Private', 'Not sent yet']);
     });
 
     // Test Description: a listener that has stopped hears nothing more.

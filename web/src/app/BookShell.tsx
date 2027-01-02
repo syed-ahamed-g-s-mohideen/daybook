@@ -361,7 +361,7 @@ export function BookShell({
             }}
             data-theme={theme}
             data-scheme={curThemeObj.scheme}
-            className="desk-surface min-h-screen px-2 py-3 sm:px-5 sm:py-6"
+            className="desk-surface min-h-dvh px-2 py-3 sm:px-5 sm:py-6"
             onClick={() => {
                 if (openProfileDd) setOpenProfileDd(false);
             }}

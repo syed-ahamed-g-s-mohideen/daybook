@@ -1,5 +1,3 @@
-/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
-
 import type { BookMoves, ChapterMeta } from '../types';
 
 /**
@@ -7,7 +5,7 @@ import type { BookMoves, ChapterMeta } from '../types';
  */
 export type GestureOptions = {
     book: { current: BookMoves }; // Always the latest.
-    stageEl: HTMLElement | null;
+    stageEl: HTMLElement;
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     navEl: HTMLElement | null;
@@ -25,22 +23,17 @@ export type GestureOptions = {
     padTurnedCount: number;
     markedSpread: number | null;
     chapters: ChapterMeta[];
-    profileName?: string;
-    profileIcon?: string;
-    themeLabel?: string;
-    themeIcon?: string;
-};
-
-/**
- * Options with defaults, and the press binder.
- */
-export type Gesture = GestureOptions & {
-    stageEl: HTMLElement;
     profileName: string;
     profileIcon: string;
     themeLabel: string;
     themeIcon: string;
-    listen: (el: Element | null, handler: (ev: PointerEvent) => void) => void;
+};
+
+/**
+ * The options, and the press binder.
+ */
+export type Gesture = GestureOptions & {
+    listen: (el: Element, handler: (ev: PointerEvent) => void) => void;
     suppressNextClick: () => void;
 };
 

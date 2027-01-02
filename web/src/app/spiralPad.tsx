@@ -121,35 +121,35 @@ export function renderSpiralPad(view: BookView) {
                                       ? renderPadClosedBoard(view, 'back', true)
                                       : padBackPage(view)}
 
-                                {padCanPullDown && (
-                                    <button
-                                        type="button"
-                                        data-peel="prev"
-                                        data-test="peel-prev"
-                                        aria-label="Pull down from top"
-                                        className="corner-peel corner-peel-pad-top"
-                                        onClick={pullTopDown}
-                                    />
-                                )}
-                                {padCanPullUp && (
-                                    <button
-                                        type="button"
-                                        data-peel="next"
-                                        data-test="peel-next"
-                                        aria-label="Pull bottom edge up"
-                                        className={`corner-peel corner-peel-pad-bottom ${showingBoard ? 'corner-peel-cover-only' : ''}`}
-                                        style={underClosedFront ? { zIndex: 34 } : undefined}
-                                        onClick={() => {
-                                            if (padSide === 'front') {
-                                                if (coverState === 'front') openFromCover(0);
-                                                else if (spreadNow < spreadCount - 1) turnToSpread(spreadNow + 1);
-                                                else closeToCover('back');
-                                            } else if (safeBackIdx > 0) {
-                                                selectChapter(safeBackIdx - 1);
-                                            }
-                                        }}
-                                    />
-                                )}
+                                {/* Hidden, never taken away: a finger that holds a corner is lost with it on an iPhone, and the
+                                    last page then stays where it is. */}
+                                <button
+                                    type="button"
+                                    data-peel="prev"
+                                    data-test="peel-prev"
+                                    aria-label="Pull down from top"
+                                    hidden={!padCanPullDown}
+                                    className="corner-peel corner-peel-pad-top"
+                                    onClick={pullTopDown}
+                                />
+                                <button
+                                    type="button"
+                                    data-peel="next"
+                                    data-test="peel-next"
+                                    aria-label="Pull bottom edge up"
+                                    hidden={!padCanPullUp}
+                                    className={`corner-peel corner-peel-pad-bottom ${showingBoard ? 'corner-peel-cover-only' : ''}`}
+                                    style={underClosedFront ? { zIndex: 34 } : undefined}
+                                    onClick={() => {
+                                        if (padSide === 'front') {
+                                            if (coverState === 'front') openFromCover(0);
+                                            else if (spreadNow < spreadCount - 1) turnToSpread(spreadNow + 1);
+                                            else closeToCover('back');
+                                        } else {
+                                            selectChapter(safeBackIdx - 1);
+                                        }
+                                    }}
+                                />
                                 <div
                                     ref={turnLayerRef}
                                     id="turn-layer"
@@ -159,7 +159,7 @@ export function renderSpiralPad(view: BookView) {
                                 />
                             </div>
 
-                            {padTabs(view, underClosedFront)}
+                            {padTabs(view, underClosedFront, isFrontOpen)}
                         </div>
                     </div>
                 </div>

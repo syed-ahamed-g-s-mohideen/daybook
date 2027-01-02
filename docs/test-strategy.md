@@ -6,13 +6,13 @@ toy examples.
 
 ## What each tool is for
 
-| Tool           | Scope in Daybook                                        | Primary risks owned                                          | Command                                   |
-| -------------- | ------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| **Vitest**     | `shared/` rules, `server/` Hono API, file & IDB stores  | Date/TZ math, schemas, CSRF, 100% shared & server coverage   | `npm run test:unit`                       |
-| **Playwright** | Chromium, Firefox, WebKit, 375px phone, API, a11y, demo | Engine quirks, OpenAPI contract, WCAG 2 A/AA, multi-tab demo | `npm run test:e2e`, `npm run test:api`    |
-| **Cypress**    | Chrome UI on Istanbul-instrumented build                | Slow-network UX, stale-response races, 100% web/src coverage | `npm run test:cypress` + `coverage:check` |
-| **Selenium**   | Mocha + WebDriver on installed Chrome & Firefox         | Critical paths on installed browsers, W3C WebDriver polling  | `npm run test:selenium`                   |
-| **k6**         | REST API under concurrent virtual users                 | Latency (p95), error rate (<1%) and checks under load        | `npm run test:load`                       |
+| Tool           | Scope in Daybook                                        | Primary risks owned                                                       | Command                                   |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| **Vitest**     | `shared/` rules, `server/` Hono API, file & IDB stores  | Date/TZ math, schemas, CSRF, 100% shared & server coverage                | `npm run test:unit`                       |
+| **Playwright** | Chromium, Firefox, WebKit, 375px phone, API, a11y, demo | Engine quirks, OpenAPI contract, WCAG 2 A/AA, multi-tab demo              | `npm run test:e2e`, `npm run test:api`    |
+| **Cypress**    | Chrome UI on Istanbul-instrumented build                | Slow-network UX, stale-response races, 100% of web/src but the page turns | `npm run test:cypress` + `coverage:check` |
+| **Selenium**   | Mocha + WebDriver on installed Chrome & Firefox         | Critical paths on installed browsers, W3C WebDriver polling               | `npm run test:selenium`                   |
+| **k6**         | REST API under concurrent virtual users                 | Latency (p95), error rate (<1%) and checks under load                     | `npm run test:load`                       |
 
 ### Risk placement
 
@@ -45,6 +45,11 @@ toy examples.
   while enforcing `http_req_failed < 1%`, `p(95)` latency thresholds, and `checks > 99%`.
 
 ## Do the unit tests notice a fault?
+
+The files that turn the pages are the exception to 100%. They used to be hidden from the report. Now they count, with
+what the Playwright tests of dragged pages reach added to what Cypress reaches, and `scripts/check-coverage.ts` holds each
+of them to its own floor. What covers them best is not the share but `motion/notebookUse.spec.ts`, which goes through the
+whole notebook by finger and by tap, from the front cover to the back and over, on two phones and a tablet.
 
 100% coverage says that a test ran each line, not that it would notice a mistake there. `npm run test:mutation` plants
 about a thousand faults, one at a time, in `shared/`, the API and the fold geometry, and runs the unit tests against
@@ -105,7 +110,7 @@ runner, with every journey 50 times in each tool and one browser at a time:
 | **Code & harness size**  | Built-in fixtures, API, clock, multi-tab and axe  | Concise chains + small network/coverage helpers  | Small specs + custom wait/input helpers            |
 | **Wait model**           | Auto-waiting locators & web-first assertions      | Retryable command queue + `cy.intercept` aliases | Manual `waitFor`/`verifyShows` stale-retry loops   |
 | **Failure debugging**    | HTML report + full trace viewer (DOM + network)   | CI screenshots + interactive time-travel runner  | Manual `afterEach` screenshots + assertion diffs   |
-| **CI footprint & speed** | Fast parallel workers; 30 min budget (4 engines)  | Serial Chrome + Istanbul coverage; 20 min budget | Fast 4-spec matrix (15 min); heavier per-test boot |
+| **CI footprint & speed** | Three machines side by side; 30 min (4 engines)   | Serial Chrome + Istanbul coverage; 20 min budget | Fast 4-spec matrix (15 min); heavier per-test boot |
 | **Unique strength here** | Real WebKit/Firefox, contract, a11y, offline demo | Deterministic slow-network holds + `web/src` cov | Drives unmodified installed Chrome & Firefox       |
 
 ## What I would pick for a new team

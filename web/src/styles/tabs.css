@@ -143,6 +143,7 @@
     min-height: 36px;
     gap: 4px;
     padding: 0 2px;
+    touch-action: none;
     position: relative;
     z-index: 24;
 }

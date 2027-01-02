@@ -6,9 +6,10 @@ import { tabState } from '../utils/bookSpreads';
  * The chapter tabs below the pad.
  * @param view - What the book is drawn from.
  * @param underClosedFront - Whether the cover covers them.
+ * @param isFrontOpen - Whether the front lies open, where the bare leather between the tabs pulls the page up too.
  * @returns What it shows.
  */
-export function padTabs(view: BookView, underClosedFront: boolean) {
+export function padTabs(view: BookView, underClosedFront: boolean, isFrontOpen: boolean) {
     const { padSide, padTurnedCount, coverState, frontIdx, safeBackIdx, selectChapter, padNavRef } = view;
     const { chapterStarts, spreadNow, spreadCount } = view;
     // A closed cover lies before the first page or after the last one.
@@ -16,6 +17,7 @@ export function padTabs(view: BookView, underClosedFront: boolean) {
     return (
         <nav
             ref={padNavRef}
+            data-peel={isFrontOpen ? 'next' : undefined}
             className={`pad-bottom-tabs ${underClosedFront ? 'pad-tabs-under-cover' : ''}`}
             aria-label="Diary section index tabs"
         >

@@ -38,6 +38,15 @@
           "type": "string",
           "pattern": "^[a-z0-9-]{1,64}$"
         }
+      },
+      "pageAccount": {
+        "name": "X-Account",
+        "in": "header",
+        "required": false,
+        "description": "Whose book the window shows. Refused with 401 when the session is of someone else.",
+        "schema": {
+          "type": "string"
+        }
       }
     }
   },

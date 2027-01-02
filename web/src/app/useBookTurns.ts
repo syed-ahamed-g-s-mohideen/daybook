@@ -81,7 +81,7 @@ export function useBookTurns(state: TurnState) {
             '[data-cover-action]:not(.curl-layer *)',
             '[data-tab][aria-current="page"]',
             '[data-test="pad-flip-icon"]',
-            '.corner-peel',
+            '.corner-peel:not([hidden])',
         ];
         const found = next.map((selector) => stageRef.current!.querySelector<HTMLElement>(selector));
         found.find(Boolean)?.focus({ preventScroll: true });
