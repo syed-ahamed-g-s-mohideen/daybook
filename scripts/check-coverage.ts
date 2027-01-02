@@ -25,7 +25,6 @@ const TURNING: Record<string, { statements: number; branches: number }> = {
     'physics/pageCopies.ts': { statements: 90, branches: 80 },
     'physics/pageTurns.ts': { statements: 97, branches: 89 },
     'physics/pcCoverClose.ts': { statements: 96, branches: 93 },
-    'physics/pcCurl.ts': { statements: 92, branches: 90 },
     'physics/pcSheet.ts': { statements: 99, branches: 96 },
 };
 
