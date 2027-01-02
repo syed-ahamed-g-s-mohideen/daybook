@@ -81,7 +81,11 @@ export function bookLists(
 ) {
     const { data, meta, mode, padHeight, ...filters } = source;
     // How much more, or less, a page of this pad holds than the one the counts were made for.
-    const scale = (padHeight - 150) / (PAD_COUNTED_HEIGHT - 150);
+    // Headings and forms keep their size, so a page shorter than the counted one gives up more of its rows.
+    const scale = Math.min(
+        (padHeight - 150) / (PAD_COUNTED_HEIGHT - 150),
+        (padHeight - 230) / (PAD_COUNTED_HEIGHT - 230),
+    );
     /**
      * Fits a count or a height to the pad.
      * @param room - What the counted page holds.

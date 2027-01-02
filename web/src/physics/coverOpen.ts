@@ -17,7 +17,11 @@ function poseCover(wrap: HTMLElement, isFront: boolean, absDeg: number): void {
     const u = Math.max(0, Math.min(1, absDeg / 180));
     const shut = 1 - u * u * (3 - 2 * u);
     wrap.style.transform = `translateX(${((isFront ? -50 : 50) * shut).toFixed(3)}%)`;
-    wrap.style.setProperty('--cover-turn', Math.sin(u * Math.PI).toFixed(3));
+    // Set only on what is shaded: a value handed down from the wrapper would restyle the whole book on every frame.
+    const shade = Math.sin(u * Math.PI).toFixed(3);
+    wrap.querySelectorAll<HTMLElement>('.closed-face-front, .closed-face-back-shell, .closed-under-shell').forEach(
+        (shaded) => shaded.style.setProperty('--cover-turn', shade),
+    );
 }
 
 /**

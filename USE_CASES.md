@@ -291,6 +291,7 @@ skipped. It does not run them.
 | Closed cover opens the journal on Today                                 | `ui/navigation.spec.ts`: closed cover opens the journal on Today                                        |
 | Tabs under the closed cover cannot take the focus                       | `ui/navigation.spec.ts`: tabs under the closed cover cannot take the focus                              |
 | The closed book fits the window without a scrollbar                     | `ui/navigation.spec.ts`: the closed book needs no scrollbar                                             |
+| The notebook fits the height a phone's browser shows                    | `ui/navigation.spec.ts`: the notebook fits what a phone browser shows                                   |
 | Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |
 | Chapter tabs reach all six chapters (Playwright)                        | `ui/navigation.spec.ts`: the chapter tabs reach all six chapters                                        |
 | Preserves chapter across reload, history navigation, and unknown routes | `navigation.cy.ts`: Preserves chapter across reload, history navigation, and unknown routes             |

@@ -275,3 +275,15 @@ test('the tabs of a chapter reach all its parts', { tag: '@regression' }, async 
         await expect(tab).toBeInViewport();
     }
 });
+
+// Test Description: at the height a phone's browser shows, the foot of the notebook is on the screen.
+test('the notebook fits what a phone browser shows', { tag: '@regression' }, async ({ page, api }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await api.loadSample();
+    const shell = new BookShell(page);
+    await page.goto('./');
+    await shell.turnBook({ open: 'front' });
+
+    await expect(page.locator('[data-test="peel-next"]')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('[data-test="pad-tab-journal"]')).toBeInViewport({ ratio: 1 });
+});

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from './motion';
 import * as THREE from 'three';
 import { paperRow, rowProgress } from '../utils/sheetTurn';
 
@@ -80,7 +81,34 @@ function sharedRenderer(): THREE.WebGLRenderer | null {
         return null;
     }
     renderer.domElement.className = 'leaf-canvas';
+    // Asking whether a program built would hold the page until the graphics driver had finished building it.
+    renderer.debug.checkShaderErrors = false;
+    keepPrograms(renderer);
     return renderer;
+}
+
+/**
+ * Builds the programs that draw a leaf and its shadow, and holds on to them. A turn frees what it drew with, and a
+ * program that nothing holds is thrown away, so the next turn would stop while it was built again.
+ * @param gl - The renderer.
+ */
+function keepPrograms(gl: THREE.WebGLRenderer): void {
+    const blank = document.createElement('canvas');
+    const scene = new THREE.Scene();
+    scene.add(makeShadow().mesh);
+    makeLeaf({ front: blank, back: blank }, true, 1).parts.forEach((part) => scene.add(part.mesh));
+    void gl.compileAsync(scene, new THREE.PerspectiveCamera());
+}
+
+/**
+ * Gets the renderer ready while nothing is moving, so that the first turn does not wait for it.
+ * @returns Calls it off.
+ */
+export function warmLeafScene(): () => void {
+    const timer = window.setTimeout(() => {
+        if (!prefersReducedMotion()) sharedRenderer();
+    }, 400);
+    return () => window.clearTimeout(timer);
 }
 
 /**

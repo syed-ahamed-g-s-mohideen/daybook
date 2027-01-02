@@ -35,6 +35,7 @@ import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { watchPages } from '../physics/drape';
+import { warmLeafScene } from '../physics/leafScene';
 import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
 
@@ -243,6 +244,8 @@ export function BookShell({
         curThemeObj,
     });
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
+
+    useEffect(warmLeafScene, []);
 
     // The pages of the hardcover are curved, and what they hold is laid on the curve.
     useLayoutEffect(() => {

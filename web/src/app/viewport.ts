@@ -22,10 +22,18 @@ export function detectViewportMode(): ViewportMode {
 // Height of a page of the pad at which its lists were counted.
 export const PAD_COUNTED_HEIGHT = 640;
 
+// What stands above and below the page: the rings, the tabs at the foot and the desk around them, which is wider
+// on a tablet.
+const SURROUND = { phone: 124, tablet: 142 };
+
 /**
- * Makes the page of the pad as tall as the window allows, so that less of a chapter goes overleaf.
+ * Makes the page of the pad as tall as the window allows, so that less of a chapter goes overleaf. A phone's
+ * browser shows much less than its screen, and there the page is as short as it must be to be seen whole: its foot
+ * holds the corner and the tabs that turn it.
  * @returns Its height in pixels.
  */
 export function padPageHeight(): number {
+    const room = window.innerHeight - SURROUND[window.innerWidth >= 640 ? 'tablet' : 'phone'];
+    if (room < PAD_COUNTED_HEIGHT) return Math.max(420, room);
     return Math.max(PAD_COUNTED_HEIGHT, Math.min(960, window.innerHeight - 150));
 }
