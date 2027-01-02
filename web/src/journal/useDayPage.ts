@@ -2,6 +2,7 @@ import type { useBook } from '../useBook';
 import { useEffect, useRef, useState } from 'react';
 import { localDate } from '../../../shared/dates';
 import { api } from '../api';
+import { signedInAs } from '../scope';
 import { createSaver, type Draft } from '../utils/entrySaver';
 
 const PAUSE = 800; // Milliseconds after the last key.
@@ -10,11 +11,14 @@ const PAUSE = 800; // Milliseconds after the last key.
  * Outlives the pages, so that words survive a turn or a change of profile.
  * @param workspace - Id of the profile that the entry belongs to.
  * @param entry - The day, its words and mood.
+ * @param account - Who wrote it.
  * @returns The server's answer.
  */
 export const saver = createSaver(
-    (workspace, { date, ...draft }) => api(`/journal/${date}`, 'PUT', draft, { workspace, keepalive: true }),
+    (workspace, { date, ...draft }, account) =>
+        api(`/journal/${date}`, 'PUT', draft, { workspace, account, keepalive: true }),
     PAUSE,
+    () => signedInAs().username,
 );
 
 /**
