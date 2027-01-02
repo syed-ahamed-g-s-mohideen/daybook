@@ -44,7 +44,8 @@ jobs:
     name: Playwright, part ${{ matrix.part }} of 3
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests take about 8; on a bad day the mirror of Ubuntu takes 13 more for what WebKit needs.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
