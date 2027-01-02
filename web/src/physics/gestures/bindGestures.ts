@@ -1,4 +1,3 @@
-/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import { type Gesture, type GestureOptions, suppressNextClick } from './context';
 import { bindCloseStripDrags } from './closeStripDrags';

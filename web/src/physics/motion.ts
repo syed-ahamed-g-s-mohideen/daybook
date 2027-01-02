@@ -1,4 +1,3 @@
-/* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import type { PcSheet } from './pcSheet';
 import { type Motion, stepSpring, willTurn } from '../utils/sheetTurn';

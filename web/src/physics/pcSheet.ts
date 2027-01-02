@@ -1,4 +1,3 @@
-/* istanbul ignore file -- hands the live pages to the 3D leaves; the shape of the paper is tested in utils/sheetTurn */
 
 import { bundleLeaf, bundleSize, leafProgress } from '../utils/sheetTurn';
 import { flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
