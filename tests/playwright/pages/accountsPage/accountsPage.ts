@@ -78,6 +78,8 @@ export class AccountsPage extends BookShell {
         await this.reveal(this.selectors.name);
         await this.configureAccount(config);
         await this.selectors.save.click();
+        // A page of the notebook turns to the new account; the form is looked for only once it has.
+        if (isSaved && config.name) await expect(this.selectors.action('Delete', config.name).first()).toBeVisible();
         await this.checkAccountForm(isSaved ? { name: '' } : config);
     }
 

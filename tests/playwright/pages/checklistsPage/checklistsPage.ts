@@ -51,8 +51,11 @@ export class ChecklistsPage extends BookShell {
         await this.selectors.saveList.click();
         if (!isSaved) return;
 
-        await expect(this.selectors.nameInput).toHaveValue('');
+        // A page of the notebook turns to the new list, so the form it was written on is turned back to.
         await expect(this.selectors.card(name)).toBeVisible();
+        await this.reveal(this.selectors.nameInput);
+        await expect(this.selectors.nameInput).toHaveValue('');
+        await this.reveal(this.selectors.card(name));
         await this.configureList(name, { add: items });
     }
 
