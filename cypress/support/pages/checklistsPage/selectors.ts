@@ -28,6 +28,7 @@ const selectors = {
     checkbox: 'input[type=checkbox]', // Tick of an item
     untickAll: 'button:contains("Untick all")', // Inside a list
     control: 'input, button', // Everything that can change a list
+    controls: 'fieldset', // Locked while the list saves
     disabled: ':disabled', // A control that cannot be used
 };
 

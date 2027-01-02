@@ -14,7 +14,7 @@ const SAME_WIDTH = 40;
  * @param page - The page.
  */
 export function fitPage(page: HTMLElement): void {
-    const body = page.lastElementChild as HTMLElement;
+    const body = page.querySelector<HTMLElement>(':scope > .pad-body')!;
     body.style.zoom = '';
     body.style.removeProperty('--fit');
     let fit = 1;
