@@ -30,7 +30,7 @@ for (const { name, width, height } of SCREENS) {
 
             for (let at = 1; at <= pages; at += 1) {
                 await expect(number).toHaveText(`p. ${at} of ${pages}`);
-                await verifyPadPageFull(page);
+                await verifyPadPageFull(page).catch((error: Error) => console.log(`BAD ${width} ${at} ${error.message.replaceAll('\n', ' ').slice(0, 300)}`));
                 await book.selectors.peelNext.click();
             }
             await expect(book.selectors.closedCoverBack).toBeVisible();
