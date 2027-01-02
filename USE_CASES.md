@@ -372,7 +372,8 @@ skipped. It does not run them.
 | The other side shows while the notebook is turned                       | `motion/notebook.spec.ts`: the other side shows while the notebook is turned over                       |
 | A notebook let go too early stays on its side                           | `motion/notebook.spec.ts`: a notebook let go too early stays on its side                                |
 | A pull let go early on the back keeps its page                          | `motion/notebook.spec.ts`: a back page let go early stays where it was                                  |
-| Two quick presses turn two pages of the notebook                        | `motion/notebook.spec.ts`: two quick presses turn two pages, on both sides                              |
+| Two quick presses turn two pages of the notebook                        | `motion/notebook.spec.ts`: two quick presses turn two pages                                             |
+| Two quick presses turn two pages of a list on its back                  | `motion/notebook.spec.ts`: two quick presses turn two pages of a list on the back                       |
 | The rolled page works from the keyboard                                 | `motion/notebook.spec.ts`: the rolled page works from the keyboard                                      |
 | Dragging up turns through a section before the next one                 | `motion/notebook.spec.ts`: dragging up turns through a section and then to the next                     |
 | The tabs drag the pages of their section                                | `motion/notebook.spec.ts`: the tabs drag the pages of their section                                     |

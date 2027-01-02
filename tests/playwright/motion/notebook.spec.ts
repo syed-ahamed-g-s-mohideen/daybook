@@ -140,39 +140,46 @@ test('a back page let go early stays where it was', { tag: '@regression' }, asyn
     await expect(pager).toBeHidden();
 });
 
+/**
+ * Presses a button twice before the book can draw anything.
+ * @param button - The button.
+ * @returns Once both presses are heard.
+ */
+const pressTwice = (button: Locator) =>
+    button.evaluate((element: HTMLElement) => {
+        element.click();
+        element.click();
+    });
+
 // Test Description: the second press comes while the first page is being made ready to turn, and is not lost.
-test('two quick presses turn two pages, on both sides', { tag: '@regression' }, async ({ page, api }) => {
+test('two quick presses turn two pages', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    await book.open('./#/', book.parts.padPage);
+    await expect(page.getByTestId('page-number')).toContainText('p. 1 of');
+
+    await pressTwice(book.selectors.peelNext);
+    await book.move();
+
+    await expect(page.getByTestId('page-number')).toContainText('p. 3 of');
+});
+
+// Test Description: the same within a list on the back, whose pages turn in their own way.
+test('two quick presses turn two pages of a list on the back', { tag: '@regression' }, async ({ page, api }) => {
     await api.verifyCall('DELETE', '/api/data', 204);
     for (const event of eventsOfToday(16)) await api.add('events', event);
     const book = new BookMotion(page);
-    await book.open('./#/', book.parts.padPage);
-    const { peelNext, padFlip, listNext, listPager } = book.selectors;
-    /**
-     * Presses a button twice before the book can draw anything.
-     * @param button - The button.
-     * @returns Once both presses are heard.
-     */
-    const pressTwice = (button: Locator) =>
-        button.evaluate((element: HTMLElement) => {
-            element.click();
-            element.click();
-        });
-    await expect(page.getByTestId('page-number')).toContainText('p. 1 of');
-
-    await pressTwice(peelNext);
-    await book.move();
-    await expect(page.getByTestId('page-number')).toContainText('p. 3 of');
-
-    await book.chapterTab('Notes').click();
-    await book.move();
-    await padFlip.click();
+    await book.open('./#/notes', book.chapterTab('Notes'));
+    const pager = book.selectors.listPager('schedule');
+    await book.selectors.padFlip.click();
     await book.move();
     await book.selectors.padBackNext.click();
     await book.move();
-    await expect(listPager('schedule')).toHaveAttribute('data-page', '1/3');
-    await pressTwice(listNext('schedule'));
+    await expect(pager).toHaveAttribute('data-page', '1/3');
+
+    await pressTwice(book.selectors.listNext('schedule'));
     await book.move();
-    await expect(listPager('schedule')).toHaveAttribute('data-page', '3/3');
+
+    await expect(pager).toHaveAttribute('data-page', '3/3');
 });
 
 // Test Description: the rolled page at the top can be pulled down from the keyboard.
