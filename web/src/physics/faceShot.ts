@@ -208,20 +208,21 @@ let isPrinterReady = false;
 export function warmPrint(stage: HTMLElement): () => void {
     if (isPrinterReady || prefersReducedMotion()) return () => {};
     const timer = window.setTimeout(() => {
-        const page = stage.querySelector<HTMLElement>('#pad-live');
-        if (!page) return;
-        isPrinterReady = true;
-        const copy = page.cloneNode(true) as HTMLElement;
-        // Nothing in the copy is to be found by name, or by its words.
-        [copy, ...copy.querySelectorAll('[id], [data-test]')].forEach((element) => {
-            element.removeAttribute('id');
-            element.removeAttribute('data-test');
+        // A pad turned to its bare back has no page to print.
+        stage.querySelectorAll<HTMLElement>('#pad-live').forEach((page) => {
+            isPrinterReady = true;
+            const copy = page.cloneNode(true) as HTMLElement;
+            // Nothing in the copy is to be found by name, or by its words.
+            [copy, ...copy.querySelectorAll('[id], [data-test]')].forEach((element) => {
+                element.removeAttribute('id');
+                element.removeAttribute('data-test');
+            });
+            const words = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+            while (words.nextNode()) words.currentNode.nodeValue = '\u00a0'.repeat(words.currentNode.nodeValue!.length);
+            const book = { shell: page.parentElement!, half: page.offsetWidth, height: page.offsetHeight };
+            // A print that fails here fails again, and is handled, when a page turns.
+            void Promise.allSettled([inStudio(book, copy)]);
         });
-        const words = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-        while (words.nextNode()) words.currentNode.nodeValue = '\u00a0'.repeat(words.currentNode.nodeValue!.length);
-        const book = { shell: page.parentElement!, half: page.offsetWidth, height: page.offsetHeight };
-        // A print that fails here fails again, and is handled, when a page turns.
-        void Promise.allSettled([inStudio(book, copy)]);
     }, 600);
     return () => window.clearTimeout(timer);
 }

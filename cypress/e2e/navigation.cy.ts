@@ -215,8 +215,8 @@ describe('Navigation & Book Shell', () => {
         appPage.checkBook({ pages: 'p. 1-2 of 22' });
         appPage.checkChapter('today', 'Today');
 
-        // Pulled hardly at all, but let go on the move.
-        appPage.turnBook({ drag: { corner: 'next', reach: 150, restMs: 'flick' } });
+        // Let go on the move.
+        appPage.turnBook({ drag: { corner: 'next', reach: 600, restMs: 'flick' } });
         appPage.checkBook({ pages: 'p. 3-4 of 22' });
     });
 

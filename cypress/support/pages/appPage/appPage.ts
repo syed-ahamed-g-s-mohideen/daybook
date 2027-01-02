@@ -189,11 +189,33 @@ class AppPage {
 
         cy.get(selectors.peel(corner)).trigger('pointerdown', { ...pointer, clientX: startX, force: true });
         cy.window().trigger('pointermove', { ...pointer, clientX: (startX + endX) / 2 });
+        if (restMs === 'flick') {
+            this.letGoMoving({ ...pointer, clientX: endX });
+            return;
+        }
         cy.window().trigger('pointermove', { ...pointer, clientX: endX });
-        // Two frames in, the sheet is moving fast, however slowly the machine draws.
-        if (restMs === 'flick') this.waitForFrames();
-        else cy.wait(restMs);
+        cy.wait(restMs);
         cy.window().trigger('pointerup', { ...pointer, clientX: endX });
+    }
+
+    /**
+     * Pulls to the end and lets go two frames later, while the sheet is still on its way there. Both are sent in one
+     * step, so that no time between commands lets the sheet come to rest.
+     * @param pointer - Where the pull ends.
+     */
+    private letGoMoving(pointer: PointerEventInit) {
+        cy.window().then(
+            (win) =>
+                new Cypress.Promise<void>((resolve) => {
+                    win.dispatchEvent(new win.PointerEvent('pointermove', pointer));
+                    win.requestAnimationFrame(() =>
+                        win.requestAnimationFrame(() => {
+                            win.dispatchEvent(new win.PointerEvent('pointerup', pointer));
+                            resolve();
+                        }),
+                    );
+                }),
+        );
     }
 
     /**
