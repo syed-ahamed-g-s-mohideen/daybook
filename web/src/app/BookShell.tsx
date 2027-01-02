@@ -35,6 +35,7 @@ import { useBookSpread } from './useBookSpread';
 import { useBookTurns } from './useBookTurns';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { watchPages } from '../physics/drape';
+import { useBookFit } from './fitPage';
 import { warmLeafScene } from '../physics/leafScene';
 import { printAhead } from '../physics/pcSheet';
 import { useLocation } from 'react-router-dom';
@@ -144,18 +145,6 @@ export function BookShell({
 
     useEffect(() => {
         /**
-         * Follows the width of the window.
-         */
-        const onResize = () => {
-            setMode(detectViewportMode());
-            setPadHeight(padPageHeight());
-        };
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
-    }, []);
-
-    useEffect(() => {
-        /**
          * Shows the chapter of an address typed or gone back to.
          */
         const onHashChange = () => {
@@ -246,6 +235,8 @@ export function BookShell({
     const { stageRef, isKeyboardUsedRef, handleSubPageTurn } = turns;
 
     useEffect(warmLeafScene, []);
+
+    useBookFit(stageRef, setMode, setPadHeight);
 
     // The pages of the hardcover are curved, and what they hold is laid on the curve.
     useLayoutEffect(() => {

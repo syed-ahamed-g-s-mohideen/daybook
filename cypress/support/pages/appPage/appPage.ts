@@ -43,8 +43,15 @@ type BookTurn = {
     pager?: { list: string; dir: 'prev' | 'next' };
     section?: string;
 };
-type PadExpectations = { openTab?: ChapterName; bottomTabs?: ChapterName[]; heading?: string; edges?: number };
-type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number };
+type PadExpectations = {
+    openTab?: ChapterName;
+    bottomTabs?: ChapterName[];
+    heading?: string;
+    edges?: number;
+    height?: number;
+    isWhole?: boolean;
+};
+type CornerDrag = { corner: 'prev' | 'next'; reach: number; restMs: number | 'flick' };
 type KeyboardStep = { focus?: string; keys?: ('DOWN' | 'UP' | 'HOME' | 'END' | 'ESC' | 'SPACE')[]; type?: string };
 type VisitOptions = { isDarkDevice?: boolean; isWaiting?: boolean };
 type FocusExpectations = { control?: string; tab?: ChapterName; isOnCover?: boolean; text?: string };
@@ -173,7 +180,7 @@ class AppPage {
      * @param drag - The drag.
      * @param drag.corner - Which corner.
      * @param drag.reach - Pixels to pull.
-     * @param drag.restMs - Time to hold still before letting go; a short time lets go mid flick.
+     * @param drag.restMs - Time to hold still before letting go, or "flick" to let go while the sheet is on its way.
      */
     private dragCorner({ corner, reach, restMs }: CornerDrag) {
         const pointer = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
@@ -183,8 +190,35 @@ class AppPage {
         cy.get(selectors.peel(corner)).trigger('pointerdown', { ...pointer, clientX: startX, force: true });
         cy.window().trigger('pointermove', { ...pointer, clientX: (startX + endX) / 2 });
         cy.window().trigger('pointermove', { ...pointer, clientX: endX });
-        cy.wait(restMs);
+        // Two frames in, the sheet is moving fast, however slowly the machine draws.
+        if (restMs === 'flick') this.waitForFrames();
+        else cy.wait(restMs);
         cy.window().trigger('pointerup', { ...pointer, clientX: endX });
+    }
+
+    /**
+     * Waits until the page has drawn two more frames.
+     */
+    private waitForFrames() {
+        cy.window().then(
+            (win) =>
+                new Cypress.Promise<void>((resolve) => {
+                    win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve()));
+                }),
+        );
+    }
+
+    /**
+     * Makes the window another size, and waits until the page has heard of it.
+     * @param width - New width.
+     * @param height - New height.
+     * @example appPage.resizeWindow(390, 664);
+     */
+    resizeWindow(width: number, height: number) {
+        cy.viewport(width, height);
+        cy.window().its('innerHeight').should('eq', height);
+        // A resize is told before the next frame is drawn.
+        this.waitForFrames();
     }
 
     /**
@@ -231,9 +265,22 @@ class AppPage {
      * @param expected.bottomTabs - Chapters with a tab at the foot.
      * @param expected.heading - Heading on the open page.
      * @param expected.edges - Page edges that show below the page.
+     * @param expected.height - Height of the page in pixels.
+     * @param expected.isWhole - Nothing of the page is cut off, and its bottom corner is on the screen.
      * @example appPage.checkPad({ openTab: 'schedule', bottomTabs: ['schedule', 'notes', 'money', 'journal'] });
      */
-    checkPad({ openTab, bottomTabs, heading, edges }: PadExpectations) {
+    checkPad({ openTab, bottomTabs, heading, edges, height, isWhole }: PadExpectations) {
+        if (height !== undefined) cy.get(selectors.padShell).should('have.css', 'height', `${height}px`);
+        if (isWhole) {
+            cy.get(selectors.padLive).should(([page]) => {
+                expect(page.scrollHeight - page.clientHeight).to.be.at.most(2);
+            });
+            cy.get(selectors.peel('next')).should(([corner]) => {
+                expect(corner.getBoundingClientRect().bottom).to.be.at.most(
+                    corner.ownerDocument.defaultView!.innerHeight,
+                );
+            });
+        }
         if (openTab !== undefined) {
             cy.get(selectors.currentPadTab).should('have.attr', 'data-test', `pad-tab-${openTab}`);
         }

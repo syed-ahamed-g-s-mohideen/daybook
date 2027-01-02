@@ -301,6 +301,7 @@ skipped. It does not run them.
 | An unknown first address opens Today                                    | `navigation.cy.ts`: Opens Today when the first address is unknown                                       |
 | The bookmark is remembered over a reload                                | `navigation.cy.ts`: Remembers the bookmark over a reload                                                |
 | Dragging the edge closes the book                                       | `navigation.cy.ts`: Closes the book by dragging its edge                                                |
+| Short phone page fits, and stays put under the keyboard                 | `navigation.cy.ts`: Fits the notebook to a short phone, also under the keyboard                         |
 | Tablet notebook by cover button, corners and rolled page                | `navigation.cy.ts`: Turns the tablet notebook by its cover button, corners and rolled page              |
 | Corner peels turn pages on a phone, within a section and beyond         | `ui/navigation.spec.ts`: corner peels turn pages forward and backward                                   |
 | Every spread of the book is new, numbered and fits                      | `ui/spreads.spec.ts`: every spread of the book is a new pair of pages that fits                         |

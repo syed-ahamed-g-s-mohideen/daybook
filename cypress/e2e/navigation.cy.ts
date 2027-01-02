@@ -1,3 +1,4 @@
+import journalPage from '@support/pages/journalPage/journalPage';
 import appPage, { type ChapterName } from '@support/pages/appPage/appPage';
 import settingsPage from '@support/pages/settingsPage/settingsPage';
 import todayPage from '@support/pages/todayPage/todayPage';
@@ -213,6 +214,30 @@ describe('Navigation & Book Shell', () => {
         appPage.turnBook({ drag: { corner: 'prev', reach: 600, restMs: 60 } });
         appPage.checkBook({ pages: 'p. 1-2 of 22' });
         appPage.checkChapter('today', 'Today');
+
+        // Pulled hardly at all, but let go on the move.
+        appPage.turnBook({ drag: { corner: 'next', reach: 110, restMs: 'flick' } });
+        appPage.checkBook({ pages: 'p. 3-4 of 22' });
+    });
+
+    /**
+     * Test Description: On a phone's short page nothing is cut off; a keyboard leaves the page as it is, a turned phone does not.
+     */
+    it('Fits the notebook to a short phone, also under the keyboard', TEST_TAG_REGRESSION, () => {
+        appPage.visit('/');
+        todayPage.configureToday({ sample: true });
+        appPage.resizeWindow(390, 664);
+        appPage.checkPad({ heading: 'Overview', height: 540, isWhole: true });
+
+        appPage.goTo('journal', 'pad');
+        journalPage.configureJournal({ text: 'Before' });
+        appPage.resizeWindow(390, 380);
+        appPage.checkPad({ height: 540 });
+        appPage.useKeyboard({ type: ' and during' });
+        journalPage.checkJournal({ text: 'Before and during' });
+
+        appPage.resizeWindow(600, 380);
+        appPage.checkPad({ height: 420 });
     });
 
     /**

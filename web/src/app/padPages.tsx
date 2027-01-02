@@ -9,7 +9,7 @@ import { padPageHead } from './padPageHead';
 export function padSpread(view: BookView) {
     const { spread, sheet } = view;
     // Keeps the last row clear of the page corner.
-    const foot = <div className="h-9 shrink-0" />;
+    const foot = <div className="pad-foot h-9 shrink-0" />;
     if (sheet.half || sheet.left || !spread.right) {
         return (
             <div className="flex min-h-0 flex-1 flex-col">
