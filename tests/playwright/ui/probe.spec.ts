@@ -17,6 +17,8 @@ for (const [width, height] of [
         const book = new BookShell(page);
         const number = page.getByTestId('page-number');
         await expect(number).toContainText('p. 1 of');
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(1500);
         const total = Number(/of (\d+)/.exec(await number.innerText())![1]);
         const out = [`PROBE ${width}x${height} pages ${total}`];
         for (let at = 1; at <= total; at += 1) {
@@ -41,6 +43,18 @@ for (const [width, height] of [
                 }),
             );
             if (at < total) await book.selectors.peelNext.click();
+        }
+        await page.goto('./#/money');
+        for (let at = 0; at < 9; at += 1) {
+            const found = await page.locator('[data-test="ledger-row"]').evaluateAll((rows) =>
+                rows.map((row) => {
+                    const [name, chip] = [row.querySelector('p')!, row.querySelector('span')!];
+                    return `${name.textContent!.length + chip.textContent!.trim().length - 2}:${Math.round(row.getBoundingClientRect().height)}:${row.querySelector('.tabular-nums')!.textContent!.trim().length}`;
+                }),
+            );
+            if (found.length) out.push(`#/ledger ${found.join(' ')}`);
+            await book.selectors.peelNext.click();
+            await page.waitForTimeout(200);
         }
         console.log(out.join('\n'));
     });
