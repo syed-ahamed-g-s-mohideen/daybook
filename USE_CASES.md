@@ -13,6 +13,16 @@ skipped. It does not run them.
 | A wrong password is refused                                | `ui/signin.spec.ts`: a wrong password is refused                                                           |
 | Password rules are ticked off as they are met              | `ui/signin.spec.ts`: the password rules are ticked off as they are met                                     |
 | A new account has an empty book without reset or sample    | `ui/signin.spec.ts`: a new account starts with an empty book                                               |
+| The username rule is shown before the form is sent         | `ui/signin.spec.ts`: the username rule is shown before the book can be made                                |
+| A forgotten password is replaced with the recovery code    | `ui/signin.spec.ts`: a forgotten password is replaced with the recovery code                               |
+| The same works in the demo, without a server               | `demo/demo.spec.ts`: a forgotten password is replaced in the demo                                          |
+| A wrong recovery code is refused                           | `ui/signin.spec.ts`: a wrong recovery code is refused                                                      |
+| A code that was not written down is shown again            | `ui/signin.spec.ts`: a recovery code that was not written down is shown again                              |
+| The code can be copied, and stays until it is kept         | `signin.cy.ts`: Copies the recovery code, and keeps it on the page until the server knows                  |
+| Every page of the sign-in book is readable, light and dark | `a11y/accessibility.spec.ts`: every page passes                                                            |
+| Five wrong passwords lock the book for a while             | `ui/signin.spec.ts`: five wrong passwords lock the book for a while                                        |
+| Guesses sent all at once count too                         | `unit/recovery.test.ts`: counts guesses that are sent all at once                                          |
+| A new password signs every other window out                | `unit/recovery.test.ts`: sets a new password, signs in, and signs every other window out                   |
 | Signing up on a phone keeps a profile for that account     | `signin.cy.ts`: Signs up on a phone, one page at a time, and keeps a profile of its own                    |
 | An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                                           |
 | A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                                   |

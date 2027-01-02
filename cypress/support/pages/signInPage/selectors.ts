@@ -13,6 +13,19 @@ const selectors = {
     confirm: '[data-test="signup-confirm"]',
     signUp: '[data-test="signup-submit"]',
     signUpMessage: '[data-test="signup-message"]',
+    forgotten: '[data-test="forgot-password"]',
+    resetUsername: '[data-test="reset-username"]',
+    resetCode: '[data-test="reset-code"]',
+    resetPassword: '[data-test="reset-password"]',
+    resetConfirm: '[data-test="reset-confirm"]',
+    reset: '[data-test="reset-submit"]',
+    resetMessage: '[data-test="reset-message"]',
+    resetBack: '[data-test="reset-back"]',
+    recoveryCode: '[data-test="recovery-code"]',
+    copyCode: '[data-test="copy-code"]',
+    copyStatus: '[data-test="copy-status"]',
+    recoveryMessage: '[data-test="recovery-message"]',
+    recoveryKept: '[data-test="recovery-kept"]',
     /**
      * Finds the line of one password rule.
      * @param id - Which rule.

@@ -11,66 +11,13 @@ import { openApi } from './openapi';
 import { sampleData } from './sample';
 import type { Store } from './store';
 import type { Account, Accounts } from './accounts';
-import { loginInput, signupInput } from '../shared/account';
-import {
-    addAccount,
-    cookieSessions,
-    describeAccount,
-    digest,
-    ensureOwner,
-    hashPassword,
-    randomHex,
-    SESSION_SECONDS,
-    type Sessions,
-    storageName,
-} from './auth';
+import { addAuthRoutes } from './authRoutes';
+import { cookieSessions, describeAccount, type Sessions, storageName } from './auth';
+import { check, Refusal, sentJson } from './requests';
 
 type Collection = 'notes' | 'todos' | 'checklists' | 'events' | 'accounts' | 'transactions' | 'recurring';
 
 const MAX_AGENDA_DAYS = 366;
-
-/**
- * A request that cannot be met, with the status to answer.
- */
-class Refusal extends Error {
-    /**
-     * A request that is turned down, with the status and the reason to answer with.
-     * @param status - HTTP status.
-     * @param message - Reason shown to the person.
-     */
-    constructor(
-        readonly status: 400 | 401 | 403 | 404 | 409,
-        message: string,
-    ) {
-        super(message);
-    }
-}
-
-/**
- * Validates a value, refusing with its first error.
- * @param schema - What the value must look like.
- * @param value - What was sent.
- * @returns The value, checked.
- */
-function check<T>(schema: z.ZodType<T>, value: unknown): T {
-    const result = schema.safeParse(value);
-
-    if (result.success) return result.data;
-
-    const [issue] = result.error.issues;
-    throw new Refusal(400, `${issue.path.join('.') || 'body'}: ${issue.message}`);
-}
-
-/**
- * Await before reading data, or a write made meanwhile is lost.
- * @param c - The request.
- * @returns What was sent.
- */
-function sentJson(c: Context) {
-    return c.req.json<unknown>().catch(() => {
-        throw new Refusal(400, 'body: is not JSON');
-    });
-}
 
 /**
  * Refuses an entry that names an account which is not there.
@@ -205,68 +152,7 @@ export function createApp(store: Store, accounts: Accounts, sessions: Sessions =
 
     app.get('/openapi.json', (c) => c.json(openApi()));
 
-    /**
-     * Finds who sent a request.
-     * @param c - The request.
-     * @returns The account whose session came with it.
-     */
-    const sender = async (c: Context) => {
-        const token = sessions.read(c);
-        const account = token ? accounts.owner(await digest(token), Date.now()) : undefined;
-        // All windows of a browser share the session, so a window says whose book it shows. Once someone else has
-        // signed in, it may neither read nor write in that person's book.
-        const shown = c.req.header('x-account');
-
-        return shown === undefined || shown === account?.username ? account : undefined;
-    };
-
-    /**
-     * Signs an account in.
-     * @param c - The request.
-     * @param account - The account.
-     */
-    const startSession = async (c: Context, account: Account) => {
-        const token = randomHex();
-
-        accounts.open(await digest(token), account.id, Date.now() + SESSION_SECONDS * 1000);
-        sessions.open(c, token);
-    };
-
-    app.post('/auth/signup', async (c) => {
-        const { username, email, password } = check(signupInput, await sentJson(c));
-
-        await ensureOwner(accounts);
-        const account = await addAccount(accounts, { username, email, password });
-        if (account === 'username') throw new Refusal(409, 'username: is taken');
-        if (account === 'email') throw new Refusal(409, 'email: already has an account');
-
-        await startSession(c, account);
-        return c.json(describeAccount(account), 201);
-    });
-
-    app.post('/auth/login', async (c) => {
-        const { username, password } = check(loginInput, await sentJson(c));
-
-        await ensureOwner(accounts);
-        const account = accounts.find('username', username);
-        // The hash is made for an unknown name too, so that the time taken does not tell which names exist.
-        const hash = await hashPassword(password, account?.salt ?? '');
-        if (!account || hash !== account.hash) throw new Refusal(401, 'Wrong username or password');
-
-        await startSession(c, account);
-        return c.json(describeAccount(account));
-    });
-
-    app.post('/auth/logout', async (c) => {
-        const token = sessions.read(c);
-        const isOfOther = c.req.header('x-account') !== undefined && !(await sender(c));
-
-        // A window of an earlier account leaves the session of the one that is signed in now.
-        if (isOfOther) return c.body(null, 204);
-        if (token) accounts.close(await digest(token));
-        sessions.close(c);
-        return c.body(null, 204);
-    });
+    const { sender, keepCode } = addAuthRoutes(app, accounts, sessions);
 
     // Everything below needs a session.
     app.use(async (c, next) => {
@@ -278,6 +164,7 @@ export function createApp(store: Store, accounts: Accounts, sessions: Sessions =
     });
 
     app.get('/auth/me', (c) => c.json(describeAccount(c.get('account'))));
+    app.post('/auth/recovery/kept', (c) => keepCode(c, c.get('account')));
 
     /**
      * Names where the request's workspace is kept.

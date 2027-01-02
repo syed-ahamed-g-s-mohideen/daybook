@@ -213,3 +213,19 @@ test('keeps separate journal profiles isolated in the demo', { tag: '@regression
     await tasks.checkTask(SAMPLE.task, {});
     await expect(tasks.selectors.row('Send quarterly report')).toHaveCount(0);
 });
+
+// Test Description: the demo keeps its accounts in the browser, where a forgotten password can be replaced too.
+test('a forgotten password is replaced in the demo', { tag: '@regression' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    const account = { username: 'visitor', email: 'visitor@example.com', password: 'Passw0rd!' };
+    await signIn.signOut();
+    const code = await signIn.signUp(account);
+    await page.reload();
+    await signIn.signOut();
+
+    await signIn.selectors.forgotten.click();
+    await signIn.reset(account.username, code, 'An0ther-one');
+    await signIn.keepCode();
+
+    await expect(page.getByText('This book belongs to visitor')).toBeVisible();
+});

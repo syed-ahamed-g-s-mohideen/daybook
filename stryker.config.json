@@ -2,7 +2,15 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
-  "mutate": ["shared/**/*.ts", "server/app.ts", "server/store.ts", "server/fileStore.ts", "web/src/foldGeometry.ts"],
+  "mutate": [
+    "shared/**/*.ts",
+    "server/app.ts",
+    "server/authRoutes.ts",
+    "server/requests.ts",
+    "server/store.ts",
+    "server/fileStore.ts",
+    "web/src/foldGeometry.ts"
+  ],
   "reporters": ["clear-text", "html", "json"],
   "clearTextReporter": {
     "allowColor": false,
