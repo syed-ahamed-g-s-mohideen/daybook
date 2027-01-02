@@ -294,6 +294,7 @@ skipped. It does not run them.
 | The notebook fits the height a phone's browser shows                    | `ui/navigation.spec.ts`: the notebook fits what a phone browser shows                                   |
 | No page of the notebook scrolls on a small phone                        | `ui/navigation.spec.ts`: every page of the notebook lies still on a small phone                         |
 | No page of the notebook scrolls on a tablet                             | `ui/navigation.spec.ts`: every page of the notebook lies still on a tablet                              |
+| Handwritten titles are not cut, on a page and in a form                 | `ui/navigation.spec.ts`: handwritten titles keep their tails and last letters                           |
 | No height is taken from a phone's screen behind its bars                | `unit/web/styles.test.ts`: takes no height from behind the bars of a phone                              |
 | The notebook is turned over from inside its back cover                  | `spreads.cy.ts`: Turns the notebook over from inside its back cover                                     |
 | Nothing on the page jumps when the cover has opened                     | `ui/navigation.spec.ts`: nothing on the page moves when the cover has opened                            |

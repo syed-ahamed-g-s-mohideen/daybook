@@ -1,9 +1,11 @@
 import type { Locator } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
+import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { RecurringPage } from '@pw/pages/recurringPage/recurringPage';
 import { tabTo } from '@pw/utils/keyboard';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
+import { SAMPLE } from '../../sample';
 
 // Test Description: Open Journal opens Today.
 test('closed cover opens the journal on Today', { tag: '@smoke' }, async ({ page, api }) => {
@@ -312,3 +314,26 @@ for (const { name, width, height } of [
         await shell.checkStill();
     });
 }
+
+// Test Description: the tails of g and y hang below a line and a slanted last letter leans past it; neither is cut.
+test('handwritten titles keep their tails and last letters', { tag: '@regression' }, async ({ page, api }) => {
+    await api.loadSample();
+    const notes = new NotesPage(page);
+    await notes.visit('/notes');
+    const title = page.getByRole('heading', { name: SAMPLE.note }).first();
+    await notes.reveal(title);
+    /**
+     * Checks that nothing of a title is cut off.
+     * @param heading - The title.
+     */
+    const checkWhole = async (heading: Locator) => {
+        await expect(heading).toHaveCSS('overflow-y', 'visible');
+        await expect(heading).not.toHaveCSS('padding-right', '0px');
+    };
+
+    await checkWhole(title);
+    const add = page.getByTestId('open-note-modal');
+    await notes.reveal(add);
+    await add.first().click();
+    await checkWhole(page.getByRole('dialog').getByRole('heading').first());
+});
