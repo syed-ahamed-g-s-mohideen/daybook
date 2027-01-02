@@ -65,6 +65,7 @@ function changedShare(page: Page, before: Buffer, after: Buffer): Promise<number
 export class BookMotion extends BookShell {
     readonly parts = selectors(this.page);
     private one?: CDPSession;
+    private at = 0;
     private finger?: CDPSession; // Set while a finger is on the screen.
 
     /**
@@ -181,8 +182,11 @@ export class BookMotion extends BookShell {
         if (this.finger) {
             const type = ({ start: 'touchStart', move: 'touchMove', end: 'touchEnd' } as const)[stage];
 
+            if (stage === 'start') this.at = Date.now() / 1000 - 2.2;
+            else this.at += 0.2;
             await this.finger.send('Input.dispatchTouchEvent', {
                 type,
+                ...(process.env.VARIANT === 'stamp' ? { timestamp: this.at } : {}),
                 touchPoints: stage === 'end' ? [] : [{ x, y }],
             });
             if (stage === 'end') {

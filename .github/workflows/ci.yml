@@ -10,7 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [plain, same, detach, slow, rest]
+        part: [rest, stamp, plain]
+        n: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -21,6 +22,6 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: 0
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test motion/probe --project=motion --retries=0 --repeat-each=12 --reporter=line > out.txt 2>&1; grep -c TAP out.txt; grep -c LOST out.txt; grep "passed\|failed" out.txt | tail -3; tail -30 out.txt
+      - run: npx playwright test motion/probe --project=motion --retries=0 --repeat-each=12 --reporter=line > out.txt 2>&1; cat out.txt | tail -20; echo "RESULT $VARIANT $(grep -c TAP out.txt) $(grep -c LOST out.txt)"; exit 0; grep -c TAP out.txt; grep -c LOST out.txt; grep "passed\|failed" out.txt | tail -3; tail -30 out.txt
         env:
           VARIANT: ${{ matrix.part }}
