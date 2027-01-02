@@ -106,6 +106,25 @@ describe.each<[string, () => Accounts]>([
         expect((await admin('GET', '/notes')).body).not.toContainEqual(expect.objectContaining({ title: 'Private' }));
     });
 
+    it('keeps a window of one account out of the book of another that has signed in since', async () => {
+        const { app, store } = build();
+        const browser = visitor(app); // both windows share its cookie
+        const [firstWindow, secondWindow] = [{ 'X-Account': 'Admin' }, { 'X-Account': 'Reader' }];
+        await browser('POST', '/auth/login', ADMIN, firstWindow);
+        expect((await browser('GET', '/notes', undefined, firstWindow)).status).toBe(200);
+        await browser('POST', '/auth/signup', READER);
+
+        const note = { title: 'For the Admin', body: '', pinned: false };
+        const refused = { status: 401, body: { error: 'Sign in to open your book' } };
+        expect(await browser('GET', '/notes', undefined, firstWindow)).toMatchObject(refused);
+        expect(await browser('POST', '/notes', note, firstWindow)).toMatchObject(refused);
+        expect(store.read('u2_default').notes).toEqual([]);
+
+        // Signing out there does not sign the other one out.
+        expect(await browser('POST', '/auth/logout', undefined, firstWindow)).toMatchObject({ status: 204, set: null });
+        expect((await browser('GET', '/auth/me', undefined, secondWindow)).body).toMatchObject({ username: 'Reader' });
+    });
+
     it('keeps the sample data to the Admin', async () => {
         const { app } = build();
         const reader = visitor(app);

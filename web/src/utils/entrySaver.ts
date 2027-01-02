@@ -8,15 +8,20 @@ export type SaveState = 'saving' | 'saved' | 'failed';
 export type Unsaved = { workspace: string; date: string; draft: Draft; state: SaveState; problem: string };
 export type Sent = { workspace: string; entry: JournalEntry };
 
-type Item = Unsaved & { timer?: ReturnType<typeof setTimeout>; sending?: Promise<void> };
+type Item = Unsaved & { owner: string; timer?: ReturnType<typeof setTimeout>; sending?: Promise<void> };
 
 /**
  * Makes a saver that sends each day's words after a pause in typing.
- * @param send - Stores one entry of a profile.
+ * @param send - Stores one entry of a profile, in the book of the account that wrote it.
  * @param delay - Pause in milliseconds before sending.
+ * @param owner - Names who is signed in. What one account could not save waits for it, unseen by the next one.
  * @returns The saver.
  */
-export function createSaver(send: (workspace: string, entry: JournalEntry) => Promise<unknown>, delay: number) {
+export function createSaver(
+    send: (workspace: string, entry: JournalEntry, account: string) => Promise<unknown>,
+    delay: number,
+    owner: () => string,
+) {
     const items = new Map<string, Item>();
     const listeners = new Set<(sent?: Sent) => void>();
     /**
@@ -25,7 +30,7 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
      * @param date - The day.
      * @returns The key.
      */
-    const keyOf = (workspace: string, date: string) => `${workspace} ${date}`;
+    const keyOf = (workspace: string, date: string) => `${owner()} ${workspace} ${date}`;
     /**
      * Tells the listeners that something changed.
      * @param sent - The entry that the server has just taken.
@@ -44,7 +49,7 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
                 clearTimeout(item.timer);
                 draft = item.draft;
                 const entry = { date: item.date, ...draft };
-                await send(item.workspace, entry);
+                await send(item.workspace, entry, item.owner);
                 tell({ workspace: item.workspace, entry });
             } while (draft !== item.draft);
             item.state = 'saved';
@@ -76,7 +81,9 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
      * @returns Their keys and what is typed there.
      */
     const days = (workspace?: string) =>
-        [...items].filter(([, item]) => workspace === undefined || item.workspace === workspace);
+        [...items].filter(
+            ([, item]) => item.owner === owner() && (workspace === undefined || item.workspace === workspace),
+        );
 
     /**
      * Sends at once whatever the server does not have.
@@ -101,11 +108,19 @@ export function createSaver(send: (workspace: string, entry: JournalEntry) => Pr
          */
         edit(workspace: string, date: string, draft: Draft) {
             const key = keyOf(workspace, date);
-            const item: Item = items.get(key) ?? { workspace, date, draft, state: 'saving', problem: '' };
+            const item: Item = items.get(key) ?? {
+                owner: owner(),
+                workspace,
+                date,
+                draft,
+                state: 'saving',
+                problem: '',
+            };
             clearTimeout(item.timer);
             item.draft = draft;
             item.state = 'saving';
-            item.timer = setTimeout(() => void save(key), delay);
+            // Someone else may have signed in by then; the words wait for their own writer.
+            item.timer = setTimeout(() => void (item.owner === owner() && save(key)), delay);
             items.set(key, item);
             tell();
         },

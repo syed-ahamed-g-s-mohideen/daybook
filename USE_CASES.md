@@ -7,19 +7,22 @@ skipped. It does not run them.
 
 ## Sign in and sign up
 
-| Case                                                       | Test                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| The listed account opens the sample book, and can sign out | `ui/signin.spec.ts`: the listed account opens the sample book                              |
-| A wrong password is refused                                | `ui/signin.spec.ts`: a wrong password is refused                                           |
-| Password rules are ticked off as they are met              | `ui/signin.spec.ts`: the password rules are ticked off as they are met                     |
-| A new account has an empty book without reset or sample    | `ui/signin.spec.ts`: a new account starts with an empty book                               |
-| Signing up on a phone keeps a profile for that account     | `signin.cy.ts`: Signs up on a phone, one page at a time, and keeps a profile of its own    |
-| An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                           |
-| A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                   |
-| A failed sign out keeps the session and says so            | `signin.cy.ts`: Stays signed in when signing out fails                                     |
-| A colour chosen on the sign-in page is kept by the book    | `signin.cy.ts`: Chooses a colour on a page of the sign-in book, which the book keeps       |
-| The shut book signs out from its cover                     | `signin.cy.ts`: Signs out from the cover of the shut book, and says so when that fails     |
-| No account can reach the books of another                  | `unit/accounts.test.ts`: gives a new account an empty book that no other account can reach |
+| Case                                                       | Test                                                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The listed account opens the sample book, and can sign out | `ui/signin.spec.ts`: the listed account opens the sample book                                              |
+| A wrong password is refused                                | `ui/signin.spec.ts`: a wrong password is refused                                                           |
+| Password rules are ticked off as they are met              | `ui/signin.spec.ts`: the password rules are ticked off as they are met                                     |
+| A new account has an empty book without reset or sample    | `ui/signin.spec.ts`: a new account starts with an empty book                                               |
+| Signing up on a phone keeps a profile for that account     | `signin.cy.ts`: Signs up on a phone, one page at a time, and keeps a profile of its own                    |
+| An ended session asks for a sign in again                  | `signin.cy.ts`: Asks to sign in again when the session has ended                                           |
+| A server that cannot answer is named on the sign-in page   | `signin.cy.ts`: Says so when the server cannot be asked who is signed in                                   |
+| A failed sign out keeps the session and says so            | `signin.cy.ts`: Stays signed in when signing out fails                                                     |
+| A colour chosen on the sign-in page is kept by the book    | `signin.cy.ts`: Chooses a colour on a page of the sign-in book, which the book keeps                       |
+| The shut book signs out from its cover                     | `signin.cy.ts`: Signs out from the cover of the shut book, and says so when that fails                     |
+| A window of one account stays out of the next one's book   | `ui/signin.spec.ts`: a window of one account stays out of the book of the next                             |
+| The server refuses a window of an earlier account          | `unit/accounts.test.ts`: keeps a window of one account out of the book of another that has signed in since |
+| Words one account could not save are not shown to the next | `unit/web/entrySaver.test.ts`: keeps the words of one account from the next one                            |
+| No account can reach the books of another                  | `unit/accounts.test.ts`: gives a new account an empty book that no other account can reach                 |
 
 ## Today
 

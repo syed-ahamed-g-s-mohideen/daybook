@@ -212,8 +212,12 @@ export function createApp(store: Store, accounts: Accounts, sessions: Sessions =
      */
     const sender = async (c: Context) => {
         const token = sessions.read(c);
+        const account = token ? accounts.owner(await digest(token), Date.now()) : undefined;
+        // All windows of a browser share the session, so a window says whose book it shows. Once someone else has
+        // signed in, it may neither read nor write in that person's book.
+        const shown = c.req.header('x-account');
 
-        return token ? accounts.owner(await digest(token), Date.now()) : undefined;
+        return shown === undefined || shown === account?.username ? account : undefined;
     };
 
     /**
@@ -255,7 +259,10 @@ export function createApp(store: Store, accounts: Accounts, sessions: Sessions =
 
     app.post('/auth/logout', async (c) => {
         const token = sessions.read(c);
+        const isOfOther = c.req.header('x-account') !== undefined && !(await sender(c));
 
+        // A window of an earlier account leaves the session of the one that is signed in now.
+        if (isOfOther) return c.body(null, 204);
         if (token) accounts.close(await digest(token));
         sessions.close(c);
         return c.body(null, 204);

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { JournalPage } from '@pw/pages/journalPage/journalPage';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { SignInPage } from '@pw/pages/signInPage/signInPage';
 import { expect, test } from '@pw/fixtures/test';
@@ -79,4 +80,34 @@ test('a new account starts with an empty book', { tag: '@smoke' }, async ({ page
     await signIn.write({ ...newAccount(), username: account.username });
     await signIn.selectors.signUp.click();
     await expect(signIn.selectors.signUpMessage).toHaveText('username: is taken');
+});
+
+// Test Description: a window left open by one person neither shows nor writes in the book of the next one.
+test('a window of one account stays out of the book of the next', { tag: '@regression' }, async ({ page, context }) => {
+    const [first, second] = [newAccount(), newAccount()];
+    const signIn = new SignInPage(page);
+    await signIn.open();
+    await signIn.write(first);
+    await signIn.selectors.signUp.click();
+    const left = new JournalPage(page);
+    await new BookShell(page).turnBook({ open: 'front' });
+    await left.visit('/journal');
+
+    const other = await context.newPage();
+    const nextSignIn = new SignInPage(other);
+    await other.goto('./');
+    await nextSignIn.signOut();
+    await nextSignIn.write(second);
+    await nextSignIn.selectors.signUp.click();
+    await expect(other.getByText(`This book belongs to ${second.username}`)).toBeVisible();
+
+    await left.configureJournal({ text: 'Only for the first' });
+    await expect(signIn.selectors.signIn).toBeVisible();
+
+    // The next one signs in here too, and finds an empty day.
+    await signIn.selectors.username.fill(second.username);
+    await signIn.selectors.password.fill(second.password);
+    await signIn.selectors.signIn.click();
+    await left.visit('/journal');
+    await left.checkJournal({ text: '' });
 });
