@@ -81,12 +81,13 @@ export class SignInPage {
      * @returns The code.
      */
     async keepCode() {
-        const { recoveryCode, recoveryKept, frontCover } = this.selectors;
+        const { recoveryCode, recoveryKept, frontCover, profileTrigger } = this.selectors;
 
         await expect(recoveryCode).toHaveText(/^(\w{4}-){3}\w{4}$/);
         const code = await recoveryCode.innerText();
         await recoveryKept.click();
-        await expect(frontCover).toBeVisible();
+        // A new book is shut; one that was read in this sitting opens where it was left.
+        await expect(frontCover.or(profileTrigger).first()).toBeVisible();
         return code;
     }
 

@@ -7,7 +7,9 @@ import { digestCode, newRecoveryCode } from '../../server/auth';
 import { sqliteAccounts } from '../../server/sqliteAccounts';
 import { memoryStore } from '../../server/store';
 import { lockMinutes, OWNER, signupInput, USERNAME_RULE } from '../../shared/account';
-import { tempFolder, visitor } from './helpers';
+import { quickHashes, tempFolder, visitor } from './helpers';
+
+quickHashes();
 
 const folder = tempFolder();
 let files = 0;
@@ -247,7 +249,10 @@ describe.each<[string, () => Accounts]>([
             for (let time = 0; time < 5; time += 1) {
                 expect(await send('POST', '/auth/reset', reset)).toMatchObject(WRONG_CODE);
             }
-            expect((await send('POST', '/auth/reset', reset)).status).toBe(429);
+            expect((await send('POST', '/auth/reset', { ...reset, username: username.toUpperCase() })).status).toBe(
+                429,
+            );
+            expect(await send('POST', '/auth/reset', { ...reset, username: 'Another' })).toMatchObject(WRONG_CODE);
             // Wrong codes do not keep the person from signing in with the password.
             expect((await send('POST', '/auth/login', READER_LOGIN)).status).toBe(200);
         });

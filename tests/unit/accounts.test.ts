@@ -6,7 +6,9 @@ import { digest, storageName } from '../../server/auth';
 import { sqliteAccounts } from '../../server/sqliteAccounts';
 import { memoryStore } from '../../server/store';
 import { OWNER, PASSWORD_RULES, signupInput } from '../../shared/account';
-import { tempFolder, visitor } from './helpers';
+import { quickHashes, tempFolder, visitor } from './helpers';
+
+quickHashes();
 
 const folder = tempFolder();
 let files = 0;
