@@ -196,7 +196,14 @@ describe('the demo transport', () => {
         await send('/api/notes', { method: 'POST', body: JSON.stringify({ title: 'Mine', body: '', pinned: false }) });
         const added = await send('/api/auth/signup', { method: 'POST', body: JSON.stringify(account) });
 
-        expect(added).toEqual({ status: 201, body: { username: 'Reader', isOwner: false } });
+        expect(added).toEqual({
+            status: 201,
+            body: {
+                username: 'Reader',
+                isOwner: false,
+                recoveryCode: expect.stringMatching(/^(\w{4}-){3}\w{4}$/) as string,
+            },
+        });
         expect((await send('/api/auth/me')).body).toEqual({ username: 'Reader', isOwner: false });
         expect((await send('/api/notes')).body).toEqual([]);
         expect((await send('/api/todos')).body).toEqual([]);

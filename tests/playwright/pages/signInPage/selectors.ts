@@ -17,6 +17,19 @@ const selectors = (page: Page) => ({
     confirm: page.locator('[data-test="signup-confirm"]'),
     signUp: page.locator('[data-test="signup-submit"]'),
     signUpMessage: page.locator('[data-test="signup-message"]'),
+    forgotten: page.locator('[data-test="forgot-password"]'),
+    resetUsername: page.locator('[data-test="reset-username"]'),
+    resetCode: page.locator('[data-test="reset-code"]'),
+    resetPassword: page.locator('[data-test="reset-password"]'),
+    resetConfirm: page.locator('[data-test="reset-confirm"]'),
+    reset: page.locator('[data-test="reset-submit"]'),
+    resetMessage: page.locator('[data-test="reset-message"]'),
+    resetBack: page.locator('[data-test="reset-back"]'),
+    recoveryCode: page.locator('[data-test="recovery-code"]'),
+    copyCode: page.locator('[data-test="copy-code"]'),
+    copyStatus: page.locator('[data-test="copy-status"]'),
+    recoveryMessage: page.locator('[data-test="recovery-message"]'),
+    recoveryKept: page.locator('[data-test="recovery-kept"]'),
     /**
      * Finds the line of one password rule.
      * @param id - Which rule.

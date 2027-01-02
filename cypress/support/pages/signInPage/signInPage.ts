@@ -46,6 +46,41 @@ class SignInPage {
     }
 
     /**
+     * Says that the recovery code is written down, which opens the book.
+     * @returns The code.
+     */
+    keepCode() {
+        return cy
+            .get(selectors.recoveryCode)
+            .invoke('text')
+            .should('match', /^(\w{4}-){3}\w{4}$/)
+            .then((code) => {
+                cy.get(selectors.recoveryKept).click();
+                cy.get(selectors.recoveryCode).should('not.exist');
+                return cy.wrap(code, { log: false });
+            });
+    }
+
+    /**
+     * Writes the page for a forgotten password and sends it.
+     * @param account - Name, code and the new password.
+     */
+    reset(account: SignIn & { code: string }) {
+        const { username, code, password } = account;
+        const lines = [
+            [selectors.resetUsername, username],
+            [selectors.resetCode, code],
+            [selectors.resetPassword, password],
+            [selectors.resetConfirm, password],
+        ];
+        for (const [line, text] of lines) {
+            cy.get(line).clear();
+            cy.get(line).type(text);
+        }
+        cy.get(selectors.reset).click();
+    }
+
+    /**
      * Checks which password rules are ticked.
      * @param met - The rules that are; every other one is not.
      */
@@ -55,6 +90,14 @@ class SignInPage {
                 .should('have.attr', 'data-met', String(met.includes(id)))
                 .and('contain.text', met.includes(id) ? '✓' : '✗');
         }
+    }
+
+    /**
+     * Presses "Sign out" on the cover of the shut book.
+     */
+    signOutFromCover() {
+        cy.get(selectors.coverSignOut).click();
+        cy.get(selectors.signInForm).should('exist');
     }
 
     /**

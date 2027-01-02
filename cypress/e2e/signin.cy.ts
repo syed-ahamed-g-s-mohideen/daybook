@@ -43,6 +43,7 @@ describe('Sign in and sign up', () => {
         signInPage.write(account);
         signInPage.checkRules(['length', 'upper', 'lower', 'number', 'symbol', 'match']);
         cy.get(signInSelectors.signUp).click();
+        signInPage.keepCode();
 
         cy.contains(`This book belongs to ${account.username}`).should('be.visible');
         appPage.turnBook({ open: 'front' });
@@ -73,6 +74,8 @@ describe('Sign in and sign up', () => {
         cy.get(signInSelectors.newTab).click();
         signInPage.write(account);
         cy.get(signInSelectors.signUp).click();
+        cy.get(signInSelectors.newTab).should('not.exist');
+        signInPage.keepCode();
         appPage.turnBook({ open: 'front' });
         cy.get('[data-test="reset-data"]').should('not.exist');
 
@@ -81,6 +84,103 @@ describe('Sign in and sign up', () => {
         cy.get('[data-test="profile-name"]').type('Side book');
         cy.get('[data-test="modal-submit"]').click();
         cy.getCookie(`workspace-${account.username}`).should('have.property', 'value', 'side-book');
+    });
+
+    it('Ticks the rule of the username off before the book can be made', TEST_TAG_REGRESSION, () => {
+        const account = newAccount();
+        signInPage.open();
+
+        signInPage.write({ ...account, username: 'a b' });
+        cy.get(signInSelectors.rule('username')).should('have.attr', 'data-met', 'false');
+        cy.get(signInSelectors.rule('username')).should('contain.text', '3 to 20 letters, numbers, - or _');
+        cy.get(signInSelectors.signUp).should('be.disabled');
+
+        signInPage.write(account);
+        cy.get(signInSelectors.rule('username')).should('have.attr', 'data-met', 'true');
+        cy.get(signInSelectors.signUp).should('be.enabled');
+    });
+
+    it('Sets a new password with the recovery code once the old one is forgotten', TEST_TAG_SMOKE, () => {
+        const account = newAccount();
+        const password = 'An0ther-one';
+        signInPage.open();
+        signInPage.write(account);
+        cy.get(signInSelectors.signUp).click();
+        signInPage.keepCode().then((code) => {
+            signInPage.signOutFromCover();
+            cy.get(signInSelectors.forgotten).click();
+            cy.focused().should('have.attr', 'name', 'username');
+            signInPage.reset({ username: account.username, code: '0000-0000-0000-0000', password });
+            cy.get(signInSelectors.resetMessage).should('have.text', 'Wrong username or recovery code');
+
+            signInPage.reset({ username: account.username, code: code.toLowerCase(), password });
+            // The old code is used up, so the book comes with another.
+            cy.get(signInSelectors.recoveryCode).should('not.have.text', code);
+        });
+        signInPage.keepCode();
+        cy.contains(`This book belongs to ${account.username}`).should('be.visible');
+
+        signInPage.signOutFromCover();
+        signInPage.signIn(account);
+        cy.get(signInSelectors.signInMessage).should('have.text', 'Wrong username or password');
+        signInPage.signIn({ ...account, password });
+        cy.contains(`This book belongs to ${account.username}`).should('be.visible');
+    });
+
+    it('Goes back to signing in from the page for a forgotten password', TEST_TAG_REGRESSION, () => {
+        signInPage.open();
+        cy.get(signInSelectors.forgotten).click();
+        cy.get(signInSelectors.reset).should('be.disabled');
+
+        cy.get(signInSelectors.resetBack).click();
+
+        cy.get(signInSelectors.signInForm).should('be.visible');
+        cy.focused().should('have.attr', 'name', 'username');
+    });
+
+    it('Makes anyone wait after five wrong passwords, and says how long', TEST_TAG_REGRESSION, () => {
+        const account = newAccount();
+        signInPage.open();
+        for (let time = 1; time <= 5; time += 1) {
+            cy.intercept('POST', '/api/auth/login').as(`try${time}`);
+            signInPage.signIn({ ...account, password: `wrong-${time}` });
+            cy.wait(`@try${time}`).its('response.statusCode').should('equal', 401);
+        }
+
+        signInPage.signIn(account);
+
+        cy.get(signInSelectors.signInMessage).should('have.text', 'Too many wrong tries. Try again in a minute.');
+        // The sample book stays open to everyone.
+        cy.get(signInSelectors.useDemo).click();
+        cy.get(signInSelectors.signIn).click();
+        cy.contains('This book belongs to Admin').should('be.visible');
+    });
+
+    it('Copies the recovery code, and keeps it on the page until the server knows', TEST_TAG_REGRESSION, () => {
+        signInPage.open();
+        signInPage.write(newAccount());
+        cy.get(signInSelectors.signUp).click();
+        cy.get(signInSelectors.signInForm).should('not.exist');
+        cy.window().then((page) => {
+            cy.stub(page.navigator.clipboard, 'writeText').as('copy').onFirstCall().rejects().resolves();
+        });
+
+        cy.get(signInSelectors.copyCode).click();
+        cy.get(signInSelectors.copyStatus).should('contain.text', 'Write it down instead.');
+        cy.get(signInSelectors.copyCode).click();
+        cy.get(signInSelectors.copyStatus).should('contain.text', 'Copied.');
+        cy.get(signInSelectors.recoveryCode)
+            .invoke('text')
+            .then((code) => cy.get('@copy').should('have.been.calledWith', code));
+
+        cy.intercept(
+            { method: 'POST', url: '/api/auth/recovery/kept', times: 1 },
+            { statusCode: 500, body: { error: 'Something went wrong' } },
+        );
+        cy.get(signInSelectors.recoveryKept).click();
+        cy.get(signInSelectors.recoveryMessage).should('have.text', 'Something went wrong');
+        signInPage.keepCode();
+        cy.contains('This book belongs to').should('be.visible');
     });
 
     it('Asks to sign in again when the session has ended', TEST_TAG_REGRESSION, () => {

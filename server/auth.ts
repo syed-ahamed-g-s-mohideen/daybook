@@ -46,6 +46,33 @@ export async function hashPassword(password: string, salt: string) {
     return hex(bits);
 }
 
+// Letters and digits that are not mistaken for one another when they are copied by hand: no I, L, O or U.
+const CODE_LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/**
+ * Makes a recovery code that cannot be guessed.
+ * @returns 16 letters and digits in groups of four, which hold 80 random bits.
+ */
+export const newRecoveryCode = () =>
+    [...crypto.getRandomValues(new Uint8Array(16))]
+        .map((byte, at) => (at && at % 4 === 0 ? '-' : '') + CODE_LETTERS[byte % 32])
+        .join('');
+
+/**
+ * Names a recovery code by its digest, however it was written: in small letters, without dashes or with an O for a 0.
+ * A slow hash is not needed, as the code is random and long.
+ * @param code - The code.
+ * @returns Its SHA-256.
+ */
+export const digestCode = (code: string) =>
+    digest(
+        code
+            .toUpperCase()
+            .replace(/[^0-9A-Z]/g, '')
+            .replace(/O/g, '0')
+            .replace(/[IL]/g, '1'),
+    );
+
 /**
  * Keeps a new account with its password hashed, unless its name or email has been taken. Nothing is awaited between
  * the check and the write, so two requests at once cannot both take one name.
@@ -63,7 +90,7 @@ export async function addAccount(accounts: Accounts, account: { username: string
 
     if (accounts.find('username', username)) return 'username';
     if (accounts.find('email', email)) return 'email';
-    return accounts.add({ username, email, salt, hash });
+    return accounts.add({ username, email, salt, hash, recovery: null, kept: 0 });
 }
 
 /**

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as schemas from '../shared/schemas';
-import { loginInput, signedIn, signupInput } from '../shared/account';
+import { entered, loginInput, resetInput, signedIn, signupInput } from '../shared/account';
 
 const amount = z.number().int();
 const failure = z.strictObject({ error: z.string() });
@@ -216,13 +216,14 @@ export function openApi() {
     });
 
     const wrong = answer(401, 'Not signed in', failure);
+    const locked = answer(429, 'Too many wrong tries; Retry-After says how long to wait', failure);
     const open = {
         '/api/auth/signup': {
             post: {
                 security: [],
                 requestBody: json(signupInput),
                 responses: {
-                    ...answer(201, 'Signed up and signed in', signedIn),
+                    ...answer(201, 'Signed up and signed in, with a recovery code to write down', entered),
                     ...bad,
                     ...answer(409, 'The name or email is taken', failure),
                 },
@@ -233,9 +234,22 @@ export function openApi() {
                 security: [],
                 requestBody: json(loginInput),
                 responses: {
-                    ...answer(200, 'Signed in', signedIn),
+                    ...answer(200, 'Signed in, with a recovery code if none has been written down yet', entered),
                     ...bad,
                     ...answer(401, 'Wrong username or password', failure),
+                    ...locked,
+                },
+            },
+        },
+        '/api/auth/reset': {
+            post: {
+                security: [],
+                requestBody: json(resetInput),
+                responses: {
+                    ...answer(200, 'The password is changed, and the code with it', entered),
+                    ...bad,
+                    ...answer(401, 'Wrong username or recovery code', failure),
+                    ...locked,
                 },
             },
         },
@@ -244,6 +258,9 @@ export function openApi() {
 
     const paths = {
         '/api/auth/me': { get: { responses: { ...answer(200, 'Who is signed in', signedIn), ...bad } } },
+        '/api/auth/recovery/kept': {
+            post: { responses: { ...answer(204, 'The recovery code is written down'), ...bad } },
+        },
         ...(Object.fromEntries(collections) as Record<string, Path>),
         ...items,
         ...journal,
