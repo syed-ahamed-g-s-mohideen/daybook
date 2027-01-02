@@ -203,8 +203,10 @@ export function holdSheet(sheet: PcSheet, checkToken: () => boolean) {
         release: (onSettle: (turns: boolean) => () => void) => {
             cancelAnimationFrame(frame);
             frame = 0;
-            // Where the pointer left it decides, not where the sheet that trails it has got to.
-            const turns = willTurn({ position: target, velocity: motion.velocity });
+            // Where the pointer left it decides, not where the sheet that trails it has got to. A sheet still on its way
+            // to where the pointer was before it came back has no momentum to count.
+            const isFollowing = Math.sign(target - motion.position) === Math.sign(motion.velocity);
+            const turns = willTurn({ position: target, velocity: isFollowing ? motion.velocity : 0 });
             const settle = onSettle(turns);
             springSheet(sheet, {
                 from: motion,

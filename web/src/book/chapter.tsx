@@ -155,7 +155,7 @@ export function addButton(name: string, label: string, onClick: () => void) {
         <button
             type="button"
             data-test={name}
-            className="cursor-pointer pen-button px-2.5 py-1 text-xs font-semibold"
+            className="shrink-0 cursor-pointer whitespace-nowrap pen-button px-2.5 py-1 text-xs font-semibold"
             onClick={onClick}
         >
             {label}

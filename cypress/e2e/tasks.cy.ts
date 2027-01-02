@@ -64,8 +64,10 @@ describe('Tasks', () => {
         tasksPage.checkTasks({ order: ['The twelfth'], dues: ['Due 2026-01-21'] });
 
         cy.viewport(768, 1024);
+        appPage.checkBook({ mode: 'tablet' });
         tasksPage.checkTasks({ order: ['The twelfth'] });
         cy.viewport(390, 844);
+        appPage.checkBook({ mode: 'phone' });
         tasksPage.configureTasks({ filter: 'all' });
         // The phone writes the open tasks six to a page, and the done ones on a page after them.
         tasksPage.checkTasks({ count: 6, text: 'Due 2026-01-15' });

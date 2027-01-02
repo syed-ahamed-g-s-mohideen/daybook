@@ -51,6 +51,7 @@ describe('The book by spreads', () => {
         cy.get('@getContext').should('have.been.calledWith', 'webgl2');
         cy.window().trigger('pointermove', { ...held, clientX: 1200 });
         cy.window().trigger('pointerup', { ...held, clientX: 1200 });
+        cy.get('.is-turning').should('not.exist');
         appPage.checkBook({ pages: numbers(1) });
 
         appPage.turnBook({ spreads: 1 });
@@ -345,18 +346,13 @@ describe('Long lists beside the sample book', () => {
      * Test Description: A page that cannot be printed is turned all the same.
      */
     it('Turns pages that cannot be printed', TEST_TAG_REGRESSION, () => {
-        appPage.visit();
-        cy.window().then((win) => {
+        // Broken from the first load, so that no page is printed ahead of the turn.
+        cy.on('window:before:load', (win) => {
             cy.stub(win.XMLSerializer.prototype, 'serializeToString').as('print').throws(new Error('no print'));
         });
+        appPage.visit();
         appPage.turnBook({ open: 'front' });
-        const held = { eventConstructor: 'PointerEvent', button: 0, pointerId: 1, clientY: 400 };
-        cy.get('[data-test="peel-next"]').trigger('pointerdown', { ...held, clientX: 1200, force: true });
-        cy.window().trigger('pointermove', { ...held, clientX: 900 });
         cy.get('@print').should('have.been.called');
-        cy.window().trigger('pointermove', { ...held, clientX: 1200 });
-        cy.window().trigger('pointerup', { ...held, clientX: 1200 });
-        cy.get('.is-turning').should('not.exist');
 
         appPage.turnBook({ spreads: 1 });
 

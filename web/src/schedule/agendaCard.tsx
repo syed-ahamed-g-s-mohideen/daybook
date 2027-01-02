@@ -33,7 +33,7 @@ export function agendaCard(chapter: Chapter, page?: ListPage) {
             data-test="agenda-card"
             className={`journal-card flex flex-1 flex-col rounded-xl p-3.5 ${ruled(chapter, 'agenda')}`}
         >
-            <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-serif text-base font-bold">
                     {agendaFrom ? `30 Days from ${formatDisplayDate(agendaFrom)}` : 'Upcoming 30 Days'}
                 </h3>
