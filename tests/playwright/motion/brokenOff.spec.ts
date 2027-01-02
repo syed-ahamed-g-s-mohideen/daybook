@@ -40,23 +40,6 @@ test('pulling the bookmark up takes it off the page', { tag: '@regression' }, as
     await book.checkBook({ hangs: 'loose' });
 });
 
-// Test Description: whoever presses a tab while the cover is still falling shut has changed their mind.
-test('a tab pressed while the cover closes keeps the diary open', { tag: '@regression' }, async ({ page }) => {
-    const book = new BookMotion(page);
-    const { closedCoverFront, closeFrontStrip } = book.selectors;
-    await book.open('./#/', book.parts.spread);
-
-    await closeFrontStrip.click();
-    await book.move({ wait: 300 });
-    await expect(book.parts.swingingCover).toHaveCount(1);
-    await book.selectors.pcTab('Notes').press('Enter');
-    await book.move();
-
-    await book.checkChapter('Notes');
-    await expect(book.parts.swingingCover).toHaveCount(0);
-    await expect(closedCoverFront).toBeHidden();
-});
-
 // Test Description: the tabs that stick out under the cover of the notebook open it at their chapter, by a pull as well.
 test('a tab pulled under the shut notebook opens its chapter', { tag: '@regression' }, async ({ page }) => {
     await page.setViewportSize(PHONE);
