@@ -1,7 +1,7 @@
 /* istanbul ignore file -- low-level 60fps DOM paper-curl, multi-page riffle, 3D cover-hinge, and spiral-pad flip geometry */
 
 import type { CurlSession } from './types';
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, frameTime } from './motion';
 
 /**
  * Animates a 2D corner trajectory along a quadratic Bezier arc.
@@ -28,19 +28,15 @@ export function animateCornerArc(
         onDone();
         return;
     }
-    // The first two frames count for no more than two of a screen each, so that a slow first drawing of the paper
-    // does not skip the turn it was drawn for. Later frames count in full, so that a slow device turns no longer.
     let last = performance.now();
     let elapsed = 0;
-    let frames = 0;
     /**
      * Draws one frame.
      * @param now - Time of the frame.
      */
     const tick = (now: number) => {
         if (!checkToken()) return;
-        frames += 1;
-        elapsed += Math.max(0, frames > 2 ? now - last : Math.min(34, now - last));
+        elapsed += frameTime(now, last);
         last = now;
         const raw = Math.min(1, elapsed / Math.max(1, durationMs));
         const t = easeMode === 'riffle' ? raw * (2 - raw) : 1 - Math.pow(1 - raw, 3);

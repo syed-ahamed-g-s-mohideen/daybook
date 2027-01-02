@@ -45,6 +45,17 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
+ * How much of a movement one frame stands for: no more than two of a screen. A stall, as while something is painted
+ * for the first time, then holds the movement where it is, instead of skipping over it.
+ * @param now - Time of this frame.
+ * @param last - Time of the one before.
+ * @returns Milliseconds to move on by.
+ */
+export function frameTime(now: number, last: number): number {
+    return Math.max(0, Math.min(34, now - last));
+}
+
+/**
  * Eases a value over time.
  * @param fromVal - Initial value.
  * @param toVal - Target value.
@@ -68,7 +79,8 @@ export function animateScalar(
         onDone();
         return;
     }
-    const t0 = performance.now();
+    let last = performance.now();
+    let elapsed = 0;
     /**
      * Draws one frame, or stops when another transition has taken over.
      * @param now - Time of the frame.
@@ -78,7 +90,9 @@ export function animateScalar(
             onCancel?.();
             return;
         }
-        const raw = Math.min(1, (now - t0) / Math.max(1, durationMs));
+        elapsed += frameTime(now, last);
+        last = now;
+        const raw = Math.min(1, elapsed / Math.max(1, durationMs));
         const eased = 1 - Math.pow(1 - raw, 3);
         onStep(fromVal + (toVal - fromVal) * eased);
         if (raw < 1) requestAnimationFrame(tick);
