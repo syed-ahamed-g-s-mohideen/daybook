@@ -221,7 +221,7 @@ export function warmPrint(stage: HTMLElement): () => void {
         while (words.nextNode()) words.currentNode.nodeValue = '\u00a0'.repeat(words.currentNode.nodeValue!.length);
         const book = { shell: page.parentElement!, half: page.offsetWidth, height: page.offsetHeight };
         // A print that fails here fails again, and is handled, when a page turns.
-        inStudio(book, copy).catch(() => {});
+        void Promise.allSettled([inStudio(book, copy)]);
     }, 600);
     return () => window.clearTimeout(timer);
 }
