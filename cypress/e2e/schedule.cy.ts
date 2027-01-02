@@ -54,7 +54,7 @@ describe('Chapter 03: Schedule', () => {
     });
 
     /**
-     * Test Description: Page sizes of 8, 5 and 4.
+     * Test Description: Each page holds what fits it: 9 days on a computer, 14 on a tablet and 7 on a phone.
      */
     it('Paginates 30-day rolling agenda across PC, tablet, and phone viewports', TEST_TAG_REGRESSION, () => {
         seed('events', { title: 'Daily Sync', start: TODAY, time: '09:30', repeat: 'daily' });
@@ -70,11 +70,11 @@ describe('Chapter 03: Schedule', () => {
         appPage.checkBook({ mode: 'tablet' });
         // The notebook writes the agenda on the page after the routines.
         appPage.turnBook({ spreads: 1 });
-        schedulePage.checkAgenda({ count: 11 });
+        schedulePage.checkAgenda({ count: 14 });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        schedulePage.checkAgenda({ count: 6 });
+        schedulePage.checkAgenda({ count: 7 });
     });
 
     /**

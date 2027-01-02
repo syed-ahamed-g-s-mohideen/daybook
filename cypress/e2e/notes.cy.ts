@@ -122,7 +122,7 @@ describe('Chapter 04: Notes', () => {
      * Test Description: Both note lists paginate on each viewport.
      */
     it('Paginates pinned and unpinned sticky notes across viewports', TEST_TAG_REGRESSION, () => {
-        for (let i = 1; i <= 10; i++) {
+        for (let i = 1; i <= 12; i++) {
             seed('notes', { title: `Pinned ${i}.`, body: `Body ${i}`, pinned: true });
             seed('notes', { title: `Note ${i}.`, body: `Text ${i}`, pinned: false });
         }
@@ -142,27 +142,27 @@ describe('Chapter 04: Notes', () => {
         notesPage.checkZone('all', { titles: titles('Note', 1, 6), pager: '1/2' });
 
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('pinned', { titles: titles('Pinned', 7, 10) });
-        notesPage.checkZone('all', { titles: titles('Note', 7, 10), pager: '2/2' });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 7, 12) });
+        notesPage.checkZone('all', { titles: titles('Note', 7, 12), pager: '2/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
         notesPage.checkZone('all', { pager: '1/2' });
 
         // The notebook writes the pinned notes on their own pages, and the others on the pages after them.
         cy.viewport(768, 1024);
         appPage.checkBook({ mode: 'tablet' });
-        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 8) });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 10) });
         appPage.turnBook({ spreads: 2 });
-        notesPage.checkZone('all', { titles: titles('Note', 1, 8), pager: '1/2' });
+        notesPage.checkZone('all', { titles: titles('Note', 1, 10), pager: '1/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'next' } });
-        notesPage.checkZone('all', { titles: titles('Note', 9, 10), pager: '2/2' });
+        notesPage.checkZone('all', { titles: titles('Note', 11, 12), pager: '2/2' });
         notesPage.configureNotes({ turn: { zone: 'all', dir: 'prev' } });
         appPage.turnBook({ spreads: -2 });
 
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
-        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 3) });
+        notesPage.checkZone('pinned', { titles: titles('Pinned', 1, 4) });
         appPage.turnBook({ spreads: 3 });
-        notesPage.checkZone('all', { titles: titles('Note', 1, 3), pager: '1/3' });
+        notesPage.checkZone('all', { titles: titles('Note', 1, 4), pager: '1/3' });
     });
 
     /**
