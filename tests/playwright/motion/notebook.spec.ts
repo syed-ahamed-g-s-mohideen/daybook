@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { BookMotion } from '@pw/pages/bookMotion/bookMotion';
 import { ROUTES } from '@pw/utils/routes';
 import { eventsOfToday } from '@pw/utils/testData';
@@ -137,6 +138,41 @@ test('a back page let go early stays where it was', { tag: '@regression' }, asyn
     // A full pull on the back goes to another chapter.
     await book.move({ pull: { handle: book.selectors.peelNext, right: 0, down: -0.3 * height }, release: true });
     await expect(pager).toBeHidden();
+});
+
+// Test Description: the second press comes while the first page is being made ready to turn, and is not lost.
+test('two quick presses turn two pages, on both sides', { tag: '@regression' }, async ({ page, api }) => {
+    await api.verifyCall('DELETE', '/api/data', 204);
+    for (const event of eventsOfToday(16)) await api.add('events', event);
+    const book = new BookMotion(page);
+    await book.open('./#/', book.parts.padPage);
+    const { peelNext, padFlip, listNext, listPager } = book.selectors;
+    /**
+     * Presses a button twice before the book can draw anything.
+     * @param button - The button.
+     * @returns Once both presses are heard.
+     */
+    const pressTwice = (button: Locator) =>
+        button.evaluate((element: HTMLElement) => {
+            element.click();
+            element.click();
+        });
+    await expect(page.getByTestId('page-number')).toContainText('p. 1 of');
+
+    await pressTwice(peelNext);
+    await book.move();
+    await expect(page.getByTestId('page-number')).toContainText('p. 3 of');
+
+    await book.chapterTab('Notes').click();
+    await book.move();
+    await padFlip.click();
+    await book.move();
+    await book.selectors.padBackNext.click();
+    await book.move();
+    await expect(listPager('schedule')).toHaveAttribute('data-page', '1/3');
+    await pressTwice(listNext('schedule'));
+    await book.move();
+    await expect(listPager('schedule')).toHaveAttribute('data-page', '3/3');
 });
 
 // Test Description: the rolled page at the top can be pulled down from the keyboard.
