@@ -175,6 +175,9 @@
 /* Handwriting hangs below its line, so a line cut short with dots is cut at the side only. */
 :is(.paper-sheet-left, .paper-sheet-right, .paper-sheet-single) .truncate {
     min-width: 0;
+    /* A slanted last letter leans past the end of its word, where it would lose its edge. */
+    margin-inline-end: -0.2em;
+    padding-inline-end: 0.2em;
     overflow-x: clip;
     overflow-y: visible;
 }

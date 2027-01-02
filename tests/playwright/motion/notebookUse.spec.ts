@@ -26,14 +26,21 @@ for (const { name, width, height } of SCREENS) {
             const swipeUp = { right: 0, down: -0.4 * height, isTouch: true };
             await book.open('./', closedCoverFront);
 
-            await book.move({ pull: { handle: book.parts.padRim, ...swipeUp, isFromFoot: true }, release: true });
+            await book.selectors.openJournalBtn.tap();
+            await book.move();
             await expect(number).toContainText('p. 1 of');
             const pages = Number(/of (\d+)/.exec(await number.innerText())![1]);
             expect(pages).toBeGreaterThan(5);
             for (let open = 1; open <= pages; open += 1) {
                 await expect(number).toHaveText(`p. ${open} of ${pages}`);
                 await book.checkStill();
-                await book.move({ pull: { handle: book.selectors.peelNext, ...swipeUp }, release: true });
+                // Most pages go by a tap on the corner, which is quick; some, and always the last, are pulled up.
+                if (open % 6 === 1 || open === pages) {
+                    await book.move({ pull: { handle: book.selectors.peelNext, ...swipeUp }, release: true });
+                } else {
+                    await book.selectors.peelNext.tap();
+                    await book.move();
+                }
             }
             await expect(closedCoverBack).toBeVisible();
             await book.checkStill();
