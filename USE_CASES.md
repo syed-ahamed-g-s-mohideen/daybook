@@ -400,6 +400,11 @@ skipped. It does not run them.
 | The same for a page of the notebook                                     | `motion/lessMotion.spec.ts`: a held notebook page lands at once too                                     |
 | A cover pulled off the edge of the book opens by itself                 | `motion/lessMotion.spec.ts`: a cover pulled past the edge of the book opens by itself                   |
 | The right button of the mouse moves no paper                            | `motion/lessMotion.spec.ts`: the right button of the mouse moves no paper                               |
+| A page pulled off the book turns by itself                              | `motion/brokenOff.spec.ts`: a page pulled past the edge of the book turns by itself                     |
+| A bookmark is pulled up to take it off the page                         | `motion/brokenOff.spec.ts`: pulling the bookmark up takes it off the page                               |
+| A tab pressed while the cover closes keeps the diary open               | `motion/brokenOff.spec.ts`: a tab pressed while the cover closes keeps the diary open                   |
+| A tab pulled under the shut notebook opens its chapter                  | `motion/brokenOff.spec.ts`: a tab pulled under the shut notebook opens its chapter                      |
+| Nothing stays rolled over the rings on the first page                   | `motion/brokenOff.spec.ts`: the roll at the rings goes with the last page that is turned back           |
 
 ## Two windows and API rules
 
