@@ -124,8 +124,16 @@ export class BookMotion extends BookShell {
             }),
         }));
 
+        await this.page.evaluate(() => {
+            const w = window as unknown as { __log?: string[] };
+            if (w.__log) return;
+            w.__log = [];
+            for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'contextmenu', 'scroll', 'gotpointercapture', 'lostpointercapture'])
+                window.addEventListener(type, (e) => w.__log!.push(`${type}@${Math.round(e.timeStamp)} ${(e.target as Element).getAttribute?.('data-test') ?? (e.target as Element).tagName} ${e.defaultPrevented}`), { capture: true, passive: true });
+        });
         await target.tap();
-        await click.evaluate(({ heard }) => heard);
+        const ok = await Promise.race([click.evaluate(({ heard }) => heard).then(() => true), new Promise((r) => setTimeout(() => r(false), 5000))]);
+        if (!ok) throw new Error('NO CLICK ' + (await this.page.getByTestId('page-number').innerText().catch(() => '?')) + '\n' + (await this.page.evaluate(() => (window as unknown as { __log: string[] }).__log.slice(-45).join('\n'))));
     }
 
     /**
