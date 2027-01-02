@@ -69,16 +69,16 @@ describe('Tasks', () => {
         cy.viewport(390, 844);
         appPage.checkBook({ mode: 'phone' });
         tasksPage.configureTasks({ filter: 'all' });
-        // The phone writes the open tasks six to a page, and the done ones on a page after them.
-        tasksPage.checkTasks({ count: 6, text: 'Due 2026-01-15' });
+        // The phone writes the open tasks seven to a page, and the done ones on a page after them.
+        tasksPage.checkTasks({ count: 7, text: 'Due 2026-01-16' });
         appPage.turnBook({ spreads: 1 });
-        tasksPage.checkTasks({ count: 5, text: 'Due 2026-01-20' });
+        tasksPage.checkTasks({ count: 4, text: 'Due 2026-01-20' });
         appPage.turnBook({ spreads: 1 });
         tasksPage.checkTasks({ order: ['The twelfth'] });
         tasksPage.configureTasks({ remove: ['The twelfth'] });
         tasksPage.checkTasks({ count: 0 });
         appPage.turnBook({ spreads: -1 });
-        tasksPage.checkTasks({ count: 5 });
+        tasksPage.checkTasks({ count: 4 });
     });
 
     /**

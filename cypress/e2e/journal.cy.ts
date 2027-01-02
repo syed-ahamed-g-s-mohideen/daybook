@@ -212,8 +212,8 @@ describe('Chapter 06: Journal', () => {
         loadSample();
         openJournal();
 
-        // The tablet lists the earlier days four to a page, after the page written on.
-        appPage.turnBook({ spreads: 2 });
+        // The tablet lists the earlier days eight to a page, after the page written on.
+        appPage.turnBook({ spreads: 1 });
         journalPage.configureJournal({ open: '2026-01-07' });
 
         journalPage.checkJournal({ weekday: 'Wednesday', isHeadingFocused: true });
