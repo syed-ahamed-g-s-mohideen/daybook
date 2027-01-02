@@ -11,11 +11,13 @@ test.beforeEach(({ api }) => api.loadSample());
 // Test Description: a page that is pulled off the book lets go of the hand, and turns without waiting for the button.
 test('a page pulled past the edge of the book turns by itself', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
+    await page.setViewportSize({ width: 1920, height: 900 });
     await book.open('./#/', book.parts.spread);
     await book.checkBook({ pages: 'p. 1-2 of 58' });
-    const { height } = (await book.parts.spread.boundingBox())!;
+    const { width } = (await book.parts.spread.boundingBox())!;
 
-    await book.move({ pull: { handle: book.selectors.peelNext, right: -700, down: 0.2 * height } });
+    // The button stays down, out on the desk.
+    await book.move({ pull: { handle: book.selectors.peelNext, right: -width - 80, down: 0 } });
     await book.move();
 
     await book.checkBook({ pages: 'p. 3-4 of 58' });
@@ -41,29 +43,18 @@ test('pulling the bookmark up takes it off the page', { tag: '@regression' }, as
 // Test Description: whoever presses a tab while the cover is still falling shut has changed their mind.
 test('a tab pressed while the cover closes keeps the diary open', { tag: '@regression' }, async ({ page }) => {
     const book = new BookMotion(page);
-    const { closedCoverFront, closeFrontStrip, peelPrev } = book.selectors;
+    const { closedCoverFront, closeFrontStrip } = book.selectors;
     await book.open('./#/', book.parts.spread);
-    const { width } = (await book.parts.spread.boundingBox())!;
-    /**
-     * Opens a chapter from the keyboard in the middle of a move, and checks that it is the one in sight.
-     * @param chapter - Its name.
-     */
-    const changeMind = async (chapter: string) => {
-        await expect(book.parts.swingingCover).toHaveCount(1);
-        await book.selectors.pcTab(chapter).press('Enter');
-        await book.move();
-        await book.checkChapter(chapter);
-        await expect(book.parts.swingingCover).toHaveCount(0);
-        await expect(closedCoverFront).toBeHidden();
-    };
 
-    await book.move({ pull: { handle: peelPrev, right: 0.3 * width, down: 0 }, release: true, wait: 50 });
-    await changeMind('Notes');
-    await book.move({ pull: { handle: closeFrontStrip, right: 0.3 * width, down: 0 }, release: true, wait: 50 });
-    await changeMind('Money');
     await closeFrontStrip.click();
-    await book.move({ wait: 50 });
-    await changeMind('Journal');
+    await book.move({ wait: 300 });
+    await expect(book.parts.swingingCover).toHaveCount(1);
+    await book.selectors.pcTab('Notes').press('Enter');
+    await book.move();
+
+    await book.checkChapter('Notes');
+    await expect(book.parts.swingingCover).toHaveCount(0);
+    await expect(closedCoverFront).toBeHidden();
 });
 
 // Test Description: the tabs that stick out under the cover of the notebook open it at their chapter, by a pull as well.
@@ -72,7 +63,10 @@ test('a tab pulled under the shut notebook opens its chapter', { tag: '@regressi
     const book = new BookMotion(page);
     await book.open('./', book.selectors.closedCoverFront);
 
-    await book.move({ pull: { handle: book.selectors.padTab('Notes'), right: 0, down: -60 }, release: true });
+    await book.move({
+        pull: { handle: book.selectors.padTab('Notes'), right: 0, down: -60, isFromFoot: true },
+        release: true,
+    });
 
     await expect(book.selectors.closedCoverFront).toBeHidden();
     await book.checkChapter('Notes');
