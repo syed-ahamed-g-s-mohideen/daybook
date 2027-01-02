@@ -11,6 +11,12 @@ const LATER = Date.parse(NOW) + 60_000;
 const A_WHOLE_TURN = 1500;
 
 /**
+ * Milliseconds of the stopped clock between two moves of a drag, and how many moves it has.
+ */
+const BETWEEN_MOVES = 200;
+const MOVES = 10;
+
+/**
  * A drag from the middle of a handle, by the mouse or by a finger.
  */
 type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; isFromFoot?: boolean };
@@ -65,6 +71,7 @@ function changedShare(page: Page, before: Buffer, after: Buffer): Promise<number
 export class BookMotion extends BookShell {
     readonly parts = selectors(this.page);
     private finger?: CDPSession; // Set while a finger is on the screen.
+    private touchedAt = 0; // Seconds since 1970 of its last event, as the browser is told.
 
     /**
      * Opens an address and stops the clock.
@@ -103,9 +110,9 @@ export class BookMotion extends BookShell {
 
             if (pull.isTouch) this.finger = await this.page.context().newCDPSession(this.page);
             await this.press('start', x, y);
-            for (let step = 1; step <= 10; step += 1) {
-                await this.press('move', x + (pull.right * step) / 10, y + (pull.down * step) / 10);
-                await this.page.clock.runFor(200);
+            for (let step = 1; step <= MOVES; step += 1) {
+                await this.press('move', x + (pull.right * step) / MOVES, y + (pull.down * step) / MOVES);
+                await this.page.clock.runFor(BETWEEN_MOVES);
             }
         }
         if (release) await this.press('end');
@@ -163,8 +170,13 @@ export class BookMotion extends BookShell {
         if (this.finger) {
             const type = ({ start: 'touchStart', move: 'touchMove', end: 'touchEnd' } as const)[stage];
 
+            // Told its real times, the browser sees a quick swipe, and now and then it takes the next tap for the finger that
+            // stops a page rolling on, and sends no click. So it is told the times of the stopped clock, up to now.
+            if (stage === 'start') this.touchedAt = (Date.now() - BETWEEN_MOVES * (MOVES + 1)) / 1000;
+            else this.touchedAt += BETWEEN_MOVES / 1000;
             await this.finger.send('Input.dispatchTouchEvent', {
                 type,
+                timestamp: this.touchedAt,
                 touchPoints: stage === 'end' ? [] : [{ x, y }],
             });
             if (stage === 'end') this.finger = undefined;
