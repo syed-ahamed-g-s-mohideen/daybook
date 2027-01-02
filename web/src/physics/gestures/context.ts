@@ -33,7 +33,7 @@ export type GestureOptions = {
  * The options, and the press binder.
  */
 export type Gesture = GestureOptions & {
-    listen: (el: Element | null, handler: (ev: PointerEvent) => void) => void;
+    listen: (el: Element, handler: (ev: PointerEvent) => void) => void;
     suppressNextClick: () => void;
 };
 

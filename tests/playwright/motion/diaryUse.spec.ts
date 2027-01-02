@@ -57,3 +57,28 @@ test('the back cover closes and opens by hand', { tag: '@smoke' }, async ({ page
     await expect(closedCoverBack).toBeHidden();
     await book.checkBook({ pages: 'p. 57-58 of 58' });
 });
+
+// Test Description: past the first and the last page the corners pull the covers over, and only when pulled far enough.
+test('the outer corners pull the covers shut', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { closedCoverFront, closedCoverBack, peelPrev, peelNext } = book.selectors;
+    await book.open('./#/', book.parts.spread);
+    await book.checkBook({ pages: 'p. 1-2 of 58' });
+    const { width } = (await book.parts.spread.boundingBox())!;
+
+    await book.move({ pull: { handle: peelPrev, right: 0.05 * width, down: 0 }, release: true });
+    await book.checkBook({ pages: 'p. 1-2 of 58' });
+    await book.move({ pull: { handle: peelPrev, right: 0.3 * width, down: 0 }, release: true });
+    await expect(closedCoverFront).toBeVisible();
+
+    await book.selectors.openJournalBtn.click();
+    await book.move();
+    // The back cover opens on the last page.
+    await book.selectors.closeBackStrip.click();
+    await book.move();
+    await book.selectors.reopenJournalBtn.click();
+    await book.move();
+    await book.checkBook({ pages: 'p. 57-58 of 58' });
+    await book.move({ pull: { handle: peelNext, right: -0.3 * width, down: 0 }, release: true });
+    await expect(closedCoverBack).toBeVisible();
+});

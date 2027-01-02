@@ -15,11 +15,10 @@ export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
     const cleanups: (() => void)[] = [];
     /**
      * Binds a press handler.
-     * @param el - The element, where the page has it.
+     * @param el - The element.
      * @param handler - What a press does.
      */
-    const listen = (el: Element | null, handler: (ev: PointerEvent) => void) => {
-        if (!el) return;
+    const listen = (el: Element, handler: (ev: PointerEvent) => void) => {
         /**
          * Hands the event on as a pointer event.
          * @param ev - The event of the element.

@@ -12,8 +12,8 @@ const KINDS = ['statements', 'branches', 'functions', 'lines'] as const;
  */
 const TURNING: Record<string, { statements: number; branches: number }> = {
     'physics/coverOpen.ts': { statements: 94, branches: 82 },
-    'physics/gestures/closeStripDrags.ts': { statements: 89, branches: 75 },
-    'physics/gestures/closedCoverDrag.ts': { statements: 54, branches: 43 },
+    'physics/gestures/closeStripDrags.ts': { statements: 89, branches: 85 },
+    'physics/gestures/closedCoverDrag.ts': { statements: 92, branches: 85 },
     'physics/gestures/padCoverDrag.ts': { statements: 88, branches: 77 },
     'physics/gestures/padRimDrags.ts': { statements: 93, branches: 74 },
     'physics/gestures/pageDrags.ts': { statements: 87, branches: 85 },
