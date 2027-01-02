@@ -411,12 +411,12 @@ describe('Long lists beside the sample book', () => {
      * Test Description: The notebook writes the trend after a list of accounts too long to share its page.
      */
     it('Writes the trend after a long list of accounts on the notebook', TEST_TAG_REGRESSION, () => {
-        Cypress._.times(12, (index) => seedAccount(`Account ${index + 1}`));
+        Cypress._.times(14, (index) => seedAccount(`Account ${index + 1}`));
         cy.viewport(390, 844);
         appPage.visit('/dashboard');
         cy.get('#pad-live').should('not.contain.text', TREND);
 
-        // Three accounts on the first page, seven on the next, and the trend after the last two.
+        // Five accounts on the first page, eight on the next, and the trend after the last one.
         appPage.turnBook({ spreads: 2 });
 
         cy.get('#pad-live').should('contain.text', TREND);
