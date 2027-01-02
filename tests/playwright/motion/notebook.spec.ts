@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { BookMotion } from '@pw/pages/bookMotion/bookMotion';
 import { ROUTES } from '@pw/utils/routes';
 import { eventsOfToday } from '@pw/utils/testData';
@@ -141,15 +141,16 @@ test('a back page let go early stays where it was', { tag: '@regression' }, asyn
 });
 
 /**
- * Presses a button twice before the book can draw anything.
- * @param button - The button.
+ * Presses a button twice before the book can draw anything. A list draws its button anew with its page, so the second
+ * press looks for it again, as a finger would find it.
+ * @param page - The page.
+ * @param name - Test name of the button.
  * @returns Once both presses are heard.
  */
-const pressTwice = (button: Locator) =>
-    button.evaluate((element: HTMLElement) => {
-        element.click();
-        element.click();
-    });
+const pressTwice = (page: Page, name: string) =>
+    page.evaluate((selector) => {
+        for (let press = 0; press < 2; press += 1) document.querySelector<HTMLElement>(selector)!.click();
+    }, `[data-test="${name}"]`);
 
 // Test Description: the second press comes while the first page is being made ready to turn, and is not lost.
 test('two quick presses turn two pages', { tag: '@regression' }, async ({ page }) => {
@@ -157,7 +158,7 @@ test('two quick presses turn two pages', { tag: '@regression' }, async ({ page }
     await book.open('./#/', book.parts.padPage);
     await expect(page.getByTestId('page-number')).toContainText('p. 1 of');
 
-    await pressTwice(book.selectors.peelNext);
+    await pressTwice(page, 'peel-next');
     await book.move();
 
     await expect(page.getByTestId('page-number')).toContainText('p. 3 of');
@@ -176,7 +177,7 @@ test('two quick presses turn two pages of a list on the back', { tag: '@regressi
     await book.move();
     await expect(pager).toHaveAttribute('data-page', '1/3');
 
-    await pressTwice(book.selectors.listNext('schedule'));
+    await pressTwice(page, 'subpage-next-schedule');
     await book.move();
 
     await expect(pager).toHaveAttribute('data-page', '3/3');
