@@ -5,7 +5,7 @@ import type { BookMoves, ChapterMeta } from '../types';
  */
 export type GestureOptions = {
     book: { current: BookMoves }; // Always the latest.
-    stageEl: HTMLElement | null;
+    stageEl: HTMLElement;
     paperShellEl: HTMLElement | null;
     turnLayerEl: HTMLElement | null;
     navEl: HTMLElement | null;
@@ -23,21 +23,16 @@ export type GestureOptions = {
     padTurnedCount: number;
     markedSpread: number | null;
     chapters: ChapterMeta[];
-    profileName?: string;
-    profileIcon?: string;
-    themeLabel?: string;
-    themeIcon?: string;
-};
-
-/**
- * Options with defaults, and the press binder.
- */
-export type Gesture = GestureOptions & {
-    stageEl: HTMLElement;
     profileName: string;
     profileIcon: string;
     themeLabel: string;
     themeIcon: string;
+};
+
+/**
+ * The options, and the press binder.
+ */
+export type Gesture = GestureOptions & {
     listen: (el: Element | null, handler: (ev: PointerEvent) => void) => void;
     suppressNextClick: () => void;
 };

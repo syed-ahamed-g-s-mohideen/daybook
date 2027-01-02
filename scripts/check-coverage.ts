@@ -10,7 +10,24 @@ const KINDS = ['statements', 'branches', 'functions', 'lines'] as const;
  * The code that turns the paper under a hand. Its tests drag real pages with the clock stopped, and do not reach every
  * way in which a turn can be broken off. It counts in the report as it is, and may not fall below these shares.
  */
-const TURNING: Record<string, { statements: number; branches: number }> = {};
+const TURNING: Record<string, { statements: number; branches: number }> = {
+    'physics/coverOpen.ts': { statements: 94, branches: 82 },
+    'physics/gestures/closeStripDrags.ts': { statements: 89, branches: 75 },
+    'physics/gestures/closedCoverDrag.ts': { statements: 54, branches: 43 },
+    'physics/gestures/padCoverDrag.ts': { statements: 88, branches: 77 },
+    'physics/gestures/padRimDrags.ts': { statements: 93, branches: 74 },
+    'physics/gestures/pageDrags.ts': { statements: 87, branches: 85 },
+    'physics/gestures/ribbonDrag.ts': { statements: 87, branches: 64 },
+    'physics/motion.ts': { statements: 92, branches: 87 },
+    'physics/padCoverClose.ts': { statements: 87, branches: 81 },
+    'physics/padFlip.ts': { statements: 91, branches: 82 },
+    'physics/padRoll.ts': { statements: 94, branches: 76 },
+    'physics/pageCopies.ts': { statements: 90, branches: 80 },
+    'physics/pageTurns.ts': { statements: 86, branches: 84 },
+    'physics/pcCoverClose.ts': { statements: 93, branches: 92 },
+    'physics/pcCurl.ts': { statements: 92, branches: 90 },
+    'physics/pcSheet.ts': { statements: 99, branches: 96 },
+};
 
 const summary = JSON.parse(readFileSync('coverage/web/coverage-summary.json', 'utf8')) as Summary;
 const files = Object.entries(summary)

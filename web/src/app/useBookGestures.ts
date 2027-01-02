@@ -49,7 +49,7 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
     useEffect(
         () =>
             bindInteractiveBookGestures({
-                stageEl: stageRef.current,
+                stageEl: stageRef.current!,
                 paperShellEl: paperShellRef.current,
                 turnLayerEl: turnLayerRef.current,
                 navEl: padNavRef.current,

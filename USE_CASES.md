@@ -359,6 +359,9 @@ skipped. It does not run them.
 | Closing the book from the keyboard keeps the focus                      | `navigation.cy.ts`: Closes the book from the keyboard and keeps the focus                               |
 | Closing and opening keep the keyboard focus                             | `motion/book.spec.ts`: the keyboard focus stays in the book                                             |
 | The book fills the height of the screen                                 | `motion/book.spec.ts`: the book fills the height of the screen                                          |
+| The diary's front cover is pulled open                                  | `motion/diaryUse.spec.ts`: the front cover is pulled open                                               |
+| The diary closes by hand and its bookmark opens it                      | `motion/diaryUse.spec.ts`: the diary closes by hand and its bookmark opens it again                     |
+| The diary's back cover closes and opens by hand                         | `motion/diaryUse.spec.ts`: the back cover closes and opens by hand                                      |
 | The last page rolls over to the back cover                              | `motion/notebook.spec.ts`: the last page rolls over to the back cover                                   |
 | The front cover comes down on the first page                            | `motion/notebook.spec.ts`: the front cover comes down on the first page                                 |
 | A scrolled page keeps its place                                         | `motion/notebook.spec.ts`: a scrolled page keeps its place                                              |
