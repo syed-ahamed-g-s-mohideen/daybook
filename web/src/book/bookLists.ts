@@ -1,11 +1,12 @@
 import type { BookData, ViewportMode } from './types';
 import type { BookFilters } from '../app/useBookFilters';
-import type { Checklist, Todo } from '../../../shared/schemas';
+import type { Checklist, Todo, Transaction } from '../../../shared/schemas';
 import type { PageList } from '../utils/bookSpreads';
 import type { WorkspaceMeta } from '../profiles';
 import { billList, monthSummary } from '../../../shared/budget';
 import { dashboardFigures } from '../dashboard/figures';
 import { earlierEntries } from '../utils/entries';
+import { formatMoney } from '../../../shared/money';
 import { ledgerFigures } from '../money/ledgerFigures';
 import { sortNotes } from '../notes/notesLists';
 import { displayLabel } from '../utils/labels';
@@ -78,8 +79,9 @@ type PadRows = { row: number | number[]; around: Around };
 // Notes are cards of one height, side by side on a tablet.
 const NOTE = 130;
 
-// On a phone the longest of these take a second line. A little too early leaves a line free, too late shrinks the page.
-const LEDGER_LINE = 18;
+// Heights of a row with money on a phone, on one line and on two.
+const ONE_LINE = 54;
+const TWO_LINES = 84;
 
 /**
  * The lists of every section of the book.
@@ -177,13 +179,34 @@ export function bookLists(
      */
     const cards = (parts: ChecklistPart[]) => parts.map(({ from, to }) => 160 + 30 * (to - from));
 
+    // Letters that a row has room for, beyond those on a phone 390 pixels wide. A longer row takes a second line.
+    const extra = (window.innerWidth - 390) / 7;
     /**
-     * Heights of the recurring rules of one kind on a phone, where the button that stops one takes a second line.
+     * Height of a row that ends with an amount, on a phone.
+     * @param cents - The amount.
+     * @param room - Letters that fit behind the name on a phone 390 pixels wide.
+     * @returns The height.
+     */
+    const withAmount = (cents: number, room: number) =>
+        formatMoney(cents, data.settings.currency).length > room + extra ? TWO_LINES : ONE_LINE;
+    /**
+     * Heights of the recurring rules of one kind on a phone, where a rule that runs has a button to stop it.
      * @param kind - Bills or income.
      * @returns Their heights.
      */
-    const lines = (kind: 'expense' | 'income') =>
-        recurring(kind).map(({ start, end }) => (start <= data.today && (!end || end > data.today) ? 84 : 54));
+    const ruleRows = (kind: 'expense' | 'income') =>
+        recurring(kind).map(({ amount, start, end }) =>
+            withAmount(amount, start <= data.today && (!end || end > data.today) ? 1 : 8),
+        );
+    /**
+     * Height of an entry of the ledger on a phone, where the name and the category share a line.
+     * @param entry - The entry.
+     * @returns The height.
+     */
+    const entryRow = (entry: Transaction) => {
+        const label = displayLabel(entry.category);
+        return (entry.note || label).length + label.length > 20 + extra ? TWO_LINES : 59;
+    };
 
     // A tablet has two columns on the first page, where a bill takes two lines, and one on a later page.
     const inColumn = ((padHeight - 368) * 54) / 87;
@@ -268,11 +291,7 @@ export function bookLists(
                 rows(
                     even('ledger', ledger.length, 58, 406),
                     {
-                        row: ledger.map(({ note, category }) =>
-                            (note || displayLabel(category)).length + displayLabel(category).length > LEDGER_LINE
-                                ? 84
-                                : 59,
-                        ),
+                        row: ledger.map(entryRow),
                         around: [245, 248],
                     },
                     { row: 59, around: [217, 253] },
@@ -292,7 +311,7 @@ export function bookLists(
             named(
                 rows(
                     even('expense', rules('expense'), 56, 392),
-                    { row: lines('expense'), around: [287, 247] },
+                    { row: ruleRows('expense'), around: [287, 247] },
                     { row: 55, around: [277, 253] },
                 ),
                 recurring('expense'),
@@ -300,7 +319,7 @@ export function bookLists(
             named(
                 rows(
                     even('income', rules('income'), 56, 448),
-                    { row: lines('income'), around: [212, 247] },
+                    { row: ruleRows('income'), around: [212, 247] },
                     { row: 55, around: [218, 253] },
                 ),
                 recurring('income'),
@@ -310,7 +329,7 @@ export function bookLists(
             named(
                 rows(
                     even('accounts', data.accounts.length, 56, PAGE),
-                    { row: 54, around: [213, 250] },
+                    { row: data.accounts.map(({ balance }) => withAmount(balance, 12)), around: [213, 250] },
                     { row: 55, around: [220, 255] },
                 ),
                 data.accounts,
