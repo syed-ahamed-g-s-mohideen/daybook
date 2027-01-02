@@ -60,14 +60,108 @@ test('the password rules are ticked off as they are met', { tag: '@regression' }
     await expect(signIn.selectors.signUp).toBeEnabled();
 });
 
+// Test Description: the rule for a name is shown, and followed before the form can be sent.
+test('the username rule is shown before the book can be made', { tag: '@regression' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    await signIn.open();
+
+    await signIn.write({ ...newAccount(), username: 'my name' });
+    await expect(signIn.selectors.rule('username')).toContainText('3 to 20 letters, numbers, - or _');
+    await expect(signIn.selectors.rule('username')).toHaveAttribute('data-met', 'false');
+    await expect(signIn.selectors.signUp).toBeDisabled();
+
+    await signIn.write(newAccount());
+    await expect(signIn.selectors.rule('username')).toHaveAttribute('data-met', 'true');
+    await expect(signIn.selectors.signUp).toBeEnabled();
+});
+
+// Test Description: someone who forgot the password gets back to the same book with the code written down at sign up.
+test('a forgotten password is replaced with the recovery code', { tag: '@smoke' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    const account = newAccount();
+    const password = 'An0ther-one';
+    await signIn.open();
+    const code = await signIn.signUp(account);
+    const journal = new JournalPage(page);
+    await new BookShell(page).turnBook({ open: 'front' });
+    await journal.visit('/journal');
+    await journal.configureJournal({ text: 'Written before I forgot' });
+    await journal.checkJournal({ text: 'Written before I forgot' });
+    await signIn.signOut();
+
+    await signIn.selectors.forgotten.click();
+    await expect(signIn.selectors.resetUsername).toBeFocused();
+    await signIn.reset(account.username, code, password);
+    await expect(signIn.selectors.recoveryCode).not.toHaveText(code);
+    await signIn.keepCode();
+
+    await journal.visit('/journal');
+    await journal.checkJournal({ text: 'Written before I forgot' });
+    await signIn.signOut();
+    await signIn.signIn(account.username, account.password);
+    await expect(signIn.selectors.signInMessage).toHaveText('Wrong username or password');
+    await signIn.signIn(account.username, password);
+    await expect(signIn.selectors.signIn).toBeHidden();
+});
+
+// Test Description: a wrong recovery code opens nothing, and the way back to signing in stays open.
+test('a wrong recovery code is refused', { tag: '@regression' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    await signIn.open();
+    await signIn.selectors.forgotten.click();
+
+    await signIn.reset(newAccount().username, 'K7QF-3M9P-XW2R-8TDA', 'An0ther-one');
+
+    await expect(signIn.selectors.resetMessage).toHaveText('Wrong username or recovery code');
+    await signIn.selectors.resetBack.click();
+    await expect(signIn.selectors.signIn).toBeVisible();
+});
+
+// Test Description: guessing at a password is stopped after five tries, and the page says how long to wait.
+test('five wrong passwords lock the book for a while', { tag: '@regression' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    const account = newAccount();
+    await signIn.open();
+    await signIn.signUp(account);
+    await signIn.signOut();
+
+    for (const guess of ['one', 'two', 'three', 'four', 'five']) {
+        const answer = page.waitForResponse('**/api/auth/login');
+        await signIn.signIn(account.username, guess);
+        expect((await answer).status()).toBe(401);
+    }
+    await signIn.signIn(account.username, account.password);
+
+    await expect(signIn.selectors.signInMessage).toHaveText(/^Too many wrong tries\. Try again in a minute\.$/);
+    await expect(signIn.selectors.frontCover).toBeHidden();
+});
+
+// Test Description: closing the window before the code is written down does not lose the way back into the book.
+test('a recovery code that was not written down is shown again', { tag: '@regression' }, async ({ page }) => {
+    const signIn = new SignInPage(page);
+    const account = newAccount();
+    await signIn.open();
+    await signIn.write(account);
+    await signIn.selectors.signUp.click();
+    await expect(signIn.selectors.recoveryCode).toBeVisible();
+    await page.context().clearCookies();
+    await signIn.open();
+
+    await signIn.signIn(account.username, account.password);
+    await signIn.keepCode();
+
+    await signIn.signOut();
+    await signIn.signIn(account.username, account.password);
+    await expect(signIn.selectors.frontCover).toBeVisible();
+});
+
 // Test Description: a new account has a clean book of its own, without the reset button or the sample.
 test('a new account starts with an empty book', { tag: '@smoke' }, async ({ page }) => {
     const signIn = new SignInPage(page);
     const account = newAccount();
     await signIn.open();
 
-    await signIn.write(account);
-    await signIn.selectors.signUp.click();
+    await signIn.signUp(account);
     await expect(page.getByText(`This book belongs to ${account.username}`)).toBeVisible();
     const book = new BookShell(page);
     await book.turnBook({ open: 'front' });
@@ -87,8 +181,7 @@ test('a window of one account stays out of the book of the next', { tag: '@regre
     const [first, second] = [newAccount(), newAccount()];
     const signIn = new SignInPage(page);
     await signIn.open();
-    await signIn.write(first);
-    await signIn.selectors.signUp.click();
+    await signIn.signUp(first);
     const left = new JournalPage(page);
     await new BookShell(page).turnBook({ open: 'front' });
     await left.visit('/journal');
@@ -97,17 +190,15 @@ test('a window of one account stays out of the book of the next', { tag: '@regre
     const nextSignIn = new SignInPage(other);
     await other.goto('./');
     await nextSignIn.signOut();
-    await nextSignIn.write(second);
-    await nextSignIn.selectors.signUp.click();
+    await nextSignIn.signUp(second);
     await expect(other.getByText(`This book belongs to ${second.username}`)).toBeVisible();
 
     await left.configureJournal({ text: 'Only for the first' });
     await expect(signIn.selectors.signIn).toBeVisible();
 
     // The next one signs in here too, and finds an empty day.
-    await signIn.selectors.username.fill(second.username);
-    await signIn.selectors.password.fill(second.password);
-    await signIn.selectors.signIn.click();
+    await signIn.signIn(second.username, second.password);
+    await expect(signIn.selectors.signIn).toBeHidden();
     await left.visit('/journal');
     await left.checkJournal({ text: '' });
 });
