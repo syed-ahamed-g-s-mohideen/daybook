@@ -271,3 +271,21 @@ for (const viewport of [PHONE, TABLET]) {
         });
     });
 }
+
+// Test Description: open on front, pressed while pages are still going by, opens the chapter that was picked.
+test('open on front during a riffle opens the chapter picked', { tag: '@regression' }, async ({ page }) => {
+    const book = new BookMotion(page);
+    const { path, ready } = readyOn('Journal');
+    await book.open(path, ready(page));
+    await book.selectors.padFlip.click();
+    await book.move();
+    await expect(book.selectors.padBringFront).toBeVisible();
+
+    // Today lies five chapters back, so its tab is pressed and the front asked for before the pages are there.
+    await book.selectors.padTab('Today').click();
+    await book.selectors.padBringFront.click();
+    await book.move();
+
+    await expect(book.parts.padPage).toHaveAttribute('data-chapter', 'Today');
+    await expect(book.selectors.padBringFront).toBeHidden();
+});

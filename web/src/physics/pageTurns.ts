@@ -60,6 +60,17 @@ export function runSpreadTurnAnimation(opts: {
     });
 }
 
+// The run of pages that is going by, if any.
+let riffle: { end: number; isRunning: () => boolean } | undefined;
+
+/**
+ * Where pages that are still going by will stop, for a press that cuts them short.
+ * @returns The place, or nothing when no run of pages is going by.
+ */
+export function riffleEnd(): number | undefined {
+    return riffle?.isRunning() ? riffle.end : undefined;
+}
+
 /**
  * Turns the pad, sheet by sheet through the places of a path.
  * @param opts - The turn.
@@ -92,6 +103,7 @@ export function runPadTurnAnimation(opts: {
     }
     const checkTok = nextToken();
     const totalSteps = path.length - 1;
+    riffle = { end: path[totalSteps], isRunning: checkTok };
 
     /**
      * Turns one page of the run, then starts the next.
@@ -136,8 +148,10 @@ export function runPadTurnAnimation(opts: {
                 checkTok,
                 () => {
                     padRoll.cleanup();
-                    if (isLast) onTurned();
-                    else runStep(stepIdx + 1);
+                    if (isLast) {
+                        riffle = undefined;
+                        onTurned();
+                    } else runStep(stepIdx + 1);
                 },
                 easeMode,
             );

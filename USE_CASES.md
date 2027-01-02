@@ -343,6 +343,7 @@ skipped. It does not run them.
 | Nothing behind the closed cover can be reached                          | `a11y/accessibility.spec.ts`: the closed cover is accessible on a computer                              |
 | A page turns only when it is pulled far enough                          | `motion/book.spec.ts`: a page turns only when it is pulled far enough                                   |
 | A shut book rehearses its cover unseen, until the page is used          | `motion/book.spec.ts`: the shut book rehearses its cover until it is used                               |
+| Open on front during a riffle opens the chapter that was picked         | `motion/notebook.spec.ts`: open on front during a riffle opens the chapter picked                       |
 | The bookmark stays at a side while a page is up                         | `motion/book.spec.ts`: the bookmark stays out of the middle of a turning page                           |
 | A loose bookmark is not seen across a turning page                      | `motion/book.spec.ts`: a loose bookmark is not seen across a page held halfway                          |
 | Turning back carries the bookmark to the other side                     | `motion/book.spec.ts`: the bookmark goes to the other side when a page is turned back                   |
