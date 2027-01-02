@@ -110,7 +110,7 @@ runner, with every journey 50 times in each tool and one browser at a time:
 | **Code & harness size**  | Built-in fixtures, API, clock, multi-tab and axe  | Concise chains + small network/coverage helpers  | Small specs + custom wait/input helpers            |
 | **Wait model**           | Auto-waiting locators & web-first assertions      | Retryable command queue + `cy.intercept` aliases | Manual `waitFor`/`verifyShows` stale-retry loops   |
 | **Failure debugging**    | HTML report + full trace viewer (DOM + network)   | CI screenshots + interactive time-travel runner  | Manual `afterEach` screenshots + assertion diffs   |
-| **CI footprint & speed** | Fast parallel workers; 30 min budget (4 engines)  | Serial Chrome + Istanbul coverage; 20 min budget | Fast 4-spec matrix (15 min); heavier per-test boot |
+| **CI footprint & speed** | Three machines side by side; 20 min (4 engines)   | Serial Chrome + Istanbul coverage; 20 min budget | Fast 4-spec matrix (15 min); heavier per-test boot |
 | **Unique strength here** | Real WebKit/Firefox, contract, a11y, offline demo | Deterministic slow-network holds + `web/src` cov | Drives unmodified installed Chrome & Firefox       |
 
 ## What I would pick for a new team
