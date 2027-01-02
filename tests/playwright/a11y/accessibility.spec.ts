@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { BookShell } from '@pw/pages/bookShell/bookShell';
 import { NotesPage } from '@pw/pages/notesPage/notesPage';
 import { TodayPage } from '@pw/pages/todayPage/todayPage';
 import { TransactionsPage } from '@pw/pages/transactionsPage/transactionsPage';
+import { SignInPage } from '@pw/pages/signInPage/signInPage';
 import { ROUTES } from '@pw/utils/routes';
 import { expect, test } from '@pw/fixtures/test';
 import { SAMPLE } from '../../sample';
@@ -132,4 +134,36 @@ for (const { theme, picked, colorScheme } of THEMES) {
             await verifyAccessible(page);
         });
     });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+    for (const { screen, width } of SCREENS) {
+        test.describe(`sign-in book, ${colorScheme}, ${screen}`, () => {
+            // No session: these start at the sign-in book.
+            test.use({ colorScheme, viewport: { width, height: 800 }, storageState: { cookies: [], origins: [] } });
+
+            // Test Description: signing in, signing up, a forgotten password and the recovery code can all be read.
+            test('every page passes', { tag: '@regression' }, async ({ page }) => {
+                const signIn = new SignInPage(page);
+                const name = `reader-${randomUUID().slice(0, 8)}`;
+                await signIn.open();
+                await verifyAccessible(page);
+
+                await signIn.selectors.forgotten.click();
+                await signIn.reset(name, 'K7QF-3M9P-XW2R-8TDA', 'Passw0rd!');
+                await expect(signIn.selectors.resetMessage).not.toBeEmpty();
+                await verifyAccessible(page);
+
+                await signIn.write({ username: name, email: `${name}@example.com`, password: 'pass' });
+                await verifyAccessible(page);
+
+                await signIn.write({ username: name, email: `${name}@example.com`, password: 'Passw0rd!' });
+                await signIn.selectors.signUp.click();
+                await expect(signIn.selectors.recoveryCode).toBeVisible();
+                await verifyAccessible(page);
+                const isTooWide = await page.evaluate(() => document.body.scrollWidth > window.innerWidth);
+                expect(isTooWide, 'page wider than the screen').toBe(false);
+            });
+        });
+    }
 }

@@ -13,7 +13,7 @@ describe('openapi.json', () => {
 
     it('describes request bodies for every POST, PUT and PATCH that accepts JSON, including nullable optional fields', () => {
         const spec = openApi();
-        const withoutBody = new Set(['POST /api/data/sample', 'POST /api/auth/logout']);
+        const withoutBody = new Set(['POST /api/data/sample', 'POST /api/auth/logout', 'POST /api/auth/recovery/kept']);
 
         for (const [path, operations] of Object.entries(spec.paths)) {
             for (const [method, operation] of Object.entries(operations as Record<string, { requestBody?: unknown }>)) {

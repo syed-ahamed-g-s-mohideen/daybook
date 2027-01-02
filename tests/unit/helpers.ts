@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, vi } from 'vitest';
 import { memoryStore } from '../../server/store';
 import { createApp } from '../../server/app';
 import { memoryAccounts } from '../../server/accounts';
@@ -33,7 +34,14 @@ export const SESSION = 'test-session';
  */
 export const signedInAccounts = (username = 'Admin') => {
     const accounts = memoryAccounts();
-    const { id } = accounts.add({ username, email: `${username}@example.com`, salt: '', hash: '' });
+    const { id } = accounts.add({
+        username,
+        email: `${username}@example.com`,
+        salt: '',
+        hash: '',
+        recovery: null,
+        kept: 1,
+    });
     const ready = digest(SESSION).then((session) => accounts.open(session, id, Number.MAX_SAFE_INTEGER));
 
     return { accounts, ready };
@@ -268,4 +276,51 @@ export const fakeDevice = () => {
          */
         triggerVersionChange: () => database.onversionchange(),
     };
+};
+
+/**
+ * Makes an app and a browser of its own, which keeps its cookie.
+ * @param app - The app to call.
+ * @returns The sender.
+ */
+export const visitor = (app: ReturnType<typeof createApp>) => {
+    let cookie = '';
+    /**
+     * Sends one request.
+     * @param method - HTTP method.
+     * @param path - Address below /api.
+     * @param body - A value to send as JSON.
+     * @param headers - More headers.
+     * @returns The status, the parsed body and the cookie that was set.
+     */
+    return async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+        const response = await app.request(`/api${path}`, {
+            method,
+            headers: { ...headers, ...(cookie && { cookie }) },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const set = response.headers.get('set-cookie');
+        if (set) cookie = set.split(';')[0];
+        const text = await response.text();
+
+        return {
+            status: response.status,
+            body: text ? (JSON.parse(text) as unknown) : undefined,
+            set,
+            retryAfter: response.headers.get('retry-after'),
+        };
+    };
+};
+
+/**
+ * Makes the hash of a password quick for the tests of a file, which sign in often. It checks that the app asks for the
+ * full number of rounds; `auth.test.ts` makes a hash with all of them.
+ */
+export const quickHashes = () => {
+    const derive = crypto.subtle.deriveBits.bind(crypto.subtle);
+
+    vi.spyOn(crypto.subtle, 'deriveBits').mockImplementation((algorithm, key, length) => {
+        expect(algorithm).toMatchObject({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600_000 });
+        return derive({ ...(algorithm as Pbkdf2Params), iterations: 1 }, key, length);
+    });
 };

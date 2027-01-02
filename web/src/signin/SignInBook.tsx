@@ -1,224 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { type BookTheme, THEME_KEY, THEMES, applyTheme, loadTheme } from '../app/settings';
 import { ThemeSwatches } from '../book/ProfileDropdown';
-import { OWNER, PASSWORD_RULES, type SignedIn } from '../../../shared/account';
-import { api } from '../api';
+import type { Entered, SignedIn } from '../../../shared/account';
+import { RecoveryPage } from './RecoveryPage';
+import { SignInPage } from './SignInPage';
+import { SignUpPage } from './SignUpPage';
 import { pageOutline } from '../utils/pageCurve';
-
-/**
- * One written line of a form, with its name above it.
- * @param props - The field.
- * @param props.label - Its name.
- * @param props.form - Which page it is written on.
- * @param props.name - What is written on it.
- * @param props.type - Kind of input.
- * @param props.autoComplete - What the browser may fill in.
- * @param props.value - What is written.
- * @param props.onWrite - Takes what is written.
- * @returns The field.
- */
-function Field({
-    label,
-    form,
-    name,
-    type = 'text',
-    autoComplete,
-    value,
-    onWrite,
-}: {
-    label: string;
-    form: 'signin' | 'signup';
-    name: string;
-    type?: string;
-    autoComplete: string;
-    value: string;
-    onWrite: (value: string) => void;
-}) {
-    return (
-        <label className="signin-field">
-            <span>{label}</span>
-            <input
-                className="ink-field"
-                data-test={form === 'signin' ? `signin-${name}` : `signup-${name}`}
-                name={name}
-                type={type}
-                autoComplete={autoComplete}
-                required
-                spellCheck={false}
-                value={value}
-                onChange={(event) => onWrite(event.target.value)}
-            />
-        </label>
-    );
-}
-
-/**
- * Sends a form, and says what went wrong.
- * @param path - Address below /api.
- * @param body - What the form holds.
- * @param onSignedIn - Takes the account once the server lets it in.
- * @returns The message to show, whether the answer is awaited, and the sender.
- */
-function useSending(path: string, body: object, onSignedIn: (account: SignedIn) => void) {
-    const [message, setMessage] = useState('');
-    const [isSending, setSending] = useState(false);
-    /**
-     * Sends the form.
-     * @param event - The submission.
-     */
-    const submit = async (event: FormEvent) => {
-        event.preventDefault();
-        setSending(true);
-        setMessage('');
-        try {
-            onSignedIn(await api<SignedIn>(path, 'POST', body));
-        } catch (error) {
-            setMessage((error as Error).message);
-            setSending(false);
-        }
-    };
-
-    return { message, isSending, submit };
-}
-
-/**
- * The page that signs in, with the account anyone may try.
- * @param props - What happens next.
- * @param props.onSignedIn - Takes the account.
- * @returns The page.
- */
-function SignInPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void }) {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const { message, isSending, submit } = useSending('/auth/login', { username, password }, onSignedIn);
-
-    return (
-        <form data-test="signin-form" onSubmit={(event) => void submit(event)}>
-            <h2>Open your book</h2>
-            <p className="signin-lead">Welcome back. Sign in to carry on where you stopped.</p>
-            <Field
-                label="Username"
-                form="signin"
-                name="username"
-                autoComplete="username"
-                value={username}
-                onWrite={setUsername}
-            />
-            <Field
-                label="Password"
-                form="signin"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onWrite={setPassword}
-            />
-            <p role="alert" data-test="signin-message" className="signin-message">
-                {message}
-            </p>
-            <button type="submit" data-test="signin-submit" className="signin-submit fill-accent" disabled={isSending}>
-                Sign in
-            </button>
-            <div className="signin-note" data-test="demo-account">
-                <p>Just looking? This book is already filled in:</p>
-                <p className="signin-note-key">
-                    Username <b>{OWNER.username}</b> · Password <b>{OWNER.password}</b>
-                </p>
-                <button
-                    type="button"
-                    data-test="use-demo"
-                    className="pen-button"
-                    onClick={() => {
-                        setUsername(OWNER.username);
-                        setPassword(OWNER.password);
-                    }}
-                >
-                    Write it in for me
-                </button>
-            </div>
-        </form>
-    );
-}
-
-/**
- * The page that starts a new book, ticking off what the password has.
- * @param props - What happens next.
- * @param props.onSignedIn - Takes the account.
- * @returns The page.
- */
-function SignUpPage({ onSignedIn }: { onSignedIn: (account: SignedIn) => void }) {
-    const [username, setUsername] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [again, setAgain] = useState('');
-    const { message, isSending, submit } = useSending('/auth/signup', { username, email, password }, onSignedIn);
-    const rules = [
-        ...PASSWORD_RULES.map(({ id, label, pattern }) => ({ id, label, isMet: pattern.test(password) })),
-        { id: 'match', label: 'Both passwords are the same', isMet: password !== '' && password === again },
-    ];
-
-    return (
-        <form data-test="signup-form" onSubmit={(event) => void submit(event)}>
-            <h2>Start a new book</h2>
-            <p className="signin-lead">A clean book of your own, ready for the first entry.</p>
-            <Field
-                label="Username"
-                form="signup"
-                name="username"
-                autoComplete="username"
-                value={username}
-                onWrite={setUsername}
-            />
-            <Field
-                label="Email"
-                form="signup"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onWrite={setEmail}
-            />
-            <Field
-                label="Password"
-                form="signup"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onWrite={setPassword}
-            />
-            <Field
-                label="Confirm password"
-                form="signup"
-                name="confirm"
-                type="password"
-                autoComplete="new-password"
-                value={again}
-                onWrite={setAgain}
-            />
-            <ul className="signin-rules" aria-label="The password needs">
-                {rules.map(({ id, label, isMet }) => (
-                    <li key={id} data-test={`rule-${id}`} data-met={isMet}>
-                        <span aria-hidden>{isMet ? '✓' : '✗'}</span>
-                        <span>{label}</span>
-                        <span className="sr-only">{isMet ? '- done' : '- not yet'}</span>
-                    </li>
-                ))}
-            </ul>
-            <p role="alert" data-test="signup-message" className="signin-message">
-                {message}
-            </p>
-            <button
-                type="submit"
-                data-test="signup-submit"
-                className="signin-submit fill-accent"
-                disabled={isSending || rules.some((rule) => !rule.isMet)}
-            >
-                Create my book
-            </button>
-        </form>
-    );
-}
 
 const PAGES = [
     { id: 'in', side: 'left', tab: 'Sign in', Page: SignInPage },
@@ -268,6 +55,20 @@ function ThemeChoice({ theme, onChange }: { theme: BookTheme; onChange: (next: B
 export function SignInBook({ problem, onSignedIn }: { problem: string; onSignedIn: (account: SignedIn) => void }) {
     const [open, setOpen] = useState<'in' | 'up'>('in');
     const [theme, setTheme] = useState<BookTheme>(loadTheme);
+    // Someone let in, whose recovery code has to be written down first, and the page that it is shown on.
+    const [noting, setNoting] = useState<{ on: 'in' | 'up'; account: SignedIn; code: string }>();
+
+    /**
+     * Opens the book, or shows the recovery code that came with the account.
+     * @param on - The page that was sent.
+     * @param entered - Who was let in.
+     */
+    const enter = (on: 'in' | 'up', entered: Entered) => {
+        const { recoveryCode, ...account } = entered;
+
+        if (recoveryCode) setNoting({ on, account, code: recoveryCode });
+        else onSignedIn(account);
+    };
 
     useEffect(() => applyTheme(theme), [theme]);
 
@@ -307,26 +108,35 @@ export function SignInBook({ problem, onSignedIn }: { problem: string; onSignedI
                                 </p>
                                 <ThemeChoice theme={theme} onChange={chooseTheme} />
                             </div>
-                            <Page onSignedIn={onSignedIn} />
+                            {!noting && <Page onEntered={(account) => enter(id, account)} />}
+                            {noting?.on === id && (
+                                <RecoveryPage
+                                    username={noting.account.username}
+                                    code={noting.code}
+                                    onKept={() => onSignedIn(noting.account)}
+                                />
+                            )}
                         </section>
                     ))}
                     <span className="signin-ribbon silk-ribbon-fabric" aria-hidden />
                 </div>
-                <nav className="signin-tabs pad-bottom-tabs" aria-label="Sign in or start a book">
-                    {PAGES.map(({ id, tab }, index) => (
-                        <button
-                            key={id}
-                            type="button"
-                            data-test={`signin-tab-${id}`}
-                            aria-current={open === id ? 'page' : undefined}
-                            className={`bottom-bookmark ${open === id ? 'active' : ''}`}
-                            style={{ ['--tab-ink' as string]: `var(--tab-${index})` }}
-                            onClick={() => setOpen(id)}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </nav>
+                {!noting && (
+                    <nav className="signin-tabs pad-bottom-tabs" aria-label="Sign in or start a book">
+                        {PAGES.map(({ id, tab }, index) => (
+                            <button
+                                key={id}
+                                type="button"
+                                data-test={`signin-tab-${id}`}
+                                aria-current={open === id ? 'page' : undefined}
+                                className={`bottom-bookmark ${open === id ? 'active' : ''}`}
+                                style={{ ['--tab-ink' as string]: `var(--tab-${index})` }}
+                                onClick={() => setOpen(id)}
+                            >
+                                {tab}
+                            </button>
+                        ))}
+                    </nav>
+                )}
             </div>
         </main>
     );

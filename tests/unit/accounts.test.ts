@@ -6,7 +6,9 @@ import { digest, storageName } from '../../server/auth';
 import { sqliteAccounts } from '../../server/sqliteAccounts';
 import { memoryStore } from '../../server/store';
 import { OWNER, PASSWORD_RULES, signupInput } from '../../shared/account';
-import { tempFolder } from './helpers';
+import { quickHashes, tempFolder, visitor } from './helpers';
+
+quickHashes();
 
 const folder = tempFolder();
 let files = 0;
@@ -23,35 +25,6 @@ afterAll(() => {
 
 const READER = { username: 'Reader', email: 'reader@example.com', password: 'Passw0rd!' };
 const ADMIN = { username: OWNER.username, password: OWNER.password };
-
-/**
- * Makes an app and a browser of its own, which keeps its cookie.
- * @param app - The app to call.
- * @returns The sender.
- */
-const visitor = (app: ReturnType<typeof createApp>) => {
-    let cookie = '';
-    /**
-     * Sends one request.
-     * @param method - HTTP method.
-     * @param path - Address below /api.
-     * @param body - A value to send as JSON.
-     * @param headers - More headers.
-     * @returns The status, the parsed body and the cookie that was set.
-     */
-    return async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
-        const response = await app.request(`/api${path}`, {
-            method,
-            headers: { ...headers, ...(cookie && { cookie }) },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
-        const set = response.headers.get('set-cookie');
-        if (set) cookie = set.split(';')[0];
-        const text = await response.text();
-
-        return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined, set };
-    };
-};
 
 describe.each<[string, () => Accounts]>([
     ['in memory', memoryAccounts],
@@ -195,7 +168,7 @@ describe('accounts', () => {
     });
 
     it('names the books of another account with a mark no request may use', () => {
-        const account = { id: 7, username: 'Reader', email: '', salt: '', hash: '' };
+        const account = { id: 7, username: 'Reader', email: '', salt: '', hash: '', recovery: null, kept: 1 as const };
 
         expect(storageName(account, 'work')).toBe('u7_work');
         expect(storageName({ ...account, username: 'Admin' }, 'work')).toBe('work');

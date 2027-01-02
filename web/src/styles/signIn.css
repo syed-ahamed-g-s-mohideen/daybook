@@ -101,14 +101,41 @@
     font-size: 0.8rem;
 }
 
-.signin-rules li {
+.signin-rule {
     display: flex;
     gap: 6px;
     color: var(--error-ink);
 }
 
-.signin-rules li[data-met='true'] {
+.signin-rule[data-met='true'] {
     color: var(--positive);
+}
+
+.signin-hint {
+    margin-top: 3px;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+.signin-link {
+    min-height: 30px;
+    margin-top: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: underline;
+    color: var(--ink-muted);
+}
+
+/* Written in plain letters, so that none is mistaken for another. */
+.signin-code {
+    margin: 4px 0 10px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    user-select: all;
 }
 
 /* The sample account is written on a slip taped into the page. */

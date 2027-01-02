@@ -73,8 +73,11 @@ checkouts on your own machine.
 
 ## Limits
 
-- Sign-in is meant for a demo. Passwords are kept as salted PBKDF2 hashes and the session is an `HttpOnly` cookie, but
-  there is no limit on attempts, no password reset, no email check, and anyone can sign in as `Admin`.
+- Five wrong passwords in a row lock a name for a minute, and each one after that for twice as long, up to an hour. A
+  forgotten password is replaced with the recovery code that is shown once at sign-up. No mail is sent, so an email
+  address is not checked, and someone who has lost both the password and the code cannot get back in.
+- Passwords are kept as salted PBKDF2 hashes, recovery codes as SHA-256 digests, and the session is an `HttpOnly`
+  cookie. Anyone can sign in as `Admin`, which is never locked and has no recovery code.
 - To limit cross-site tampering while running locally, the server binds to `localhost` by default (override with `HOST`)
   and refuses mutating requests whose `Origin` host does not match the `Host` header.
 - Changing the currency symbol in Settings changes how amounts are formatted; stored amounts are not converted.
