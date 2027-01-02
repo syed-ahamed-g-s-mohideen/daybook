@@ -18,7 +18,7 @@ type Pull = { handle: Locator; right: number; down: number; isTouch?: boolean; i
 /**
  * One thing done to the moving book.
  */
-type Motion = { pull?: Pull; release?: boolean; wait?: number };
+type Motion = { tap?: Locator; pull?: Pull; release?: boolean; wait?: number };
 
 /**
  * Compares two pictures of the same size, shrunk so that only shade and place count: how the edges of letters
@@ -86,15 +86,17 @@ export class BookMotion extends BookShell {
     }
 
     /**
-     * Drags, releases or advances the clock.
+     * Taps, drags, releases or advances the clock.
      * @param motion - Steps in order; none runs all turns to the end.
+     * @param motion.tap - Taps it with a finger, and lets the clock run until the turn has ended.
      * @param motion.pull - Drags `handle` by `right` and `down` pixels, with a finger when `isTouch`, from
      * just above its lower edge when `isFromFoot` and from its middle otherwise.
      * @param motion.release - Lets go and lets the clock run until the turn has ended.
      * @param motion.wait - Milliseconds that the clock runs on.
      * @example await book.move({ pull: { handle: book.selectors.peelNext, right: -200, down: 0 }, release: true });
      */
-    async move({ pull, release, wait }: Motion = {}) {
+    async move({ tap, pull, release, wait }: Motion = {}) {
+        if (tap) await this.tapUntilHeard(tap);
         if (pull) {
             const box = (await pull.handle.boundingBox())!;
             const [x, y] = [box.x + box.width / 2, box.y + (pull.isFromFoot ? box.height - 6 : box.height / 2)];
@@ -108,6 +110,22 @@ export class BookMotion extends BookShell {
         }
         if (release) await this.press('end');
         if (wait !== undefined || release || !pull) await this.page.clock.runFor(wait ?? A_WHOLE_TURN);
+    }
+
+    /**
+     * Taps something and waits for its click. The browser sends the click only after the finger is up, and the clock must
+     * not run before it: the turn would start on a clock that stands still, and never end.
+     * @param target - What to tap.
+     */
+    private async tapUntilHeard(target: Locator) {
+        const click = await this.page.evaluateHandle(() => ({
+            heard: new Promise<void>((resolve) => {
+                window.addEventListener('click', () => resolve(), { capture: true, once: true });
+            }),
+        }));
+
+        await target.tap();
+        await click.evaluate(({ heard }) => heard);
     }
 
     /**
