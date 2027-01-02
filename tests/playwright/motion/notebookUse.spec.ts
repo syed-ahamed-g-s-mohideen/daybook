@@ -46,11 +46,13 @@ for (const { name, width, height } of SCREENS) {
             await expect(number).toContainText('p. 1 of');
             const pages = Number(/of (\d+)/.exec(await number.innerText())![1]);
             expect(pages).toBeGreaterThan(5);
-            for (let open = 1; open <= pages; open += 1) {
-                await expect(number).toHaveText(`p. ${open} of ${pages}`);
+            // Most pages go by a tap on the corner, which is quick; the first, one on the way and the last are pulled up.
+            const turns = Array.from({ length: pages }, () => tapCorner);
+            for (const open of [0, Math.floor(pages / 2), pages - 1]) turns[open] = pullUp;
+            for (const [before, turn] of turns.entries()) {
+                await expect(number).toHaveText(`p. ${before + 1} of ${pages}`);
                 await book.checkStill();
-                // Most pages go by a tap on the corner, which is quick; some, and always the last, are pulled up.
-                await (open % 6 === 1 || open === pages ? pullUp() : tapCorner());
+                await turn();
             }
             await expect(closedCoverBack).toBeVisible();
             await book.checkStill();

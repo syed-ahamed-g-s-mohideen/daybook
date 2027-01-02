@@ -20,14 +20,11 @@ export function fitPage(page: HTMLElement): void {
     body.style.zoom = '';
     body.style.removeProperty('--fit');
     let fit = 1;
-    // The page's own margins do not shrink, so one pass can leave a few pixels over.
-    for (let pass = 0; pass < 5; pass++) {
+    // The page's own margins do not shrink, so one pass can leave a few pixels over. The last one only measures.
+    for (let pass = 0; pass < 4; pass++) {
         const over = page.scrollHeight - page.clientHeight;
-        if (over <= 2) {
-            page.style.overflowY = 'hidden';
-            return;
-        }
-        if (fit === SMALLEST) return;
+        page.style.overflowY = over <= 2 ? 'hidden' : '';
+        if (over <= 2 || fit === SMALLEST) return;
         const room = page.clientHeight - body.offsetTop;
         fit = Math.max(SMALLEST, Math.floor(((fit * room) / (room + over)) * 100) / 100);
         body.style.zoom = `${fit}`;
