@@ -439,6 +439,24 @@ describe('Long lists beside the sample book', () => {
     });
 
     /**
+     * Test Description: Past the last page a button turns the notebook over, and the back leads round to it again.
+     */
+    it('Turns the notebook over from inside its back cover', TEST_TAG_REGRESSION, () => {
+        cy.viewport(390, 664);
+        appPage.visit('/journal');
+        appPage.turnBook({ peel: 'next' }, { peel: 'next' });
+        appPage.checkBook({ cover: { back: true } });
+
+        cy.contains('button', 'Turn Notebook Over').click();
+        appPage.checkBook({ padBack: 'Journal' });
+
+        cy.contains('button', 'To front').click();
+        appPage.checkBook({ cover: { back: true } });
+        cy.contains('button', 'Pull Last Page Down').click();
+        appPage.checkPad({ heading: 'Earlier days' });
+    });
+
+    /**
      * Test Description: The keyboard turns from the back cover to the back of the notebook and to the front again.
      */
     it('Turns from the back cover by the keyboard', TEST_TAG_REGRESSION, () => {

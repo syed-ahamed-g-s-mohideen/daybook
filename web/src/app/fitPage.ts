@@ -10,18 +10,24 @@ const SAME_WIDTH = 40;
 
 /**
  * Shrinks what is written on a page of the pad that is too tall for it, so that no row is cut off. The shrink is
- * written on the page itself, and so goes with the copies that are made for turning.
+ * written on the page itself, and so goes with the copies that are made for turning. A page that fits does not
+ * scroll; one that is over even at its smallest does, so that its last rows can be reached.
  * @param page - The page.
  */
 export function fitPage(page: HTMLElement): void {
     const body = page.querySelector<HTMLElement>(':scope > .pad-body')!;
+    page.style.overflowY = '';
     body.style.zoom = '';
     body.style.removeProperty('--fit');
     let fit = 1;
     // The page's own margins do not shrink, so one pass can leave a few pixels over.
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 5; pass++) {
         const over = page.scrollHeight - page.clientHeight;
-        if (over <= 2 || fit === SMALLEST) return;
+        if (over <= 2) {
+            page.style.overflowY = 'hidden';
+            return;
+        }
+        if (fit === SMALLEST) return;
         const room = page.clientHeight - body.offsetTop;
         fit = Math.max(SMALLEST, Math.floor(((fit * room) / (room + over)) * 100) / 100);
         body.style.zoom = `${fit}`;

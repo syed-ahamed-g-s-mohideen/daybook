@@ -10,6 +10,7 @@ const selectors = (page: Page) => ({
     padPage: page.locator('#pad-live'), // page of the notebook on a phone or tablet
     foldShading: page.locator('#pc-shell > .page-bend'), // light and shade that shape each resting page
     turningRibbons: page.locator('#turn-layer > .silk-ribbon-fabric'), // bookmark while a page is up
+    padTabRow: page.locator('.pad-bottom-tabs'), // leather at the foot, with the tabs that are left on it
     padRim: page.locator('.book-cover'), // leather round the notebook
     rolledPage: page.locator('[data-test="rolled-page"]'), // page that is rolled over the top of the notebook
     turningLeaves: page.locator('#turn-layer .leaf-canvas'), // the paper in the air, and what goes over with it

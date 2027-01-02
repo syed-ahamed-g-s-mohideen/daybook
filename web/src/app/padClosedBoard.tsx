@@ -2,6 +2,7 @@ import { CoverSignOut } from './CoverSignOut';
 import type { BookView } from './bookView';
 import { CHAPTERS } from './chapters';
 import { coverText } from './coverText';
+import { FlipIcon } from '../icons';
 
 /**
  * A closed cover of the pad.
@@ -19,6 +20,8 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
         : padSide === 'back'
           ? 'No chapters folded to the back yet'
           : `All ${CHAPTERS.length} chapters rolled over to the back side`;
+    // All pages lie on the back now, and this is the way to them.
+    const canFlip = !isFrontBoard && padSide === 'front';
     const btnText = isFrontBoard
         ? 'Open Journal ↑'
         : padSide === 'back'
@@ -67,7 +70,7 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                 </p>
                 {isFrontBoard && <p className="mt-3 font-serif text-lg ink-emboss-muted">{coverText().owner}</p>}
                 <p className="mt-4 text-xs ink-emboss-muted">{subHint}</p>
-                <div className="mt-5">
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                     <button
                         type="button"
                         data-cover-action
@@ -80,6 +83,20 @@ export function renderPadClosedBoard(view: BookView, which: 'front' | 'back', wi
                     >
                         <span>{btnText}</span>
                     </button>
+                    {canFlip && (
+                        <button
+                            type="button"
+                            data-test="pad-cover-flip"
+                            className="cover-action-btn"
+                            onClick={(ev) => {
+                                ev.stopPropagation();
+                                flipPadOver(1);
+                            }}
+                        >
+                            <FlipIcon />
+                            <span>Turn Notebook Over</span>
+                        </button>
+                    )}
                 </div>
             </div>
             <div className="flex items-center justify-between font-mono text-[12px] ink-emboss-muted">

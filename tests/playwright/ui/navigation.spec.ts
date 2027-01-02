@@ -287,3 +287,28 @@ test('the notebook fits what a phone browser shows', { tag: '@regression' }, asy
     await expect(page.locator('[data-test="peel-next"]')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('[data-test="pad-tab-journal"]')).toBeInViewport({ ratio: 1 });
 });
+
+for (const { name, width, height } of [
+    { name: 'a small phone', width: 360, height: 560 },
+    { name: 'a tablet', width: 768, height: 954 },
+]) {
+    // Test Description: from the first page to the inside of the back cover there is nothing to scroll.
+    test(`every page of the notebook lies still on ${name}`, { tag: '@regression' }, async ({ page, api }) => {
+        await page.setViewportSize({ width, height });
+        await api.loadSample();
+        const shell = new BookShell(page);
+        await shell.visit('/');
+        await expect(shell.selectors.loadingList).toHaveCount(0);
+        const number = page.getByTestId('page-number');
+        const pages = Number(/of (\d+)/.exec(await number.innerText())![1]);
+
+        expect(pages).toBeGreaterThan(20);
+        for (let open = 1; open <= pages; open += 1) {
+            await expect(number).toHaveText(`p. ${open} of ${pages}`);
+            await shell.checkStill();
+            await shell.turnBook({ peel: 'next' });
+        }
+        await expect(shell.selectors.closedCoverBack).toBeVisible();
+        await shell.checkStill();
+    });
+}
