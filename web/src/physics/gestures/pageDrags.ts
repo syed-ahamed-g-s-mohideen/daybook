@@ -1,4 +1,3 @@
-
 import type { CurlSession } from '../types';
 import { backSheet, padSheet } from '../../utils/bookSpreads';
 import type { Gesture } from './context';

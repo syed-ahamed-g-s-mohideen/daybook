@@ -5,6 +5,8 @@ const SERVER = 'http://localhost:4330';
 const LIVE = process.env.DEMO_URL;
 const DEMO = LIVE ?? 'http://localhost:4311';
 const CI = !!process.env.CI;
+// Serves the build that Cypress has made to count coverage, and adds what these tests reach to its report.
+const COVERAGE = !!process.env.COVERAGE;
 
 export default defineConfig({
     testDir: 'tests/playwright',
@@ -44,19 +46,21 @@ export default defineConfig({
     ],
     webServer: LIVE
         ? []
-        : [
-              {
-                  command: 'npm run build && npx tsx server/main.ts 4330 dist',
-                  url: SERVER,
-                  env: { DATA_DIR: 'data/playwright' },
-                  reuseExistingServer: !CI,
-                  timeout: 180_000,
-              },
-              {
-                  command: 'npm run build:demo && npx vite preview --mode demo --outDir ../dist-demo --port 4311',
-                  url: DEMO,
-                  reuseExistingServer: !CI,
-                  timeout: 180_000,
-              },
-          ],
+        : COVERAGE
+          ? { command: 'npx tsx server/main.ts 4330 dist-coverage localhost data/playwright', url: SERVER }
+          : [
+                {
+                    command: 'npm run build && npx tsx server/main.ts 4330 dist',
+                    url: SERVER,
+                    env: { DATA_DIR: 'data/playwright' },
+                    reuseExistingServer: !CI,
+                    timeout: 180_000,
+                },
+                {
+                    command: 'npm run build:demo && npx vite preview --mode demo --outDir ../dist-demo --port 4311',
+                    url: DEMO,
+                    reuseExistingServer: !CI,
+                    timeout: 180_000,
+                },
+            ],
 });

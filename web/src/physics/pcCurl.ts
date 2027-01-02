@@ -1,4 +1,3 @@
-
 import type { CurlSession } from './types';
 import { prefersReducedMotion } from './motion';
 

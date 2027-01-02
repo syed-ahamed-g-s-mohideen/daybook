@@ -1,4 +1,3 @@
-
 import type { ChapterMeta } from './types';
 import type { PadSheet } from '../utils/bookSpreads';
 import { animateCornerArc } from './pcCurl';

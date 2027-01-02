@@ -1,4 +1,3 @@
-
 import { type Gesture, type GestureOptions, suppressNextClick } from './context';
 import { bindCloseStripDrags } from './closeStripDrags';
 import { bindClosedCoverDrag } from './closedCoverDrag';
@@ -13,23 +12,13 @@ import { bindRibbonDrag } from './ribbonDrag';
  * @returns Removes the handlers.
  */
 export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
-    const {
-        stageEl,
-        profileName = 'Personal Journal',
-        profileIcon = '📔',
-        themeLabel = 'Forest',
-        themeIcon = '🌿',
-    } = opts;
-    if (!stageEl) return () => {};
-
     const cleanups: (() => void)[] = [];
     /**
      * Binds a press handler.
-     * @param el - The element, where the page has it.
+     * @param el - The element.
      * @param handler - What a press does.
      */
-    const listen = (el: Element | null, handler: (ev: PointerEvent) => void) => {
-        if (!el) return;
+    const listen = (el: Element, handler: (ev: PointerEvent) => void) => {
         /**
          * Hands the event on as a pointer event.
          * @param ev - The event of the element.
@@ -40,16 +29,7 @@ export function bindInteractiveBookGestures(opts: GestureOptions): () => void {
         cleanups.push(() => el.removeEventListener('pointerdown', fn));
     };
 
-    const gesture: Gesture = {
-        ...opts,
-        stageEl,
-        profileName,
-        profileIcon,
-        themeLabel,
-        themeIcon,
-        listen,
-        suppressNextClick,
-    };
+    const gesture: Gesture = { ...opts, listen, suppressNextClick };
     // Listener order matters.
     bindClosedCoverDrag(gesture);
     bindCloseStripDrags(gesture);

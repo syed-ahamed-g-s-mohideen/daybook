@@ -1,4 +1,3 @@
-
 import type { Gesture } from './context';
 
 /**

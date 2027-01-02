@@ -1,4 +1,3 @@
-
 /**
  * Removes from a copy the names by which tests and readers find the real thing.
  * @param html - Raw snapshot HTML string.

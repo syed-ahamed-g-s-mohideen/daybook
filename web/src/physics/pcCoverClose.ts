@@ -1,4 +1,3 @@
-
 import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
 import { copyTabs } from './pcSheet';
 import { coverText } from '../app/coverText';

@@ -1,4 +1,3 @@
-
 import type { Gesture } from './context';
 import { animateScalar, prefersReducedMotion, registerTurnCleanup } from '../motion';
 import { createPadFlip } from '../padFlip';

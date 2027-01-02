@@ -82,7 +82,7 @@
     "test:smoke": "playwright test --grep @smoke --project=api --project=chromium",
     "test:cypress": "npm run build:coverage && start-server-and-test serve:cypress http://localhost:4320 \"cypress run\"",
     "serve:cypress": "tsx server/main.ts 4320 dist-coverage localhost data/cypress",
-    "coverage:check": "nyc check-coverage",
+    "coverage:check": "nyc report --check-coverage=false && tsx scripts/check-coverage.ts",
     "test:selenium": "vite build --outDir ../dist-selenium && start-server-and-test serve:selenium http://localhost:4340 selenium:run",
     "serve:selenium": "tsx server/main.ts 4340 dist-selenium localhost data/selenium",
     "selenium:run": "mocha",

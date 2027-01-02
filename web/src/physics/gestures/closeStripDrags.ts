@@ -1,4 +1,3 @@
-
 import type { Gesture } from './context';
 import { animateScalar, prefersReducedMotion } from '../motion';
 import { createPcCloseCoverSession } from '../pcCoverClose';

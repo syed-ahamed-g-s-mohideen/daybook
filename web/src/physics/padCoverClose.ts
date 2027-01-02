@@ -1,4 +1,3 @@
-
 import type { ChapterMeta } from './types';
 import { animateCornerArc } from './pcCurl';
 import { animatePadFrontCoverHinge } from './coverOpen';

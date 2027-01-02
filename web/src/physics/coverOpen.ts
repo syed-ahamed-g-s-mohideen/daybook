@@ -1,4 +1,3 @@
-
 import type { ChapterMeta } from './types';
 import { animateScalar, flushActiveTurnCleanup, prefersReducedMotion, registerTurnCleanup } from './motion';
 import { padPageCls } from './padRoll';

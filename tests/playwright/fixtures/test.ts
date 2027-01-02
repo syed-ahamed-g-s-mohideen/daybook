@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { type Cookie, test as base } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { type BrowserContext, type Cookie, test as base } from '@playwright/test';
 import { Api } from '@pw/utils/api';
 import { NOW } from '@pw/utils/testData';
 import { ADMIN } from '../../admin';
@@ -25,6 +26,19 @@ const cookieFor = (workspace: string, session: Cookie[]) => {
         cookies: [{ ...cookie, expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const }, ...session],
         origins: [],
     };
+};
+
+/**
+ * Saves which code the open pages have run, where the report of Cypress is made from.
+ * @param context - The browser of the test.
+ */
+const keepCoverage = async (context: BrowserContext) => {
+    mkdirSync('.nyc_output', { recursive: true });
+    for (const page of context.pages()) {
+        const counts = await page.evaluate(() => (window as { __coverage__?: object }).__coverage__);
+
+        if (counts) writeFileSync(`.nyc_output/playwright-${randomUUID()}.json`, JSON.stringify(counts));
+    }
 };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
@@ -74,6 +88,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     context: async ({ context }, use) => {
         await context.clock.setFixedTime(NOW);
         await use(context);
+        if (process.env.COVERAGE) await keepCoverage(context);
     },
     /**
      * Gives the API of the workspace.

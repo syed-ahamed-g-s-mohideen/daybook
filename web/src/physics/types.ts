@@ -1,4 +1,3 @@
-
 export type ChapterMeta = {
     to: string;
     label: string;

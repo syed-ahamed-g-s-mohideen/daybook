@@ -69,10 +69,14 @@ export class SignInPage {
      * Signs out from the cover of the shut book, or from the menu of the open one.
      */
     async signOut() {
-        if (await this.selectors.coverSignOut.isVisible()) {
-            await this.selectors.coverSignOut.click();
+        const { coverSignOut, profileTrigger } = this.selectors;
+
+        // A page that is still loading shows neither, and would be taken for an open book.
+        await expect(coverSignOut.or(profileTrigger).first()).toBeVisible();
+        if (await coverSignOut.isVisible()) {
+            await coverSignOut.click();
         } else {
-            await this.selectors.profileTrigger.click();
+            await profileTrigger.click();
             await this.selectors.signOut.click();
         }
         await expect(this.selectors.signIn).toBeVisible();

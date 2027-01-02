@@ -14,7 +14,35 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: openapi.json matches the code
+        run: npm run openapi && git diff --exit-code openapi.json
+      - name: USE_CASES.md matches the tests
+        run: npm run check:use-cases
+      - run: npm run test:unit
+      - name: Unit tests in Asia/Kolkata
+        run: TZ=Asia/Kolkata npx vitest run
+      - name: Unit tests in America/New_York
+        run: TZ=America/New_York npx vitest run
+
+  playwright-parts:
+    name: Playwright, part ${{ matrix.part }} of 3
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -23,15 +51,78 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: 0
       - run: npx playwright install --with-deps chromium firefox webkit
-      - if: matrix.code == 'before'
-        run: git checkout 79d3b6ebf835f4287a6b7f35b44928d839e0de72~1 -- web
-      - run: npx playwright test motion/notebook navigation --project=motion --project=chromium --project=webkit --project=phone --retries=0
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/3 --reporter=list,github,blob
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-part-${{ matrix.part }}
+          path: blob-report
+          retention-days: 7
+
+  # One report of the three parts, and one check that is green only when all of them are.
+  playwright:
+    name: Playwright
+    needs: playwright-parts
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: playwright-part-*
+          path: blob-report
+          merge-multiple: true
+      - run: npx playwright merge-reports --config playwright.config.ts blob-report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: shots-${{ matrix.code }}
-          path: test-results
-  coverage:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results/playwright.json
+          retention-days: 7
+      - name: Every part has passed
+        if: ${{ !cancelled() }}
+        run: test "$PARTS" = success
+        env:
+          PARTS: ${{ needs.playwright-parts.result }}
+
+  mutation:
+    name: Unit tests catch planted faults
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run test:mutation
+      - name: List what no test noticed
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/mutation-summary.ts >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: mutation-report
+          path: coverage/mutation
+          retention-days: 7
+
+  cypress:
+    name: Cypress with front end coverage
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,7 +136,15 @@ jobs:
         env:
           ELECTRON_EXTRA_LAUNCH_ARGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
           CYPRESS_defaultCommandTimeout: 20000
-      - if: always()
+      - name: Turn the pages by hand on the same build
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --project=motion
+        env:
+          COVERAGE: 1
+      - run: npm run coverage:check
+      - name: Show what no test reached
+        if: failure()
         run: |
           npx nyc report --check-coverage=false --reporter=text --reporter=lcovonly --report-dir=coverage/lcov
           awk -F'[:,]' '/^SF:/ { file = $0 } /^DA:.*,0$/ { print file " line " $2 } /^BRDA:.*,(0|-)$/ { print file " branch at line " $2 }' coverage/lcov/lcov.info | uniq -c

@@ -1,4 +1,3 @@
-
 import type { Gesture } from './context';
 import { prefersReducedMotion } from '../motion';
 
@@ -18,7 +17,7 @@ export function bindPadCoverDrag(gesture: Gesture): void {
     if (!board) return;
 
     // The leather round the board pulls as well.
-    listen(board.closest('.book-cover'), (startEv) => {
+    listen(board.closest('.book-cover')!, (startEv) => {
         if (startEv.button !== 0 || prefersReducedMotion()) return;
         // Other controls of the pad keep their own drags and clicks.
         if ((startEv.target as HTMLElement | null)?.closest('button:not([data-cover-action])')) return;
