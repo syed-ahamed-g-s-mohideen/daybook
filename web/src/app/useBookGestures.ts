@@ -1,7 +1,7 @@
 import type { BookMoves } from '../physics/types';
 import { CHAPTERS } from './chapters';
 import type { GestureOptions } from '../physics/gestures/context';
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { bindInteractiveBookGestures } from '../physics/gestures/bindGestures';
 
 /**
@@ -46,7 +46,8 @@ export function useBookGestures(position: Position, elements: Elements, moves: B
     const partStarts = JSON.stringify(position.partStarts);
     const { stageRef, paperShellRef, turnLayerRef, padNavRef } = elements;
     const { closedBoardRef, closedSpRibbonRef, closedTailVisRef } = elements;
-    useEffect(
+    // Before the book is first seen: bound any later, a page that is grabbed at once would not follow.
+    useLayoutEffect(
         () =>
             bindInteractiveBookGestures({
                 stageEl: stageRef.current!,
